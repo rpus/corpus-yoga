@@ -197,13 +197,11 @@ the commit gate's (issues/535, issues/557): `corpus-yoga pipeline audit`
 a violated property is a FAIL atom in the run log, and the version it names is owed here.
 
 Add a `## v{N+1}` narrative section to the CHANGELOG: intro narrative first, then a
-single `### Replaces` heading whose body links the predecessor — `[v<N>.json](./v<N>.json)`
-— then the change categories nested under it as constant-titled h4s: `#### Restricted`,
-`#### Relaxed`, `#### Refactored`. State which data it now validates. (The Replaces
-link is also what keeps xref's unreferenced inventory constant across mints: every
-non-latest version file is referenced by its successor's section, so only each
-family's frontier version is unreferenced — a mint costs `xref_expected_score`
-no edit.)
+single `### Replaces` heading whose body is the predecessor's bare version, `v<N>` -
+never a link, since the predecessor's file no longer exists - then the change
+categories nested under it as constant-titled h4s: `#### Restricted`, `#### Relaxed`,
+`#### Refactored`. State which data it now validates. A family's first section, `v1`,
+replaces nothing and holds no `### Replaces`; `schema.changelog_replaces` holds the form.
 
 `Restricted` / `Relaxed` / `Refactored` are the PR template's fractures / features /
 fixes - semver's major / minor / patch: what vN admitted and v{N+1} rejects; what

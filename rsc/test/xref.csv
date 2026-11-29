@@ -679,46 +679,46 @@ rsc/schema/WORKFLOW.md,176,doc,src/main/tier.py,Y,(src/main/tier.py) and records
 rsc/schema/WORKFLOW.md,177,doc,src/main/rehearsal.py,Y,"(src/main/rehearsal.py), so the run above is that one over the staged units."
 rsc/schema/WORKFLOW.md,183,doc,src/validation_matrix.py,Y,"the shared renderer `src/validation_matrix.py` whenever the log changes, so it can never"
 rsc/schema/WORKFLOW.md,196,doc,src/main/validation_audit.py,Y,"(`src/main/validation_audit.py`), which the collate also performs as its corpus step -"
-rsc/schema/WORKFLOW.md,228,doc,rsc/metamodel/join_kinds.csv,Y,always-null claims the corpus has outgrown (`rsc/metamodel/join_kinds.csv` states
-rsc/schema/WORKFLOW.md,239,doc,rsc/metamodel/join.csv,Y,Open `rsc/metamodel/join.csv` and:
-rsc/schema/WORKFLOW.md,242,doc,rsc/schema/export/claude/conversations,Y,"to the repo root (`rsc/schema/export/claude/conversations#/definitions/…`,"
-rsc/schema/WORKFLOW.md,243,doc,rsc/schema/agent/claude/session,Y,"`rsc/schema/agent/claude/session#/definitions/…`, `rsc/reference/mcp#/$defs/…` -"
-rsc/schema/WORKFLOW.md,246,doc,src/main/latest.py,Y,"reference project against its lineage (`src/main/latest.py`), so a mint costs this file"
-rsc/schema/WORKFLOW.md,278,doc,rsc/reference,Y,### 5. Check rsc/reference
-rsc/schema/WORKFLOW.md,280,doc,rsc/reference,Y,"`rsc/reference/` holds upstream reference artefacts byte-for-byte, one directory"
-rsc/schema/WORKFLOW.md,284,doc,src/main/mcp/derivation.json,Y,"`src/main/mcp/derivation.json` declares read by `corpus-yoga mcp derive`, which generates the house factoring from it th"
-rsc/schema/WORKFLOW.md,286,doc,rsc/reference/mcp/generate.md,Y,into `schema.json`; `rsc/reference/mcp/generate.md` states the generation);
-rsc/schema/WORKFLOW.md,287,doc,rsc/reference/JSONSchema/draft-04,Y,"`rsc/reference/JSONSchema/draft-04/` holds the draft-04 meta-schema, the dialect"
-rsc/schema/WORKFLOW.md,288,doc,src/schema_walk.py,Y,"every house schema declares, and the declaration `src/schema_walk.py` derives every"
-rsc/schema/WORKFLOW.md,294,doc,rsc/reference/mcp/provenance.csv,Y,"(`rsc/reference/mcp/provenance.csv`, `rsc/reference/JSONSchema/provenance.csv`)"
-rsc/schema/WORKFLOW.md,294,doc,rsc/reference/JSONSchema/provenance.csv,Y,"(`rsc/reference/mcp/provenance.csv`, `rsc/reference/JSONSchema/provenance.csv`)"
-rsc/schema/WORKFLOW.md,296,doc,rsc/reference/mcp/reference.json,Y,"sha256), and the reference declaration (`rsc/reference/mcp/reference.json`,"
-rsc/schema/WORKFLOW.md,297,doc,rsc/reference/JSONSchema/reference.json,Y,"`rsc/reference/JSONSchema/reference.json`) names upstream and, where upstream"
-rsc/schema/WORKFLOW.md,300,doc,rsc/metamodel/join.csv,Y,"validates against it, no house diagnostic runs over it, and `rsc/metamodel/join.csv`"
-rsc/schema/WORKFLOW.md,305,doc,rsc/reference,Y,"`fetch/reference`, and writes nothing under `rsc/reference`; `corpus-yoga"
-rsc/schema/WORKFLOW.md,309,doc,rsc/reference,Y,reaches `rsc/reference` as a commit - the fetched files and their `fetched.csv`
-rsc/schema/WORKFLOW.md,317,doc,rsc/schema/mcp/2026-07-28/mcpMessage,Y,"`rsc/schema/mcp/2026-07-28/mcpMessage/` is the house factoring of the mcp schema (issues/562, issues/598), a"
-rsc/schema/WORKFLOW.md,318,doc,src/main/mcp/factoring.py,Y,committed derivation: `corpus-yoga mcp derive` (`src/main/mcp/factoring.py`)
-rsc/schema/WORKFLOW.md,320,doc,rsc/rpus/grammar/TypeScript,Y,read through the parser generated from `rsc/rpus/grammar/TypeScript` into the flat
-rsc/schema/WORKFLOW.md,322,doc,src/main/mcp/generation.py,Y,"(`src/main/mcp/generation.py`), composed over the extends clauses and tagged by"
-rsc/schema/WORKFLOW.md,323,doc,src/main/mcp/extraction.py,Y,"the categories `src/main/mcp/extraction.py` reads (issues/581, issues/595; the two tables"
-rsc/schema/WORKFLOW.md,324,doc,rsc/cache_io.csv,Y,"faced under `cache/mcp/`, `rsc/cache_io.csv`) - and from the hand-written tables"
-rsc/schema/WORKFLOW.md,325,doc,rsc/schema/mcp/2026-07-28/mcpMessage/description.csv,Y,beside the version file: `rsc/schema/mcp/2026-07-28/mcpMessage/description.csv` (house
-rsc/schema/WORKFLOW.md,327,doc,rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv,Y,`rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv` (the definitions no message
-rsc/schema/WORKFLOW.md,329,doc,rsc/schema/mcp/2026-07-28/mcpMessage/layer.csv,Y,"refuses to disagree with), `rsc/schema/mcp/2026-07-28/mcpMessage/layer.csv` (the layers"
-rsc/schema/WORKFLOW.md,332,doc,rsc/schema/mcp/2026-07-28/mcpMessage/category_layer.csv,Y,`rsc/schema/mcp/2026-07-28/mcpMessage/category_layer.csv` (the house's reading of the
-rsc/schema/WORKFLOW.md,333,doc,rsc/schema/mcp/2026-07-28/mcpMessage/placement.csv,Y,"`@category` tags into those layers), `rsc/schema/mcp/2026-07-28/mcpMessage/placement.csv`"
-rsc/schema/WORKFLOW.md,335,doc,rsc/schema/mcp/2026-07-28/mcpMessage/addition.csv,Y,and `rsc/schema/mcp/2026-07-28/mcpMessage/addition.csv` (where the house reads differently
-rsc/schema/WORKFLOW.md,342,doc,src/main/mcp/face.py,Y,"`cache/mcp/` (`src/main/mcp/face.py`, issues/605): the consumer face, every"
-rsc/schema/WORKFLOW.md,352,doc,rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,Y,"`rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md`; its mint is the derive's, not step 2's"
-rsc/schema/WORKFLOW.md,367,doc,rsc/metamodel/metamodel.json,Y,`rsc/metamodel/metamodel.json` is the hand-curated cross-family type reference - a table of
-rsc/schema/WORKFLOW.md,369,doc,rsc/metamodel/metamodel.schema.json,Y,"against the row shape beside it, `rsc/metamodel/metamodel.schema.json` (`model.table_valid`,"
-rsc/schema/WORKFLOW.md,370,doc,rsc/CALCULUS.md,Y,issues/591) - under the `curate` disposal discipline (issues/19; rsc/CALCULUS.md) as TWO
-rsc/schema/WORKFLOW.md,371,doc,src/main/metamodel/curation.py,Y,"loops with different pressure, both computed by `src/main/metamodel/curation.py`"
-rsc/schema/WORKFLOW.md,381,doc,rsc/metamodel/join_kinds.csv,Y,"are declared data — `rsc/metamodel/join_kinds.csv`, each with its claim class —"
-rsc/schema/WORKFLOW.md,386,doc,rsc/metamodel/rejected.txt,Y,there or REJECTED with a reason in `rsc/metamodel/rejected.txt` — and every
-rsc/schema/WORKFLOW.md,411,doc,rsc/test/run.log,Y,git diff rsc/test/run.log
-rsc/schema/WORKFLOW.md,418,doc,src/test/dev/check,Y,`src/test/dev/check/`. Adding a schema version multiplies invocations of existing checks and
+rsc/schema/WORKFLOW.md,226,doc,rsc/metamodel/join_kinds.csv,Y,always-null claims the corpus has outgrown (`rsc/metamodel/join_kinds.csv` states
+rsc/schema/WORKFLOW.md,237,doc,rsc/metamodel/join.csv,Y,Open `rsc/metamodel/join.csv` and:
+rsc/schema/WORKFLOW.md,240,doc,rsc/schema/export/claude/conversations,Y,"to the repo root (`rsc/schema/export/claude/conversations#/definitions/…`,"
+rsc/schema/WORKFLOW.md,241,doc,rsc/schema/agent/claude/session,Y,"`rsc/schema/agent/claude/session#/definitions/…`, `rsc/reference/mcp#/$defs/…` -"
+rsc/schema/WORKFLOW.md,244,doc,src/main/latest.py,Y,"reference project against its lineage (`src/main/latest.py`), so a mint costs this file"
+rsc/schema/WORKFLOW.md,276,doc,rsc/reference,Y,### 5. Check rsc/reference
+rsc/schema/WORKFLOW.md,278,doc,rsc/reference,Y,"`rsc/reference/` holds upstream reference artefacts byte-for-byte, one directory"
+rsc/schema/WORKFLOW.md,282,doc,src/main/mcp/derivation.json,Y,"`src/main/mcp/derivation.json` declares read by `corpus-yoga mcp derive`, which generates the house factoring from it th"
+rsc/schema/WORKFLOW.md,284,doc,rsc/reference/mcp/generate.md,Y,into `schema.json`; `rsc/reference/mcp/generate.md` states the generation);
+rsc/schema/WORKFLOW.md,285,doc,rsc/reference/JSONSchema/draft-04,Y,"`rsc/reference/JSONSchema/draft-04/` holds the draft-04 meta-schema, the dialect"
+rsc/schema/WORKFLOW.md,286,doc,src/schema_walk.py,Y,"every house schema declares, and the declaration `src/schema_walk.py` derives every"
+rsc/schema/WORKFLOW.md,292,doc,rsc/reference/mcp/provenance.csv,Y,"(`rsc/reference/mcp/provenance.csv`, `rsc/reference/JSONSchema/provenance.csv`)"
+rsc/schema/WORKFLOW.md,292,doc,rsc/reference/JSONSchema/provenance.csv,Y,"(`rsc/reference/mcp/provenance.csv`, `rsc/reference/JSONSchema/provenance.csv`)"
+rsc/schema/WORKFLOW.md,294,doc,rsc/reference/mcp/reference.json,Y,"sha256), and the reference declaration (`rsc/reference/mcp/reference.json`,"
+rsc/schema/WORKFLOW.md,295,doc,rsc/reference/JSONSchema/reference.json,Y,"`rsc/reference/JSONSchema/reference.json`) names upstream and, where upstream"
+rsc/schema/WORKFLOW.md,298,doc,rsc/metamodel/join.csv,Y,"validates against it, no house diagnostic runs over it, and `rsc/metamodel/join.csv`"
+rsc/schema/WORKFLOW.md,303,doc,rsc/reference,Y,"`fetch/reference`, and writes nothing under `rsc/reference`; `corpus-yoga"
+rsc/schema/WORKFLOW.md,307,doc,rsc/reference,Y,reaches `rsc/reference` as a commit - the fetched files and their `fetched.csv`
+rsc/schema/WORKFLOW.md,315,doc,rsc/schema/mcp/2026-07-28/mcpMessage,Y,"`rsc/schema/mcp/2026-07-28/mcpMessage/` is the house factoring of the mcp schema (issues/562, issues/598), a"
+rsc/schema/WORKFLOW.md,316,doc,src/main/mcp/factoring.py,Y,committed derivation: `corpus-yoga mcp derive` (`src/main/mcp/factoring.py`)
+rsc/schema/WORKFLOW.md,318,doc,rsc/rpus/grammar/TypeScript,Y,read through the parser generated from `rsc/rpus/grammar/TypeScript` into the flat
+rsc/schema/WORKFLOW.md,320,doc,src/main/mcp/generation.py,Y,"(`src/main/mcp/generation.py`), composed over the extends clauses and tagged by"
+rsc/schema/WORKFLOW.md,321,doc,src/main/mcp/extraction.py,Y,"the categories `src/main/mcp/extraction.py` reads (issues/581, issues/595; the two tables"
+rsc/schema/WORKFLOW.md,322,doc,rsc/cache_io.csv,Y,"faced under `cache/mcp/`, `rsc/cache_io.csv`) - and from the hand-written tables"
+rsc/schema/WORKFLOW.md,323,doc,rsc/schema/mcp/2026-07-28/mcpMessage/description.csv,Y,beside the version file: `rsc/schema/mcp/2026-07-28/mcpMessage/description.csv` (house
+rsc/schema/WORKFLOW.md,325,doc,rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv,Y,`rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv` (the definitions no message
+rsc/schema/WORKFLOW.md,327,doc,rsc/schema/mcp/2026-07-28/mcpMessage/layer.csv,Y,"refuses to disagree with), `rsc/schema/mcp/2026-07-28/mcpMessage/layer.csv` (the layers"
+rsc/schema/WORKFLOW.md,330,doc,rsc/schema/mcp/2026-07-28/mcpMessage/category_layer.csv,Y,`rsc/schema/mcp/2026-07-28/mcpMessage/category_layer.csv` (the house's reading of the
+rsc/schema/WORKFLOW.md,331,doc,rsc/schema/mcp/2026-07-28/mcpMessage/placement.csv,Y,"`@category` tags into those layers), `rsc/schema/mcp/2026-07-28/mcpMessage/placement.csv`"
+rsc/schema/WORKFLOW.md,333,doc,rsc/schema/mcp/2026-07-28/mcpMessage/addition.csv,Y,and `rsc/schema/mcp/2026-07-28/mcpMessage/addition.csv` (where the house reads differently
+rsc/schema/WORKFLOW.md,340,doc,src/main/mcp/face.py,Y,"`cache/mcp/` (`src/main/mcp/face.py`, issues/605): the consumer face, every"
+rsc/schema/WORKFLOW.md,350,doc,rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,Y,"`rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md`; its mint is the derive's, not step 2's"
+rsc/schema/WORKFLOW.md,365,doc,rsc/metamodel/metamodel.json,Y,`rsc/metamodel/metamodel.json` is the hand-curated cross-family type reference - a table of
+rsc/schema/WORKFLOW.md,367,doc,rsc/metamodel/metamodel.schema.json,Y,"against the row shape beside it, `rsc/metamodel/metamodel.schema.json` (`model.table_valid`,"
+rsc/schema/WORKFLOW.md,368,doc,rsc/CALCULUS.md,Y,issues/591) - under the `curate` disposal discipline (issues/19; rsc/CALCULUS.md) as TWO
+rsc/schema/WORKFLOW.md,369,doc,src/main/metamodel/curation.py,Y,"loops with different pressure, both computed by `src/main/metamodel/curation.py`"
+rsc/schema/WORKFLOW.md,379,doc,rsc/metamodel/join_kinds.csv,Y,"are declared data — `rsc/metamodel/join_kinds.csv`, each with its claim class —"
+rsc/schema/WORKFLOW.md,384,doc,rsc/metamodel/rejected.txt,Y,there or REJECTED with a reason in `rsc/metamodel/rejected.txt` — and every
+rsc/schema/WORKFLOW.md,409,doc,rsc/test/run.log,Y,git diff rsc/test/run.log
+rsc/schema/WORKFLOW.md,416,doc,src/test/dev/check,Y,`src/test/dev/check/`. Adding a schema version multiplies invocations of existing checks and
 rsc/schema/agent/claude/session/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
 rsc/schema/agent/claude/session/CHANGELOG.md,243,history,rsc/model/model_join.csv,N,"and asserted identical in rsc/model/model_join.csv, so an id neither knows refuses in both. The"
 rsc/schema/agent/claude/session/CHANGELOG.md,265,history,rsc/metamodel/join.csv,Y,"- A description that names the table of shared types (in place) names it where it now stands, `rsc/metamodel/join.csv`, "
@@ -1484,6 +1484,7 @@ src/test/dev/check/room.py,910,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{
 src/test/dev/check/schema.py,30,comment,rsc/provider/providers.csv,Y,segment that is a row of rsc/provider/providers.csv or a lineage the reference holds under
 src/test/dev/check/schema.py,61,comment,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"(rsc/rpus/grammar/JSONSchema/draft04.g4), annotation or restriction - $ref, a JSON"
 src/test/dev/check/schema.py,105,comment,rsc/reference/JSONSchema/draft-04/schema.json,Y,"(rsc/reference/JSONSchema/draft-04/schema.json), the dialect every one of them"
+src/test/dev/check/schema.py,176,comment,rsc/schema/WORKFLOW.md,Y,"the version it replaces in the one form rsc/schema/WORKFLOW.md teaches, and no version"
 src/test/dev/check/schema.py,22,path_str,rsc/schema,Y,"@check(tier='schema', on=['rsc/schema', 'src/main', 'rsc/provider'], says=("
 src/test/dev/check/schema.py,22,path_str,src/main,Y,"@check(tier='schema', on=['rsc/schema', 'src/main', 'rsc/provider'], says=("
 src/test/dev/check/schema.py,22,path_str,rsc/provider,Y,"@check(tier='schema', on=['rsc/schema', 'src/main', 'rsc/provider'], says=("
@@ -1494,20 +1495,20 @@ src/test/dev/check/schema.py,84,path_str,rsc/schema,Y,"@check(tier='schema', say
 src/test/dev/check/schema.py,99,path_str,rsc/schema,Y,"@check(tier='schema', on=['rsc/schema', 'rsc/reference/JSONSchema'], says=("
 src/test/dev/check/schema.py,99,path_str,rsc/reference/JSONSchema,Y,"@check(tier='schema', on=['rsc/schema', 'rsc/reference/JSONSchema'], says=("
 src/test/dev/check/schema.py,127,path_str,rsc/schema,Y,"@check(tier='schema', says=('schema.single_version',), on=['rsc/schema'])"
-src/test/dev/check/schema.py,142,path_str,rsc/schema,Y,"@check(tier='schema', says=('schema.changelog_narrative', 'schema.changelog_no_todo'), on=['rsc/schema'])"
-src/test/dev/check/schema.py,164,path_str,rsc/schema,Y,"@check(tier='schema', says=('schema.has_versions', *DIAGNOSTIC_NAMES), on=['rsc/schema'])"
-src/test/dev/check/schema.py,208,path_str,src/main/validate.py,Y,"@check(tier='code', on=['src/main/validate.py', 'src/test'], says=("
-src/test/dev/check/schema.py,208,path_str,src/test,Y,"@check(tier='code', on=['src/main/validate.py', 'src/test'], says=("
-src/test/dev/check/schema.py,265,path_str,src/validation_matrix.py,Y,"@check(tier='code', on=['src/validation_matrix.py', 'src/main/validation_verdict.py', 'src/main/validate_versions.py', '"
-src/test/dev/check/schema.py,265,path_str,src/main/validation_verdict.py,Y,"@check(tier='code', on=['src/validation_matrix.py', 'src/main/validation_verdict.py', 'src/main/validate_versions.py', '"
-src/test/dev/check/schema.py,265,path_str,src/main/validate_versions.py,Y,"@check(tier='code', on=['src/validation_matrix.py', 'src/main/validation_verdict.py', 'src/main/validate_versions.py', '"
-src/test/dev/check/schema.py,265,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/validation_matrix.py', 'src/main/validation_verdict.py', 'src/main/validate_versions.py', '"
-src/test/dev/check/schema.py,303,path_str,src/main/cli/pipeline/tail.py,Y,"@check(tier='code', on=['src/main/cli/pipeline/tail.py', 'src/main/validate_versions.py', 'src/main/validate.py', 'src/m"
-src/test/dev/check/schema.py,303,path_str,src/main/validate_versions.py,Y,"@check(tier='code', on=['src/main/cli/pipeline/tail.py', 'src/main/validate_versions.py', 'src/main/validate.py', 'src/m"
-src/test/dev/check/schema.py,303,path_str,src/main/validate.py,Y,"@check(tier='code', on=['src/main/cli/pipeline/tail.py', 'src/main/validate_versions.py', 'src/main/validate.py', 'src/m"
-src/test/dev/check/schema.py,303,path_str,src/main/validation_verdict.py,Y,"@check(tier='code', on=['src/main/cli/pipeline/tail.py', 'src/main/validate_versions.py', 'src/main/validate.py', 'src/m"
-src/test/dev/check/schema.py,304,path_str,src/main/rehearsal.py,Y,"'src/main/rehearsal.py', 'src/main/corpus.py'], says=("
-src/test/dev/check/schema.py,304,path_str,src/main/corpus.py,Y,"'src/main/rehearsal.py', 'src/main/corpus.py'], says=("
+src/test/dev/check/schema.py,173,path_str,rsc/schema,Y,"'schema.changelog_replaces'), on=['rsc/schema'])"
+src/test/dev/check/schema.py,200,path_str,rsc/schema,Y,"@check(tier='schema', says=('schema.has_versions', *DIAGNOSTIC_NAMES), on=['rsc/schema'])"
+src/test/dev/check/schema.py,244,path_str,src/main/validate.py,Y,"@check(tier='code', on=['src/main/validate.py', 'src/test'], says=("
+src/test/dev/check/schema.py,244,path_str,src/test,Y,"@check(tier='code', on=['src/main/validate.py', 'src/test'], says=("
+src/test/dev/check/schema.py,301,path_str,src/validation_matrix.py,Y,"@check(tier='code', on=['src/validation_matrix.py', 'src/main/validation_verdict.py', 'src/main/validate_versions.py', '"
+src/test/dev/check/schema.py,301,path_str,src/main/validation_verdict.py,Y,"@check(tier='code', on=['src/validation_matrix.py', 'src/main/validation_verdict.py', 'src/main/validate_versions.py', '"
+src/test/dev/check/schema.py,301,path_str,src/main/validate_versions.py,Y,"@check(tier='code', on=['src/validation_matrix.py', 'src/main/validation_verdict.py', 'src/main/validate_versions.py', '"
+src/test/dev/check/schema.py,301,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/validation_matrix.py', 'src/main/validation_verdict.py', 'src/main/validate_versions.py', '"
+src/test/dev/check/schema.py,339,path_str,src/main/cli/pipeline/tail.py,Y,"@check(tier='code', on=['src/main/cli/pipeline/tail.py', 'src/main/validate_versions.py', 'src/main/validate.py', 'src/m"
+src/test/dev/check/schema.py,339,path_str,src/main/validate_versions.py,Y,"@check(tier='code', on=['src/main/cli/pipeline/tail.py', 'src/main/validate_versions.py', 'src/main/validate.py', 'src/m"
+src/test/dev/check/schema.py,339,path_str,src/main/validate.py,Y,"@check(tier='code', on=['src/main/cli/pipeline/tail.py', 'src/main/validate_versions.py', 'src/main/validate.py', 'src/m"
+src/test/dev/check/schema.py,339,path_str,src/main/validation_verdict.py,Y,"@check(tier='code', on=['src/main/cli/pipeline/tail.py', 'src/main/validate_versions.py', 'src/main/validate.py', 'src/m"
+src/test/dev/check/schema.py,340,path_str,src/main/rehearsal.py,Y,"'src/main/rehearsal.py', 'src/main/corpus.py'], says=("
+src/test/dev/check/schema.py,340,path_str,src/main/corpus.py,Y,"'src/main/rehearsal.py', 'src/main/corpus.py'], says=("
 src/test/dev/check/schema.py,70,path_str,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,f'rsc/rpus/grammar/JSONSchema/draft04.g4 gives {missing} neither role - name each in its annotation or restriction rule'
 src/test/dev/check/schema.py,42,path_str,src/main,Y,"f'src/main/{""/"".join(parts)} is no directory - the family sits where no code writes against it; '"
 src/test/dev/check/site.py,16,path_str,src/main/page_declaration.py,Y,"@check(tier='code', on=['src/main/page_declaration.py', 'src/main/markdown_projection.py', 'src/main/compare_pages.py'],"
