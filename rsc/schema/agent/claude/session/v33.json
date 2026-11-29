@@ -2366,7 +2366,7 @@
     },
     "DataFlowToolUseEntry": {
       "title": "DataFlowToolUseEntry",
-      "description": "A tool use by its id and the tool it ran. Observed 749 times, on the two snapshot records alone: tool_name Bash, Write, Edit, Read, Skill or ToolSearch.",
+      "description": "A tool use by its id and the tool it ran. Observed 749 times, on the two snapshot records alone: tool_name Bash, Write, Edit, Read, Skill or ToolSearch. Observed six times more with no_message beside them, on three data-flow-records records without snapshot of reading-room's session c47d8eb9, 2026-11-28: tool_name SubagentHandback or Bash.",
       "type": "object",
       "required": [
         "tool_name",
@@ -2379,6 +2379,10 @@
         },
         "tool_use_id": {
           "$ref": "#/definitions/ToolUseId"
+        },
+        "no_message": {
+          "description": "Observed value: true, on six entries of reading-room's session c47d8eb9 of 2026-11-28 - three SubagentHandback entries, each tool_use_id a hand-back's handbackToolUseId, and three Bash entries - and on no other entry. None of the six ids is the id of a tool_use block in the transcript. Read as marking a tool use no message of this transcript carries - a reading of six entries, which an entry carrying it whose id is a tool_use block's id in the transcript would contradict. Undeclared before v33.",
+          "type": "boolean"
         }
       }
     },
@@ -2440,7 +2444,7 @@
     },
     "PeerTurnOrigin": {
       "title": "PeerTurnOrigin",
-      "description": "A message from another agent of the session delivered as a turn (2.1.322 onward). Observed once, a subagent's final report, with all six keys beside kind; which of them every peer message carries is unread, so each is optional.",
+      "description": "A message from another agent of the session delivered as a turn (2.1.322 onward). Observed once, a subagent's final report, with all six keys beside kind; then on four turns of reading-room's session c47d8eb9 of 2026-11-28 (2.1.332), four subagents' final reports, with those six and handbackToolUseId beside kind. Which of them every peer message carries is unread, so each is optional.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2463,7 +2467,7 @@
           "type": "string"
         },
         "name": {
-          "description": "The type of the agent a peer origin's message came from (2.1.322 onward). Observed value: \"general-purpose\", on that one turn. Undeclared before v30.",
+          "description": "The type of the agent a peer origin's message came from (2.1.322 onward). Observed values: \"general-purpose\", on that one turn; \"Explore\", on the four turns of c47d8eb9. Undeclared before v30.",
           "type": "string"
         },
         "body": {
@@ -2477,6 +2481,10 @@
         "handbackReportText": {
           "description": "A hand-back's report as the agent wrote it, without the harness's frame (2.1.322 onward). Undeclared before v30.",
           "type": "string"
+        },
+        "handbackToolUseId": {
+          "description": "A tool use id a hand-back carries (2.1.332 onward). Observed on four turns of reading-room's session c47d8eb9 of 2026-11-28, each a ToolUseId; on three of them it is the tool_use_id of a SubagentHandback data-flow entry, and on none the id of a tool_use block in the transcript - the Agent calls that launched the four subagents carry other ids. Read as the id the harness gives the hand-back itself - a reading of four turns, which a hand-back whose id is that of the Agent call launching its subagent would contradict. Undeclared before v33.",
+          "$ref": "#/definitions/ToolUseId"
         }
       }
     },

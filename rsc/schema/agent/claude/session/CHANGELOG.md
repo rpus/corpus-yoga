@@ -6,6 +6,56 @@ and git-ignored: each datum directory under `tmp/cache/` carries a `matrix.md` b
 
 ---
 
+## v33
+
+A subagent's hand-back carries a tool use id, and a data-flow entry can mark a tool use no message
+of the transcript carries. Reading-room's live session `c47d8eb9-e7e5-463a-9933-86d8e60f5bdf`, of
+Claude Code 2.1.332, staged by `corpus-yoga agent capture`, is refused at v32 by the rehearsal of
+2026-11-29T180221Z at its record 11997: a peer origin holding the key `handbackToolUseId`
+(issues/1214). Checked against v32 whole, the rehearsal's conversion of the session (12,711
+records) fails on seven records, in two shapes, and no others:
+
+- `handbackToolUseId` on the origin of four `user` turns of 2026-11-28, records 11997, 12018,
+  12038 and 12057, each a subagent's final report: `kind` "peer", the six keys v32 declares beside
+  it - `name` "Explore", `handback` true, `from` equal to `senderTaskId` on all four - and
+  `handbackToolUseId`, `toolu_` and 24 letters and digits on all four. None of the four is the id
+  of a `tool_use` block in the transcript; the `Agent` calls that launched the four subagents,
+  records 11928 to 11931, carry four other ids.
+- `no_message` true on six `{tool_name, tool_use_id}` entries of three `data-flow-records` records
+  without `snapshot`, records 12012, 12031 and 12053: three with `tool_name` "SubagentHandback",
+  each `tool_use_id` the `handbackToolUseId` of records 11997, 12018 and 12038, and three with
+  `tool_name` "Bash", whose ids no `tool_use` block in the transcript holds either. The session's
+  other 954 such entries, all on its two `snapshot` records, carry no `no_message`.
+
+That `handbackToolUseId` is the id the harness gives the hand-back itself, and that `no_message`
+marks a tool use no message of this transcript carries, are readings of one session, which a
+hand-back carrying the id of the `Agent` call that launched its subagent, or a marked entry whose
+id a `tool_use` block in the transcript holds, would contradict.
+
+Validated on reading-room, 2026-11-29, over the rehearsal's conversion of the staged session and
+the 26 held sessions' conversions: v32 refuses the staged one, at its seven records, and admits the
+26; v33 admits all 27. v33 adds two optional keys and narrows nothing, so every datum v32 admits,
+v33 admits.
+
+### Replaces
+
+v32
+
+#### Restricted
+
+None.
+
+#### Relaxed
+
+- `PeerTurnOrigin`: admits an optional `handbackToolUseId`, a `ToolUseId`.
+- `DataFlowToolUseEntry`: admits an optional `no_message`, a boolean.
+
+#### Refactored
+
+- `PeerTurnOrigin`'s description and its `name`'s, and `DataFlowToolUseEntry`'s description, name
+  the four hand-backs and six entries of c47d8eb9 beside the observations v30 and v32 recorded. No
+  validation effect.
+
 ## v32
 
 A session records that it continues from a session it compacted, and Claude Code 2.1.332 records
