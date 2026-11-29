@@ -139,15 +139,51 @@ def check_schema_single_version(run) -> None:
             check='schema.single_version')
 
 
-@check(tier='schema', says=('schema.changelog_narrative', 'schema.changelog_no_todo'), on=['rsc/schema'])
+def _replaces_faults(changelog_text: str) -> list[str]:
+    """Each section of a CHANGELOG whose ### Replaces does not have the one form: a section
+    ## vN, N above 1, holds exactly one ### Replaces whose body is the bare predecessor
+    v(N-1); a family's first section, v1, holds none."""
+    faults = []
+    sections: list[tuple[str, list[str]]] = []
+    for line in changelog_text.splitlines():
+        if line.startswith('## '):
+            sections.append((line[3:].split()[0] if line[3:].split() else '', []))
+        elif sections:
+            sections[-1][1].append(line)
+    for version, lines in sections:
+        number = int(version[1:]) if version[:1] == 'v' and version[1:].isdigit() else None
+        bodies = []
+        for index, line in enumerate(lines):
+            if line.startswith('### Replaces'):
+                body = []
+                for following in lines[index + 1:]:
+                    if following.startswith('#'):
+                        break
+                    if following.strip():
+                        body.append(following.strip())
+                bodies.append(' '.join(body))
+        expected = [f'v{number - 1}'] if number and number > 1 else []
+        if number is None or bodies != expected:
+            faults.append(f'## {version}: ### Replaces {bodies or "absent"}, the form is '
+                          f'{expected or "none, the first version"}')
+    return faults
+
+
+@check(tier='schema', says=('schema.changelog_narrative', 'schema.changelog_no_todo',
+                            'schema.changelog_replaces'), on=['rsc/schema'])
 def check_schema_changelogs(run) -> None:
-    """Every schema family's CHANGELOG narrates every version, and no version carries
-    TODO descriptions — properties of the committed artifacts, not of any pipeline.
+    """Every schema family's CHANGELOG narrates every version, each version's section names
+    the version it replaces in the one form rsc/schema/WORKFLOW.md teaches, and no version
+    carries TODO descriptions — properties of the committed artifacts, not of any pipeline.
     (Whether each version is registered in the validation matrix is the data gate's
     concern: corpus-yoga pipeline audit.)"""
     for schema_name, schema_dir in sorted(_schema_families().items()):
         changelog = schema_dir / 'CHANGELOG.md'
         changelog_text = changelog.read_text() if changelog.exists() else ''
+        faults = _replaces_faults(changelog_text)
+        run(f'{schema_name}: changelog_replaces: each section names its predecessor', not faults,
+            f'{changelog.relative_to(REPO_ROOT)}: ' + '; '.join(faults) if faults else None,
+            check='schema.changelog_replaces')
         for path in _sorted_versions(schema_dir):
             v = path.stem
             run(f'{schema_name}: changelog_narrative: {v}',
