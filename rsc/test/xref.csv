@@ -817,7 +817,7 @@ rsc/site/README.md,1,doc,rsc/site,Y,"# rsc/site - the rpus.co web surface, as au
 rsc/site/README.md,10,doc,rsc/site/corpus-yoga.html,Y,"naming the page, where a page's source has left. `rsc/site/corpus-yoga.html` is the corpus-yoga landing, served at"
 rsc/site/README.md,37,doc,src/main/compare_pages.py,Y,"(`src/main/compare_pages.py`, issues/652), since a line diff of two renders"
 rsc/site/README.md,39,doc,rsc/site,Y,"never deletes one, so a page that left rsc/site/ would stay on rpus.co unseen;"
-rsc/test/prepare-commit-msg-hook.sh,6,comment,src/main/stamp_signature.sh,Y,# worktree runs the worktree's own src/main/stamp_signature.sh (issues/1216). A stamp that cannot
+rsc/test/prepare-commit-msg-hook.sh,6,comment,src/main/stamp_signature.sh,Y,# worktree runs the worktree's own src/main/stamp_signature.sh (issues/1216). A tree that holds no
 src/declared_parser.py,121,comment,src/main/tier.py,Y,"A declared repo-relative path under the tiers in force (src/main/tier.py, issues/702): a"
 src/main/agent/claude/list_sessions.sh,6,comment,src/main/agent/claude/list_sessions.sh,Y,#   src/main/agent/claude/list_sessions.sh <store>/<machine>/<project>
 src/main/agent/claude/project_conversation.py,22,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/agent/claude/project_conversation.py         <session-dir>    # reads <session-dir>/se
@@ -1341,7 +1341,7 @@ src/main/stamp_signature.sh,59,comment,src/main/provider.py,Y,"# The triad is de
 src/main/stamp_signature.sh,61,comment,rsc/provider/providers.csv,Y,"# (rsc/provider/providers.csv) whose declared session variable this environment carries,"
 src/main/stamp_signature.sh,63,comment,src/main/provider.sh,Y,"# row's variable is set. Every verb's log opens with the same triad (src/main/provider.sh),"
 src/main/stamp_signature.sh,65,comment,src/run_python_script.sh,Y,"# src/run_python_script.sh (issues/478); where that cannot run the commit is refused, as the"
-src/main/stamp_signature.sh,68,comment,src/main/provider.sh,Y,# shellcheck source=src/main/provider.sh
+src/main/stamp_signature.sh,67,comment,src/main/provider.sh,Y,# shellcheck source=src/main/provider.sh
 src/main/standing.py,5,comment,src/main/cli/status/report.py,Y,"corpus-yoga status says as its now: (src/main/cli/status/report.py), which the launcher's"
 src/main/standing.py,6,comment,src/main/reply.py,Y,"reply says after every act (src/main/reply.py, issues/1016). No noun's status runs another,"
 src/main/steps.sh,28,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
@@ -1447,20 +1447,21 @@ src/test/dev/check/pipeline.py,645,path_str,src/main/corpus_shape.sh,Y,"@check(t
 src/test/dev/check/pipeline.py,645,path_str,src/main/compare_pages.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
 src/test/dev/check/room.py,650,comment,rsc/provider/providers.csv,Y,"The provider registry (rsc/provider/providers.csv) parses, and every"
 src/test/dev/check/room.py,687,comment,rsc/test/prepare-commit-msg-hook.sh,Y,rsc/test/prepare-commit-msg-hook.sh - and no code; every commit is made in a `git worktree add` of it
-src/test/dev/check/room.py,754,comment,rsc/test/run.log,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
-src/test/dev/check/room.py,754,comment,rsc/test/xref.csv,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
+src/test/dev/check/room.py,695,comment,src/main/stamp_signature.sh,Y,"branch based on main before src/main/stamp_signature.sh - is refused, the hook naming the rebase onto"
+src/test/dev/check/room.py,768,comment,rsc/test/run.log,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
+src/test/dev/check/room.py,768,comment,rsc/test/xref.csv,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
 src/test/dev/check/room.py,667,path_str,src/main/cli/browser,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
 src/test/dev/check/room.py,667,path_str,src/main/browser,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
 src/test/dev/check/room.py,667,path_str,src/main/cli/agent,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
-src/test/dev/check/room.py,760,path_str,rsc/test/run.log,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
-src/test/dev/check/room.py,760,path_str,rsc/test/xref.csv,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
-src/test/dev/check/room.py,760,path_str,rsc/test/xref_expected_score,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
-src/test/dev/check/room.py,761,path_str,rsc/test/pre-commit-hook.sh,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,761,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,761,path_str,src/main/corpus.py,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,765,path_str,rsc/test/pre-commit-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,765,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,765,path_str,src/main/corpus.py,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,774,path_str,rsc/test/run.log,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
+src/test/dev/check/room.py,774,path_str,rsc/test/xref.csv,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
+src/test/dev/check/room.py,774,path_str,rsc/test/xref_expected_score,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
+src/test/dev/check/room.py,775,path_str,rsc/test/pre-commit-hook.sh,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,775,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,775,path_str,src/main/corpus.py,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,779,path_str,rsc/test/pre-commit-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,779,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,779,path_str,src/main/corpus.py,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
 src/test/dev/check/room.py,27,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
 src/test/dev/check/room.py,27,path_str,src/main/standing.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
 src/test/dev/check/room.py,27,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
@@ -1476,16 +1477,16 @@ src/test/dev/check/room.py,682,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"o
 src/test/dev/check/room.py,682,path_str,src/main/stamp_signature.sh,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
 src/test/dev/check/room.py,682,path_str,src/main/provider.sh,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
 src/test/dev/check/room.py,682,path_str,src/main/provider.py,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
-src/test/dev/check/room.py,751,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh'])"
-src/test/dev/check/room.py,772,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
-src/test/dev/check/room.py,772,path_str,src/test,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
+src/test/dev/check/room.py,765,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh'])"
+src/test/dev/check/room.py,786,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
+src/test/dev/check/room.py,786,path_str,src/test,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
 src/test/dev/check/room.py,265,path_str,src/main/standing.py,Y,None if same else 'src/main/standing.py has no failing(said)' if gather is None
 src/test/dev/check/room.py,491,path_str,src/main,Y,"'src/main has no printer of facts: every status prints prose of its own', check='facts.lines_are_yaml')"
 src/test/dev/check/room.py,665,path_str,rsc/provider/providers.csv,Y,"None if declared else 'rsc/provider/providers.csv declares no provider', check='provider.registry_parses')"
-src/test/dev/check/room.py,795,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
-src/test/dev/check/room.py,820,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
-src/test/dev/check/room.py,951,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
-src/test/dev/check/room.py,981,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
+src/test/dev/check/room.py,809,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
+src/test/dev/check/room.py,834,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
+src/test/dev/check/room.py,965,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
+src/test/dev/check/room.py,995,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
 src/test/dev/check/schema.py,30,comment,rsc/provider/providers.csv,Y,segment that is a row of rsc/provider/providers.csv or a lineage the reference holds under
 src/test/dev/check/schema.py,61,comment,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"(rsc/rpus/grammar/JSONSchema/draft04.g4), annotation or restriction - $ref, a JSON"
 src/test/dev/check/schema.py,105,comment,rsc/reference/JSONSchema/draft-04/schema.json,Y,"(rsc/reference/JSONSchema/draft-04/schema.json), the dialect every one of them"
@@ -1770,12 +1771,12 @@ src/test/dev/run.py,747,comment,rsc/test/run.log,Y,# settle loop above already w
 src/test/dev/run.py,747,comment,rsc/test/xref.csv,Y,# settle loop above already wrote rsc/test/run.log and rsc/test/xref.csv
 src/test/dev/run.sh,5,comment,src/test/dev/run.sh,Y,#   src/test/dev/run.sh [--fix]    # --fix runs every fix command; stages nothing
 src/test/dev/run.sh,6,comment,src/test/dev/run.sh,Y,#   src/test/dev/run.sh --fresh     # ignore the section cache: re-run every check
-src/test/dev/run.sh,36,comment,rsc/test/run.log,Y,# git diff rsc/test/run.log
-src/test/dev/run.sh,83,comment,rsc/test/pre-commit-hook.sh,Y,"# The test is EQUALITY with rsc/test/pre-commit-hook.sh, the one authority on what an"
-src/test/dev/run.sh,131,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
-src/test/dev/run.sh,140,comment,rsc/test/run.log,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
-src/test/dev/run.sh,140,comment,rsc/test/xref.csv,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
-src/test/dev/run.sh,167,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
+src/test/dev/run.sh,35,comment,rsc/test/run.log,Y,# git diff rsc/test/run.log
+src/test/dev/run.sh,79,comment,rsc/test/pre-commit-hook.sh,Y,"# The test is EQUALITY with rsc/test/pre-commit-hook.sh, the one authority on what an"
+src/test/dev/run.sh,127,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
+src/test/dev/run.sh,136,comment,rsc/test/run.log,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
+src/test/dev/run.sh,136,comment,rsc/test/xref.csv,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
+src/test/dev/run.sh,163,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
 src/test/dev/schema_recommendations.py,6,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/test/dev/schema_recommendations.py <instance-file> <schema-file>
 src/test/dev/schema_recommendations.py,6,comment,src/test/dev/schema_recommendations.py,Y,src/run_python_script.sh src/test/dev/schema_recommendations.py <instance-file> <schema-file>
 src/test/dev/xref.py,3,comment,rsc/test/xref.csv,Y,"rebuilds it, writes rsc/test/xref.csv, and reports; the dev gate rebuilds it on every run and holds its"

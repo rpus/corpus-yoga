@@ -63,8 +63,7 @@ export CORPUS_YOGA_ROOT="$repo"
 # row's variable is set. Every verb's log opens with the same triad (src/main/provider.sh),
 # so a log and a commit carry one key. The derivation runs the venv's python through
 # src/run_python_script.sh (issues/478); where that cannot run the commit is refused, as the
-# header rules, whatever the cause - the pre-commit gate's venv vouches for nothing here, since
-# `git commit --no-verify` skips that gate and a hook installed by hand can stand without that gate.
+# header rules, whatever the cause.
 # shellcheck source=src/main/provider.sh
 source "$repo/src/main/provider.sh" || refuse "src/main/provider.sh could not be read"
 triad="$(provider_signature "$repo")" || refuse "the Signature could not be derived - the line above says why"

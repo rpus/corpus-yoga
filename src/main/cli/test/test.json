@@ -16,7 +16,7 @@
     "installs it",
     "not a git checkout",
     "the {hook} hook at {path} is a copy of rsc/test/{hook}-hook.sh",
-    "every commit now runs corpus-yoga test run and is stamped with its Signature; deliberate WIP is git commit --no-verify",
+    "every commit now runs corpus-yoga test run and is stamped with its Signature",
     "rsc/test/xref.csv rewritten; its summary line stands above",
     "the cross-reference table was not rewritten; the lines above name why"
   ],

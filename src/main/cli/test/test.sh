@@ -49,7 +49,7 @@ install_hook() {
     chmod +x "$git_dir/$hook"
     echo "hook: $(phrase "the {hook} hook at {path} is a copy of rsc/test/{hook}-hook.sh" hook="$hook" path="$git_dir/$hook")"
   done
-  effect "$(act test install-hook): DONE - $(phrase "every commit now runs corpus-yoga test run and is stamped with its Signature; deliberate WIP is git commit --no-verify")"
+  effect "$(act test install-hook): DONE - $(phrase "every commit now runs corpus-yoga test run and is stamped with its Signature")"
 }
 
 case "${1-}" in

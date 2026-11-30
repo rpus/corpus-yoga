@@ -678,7 +678,7 @@ def check_provider_registry(run) -> None:
 
 
 @check(tier='code', says=('provider.commit_carries_its_session', 'provider.underivable_signature_refuses_the_commit',
-                           'provider.commit_without_a_session_carries_the_machine'),
+                           'provider.commit_without_a_session_carries_the_machine', 'provider.stampless_tree_refuses_naming_the_rebase'),
        on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'])
 def check_commit_signature(run) -> None:
     """A commit an agent session drafts carries that session's Signature, in the checkout and in a worktree
@@ -691,7 +691,9 @@ def check_commit_signature(run) -> None:
     variable's first eight characters. A commit made with no provider's session variable set - a human at
     the keyboard - reads `Signature: <machine>`, the derivation's own answer. And a commit whose Signature
     cannot be derived - the venv the derivation runs in absent - is refused, the hook saying why, never
-    signed with less than the environment provides."""
+    signed with less than the environment provides. A commit in a worktree whose tree holds no stamp - a
+    branch based on main before src/main/stamp_signature.sh - is refused, the hook naming the rebase onto
+    origin/main that gives the tree one."""
     import os
     import shutil
     import subprocess
@@ -730,6 +732,12 @@ def check_commit_signature(run) -> None:
         underived = git(tree, 'commit', '-q', '--allow-empty', '-m', 'a commit no Signature can be derived for')
         after = git(tree, 'rev-parse', 'HEAD').stdout.strip()
         underived_said = [line for line in git(tree, 'log', '-1', '--format=%B').stdout.splitlines() if line.startswith('Signature:')]
+        environment['CORPUS_YOGA_VENV'] = sys.prefix
+        stampless = Path(scratch).resolve() / 'stampless'
+        git(room, 'worktree', 'add', '-q', '--detach', str(stampless), 'HEAD')
+        stampless_before = git(stampless, 'rev-parse', 'HEAD').stdout.strip()
+        stampless_made = git(stampless, 'commit', '-q', '--allow-empty', '-m', 'a commit in a tree with no stamp')
+        stampless_after = git(stampless, 'rev-parse', 'HEAD').stdout.strip()
     want = f'Signature: {machine}/claude/{session[:8]}'
     said = [line for line in message.splitlines() if line.startswith('Signature:')]
     ok = made.returncode == 0 and said == [want]
@@ -746,6 +754,12 @@ def check_commit_signature(run) -> None:
         refused, None if refused else
         f'the commit {"went through, signed " + repr(underived_said) if underived.returncode == 0 else "was refused saying " + repr(underived.stderr.strip()[-200:])}',
         check='provider.underivable_signature_refuses_the_commit')
+    named = (stampless_made.returncode != 0 and stampless_after == stampless_before
+             and 'NOT DONE' in stampless_made.stderr and 'origin/main' in stampless_made.stderr)
+    run('provider: a commit in a tree that holds no stamp is refused, the hook naming the rebase onto origin/main',
+        named, None if named else
+        f'the commit {"went through" if stampless_made.returncode == 0 else "was refused saying " + repr(stampless_made.stderr.strip()[-200:])}',
+        check='provider.stampless_tree_refuses_naming_the_rebase')
 
 
 @check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh'])
