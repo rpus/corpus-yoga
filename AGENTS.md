@@ -273,9 +273,12 @@ eighth principle or a smell.
   or force-push, assert the branch as a hard gate
   (`[[ "$(git branch --show-current)" == "<branch>" ]]`), never as a
   printed check the chain ignores.
-- The Signature grammar and its hooks are CONTRIBUTING.md's subject;
-  bodies carry the triad by hand from machine-name.txt - never copy
-  another room's.
+- A Signature is stamped, never typed: a commit's by the prepare-commit-msg
+  hook, an issue's and a PR's by `corpus-yoga forge raise`, each derived
+  from the session's own record (src/main/provider.py's signature()). A
+  message drafted by hand carries none, so that a stamp that fails stands
+  alone where it is seen. The grammar and the hooks are CONTRIBUTING.md's
+  subject.
 
 ## building
 

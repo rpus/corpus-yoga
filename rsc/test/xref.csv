@@ -13,6 +13,7 @@ AGENTS.md,75,doc,rsc/test,Y,"- CONTRIBUTING.md is the merge authority: the forge
 AGENTS.md,225,doc,src/main/cli/forge/merge.json,Y,words. Its declaration (src/main/cli/forge/merge.json) is the authority
 AGENTS.md,229,doc,rsc/test,Y,merged work; a conflict outside rsc/test/'s regenerated artifacts is settled by hand. The forge's declared squash settin
 AGENTS.md,231,doc,src/main/cli/forge/forge.csv,Y,"COMMIT_MESSAGES, rows of src/main/cli/forge/forge.csv, explained in"
+AGENTS.md,278,doc,src/main/provider.py,Y,from the session's own record (src/main/provider.py's signature()). A
 CONTRIBUTING.md,18,doc,src/main/cli/forge/rebase.json,Y,"merged work (issues/1147, `src/main/cli/forge/rebase.json`): the merge's own refusals and"
 CONTRIBUTING.md,20,doc,rsc/test,Y,"conflicts in `rsc/test/`'s regenerated artifacts taken by the syntactic rule below, any other halting with the branch an"
 CONTRIBUTING.md,32,doc,src/main/cli/forge/forge.csv,Y,"declared settings (`src/main/cli/forge/forge.csv`, reconciled by `corpus-yoga forge` and"
