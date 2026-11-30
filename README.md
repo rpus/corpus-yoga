@@ -34,16 +34,10 @@ the command's declaration - its forms, arguments and effects; `./corpus-yoga <co
 
 ## The tiers
 
-| root | lifecycle | medium | loss cost |
-| --- | --- | --- | --- |
-| `.` + `rsc/` + `src/` | machinery | git | none — clone again |
-| `data/input/` | input | iCloud | none — as long as iCloud holds it |
-| `cache/` | cache | local | none — each subtree's producer, which the registry (`rsc/cache_io.csv`) names, rebuilds it |
-| `stage/` | captured, rehearsed, not yet promoted | local | laid out as the checkout is: `data/input/`: a recapture — and, for a code session whose live log the provider has since expired, that session; `data/output/`, `cache/`, `logs/` and `rehearsal.json`: a rehearsal's derived tiers and its record of what it saw and judged, remade by `corpus-yoga pipeline run --stage-rehearsal`; `corpus-yoga stage clean` is the tier's janitor |
-| `fetch/` | what an outside source last returned - `fetch/<provider>/chat/listing.json`, each provider's chats; `fetch/reference/`, upstream's references | local | none - `corpus-yoga browser fetch --provider <provider>` and `corpus-yoga reference fetch` read them again |
-| `logs/` | run history | local | disposable - `corpus-yoga logs` names the directories of commands and verbs that no longer exist, and `corpus-yoga logs clean` is the tier's janitor |
-| `data/output/` | historical accumulation | iCloud | the one irreplaceable tier — deposits, curation, readings |
-| `tmp/` | what lasts one run, empty when nothing runs - each working file, directory or worktree a run keeps directly under it, `<command>.<verb>.<name>.<pid>.<random>` | local | none - `corpus-yoga tmp` names every entry but a live run's own, and `corpus-yoga tmp clean` is the tier's janitor |
+Where a checkout's files stand is declared once, in `rsc/layout.csv`: each directory, its tier,
+what it holds and how long it lasts. `corpus-yoga layout` renders it, with the commands whose
+declarations write and read each directory and what each machine-local root is on this machine,
+and names whatever stands where the declaration names nothing, which `corpus-yoga status` names too.
 
 A capture writes to `stage/data/input/`, at the address its unit will have under
 `data/input/` - and the claude browser capture, beside it, the files a conversation names into

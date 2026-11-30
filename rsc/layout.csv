@@ -1,0 +1,29 @@
+path,tier,holds,lasts
+.git/,git,"git's own - the object store, and the hooks corpus-yoga test install-hook installs",as long as the clone
+src/,committed,the code,as long as git holds it - clone again
+src/gen/,machine-local,the parsers derived from the committed grammars,until corpus-yoga grammar generate remakes it
+rsc/,committed,"the declarations, registries and expectations the code reads",as long as git holds it - clone again
+.gitignore,committed,"the machine-local roots, anchored, and the names git ignores wherever they stand",as long as git holds it - clone again
+.claude/,machine-local,the agent harness's settings for this checkout,as long as the harness keeps them
+machine-name.txt,machine-local,"this machine's name for itself, one rsc/machine/machines.csv declares",as long as the machine
+data/,machine-local,"the store and what is written from it; a link where the machine keeps them in shared storage",as long as its medium holds it
+data/input/,machine-local,the store - what the promotes write,as long as its medium holds it - each unit's capture is its one copy
+data/output/,machine-local,"what corpus-yoga pipeline collate and the deposits write from the store, and the artifacts library the run's extracts copy new files into",as long as its medium holds it - the one irreplaceable tier
+ext/,machine-local,links to what lives outside the checkout,as long as what each names
+fetch/,machine-local,what outside sources last returned,until a fetch remakes it
+fetch/<what>/,machine-local,what one outside source last returned,until a fetch remakes it
+stage/,machine-local,"what waits for promotion, laid out as the checkout is",until promoted and corpus-yoga stage clean removes it
+stage/data/,machine-local,the stage's data,as its parts say
+stage/data/input/,machine-local,what the captures write,until promoted and corpus-yoga stage clean removes it
+stage/data/output/,machine-local,what the rehearsal's run copies into the artifacts library,until the next rehearsal replaces it
+stage/cache/,machine-local,"the rehearsal's run, each unit's output at its input address",until the next rehearsal replaces it
+stage/logs/,machine-local,the rehearsal's run's record,until the next rehearsal replaces it
+stage/tmp/,machine-local,"the rehearsal's run's working files",until the run ends
+stage/rehearsal.json,machine-local,the rehearsal record - what the last rehearsal saw and judged,until the next rehearsal replaces it
+cache/,machine-local,what the commands derive from the committed tree and the store,until each producer rebuilds it
+cache/python/,machine-local,"the bytecode of every module a python the launcher starts imports, never beside the sources",until python writes it again
+cache/pipeline/,machine-local,"each unit's run output, at that unit's input address",until corpus-yoga pipeline run rebuilds it
+cache/<command>/,machine-local,"what a command derives from the committed tree and the store, named for the command that writes it",until that command rebuilds it
+logs/,machine-local,each act's record,until corpus-yoga logs clean removes it
+logs/<command>/<verb>/,machine-local,"each act's record, stamped",until corpus-yoga logs clean removes it
+tmp/,machine-local,"what lasts one run - each working file, directory or worktree a run keeps, empty when nothing runs",until the run ends

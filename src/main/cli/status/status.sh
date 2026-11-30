@@ -542,6 +542,7 @@ report() {
   # the short report shows these spots of the stage; --show-all shows every standing noun's whole status
   graft stage "/invalid" standing
   graft stage "/unlicensed" standing
+  graft layout "/undeclared" standing
 
   # A report is information: it exits 0 unless it could not BE produced. Severity
   # lives in the rows; refusal lives at the acts (forge merge refuses on the gate

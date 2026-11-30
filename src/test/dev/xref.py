@@ -25,21 +25,15 @@ REPO = Path(os.environ['CORPUS_YOGA_ROOT'])   # the repository root, which corpu
 
 REPO_ROOT = REPO
 
-# The git-ignored lifecycle roots to skip — parsed from the committed .gitignore
-# (its one authority) rather than restated by hand. .gitignore is a committed source,
-# so this stays machine-invariant (L2) — unlike iterdir(); see the REF_EXTS note below.
-# A hand-kept copy is a second source, free to go on naming a root the .gitignore
-# line has retired. __pycache__ stays explicit: a universal
-# Python artifact, always skipped whatever .gitignore says, not a repo lifecycle root.
-def _gitignored_roots() -> frozenset:
-    roots = set()
-    for line in (REPO_ROOT / '.gitignore').read_text().splitlines():
-        m = re.fullmatch(r'/([^*?\[\]\s]+?)/?', line.strip())  # anchored root or subroot: /tmp, /src/gen/ - a generated subroot is machine-local as a root is
-        if m:
-            roots.add(m.group(1))
-    return frozenset(roots)
+# The machine-local roots to skip, as rsc/layout.csv declares them - the layout's one home,
+# read through its noun rather than restated (issues/1169). The declaration is committed, so
+# this stays machine-invariant (L2) - unlike iterdir(); see the REF_EXTS note below.
+# __pycache__ stays explicit: a universal Python artifact, always skipped, not a root.
+def _machine_local_roots() -> frozenset:
+    import importlib
+    return frozenset(importlib.import_module('layout.layout').roots())
 
-_IGNORED_ROOTS = _gitignored_roots()
+_IGNORED_ROOTS = _machine_local_roots()
 IGNORED_ROOTS = _IGNORED_ROOTS   # the machine-local roots, for every scan that skips them
 SKIP_DIRS  = _IGNORED_ROOTS | {'__pycache__'}
 # Generated output files that live in src/test/ — skip to avoid scanning their contents
@@ -131,9 +125,10 @@ def _gitignored(rels: list[str]) -> set[str]:
 
 
 def _bare(path: str) -> str:
-    """The path without a leading ./ - or as written where it opens with a tracked dot-name,
-    whose own dot is part of it."""
-    return path if path.split('/', 1)[0] in TRACKED_DOT else path.lstrip('./')
+    """The path without a leading ./ - or as written where it opens with a tracked dot-name or a
+    machine-local root, whose own dot is part of it."""
+    head = path.split('/', 1)[0]
+    return path if head in TRACKED_DOT or head in _IGNORED_ROOTS else path.lstrip('./')
 
 
 def repo_files() -> list[Path]:

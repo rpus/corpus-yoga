@@ -1,24 +1,20 @@
-# The machine-local roots. NO trailing slash on any of them, deliberately: a
-# trailing slash means "directory only", and git treats a symlink as a blob, not
-# a directory - so /data/ would NOT ignore data, which is a symlink into iCloud.
-# Which roots are symlinks is a per-machine fact, so no slash on any: without one
-# a rule ignores a directory AND a symlink.
+# The machine-local roots, as rsc/layout.csv declares them. NO trailing slash on any of
+# them, deliberately: a trailing slash means "directory only", and git treats a symlink
+# as a blob, not a directory - so /data/ would NOT ignore data where it is a symlink.
+# Which roots are symlinks is a per-machine fact, so no slash on any: without one a
+# rule ignores a directory AND a symlink.
+/.claude
 /cache
 /data
 /ext
 /fetch
 /logs
+/machine-name.txt
+/src/gen
 /stage
 /tmp
 
-# the machine binding: this machine names ITSELF here, and that name is never
-# shared, never transported. It sits at the root beside the other machine-local
-# entries above because that is what it IS - not inside
-# rsc/machine/, where its name keys a registry every clone shares.
-/machine-name.txt
+# names ignored wherever they stand
 .antlr/
 **/.DS_Store
 __pycache__/
-
-/.claude
-/src/gen/
