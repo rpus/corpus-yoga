@@ -41,7 +41,9 @@
 # Install (a convention, not a gate, so optional unlike the pre-commit hook):
 #   ln -sfn ../../rsc/test/prepare-commit-msg-hook.sh .git/hooks/prepare-commit-msg
 #
-# Best-effort by design: any failure exits 0 so a signature never blocks a commit.
+# A Signature that cannot be derived refuses the commit, saying why (issues/1216): a commit signed
+# with less than its session would be attributed wrongly, and a refused one is made again once the
+# cause is mended. Merges and squashes, which assemble their own message, are not stamped.
 
 msg_file="${1:-}"; source_type="${2:-}"
 [[ -n "$msg_file" && -f "$msg_file" ]] || exit 0
@@ -51,7 +53,8 @@ case "$source_type" in merge|squash) exit 0 ;; esac
 # the repository root, as git hands what it starts: the committing tree, a worktree's own where the
 # commit is made in one - never this file's address, which is the main checkout's hooks (issues/1173,
 # issues/1216); and handed on to what the hook runs
-repo="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+refuse() { echo "prepare-commit-msg: NOT DONE - $1; the commit is refused (issues/1216)" >&2; exit 1; }
+repo="$(git rev-parse --show-toplevel)" || refuse "no git work tree holds this commit"
 export CORPUS_YOGA_ROOT="$repo"
 
 # The triad is derived in one place, src/main/provider.py's signature() (issues/704): the
@@ -60,16 +63,17 @@ export CORPUS_YOGA_ROOT="$repo"
 # the session as that variable's first eight characters - and the machine alone where no
 # row's variable is set. Every verb's log opens with the same triad (src/main/provider.sh),
 # so a log and a commit carry one key. The derivation runs the venv's python through
-# src/run_python_script.sh (issues/478). Where that cannot run - no venv on this machine - the
-# machine alone is claimed, nothing is stripped, and the commit proceeds: best-effort, as
-# the header rules; the pre-commit gate runs the same venv and has already refused a
-# commit it cannot serve.
+# src/run_python_script.sh (issues/478); where that cannot run the commit is refused, as the
+# header rules - the pre-commit gate runs the same venv, so a derivation that fails here is a
+# defect, never a machine without one.
 # shellcheck source=src/main/provider.sh
-source "$repo/src/main/provider.sh" 2>/dev/null || exit 0
-signature="Signature: $(provider_signature "$repo")"
+source "$repo/src/main/provider.sh" || refuse "src/main/provider.sh could not be read"
+triad="$(provider_signature "$repo")" || refuse "the Signature could not be derived - the line above says why"
+signature="Signature: $triad"
 # The registry's rows, rendered one per line with the fields separated by the ASCII unit
 # separator, so this hook parses no csv: the bot co-author patterns to strip.
-rows="$("$repo/src/run_python_script.sh" -c 'import sys; sys.path.insert(0, sys.argv[1]); import provider; print(provider.lines())' "$repo/src/main" 2>/dev/null)" || rows=''
+rows="$("$repo/src/run_python_script.sh" -c 'import sys; sys.path.insert(0, sys.argv[1]); import provider; print(provider.lines())' "$repo/src/main")" \
+  || refuse "the provider registry could not be read - the line above says why"
 bot_filter=''
 while IFS=$'\x1f' read -r provider _session_var _live bot _note; do
   [[ -n "$provider" ]] || continue
@@ -85,9 +89,9 @@ done <<< "$rows"
 if [[ -n "$bot_filter" ]]; then
   stripped="$(grep -viE "^Co-Authored-By: (${bot_filter})" "$msg_file" 2>/dev/null || true)"
 else
-  stripped="$(cat "$msg_file" 2>/dev/null || true)"
+  stripped="$(cat "$msg_file")" || refuse "the commit message could not be read"
 fi
 processed="$( { printf '%s\n' "$stripped"; } \
-  | git interpret-trailers --if-exists addIfDifferent --trailer "$signature" 2>/dev/null )" || exit 0
+  | git interpret-trailers --if-exists addIfDifferent --trailer "$signature" )" || refuse "git interpret-trailers could not place the Signature"
 [[ -n "$processed" ]] && printf '%s\n' "$processed" > "$msg_file"
 exit 0

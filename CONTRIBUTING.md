@@ -102,7 +102,8 @@ conversation, not the record.
 
 Every commit is signed `Signature: machine/provider/session` by the local
 `prepare-commit-msg` hook (`rsc/test/prepare-commit-msg-hook.sh`), which also drops the
-model co-author (it is derivable from the session). Every verb's log under `logs/`
+model co-author (it is derivable from the session), and refuses a commit whose Signature it
+cannot derive, saying why - never signing it with less than its session (issues/1216). Every verb's log under `logs/`
 opens with the same triad in its header line, so a log names the session that ran the
 verb as a commit names the session that drafted it; `src/main/provider.py`'s
 `signature()` is the one derivation, and `src/main/provider.sh` its shell face.
