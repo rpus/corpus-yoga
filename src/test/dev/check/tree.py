@@ -512,3 +512,46 @@ def check_table_widths(run) -> None:
         uneven += [f'{rel}:{number} holds {len(row)} of {len(rows[0])}' for number, row in enumerate(rows, 1) if row and len(row) != len(rows[0])]
     run(f"tree: every row of a tracked table holds its header's fields ({len(tables) - 1} tables)",
         not uneven, '; '.join(uneven) or None, check='tree.a_table_row_holds_its_header_fields')
+
+
+@check(tier='code', says=('layout.effects_stand_under_a_row', 'layout.gitignore_anchors_the_roots', 'layout.status_names_the_undeclared'),
+       on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])
+def check_layout(run) -> None:
+    """A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
+    declaration writes, consumes or reads stands under a row of it; .gitignore anchors exactly the
+    machine-local roots it declares, in their order, one line each and nothing more; and in a scratch
+    checkout holding a declared directory, an undeclared one at the root and a cache/ directory no
+    command names, corpus-yoga layout names the two undeclared and not the declared."""
+    import importlib
+    import shutil
+    import tempfile
+    layout = importlib.import_module('layout.layout')
+    declared, named = layout.rows(), layout.commands()
+    stray = sorted({f'corpus-yoga {act} {effect}:{path}' for act, effect, path in layout.effects() if layout.row_of(path, declared, named) is None})
+    run('layout: every path a declaration writes, consumes or reads stands under a row of rsc/layout.csv',
+        not stray, '; '.join(stray) or None, check='layout.effects_stand_under_a_row')
+    anchored = [line.strip() for line in (REPO_ROOT / '.gitignore').read_text().splitlines() if line.strip().startswith('/')]
+    want = [f'/{root}' for root in layout.roots(declared)]
+    run('layout: .gitignore anchors exactly the machine-local roots rsc/layout.csv declares, in their order',
+        anchored == want, None if anchored == want else f'.gitignore anchors {anchored}, where {want}', check='layout.gitignore_anchors_the_roots')
+    with tempfile.TemporaryDirectory() as scratch:
+        room = Path(scratch).resolve()
+        subprocess.run(['git', 'init', '-q', str(room)], check=True)
+        for name in ('src', 'rsc', 'corpus-yoga', 'pyrightconfig.json'):
+            (room / name).symlink_to(REPO_ROOT / name)
+        shutil.copy(REPO_ROOT / '.gitignore', room / '.gitignore')
+        (room / 'data' / 'input').mkdir(parents=True)
+        (room / 'cache' / 'pipeline').mkdir(parents=True)
+        (room / 'cache' / 'no-such-command').mkdir()
+        (room / 'stray').mkdir()
+        environment = {name: value for name, value in os.environ.items() if not name.startswith('CORPUS_YOGA_') and not name.startswith('GIT_')}
+        environment |= {'CORPUS_YOGA_ROOT': str(room), 'CORPUS_YOGA_VENV': sys.prefix}
+        said = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'layout' / 'layout.py')],
+                              capture_output=True, text=True, env=environment, timeout=120)
+    undeclared = said.stdout.split('undeclared:', 1)[1] if 'undeclared:' in said.stdout else ''
+    names = [path for path in ('stray', 'cache/no-such-command') if f'{path}:' in undeclared]
+    wrong = [path for path in ('data', 'data/input', 'cache/pipeline', 'src', 'rsc') if f' {path}:' in undeclared]
+    ok = said.returncode == 0 and len(names) == 2 and not wrong
+    run('layout: the status names what stands undeclared - at the root, and where a directory\'s children are declared - and nothing declared',
+        ok, None if ok else (f'the status failed: {said.stderr.strip()[-200:]}' if said.returncode else f'it named {names} of the two undeclared, and {wrong} declared'),
+        check='layout.status_names_the_undeclared')

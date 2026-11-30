@@ -1,0 +1,27 @@
+{
+  "summary": "where the checkout's files stand, as rsc/layout.csv declares them - each declared directory with what it holds, how long it lasts and which commands write and read it, and each path that stands undeclared (bare is the status; the noun has no verb)",
+  "standing": true,
+  "explanation": {
+    "layout": "the declaration whole - how many rows rsc/layout.csv holds, and how many paths stand undeclared",
+    "directories": "each row of rsc/layout.csv, by its path without a closing slash - its tier (git, committed or machine-local), what it holds, how long it lasts, what is found there in this checkout where it is machine-local - a directory, a file, a link and where to, or absent - and the commands whose declarations write or read beneath it, each path given to the most specific row it stands under",
+    "undeclared": "each path at the checkout's root, or directly within a directory whose children rsc/layout.csv declares, that no row names and git neither tracks nor ignores by an unanchored pattern - named, never removed, since declaring it or removing it is the reader's act",
+    "now": "the room's standing as the layout noun reads it - none, since an undeclared path is the reader's to declare or remove"
+  },
+  "phrase": [
+    "a link to {target}",
+    "a directory",
+    "a file",
+    "{n} declared",
+    "{n} declared, {stray} undeclared",
+    "no row of rsc/layout.csv names it",
+    "none"
+  ],
+  "target": "src/main/cli/layout/layout.py",
+  "calculus": "project",
+  "args": [],
+  "r": [
+    "rsc/layout.csv",
+    "src/main/cli",
+    ".gitignore"
+  ]
+}
