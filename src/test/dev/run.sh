@@ -7,8 +7,8 @@
 #   corpus-yoga test install-hook                        # install as the hook
 #
 # ONE behaviour, however it is called: it asks neither what it was invoked as nor
-# which branch you are on. A failure exits non-zero — as `corpus-yoga test run`, as the hook,
-# on trunk, on a branch, detached - never inferred from your branch name.
+# which branch you are on. A failure exits non-zero - as `corpus-yoga test run`, as the hook,
+# on trunk, on a branch, detached.
 #
 # It NEVER touches your index. `git add` cannot be undone — it cannot tell "the tool
 # staged this" from "this was already staged, differently", so staging over a

@@ -9,7 +9,7 @@
     "no - another pre-commit hook stands in its place",
     "no - nothing vets a commit",
     "yes - a copy of rsc/test/prepare-commit-msg-hook.sh, which runs the committing tree's src/main/stamp_signature.sh",
-    "as a symlink to {target} - a commit made in a worktree runs the main checkout's stamp, not its own",
+    "as a symlink to {target} - it runs whichever version of that file the checkout holds, so the hook changes when the checkout does; a copy does not",
     "no - another prepare-commit-msg hook stands in its place",
     "no - a commit goes unstamped by its Signature",
     "replaces it",
