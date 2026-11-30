@@ -677,14 +677,17 @@ def check_provider_registry(run) -> None:
         + ' - declare it in rsc/provider/providers.csv, or the name is not a provider', check='provider.names_declared')
 
 
-@check(tier='code', says=('provider.commit_carries_its_session', 'provider.underivable_signature_refuses_the_commit'), on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/provider.sh', 'src/main/provider.py'])
+@check(tier='code', says=('provider.commit_carries_its_session', 'provider.underivable_signature_refuses_the_commit',
+                                     'provider.commit_without_a_session_carries_the_machine'), on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/provider.sh', 'src/main/provider.py'])
 def check_commit_signature(run) -> None:
     """A commit an agent session drafts carries that session's Signature (issues/1216): in a scratch git
     repository holding the code, the prepare-commit-msg hook installed as `corpus-yoga test install-hook`
     links it, a commit made with a declared provider's session variable set - and no root handed, as git
     starts a hook - reads `Signature: <machine>/<provider>/<session>`, its session the variable's first
-    eight characters. And a commit whose Signature cannot be derived - the venv the derivation runs in
-    absent - is refused, the hook saying why, never signed with less than the environment provides."""
+    eight characters. A commit made with no provider's session variable set - a human at the keyboard -
+    reads `Signature: <machine>`, the derivation's own answer. And a commit whose Signature cannot be
+    derived - the venv the derivation runs in absent - is refused, the hook saying why, never signed with
+    less than the environment provides."""
     import os
     import shutil
     import subprocess
@@ -710,9 +713,14 @@ def check_commit_signature(run) -> None:
         (hooks / 'prepare-commit-msg').symlink_to('../../rsc/test/prepare-commit-msg-hook.sh')
         made = git('commit', '-q', '--allow-empty', '-m', 'a commit')
         message = git('log', '-1', '--format=%B').stdout
+        human_environment = {name: value for name, value in environment.items() if name != 'CLAUDE_CODE_SESSION_ID'}
+        human = subprocess.run(['git', '-C', str(room), 'commit', '-q', '--allow-empty', '-m', 'a human commit'],
+                               capture_output=True, text=True, env=human_environment, timeout=120)
+        human_said = [line for line in git('log', '-1', '--format=%B').stdout.splitlines() if line.startswith('Signature:')]
         environment['CORPUS_YOGA_VENV'] = str(room / 'no-venv-here')
+        before = git('rev-parse', 'HEAD').stdout.strip()
         underived = git('commit', '-q', '--allow-empty', '-m', 'a commit no Signature can be derived for')
-        after = git('log', '-1', '--format=%s').stdout.strip()
+        after = git('rev-parse', 'HEAD').stdout.strip()
         git_said = git('log', '-1', '--format=%B').stdout
     want = f'Signature: {machine}/claude/{session[:8]}'
     said = [line for line in message.splitlines() if line.startswith('Signature:')]
@@ -720,7 +728,12 @@ def check_commit_signature(run) -> None:
     run("provider: a commit an agent session drafts carries the session's Signature, the hook given its root by git",
         ok, None if ok else f'the commit {"failed: " + made.stderr.strip()[-160:] if made.returncode else "reads " + repr(said)}, where [{want!r}]',
         check='provider.commit_carries_its_session')
-    refused = underived.returncode != 0 and after == 'a commit' and 'Signature' in underived.stderr
+    unsigned_ok = human.returncode == 0 and human_said == [f'Signature: {machine}']
+    run('provider: a commit made with no session variable set - a human at the keyboard - carries the machine alone',
+        unsigned_ok, None if unsigned_ok else
+        f'the commit {"failed: " + human.stderr.strip()[-160:] if human.returncode else "reads " + repr(human_said)}, where [{"Signature: " + machine!r}]',
+        check='provider.commit_without_a_session_carries_the_machine')
+    refused = underived.returncode != 0 and after == before and 'Signature' in underived.stderr
     run('provider: a commit whose Signature cannot be derived is refused, the hook saying why',
         refused, None if refused else
         f'the commit {"went through, signed " + repr([l for l in git_said.splitlines() if l.startswith("Signature:")]) if underived.returncode == 0 else "was refused saying " + repr(underived.stderr.strip()[-200:])}',
