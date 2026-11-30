@@ -48,8 +48,11 @@ msg_file="${1:-}"; source_type="${2:-}"
 # merges and squashes assemble their own message; do not stamp them
 case "$source_type" in merge|squash) exit 0 ;; esac
 
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || exit 0
-repo="$(cd "$script_dir/../.." 2>/dev/null && pwd)" || exit 0
+# the repository root, as git hands what it starts: the committing tree, a worktree's own where the
+# commit is made in one - never this file's address, which is the main checkout's hooks (issues/1173,
+# issues/1216); and handed on to what the hook runs
+repo="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+export CORPUS_YOGA_ROOT="$repo"
 
 # The triad is derived in one place, src/main/provider.py's signature() (issues/704): the
 # machine from machine-name.txt, the provider from the first row of the registry

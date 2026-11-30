@@ -677,6 +677,46 @@ def check_provider_registry(run) -> None:
         + ' - declare it in rsc/provider/providers.csv, or the name is not a provider', check='provider.names_declared')
 
 
+@check(tier='code', says=('provider.commit_carries_its_session',), on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/provider.sh', 'src/main/provider.py'])
+def check_commit_signature(run) -> None:
+    """A commit an agent session drafts carries that session's Signature (issues/1216): in a scratch git
+    repository holding the code, the prepare-commit-msg hook installed as `corpus-yoga test install-hook`
+    links it, a commit made with a declared provider's session variable set - and no root handed, as git
+    starts a hook - reads `Signature: <machine>/<provider>/<session>`, its session the variable's first
+    eight characters."""
+    import os
+    import shutil
+    import subprocess
+    import sys
+    import tempfile
+    session = 'abcdef12-0000-4000-8000-000000000000'
+    machine = 'reading-room'
+    with tempfile.TemporaryDirectory() as scratch:
+        room = Path(scratch).resolve() / 'room'
+        shutil.copytree(SRC, room / 'src', ignore=shutil.ignore_patterns('__pycache__'))
+        (room / 'rsc').symlink_to(REPO_ROOT / 'rsc')
+        shutil.copy(REPO_ROOT / 'pyrightconfig.json', room / 'pyrightconfig.json')
+        (room / 'machine-name.txt').write_text(machine + '\n')
+        environment = {name: value for name, value in os.environ.items()
+                       if not name.startswith('CORPUS_YOGA_') and name != 'CLAUDE_CODE_SESSION_ID' and not name.startswith('GIT_')}
+        environment |= {'CORPUS_YOGA_VENV': sys.prefix, 'CLAUDE_CODE_SESSION_ID': session,
+                        'GIT_AUTHOR_NAME': 'a', 'GIT_AUTHOR_EMAIL': 'a@example.org', 'GIT_COMMITTER_NAME': 'a', 'GIT_COMMITTER_EMAIL': 'a@example.org'}
+        def git(*words: str) -> subprocess.CompletedProcess:
+            return subprocess.run(['git', '-C', str(room), *words], capture_output=True, text=True, env=environment, timeout=120)
+        git('init', '-q')
+        hooks = room / '.git' / 'hooks'
+        hooks.mkdir(exist_ok=True)
+        (hooks / 'prepare-commit-msg').symlink_to('../../rsc/test/prepare-commit-msg-hook.sh')
+        made = git('commit', '-q', '--allow-empty', '-m', 'a commit')
+        message = git('log', '-1', '--format=%B').stdout
+    want = f'Signature: {machine}/claude/{session[:8]}'
+    said = [line for line in message.splitlines() if line.startswith('Signature:')]
+    ok = made.returncode == 0 and said == [want]
+    run("provider: a commit an agent session drafts carries the session's Signature, the hook given its root by git",
+        ok, None if ok else f'the commit {"failed: " + made.stderr.strip()[-160:] if made.returncode else "reads " + repr(said)}, where [{want!r}]',
+        check='provider.commit_carries_its_session')
+
+
 @check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh'])
 def check_syntactic_class(run) -> None:
     """A relocation takes a conflict by the syntactic rule only where it lies in the regenerated artifacts
