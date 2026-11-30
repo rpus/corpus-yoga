@@ -678,7 +678,8 @@ def check_provider_registry(run) -> None:
 
 
 @check(tier='code', says=('provider.commit_carries_its_session', 'provider.underivable_signature_refuses_the_commit',
-                           'provider.commit_without_a_session_carries_the_machine', 'provider.stampless_tree_refuses_naming_the_rebase'),
+                           'provider.commit_without_a_session_carries_the_machine', 'provider.stampless_tree_refuses_naming_the_rebase',
+                           'provider.stamp_without_its_mode_stamps'),
        on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'])
 def check_commit_signature(run) -> None:
     """A commit an agent session drafts carries that session's Signature, in the checkout and in a worktree
@@ -693,7 +694,8 @@ def check_commit_signature(run) -> None:
     cannot be derived - the venv the derivation runs in absent - is refused, the hook saying why, never
     signed with less than the environment provides. A commit in a worktree whose tree holds no stamp - a
     branch based on main before src/main/stamp_signature.sh - is refused, the hook naming the rebase onto
-    origin/main that gives the tree one."""
+    origin/main that gives the tree one; a tree that holds its stamp without the execute bit is stamped by
+    it, never told it holds none."""
     import os
     import shutil
     import subprocess
@@ -738,6 +740,9 @@ def check_commit_signature(run) -> None:
         stampless_before = git(stampless, 'rev-parse', 'HEAD').stdout.strip()
         stampless_made = git(stampless, 'commit', '-q', '--allow-empty', '-m', 'a commit in a tree with no stamp')
         stampless_after = git(stampless, 'rev-parse', 'HEAD').stdout.strip()
+        (tree / 'src' / 'main' / 'stamp_signature.sh').chmod(0o644)
+        modeless = git(tree, 'commit', '-q', '--allow-empty', '-m', 'a commit whose stamp lost its execute bit')
+        modeless_said = [line for line in git(tree, 'log', '-1', '--format=%B').stdout.splitlines() if line.startswith('Signature:')]
     want = f'Signature: {machine}/claude/{session[:8]}'
     said = [line for line in message.splitlines() if line.startswith('Signature:')]
     ok = made.returncode == 0 and said == [want]
@@ -760,6 +765,11 @@ def check_commit_signature(run) -> None:
         named, None if named else
         f'the commit {"went through" if stampless_made.returncode == 0 else "was refused saying " + repr(stampless_made.stderr.strip()[-200:])}',
         check='provider.stampless_tree_refuses_naming_the_rebase')
+    stamped = modeless.returncode == 0 and modeless_said == [want]
+    run('provider: a commit in a tree that holds its stamp without the execute bit is stamped by it',
+        stamped, None if stamped else
+        f'the commit {"was refused saying " + repr(modeless.stderr.strip()[-200:]) if modeless.returncode else "reads " + repr(modeless_said)}, where [{want!r}]',
+        check='provider.stamp_without_its_mode_stamps')
 
 
 @check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh'])

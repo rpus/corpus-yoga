@@ -77,13 +77,14 @@ def commit_hook() -> Hook:
 
 
 def signature_hook() -> Hook:
-    """The prepare-commit-msg hook, installed as a copy: a symlink runs the main checkout's
-    stamp for a commit made in a worktree, where the copy runs the committing tree's."""
+    """The prepare-commit-msg hook, installed as a copy: a symlink runs whichever version of
+    rsc/test/prepare-commit-msg-hook.sh the checkout holds, so it changes when the checkout
+    does, where the copy does not."""
     hook = _hook_path('prepare-commit-msg')
     if hook is None:
         return Hook(facts.phrase('no - not a git clone, so no hook to install'))
     if hook.is_symlink():
-        return Hook(facts.phrase("as a symlink to {target} - a commit made in a worktree runs the main checkout's stamp, not its own", target=os.readlink(hook)),
+        return Hook(facts.phrase('as a symlink to {target} - it runs whichever version of that file the checkout holds, so the hook changes when the checkout does; a copy does not', target=os.readlink(hook)),
                     facts.Would(INSTALL, {'prepare-commit-msg': 1}))
     if hook.is_file() and hook.read_bytes() == (REPO / 'rsc' / 'test' / 'prepare-commit-msg-hook.sh').read_bytes():
         return Hook(facts.phrase("yes - a copy of rsc/test/prepare-commit-msg-hook.sh, which runs the committing tree's src/main/stamp_signature.sh"))
