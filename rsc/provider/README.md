@@ -11,7 +11,7 @@ column stays empty where nothing was observed, and an empty column means "not
 attested" to every reader, never a guess.
 
 Every reader of a provider fact reads this file and nothing else: the commit
-hook (`rsc/test/prepare-commit-msg-hook.sh`) attests a session only for a
+hook (`src/main/stamp_signature.sh`) attests a session only for a
 declared provider whose declared variable the environment carries; the machine
 report (`corpus-yoga status`) and the mount verb (`corpus-yoga agent mount`)
 iterate the rows; the browser

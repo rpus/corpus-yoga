@@ -678,16 +678,20 @@ def check_provider_registry(run) -> None:
 
 
 @check(tier='code', says=('provider.commit_carries_its_session', 'provider.underivable_signature_refuses_the_commit',
-                                     'provider.commit_without_a_session_carries_the_machine'), on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/provider.sh', 'src/main/provider.py'])
+                           'provider.commit_without_a_session_carries_the_machine'),
+       on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'])
 def check_commit_signature(run) -> None:
-    """A commit an agent session drafts carries that session's Signature (issues/1216): in a scratch git
-    repository holding the code, the prepare-commit-msg hook installed as `corpus-yoga test install-hook`
-    links it, a commit made with a declared provider's session variable set - and no root handed, as git
-    starts a hook - reads `Signature: <machine>/<provider>/<session>`, its session the variable's first
-    eight characters. A commit made with no provider's session variable set - a human at the keyboard -
-    reads `Signature: <machine>`, the derivation's own answer. And a commit whose Signature cannot be
-    derived - the venv the derivation runs in absent - is refused, the hook saying why, never signed with
-    less than the environment provides."""
+    """A commit an agent session drafts carries that session's Signature, in the checkout and in a worktree
+    alike (issues/1216). A scratch repository's main checkout holds the machine binding and the
+    prepare-commit-msg hook, installed as `corpus-yoga test install-hook` installs it - a copy of
+    rsc/test/prepare-commit-msg-hook.sh - and no code; every commit is made in a `git worktree add` of it
+    that holds the code, so the hook runs from the main checkout's .git/hooks and must find the stamp in
+    the committing tree. A commit made with a declared provider's session variable set - and no root
+    handed, as git starts a hook - reads `Signature: <machine>/<provider>/<session>`, its session the
+    variable's first eight characters. A commit made with no provider's session variable set - a human at
+    the keyboard - reads `Signature: <machine>`, the derivation's own answer. And a commit whose Signature
+    cannot be derived - the venv the derivation runs in absent - is refused, the hook saying why, never
+    signed with less than the environment provides."""
     import os
     import shutil
     import subprocess
@@ -697,35 +701,39 @@ def check_commit_signature(run) -> None:
     machine = 'reading-room'
     with tempfile.TemporaryDirectory() as scratch:
         room = Path(scratch).resolve() / 'room'
-        shutil.copytree(SRC, room / 'src', ignore=shutil.ignore_patterns('__pycache__'))
-        (room / 'rsc').symlink_to(REPO_ROOT / 'rsc')
-        shutil.copy(REPO_ROOT / 'pyrightconfig.json', room / 'pyrightconfig.json')
+        tree = Path(scratch).resolve() / 'tree'
+        room.mkdir()
         (room / 'machine-name.txt').write_text(machine + '\n')
         environment = {name: value for name, value in os.environ.items()
                        if not name.startswith('CORPUS_YOGA_') and name != 'CLAUDE_CODE_SESSION_ID' and not name.startswith('GIT_')}
         environment |= {'CORPUS_YOGA_VENV': sys.prefix, 'CLAUDE_CODE_SESSION_ID': session,
                         'GIT_AUTHOR_NAME': 'a', 'GIT_AUTHOR_EMAIL': 'a@example.org', 'GIT_COMMITTER_NAME': 'a', 'GIT_COMMITTER_EMAIL': 'a@example.org'}
-        def git(*words: str) -> subprocess.CompletedProcess:
-            return subprocess.run(['git', '-C', str(room), *words], capture_output=True, text=True, env=environment, timeout=120)
-        git('init', '-q')
-        hooks = room / '.git' / 'hooks'
-        hooks.mkdir(exist_ok=True)
-        (hooks / 'prepare-commit-msg').symlink_to('../../rsc/test/prepare-commit-msg-hook.sh')
-        made = git('commit', '-q', '--allow-empty', '-m', 'a commit')
-        message = git('log', '-1', '--format=%B').stdout
+        def git(where: Path, *words: str, env: dict[str, str] = environment) -> subprocess.CompletedProcess:
+            return subprocess.run(['git', '-C', str(where), *words], capture_output=True, text=True, env=env, timeout=120)
+        git(room, 'init', '-q')
+        git(room, 'commit', '-q', '--allow-empty', '-m', 'the root')
+        git(room, 'worktree', 'add', '-q', '--detach', str(tree), 'HEAD')
+        shutil.copytree(SRC, tree / 'src', ignore=shutil.ignore_patterns('__pycache__'))
+        (tree / 'rsc').symlink_to(REPO_ROOT / 'rsc')
+        shutil.copy(REPO_ROOT / 'pyrightconfig.json', tree / 'pyrightconfig.json')
+        hook = room / '.git' / 'hooks' / 'prepare-commit-msg'
+        hook.parent.mkdir(exist_ok=True)
+        shutil.copy(REPO_ROOT / 'rsc' / 'test' / 'prepare-commit-msg-hook.sh', hook)
+        hook.chmod(0o755)
+        made = git(tree, 'commit', '-q', '--allow-empty', '-m', 'a commit')
+        message = git(tree, 'log', '-1', '--format=%B').stdout
         human_environment = {name: value for name, value in environment.items() if name != 'CLAUDE_CODE_SESSION_ID'}
-        human = subprocess.run(['git', '-C', str(room), 'commit', '-q', '--allow-empty', '-m', 'a human commit'],
-                               capture_output=True, text=True, env=human_environment, timeout=120)
-        human_said = [line for line in git('log', '-1', '--format=%B').stdout.splitlines() if line.startswith('Signature:')]
-        environment['CORPUS_YOGA_VENV'] = str(room / 'no-venv-here')
-        before = git('rev-parse', 'HEAD').stdout.strip()
-        underived = git('commit', '-q', '--allow-empty', '-m', 'a commit no Signature can be derived for')
-        after = git('rev-parse', 'HEAD').stdout.strip()
-        git_said = git('log', '-1', '--format=%B').stdout
+        human = git(tree, 'commit', '-q', '--allow-empty', '-m', 'a human commit', env=human_environment)
+        human_said = [line for line in git(tree, 'log', '-1', '--format=%B').stdout.splitlines() if line.startswith('Signature:')]
+        environment['CORPUS_YOGA_VENV'] = str(tree / 'no-venv-here')
+        before = git(tree, 'rev-parse', 'HEAD').stdout.strip()
+        underived = git(tree, 'commit', '-q', '--allow-empty', '-m', 'a commit no Signature can be derived for')
+        after = git(tree, 'rev-parse', 'HEAD').stdout.strip()
+        underived_said = [line for line in git(tree, 'log', '-1', '--format=%B').stdout.splitlines() if line.startswith('Signature:')]
     want = f'Signature: {machine}/claude/{session[:8]}'
     said = [line for line in message.splitlines() if line.startswith('Signature:')]
     ok = made.returncode == 0 and said == [want]
-    run("provider: a commit an agent session drafts carries the session's Signature, the hook given its root by git",
+    run("provider: a commit an agent session drafts in a worktree carries the session's Signature, the hook given its root by git",
         ok, None if ok else f'the commit {"failed: " + made.stderr.strip()[-160:] if made.returncode else "reads " + repr(said)}, where [{want!r}]',
         check='provider.commit_carries_its_session')
     unsigned_ok = human.returncode == 0 and human_said == [f'Signature: {machine}']
@@ -736,7 +744,7 @@ def check_commit_signature(run) -> None:
     refused = underived.returncode != 0 and after == before and 'Signature' in underived.stderr
     run('provider: a commit whose Signature cannot be derived is refused, the hook saying why',
         refused, None if refused else
-        f'the commit {"went through, signed " + repr([l for l in git_said.splitlines() if l.startswith("Signature:")]) if underived.returncode == 0 else "was refused saying " + repr(underived.stderr.strip()[-200:])}',
+        f'the commit {"went through, signed " + repr(underived_said) if underived.returncode == 0 else "was refused saying " + repr(underived.stderr.strip()[-200:])}',
         check='provider.underivable_signature_refuses_the_commit')
 
 

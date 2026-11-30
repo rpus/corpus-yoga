@@ -6,13 +6,13 @@
      why section or `closes` is refused by the raise.
 
      The raised body opens with a Signature line, the same triad the commit hook
-     stamps (rsc/test/prepare-commit-msg-hook.sh's header is the one authority for
+     stamps (src/main/stamp_signature.sh's header is the one authority for
      the grammar): `Signature: <machine>/<provider>/<session>`, stamped by
      corpus-yoga forge raise, as the why section's aim lines are; the drafted body
      file carries neither, and the prototype below shows both as the raise writes them.
      The Signature is the body's ONE attribution. A harness default that
      appends its own — a generated-with footer, a co-author line — has no
-     licensed position in a body, exactly as prepare-commit-msg-hook.sh's stamp
+     licensed position in a body, exactly as stamp_signature.sh's stamp
      already rules for commits; strip it before raising.
 
      The grammar (issues/124): why / what / how / to. The durable record has two git

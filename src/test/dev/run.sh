@@ -51,8 +51,7 @@ REPO_DIR="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every
 # (rev-parse), never the script's home, so even a manual cross-tree
 # invocation gates the tree you stand in: the only tree your git context
 # could be about to commit. Manual runs from this repo are unaffected
-# (toplevel == this repo). the prepare-commit-msg hook stays home-anchored on purpose:
-# the machine binding it reads is machine-scoped and absent from worktrees.
+# (toplevel == this repo).
 # A root this script computed is not a root until something says so: a climb left
 # short by a move makes REPO_DIR unequal to every toplevel, and the re-exec below
 # then hands the same file back to itself. exec replaces the process image, so a

@@ -24,8 +24,6 @@ source "$REPO_DIR/src/main/send.sh"
 source "$REPO_DIR/src/main/enact.sh"
 # shellcheck source=src/main/cli/parse_argv.sh
 source "$REPO_DIR/src/main/cli/parse_argv.sh"
-# shellcheck source=src/main/provider.sh
-source "$REPO_DIR/src/main/provider.sh"   # provider_signature - the log header's triad (issues/704)
 # shellcheck source=src/main/report.sh
 source "$REPO_DIR/src/main/report.sh"   # effect - what an act reports after its lines (issues/876)
 

@@ -30,8 +30,6 @@ set -euo pipefail
 REPO_ROOT="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every run it starts}"
 # shellcheck source=src/main/tier.sh
 source "$REPO_ROOT/src/main/tier.sh"
-# shellcheck source=src/main/provider.sh
-source "$REPO_ROOT/src/main/provider.sh"   # provider_signature - the log header's triad (issues/704)
 # shellcheck source=src/main/report.sh
 source "$REPO_ROOT/src/main/report.sh"   # sentence - the one face a sentence is said through (issues/909)
 
