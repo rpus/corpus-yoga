@@ -8,8 +8,7 @@
 #
 # ONE behaviour, however it is called: it asks neither what it was invoked as nor
 # which branch you are on. A failure exits non-zero — as `corpus-yoga test run`, as the hook,
-# on trunk, on a branch, detached. Deliberate WIP is `git commit --no-verify`, said
-# out loud, not inferred from your branch name.
+# on trunk, on a branch, detached - never inferred from your branch name.
 #
 # It NEVER touches your index. `git add` cannot be undone — it cannot tell "the tool
 # staged this" from "this was already staged, differently", so staging over a
@@ -40,19 +39,15 @@ set -euo pipefail
 REPO_DIR="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every run it starts}"
 
 # Gate the COMMITTING TREE, not this script's home. Worktrees share the main
-# checkout's hooks, and the hook symlink resolves HERE — so before this guard,
-# a worktree commit ran the main checkout's gate against the main checkout's
-# files inside the WORKTREE's git context (GIT_DIR env): a chimera that
-# regenerated one tree's artifacts, diffed them against another tree's index,
-# and refused with a demand no staging could satisfy, leaving --no-verify as the
-# only way out. Re-exec the committing tree's OWN
+# checkout's hooks, so this script may be another tree's, run inside the
+# WORKTREE's git context (GIT_DIR env): it would regenerate one tree's artifacts
+# and diff them against another tree's index. Re-exec the committing tree's OWN
 # vintage of this script: each tree self-gates. THE RULE, for hook and hand
 # alike: the COMMITTING TREE WINS — the gate follows the git context
 # (rev-parse), never the script's home, so even a manual cross-tree
 # invocation gates the tree you stand in: the only tree your git context
 # could be about to commit. Manual runs from this repo are unaffected
-# (toplevel == this repo). the prepare-commit-msg hook stays home-anchored on purpose:
-# the machine binding it reads is machine-scoped and absent from worktrees.
+# (toplevel == this repo).
 # A root this script computed is not a root until something says so: a climb left
 # short by a move makes REPO_DIR unequal to every toplevel, and the re-exec below
 # then hands the same file back to itself. exec replaces the process image, so a

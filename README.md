@@ -102,7 +102,7 @@ reading-room, 2026-08-22, at 17e173c (issues/498).
 - the moves a rename owes the machine-local roots (data/output, cache, ext/mnt): `rsc/migration/<issue>.sh`, one per causing issue, guarded - `corpus-yoga migration` says each one's pending steps, `corpus-yoga migration apply` takes them, and `corpus-yoga status` carries that status
 - the provider registry: `rsc/provider/providers.csv` (the AI providers the repository knows, as data - what the commit hook attests and the machine report and mounts iterate)
 - the machine registry: `rsc/machine/machines.csv`; this machine's binding to it: the gitignored `machine-name.txt` at the root (`corpus-yoga status` reports both)
-- commit trailers (the `Signature:` grammar): `rsc/test/prepare-commit-msg-hook.sh` (the hook that stamps it)
+- commit trailers (the `Signature:` grammar): `src/main/stamp_signature.sh` (what the prepare-commit-msg hook runs to stamp it)
 - the forge's merge settings (server-side, so declared here as data): `src/main/cli/forge/forge.csv`, the default branch's protection among them (`corpus-yoga forge` reconciles them against the live forge, and `corpus-yoga forge push` sets a drift)
 - the checks: `src/test/dev/check/`, run by `src/test/dev/run.py` (`corpus-yoga test run`); cross-references: `corpus-yoga test xref` (bare `corpus-yoga test` shows status)
 

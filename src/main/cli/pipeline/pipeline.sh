@@ -394,11 +394,12 @@ print_plan() {
 main() {
   parse_args "$@"
   # The header anchors the log's evidence (issues/365, issues/955), one fact a line: when,
-  # the Signature triad the commit hook stamps - the machine this checkout is bound to (or
-  # 'unbound' - a worktree carries no binding), the provider and session that ran it where
-  # the environment declares one (issues/704) - the ref and commit the tree stood at,
-  # clean/dirty with the count, the arguments where there were any, the rehearsal where
-  # there was one. Every claim below dereferences against it instead of against archaeology.
+  # the Signature triad the commit hook stamps - the machine this checkout is bound to, a
+  # worktree's through the checkout it was added from (issues/887), the provider and session
+  # that ran it where the environment declares one (issues/704); a triad that cannot be
+  # derived fails the run here, as it refuses a commit (issues/1216) - the ref and commit
+  # the tree stood at, clean/dirty with the count, the arguments where there were any, the
+  # rehearsal where there was one. Every claim below dereferences against it instead of against archaeology.
   local signature ref dirty
   signature="$(provider_signature "$REPO_ROOT")"
   ref="$(git -C "$REPO_ROOT" branch --show-current 2>/dev/null)"

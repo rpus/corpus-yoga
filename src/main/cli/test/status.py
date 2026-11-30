@@ -40,7 +40,7 @@ class Hook:
 class Test:
     checks: Checks
     commit: Hook = facts.named('pre-commit hook')       # the commit gate: a copy of rsc/test/pre-commit-hook.sh
-    signature: Hook = facts.named('signature hook')     # the Signature's stamp: a symlink to rsc/test/prepare-commit-msg-hook.sh
+    signature: Hook = facts.named('signature hook')     # the Signature's stamp: a copy of rsc/test/prepare-commit-msg-hook.sh
 
 
 @dataclass
@@ -77,18 +77,16 @@ def commit_hook() -> Hook:
 
 
 def signature_hook() -> Hook:
-    """The prepare-commit-msg hook, installed as a symlink to the script of the checkout
-    that holds the hooks."""
+    """The prepare-commit-msg hook, installed as a copy: a symlink runs the main checkout's
+    stamp for a commit made in a worktree, where the copy runs the committing tree's."""
     hook = _hook_path('prepare-commit-msg')
     if hook is None:
         return Hook(facts.phrase('no - not a git clone, so no hook to install'))
-    script = hook.parent.parent.parent / 'rsc' / 'test' / 'prepare-commit-msg-hook.sh'
     if hook.is_symlink():
-        link = Path(os.readlink(hook))
-        target = link if link.is_absolute() else hook.parent / link
-        if target.parent.resolve() / target.name == script.parent.resolve() / script.name:
-            return Hook(facts.phrase('yes - the symlink to rsc/test/prepare-commit-msg-hook.sh'))
-        return Hook(facts.phrase('no - its symlink points elsewhere ({link})', link=link), facts.Would(INSTALL, {'prepare-commit-msg': 1}))
+        return Hook(facts.phrase("as a symlink to {target} - a commit made in a worktree runs the main checkout's stamp, not its own", target=os.readlink(hook)),
+                    facts.Would(INSTALL, {'prepare-commit-msg': 1}))
+    if hook.is_file() and hook.read_bytes() == (REPO / 'rsc' / 'test' / 'prepare-commit-msg-hook.sh').read_bytes():
+        return Hook(facts.phrase("yes - a copy of rsc/test/prepare-commit-msg-hook.sh, which runs the committing tree's src/main/stamp_signature.sh"))
     if hook.exists():
         return Hook(facts.phrase('no - another prepare-commit-msg hook stands in its place'), facts.Would(INSTALL, {'prepare-commit-msg': 1}))
     return Hook(facts.phrase('no - a commit goes unstamped by its Signature'), facts.Would(INSTALL, {'prepare-commit-msg': 1}))

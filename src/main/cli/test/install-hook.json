@@ -1,6 +1,6 @@
 {
-  "help": "install the pre-commit hook as a copy of rsc/test/pre-commit-hook.sh, which runs corpus-yoga test run, and link prepare-commit-msg to rsc/test/prepare-commit-msg-hook.sh - idempotent",
-  "would": "would point",
+  "help": "install the pre-commit hook as a copy of rsc/test/pre-commit-hook.sh, which runs corpus-yoga test run, and the prepare-commit-msg hook as a copy of rsc/test/prepare-commit-msg-hook.sh, which stamps each commit's Signature - idempotent",
+  "would": "would install",
   "modality": "MUST",
   "args": [],
   "r": [

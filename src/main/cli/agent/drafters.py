@@ -3,7 +3,7 @@ drafters.py (corpus-yoga agent list-drafters) - the Signatures on main, joined t
 sessions the store holds (issues/631).
 
 A message on main ends in its Signatures, one line per hook run over it
-(rsc/test/prepare-commit-msg-hook.sh, the grammar's one home): the first names who
+(src/main/stamp_signature.sh, the grammar's one home): the first names who
 DRAFTED it, each later one a co-drafter - a session or a room that amended, cherry-picked
 or rebased it. The join holds two properties of the first, per provider:
 
