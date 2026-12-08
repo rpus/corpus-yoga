@@ -611,6 +611,18 @@ rsc/metamodel/join.csv,284,path_str,rsc/schema/browser/claude/apiConversation#/d
 rsc/metamodel/join.csv,285,path_str,rsc/schema/agent/claude/session#/definitions/AssistantMessage/properties/model,Y,",rsc/schema/agent/claude/session#/definitions/AssistantMessage/properties/model,,rsc/schema/browser/claude/apiConversati"
 rsc/metamodel/join.csv,285,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ApiConversation/properties/model,Y,",rsc/schema/agent/claude/session#/definitions/AssistantMessage/properties/model,,rsc/schema/browser/claude/apiConversati"
 rsc/metamodel/join.csv,286,path_str,rsc/schema/export/claude/conversations#/definitions/UuidV4orV5,Y,"rsc/schema/export/claude/conversations#/definitions/UuidV4orV5,,,,,export_only,proposed 2026-11-27 at the mint conversat"
+rsc/metamodel/join.csv,287,path_str,rsc/schema/export/claude/conversations#/definitions/SendUserFileToolUseBlock,Y,"rsc/schema/export/claude/conversations#/definitions/SendUserFileToolUseBlock,,,rsc/schema/browser/claude/apiConversation"
+rsc/metamodel/join.csv,287,path_str,rsc/schema/browser/claude/apiConversation#/definitions/SendUserFileToolUseBlock,Y,"rsc/schema/export/claude/conversations#/definitions/SendUserFileToolUseBlock,,,rsc/schema/browser/claude/apiConversation"
+rsc/metamodel/join.csv,288,path_str,rsc/schema/export/claude/conversations#/definitions/ToolInputSendUserFile,Y,"rsc/schema/export/claude/conversations#/definitions/ToolInputSendUserFile,,,rsc/schema/browser/claude/apiConversation#/d"
+rsc/metamodel/join.csv,288,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ToolInputSendUserFile,Y,"rsc/schema/export/claude/conversations#/definitions/ToolInputSendUserFile,,,rsc/schema/browser/claude/apiConversation#/d"
+rsc/metamodel/join.csv,289,path_str,rsc/schema/browser/claude/apiConversation#/definitions/SendUserFileToolResultBlock,Y,",,,rsc/schema/browser/claude/apiConversation#/definitions/SendUserFileToolResultBlock,,api_only,adopted 2026-12-08 at th"
+rsc/metamodel/join.csv,290,path_str,rsc/schema/browser/claude/apiConversation#/definitions/FileDelivery,Y,",,,rsc/schema/browser/claude/apiConversation#/definitions/FileDelivery,,api_only,adopted 2026-12-08 at the coupled mint "
+rsc/metamodel/join.csv,291,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ApiConversation/properties/misty_jelly,Y,",,,rsc/schema/browser/claude/apiConversation#/definitions/ApiConversation/properties/misty_jelly,,api_only,a flag claude"
+rsc/metamodel/join.csv,292,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ApiConversation/properties/unavailable_actions,Y,",,,rsc/schema/browser/claude/apiConversation#/definitions/ApiConversation/properties/unavailable_actions,,api_only,the a"
+rsc/metamodel/join.csv,293,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ApiMessageFile/properties/download_source,Y,",,,rsc/schema/browser/claude/apiConversation#/definitions/ApiMessageFile/properties/download_source,,api_only,""files-api"
+rsc/metamodel/join.csv,294,path_str,rsc/schema/export/claude/conversations#/definitions/TextBlock/properties/voice_spoken_chars,Y,"rsc/schema/export/claude/conversations#/definitions/TextBlock/properties/voice_spoken_chars,,,rsc/schema/browser/claude/"
+rsc/metamodel/join.csv,294,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ApiTextBlock/properties/voice_spoken_chars,Y,"rsc/schema/export/claude/conversations#/definitions/TextBlock/properties/voice_spoken_chars,,,rsc/schema/browser/claude/"
+rsc/metamodel/join.csv,295,path_str,rsc/schema/export/claude/conversations#/definitions/DocumentBlock,Y,"rsc/schema/export/claude/conversations#/definitions/DocumentBlock,,,,,export_only,adopted 2026-12-08 at the coupled mint"
 rsc/migration/1047.sh,2,comment,rsc/migration/1047.sh,Y,# rsc/migration/1047.sh - each pipeline is named for the noun whose promote deposits its
 rsc/migration/1047.sh,7,comment,rsc/migration/step.sh,Y,# shellcheck source=rsc/migration/step.sh
 rsc/migration/1052.sh,2,comment,rsc/migration/1052.sh,Y,# rsc/migration/1052.sh - python's bytecode stands under tmp/cache/python (issues/1052): each
@@ -736,14 +748,15 @@ rsc/schema/agent/sessionConversation/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.
 rsc/schema/agent/sessionConversation/CHANGELOG.md,36,history,rsc/metamodel/join.csv,Y,"- A description that names the table of shared types (in place) names it where it now stands, `rsc/metamodel/join.csv`, "
 rsc/schema/agent/sessionConversation/CHANGELOG.md,79,history,rsc/schema,Y,"`cache/` → `tmp/cache/`, for the four-root migration (pull/20), which `rsc/schema/` was"
 rsc/schema/browser/claude/apiConversation/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,93,history,rsc/model/model_join.csv,N,"definition shared with session v28 and asserted identical in rsc/model/model_join.csv, so an id"
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,114,history,rsc/schema/export/claude/conversations,Y,"- The family description (v17, in place) names the bulk export's family where it stands since 2026-11-10, `rsc/schema/ex"
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,115,history,rsc/metamodel/join.csv,Y,"- A description that names the table of shared types (in place) names it where it now stands, `rsc/metamodel/join.csv`, "
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,216,history,rsc/model/model_join.csv,N,"definitions are one shape under one name in both families (rsc/model/model_join.csv), as"
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,327,history,rsc/model/model_join.csv,N,shared under one name (rsc/model/model_join.csv). Where the two sources differ is
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,387,history,rsc/schema/pipeline/chat-export/claude/conversations,N,"2026-09-16 (issues/632), `rsc/schema/pipeline/chat-export/claude/conversations/`, the layout"
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,389,history,rsc/schema/pipeline/chat-capture/claude,N,`rsc/schema/pipeline/chat-capture/claude/`. No validation effect.
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,391,history,rsc/rpus/documenter.json,Y,documenter (`rsc/rpus/documenter.json`) beside the draft-04 meta-schema:
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,24,history,rsc/schema/WORKFLOW.md,Y,"therefore the 135 staged captures alone (rsc/schema/WORKFLOW.md, issues/1223)."
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,149,history,rsc/model/model_join.csv,N,"definition shared with session v28 and asserted identical in rsc/model/model_join.csv, so an id"
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,170,history,rsc/schema/export/claude/conversations,Y,"- The family description (v17, in place) names the bulk export's family where it stands since 2026-11-10, `rsc/schema/ex"
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,171,history,rsc/metamodel/join.csv,Y,"- A description that names the table of shared types (in place) names it where it now stands, `rsc/metamodel/join.csv`, "
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,272,history,rsc/model/model_join.csv,N,"definitions are one shape under one name in both families (rsc/model/model_join.csv), as"
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,383,history,rsc/model/model_join.csv,N,shared under one name (rsc/model/model_join.csv). Where the two sources differ is
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,443,history,rsc/schema/pipeline/chat-export/claude/conversations,N,"2026-09-16 (issues/632), `rsc/schema/pipeline/chat-export/claude/conversations/`, the layout"
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,445,history,rsc/schema/pipeline/chat-capture/claude,N,`rsc/schema/pipeline/chat-capture/claude/`. No validation effect.
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,447,history,rsc/rpus/documenter.json,Y,documenter (`rsc/rpus/documenter.json`) beside the draft-04 meta-schema:
 rsc/schema/browser/markdownConversation/CHANGELOG.md,6,history,src/main/markdown_projection.py,Y,"src/main/markdown_projection.py - and judges it as a family of the pipeline, with a"
 rsc/schema/browser/markdownConversation/CHANGELOG.md,9,history,rsc/schema/WORKFLOW.md,Y,always did (see `rsc/schema/WORKFLOW.md`).
 rsc/schema/browser/markdownConversation/CHANGELOG.md,40,history,rsc/schema/pipeline/chat-capture/markdownConversation,N,"- The family's address: rsc/schema/pipeline/chat-capture/markdownConversation, a family"
@@ -751,10 +764,11 @@ rsc/schema/browser/markdownConversation/CHANGELOG.md,117,history,rsc/schema,Y,"f
 rsc/schema/export/claude/conversations/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
 rsc/schema/export/claude/conversations/CHANGELOG.md,9,history,rsc/schema/browser/claude/apiConversation,Y,The API-format variants (`ApiConversation` etc.) live in [`rsc/schema/browser/claude/apiConversation/`](../../../browser
 rsc/schema/export/claude/conversations/CHANGELOG.md,10,history,rsc/schema/browser/claude/apiConversation,Y,and have their own versioning. See [`rsc/schema/browser/claude/apiConversation/`](../../../browser/claude/apiConversatio
-rsc/schema/export/claude/conversations/CHANGELOG.md,155,history,rsc/model/model_join.csv,N,one definition under one name in both families and identical by its rsc/model/model_join.csv
-rsc/schema/export/claude/conversations/CHANGELOG.md,201,history,rsc/model/model_join.csv,N,"definitions are one shape under one name in both families (rsc/model/model_join.csv), as is"
-rsc/schema/export/claude/conversations/CHANGELOG.md,307,history,rsc/model/model_join.csv,N,(rsc/model/model_join.csv).
-rsc/schema/export/claude/conversations/CHANGELOG.md,340,history,rsc/rpus/documenter.json,Y,documenter (`rsc/rpus/documenter.json`) beside the draft-04 meta-schema:
+rsc/schema/export/claude/conversations/CHANGELOG.md,30,history,rsc/schema/WORKFLOW.md,Y,"admits is the staged export alone (rsc/schema/WORKFLOW.md, issues/1223)."
+rsc/schema/export/claude/conversations/CHANGELOG.md,208,history,rsc/model/model_join.csv,N,one definition under one name in both families and identical by its rsc/model/model_join.csv
+rsc/schema/export/claude/conversations/CHANGELOG.md,254,history,rsc/model/model_join.csv,N,"definitions are one shape under one name in both families (rsc/model/model_join.csv), as is"
+rsc/schema/export/claude/conversations/CHANGELOG.md,360,history,rsc/model/model_join.csv,N,(rsc/model/model_join.csv).
+rsc/schema/export/claude/conversations/CHANGELOG.md,393,history,rsc/rpus/documenter.json,Y,documenter (`rsc/rpus/documenter.json`) beside the draft-04 meta-schema:
 rsc/schema/export/claude/login_history/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
 rsc/schema/export/claude/login_history/CHANGELOG.md,11,history,model/model.json,N,`../../../../../model/model.json` with the fragment `#/UserUUID` - the cross-family
 rsc/schema/export/claude/login_history/CHANGELOG.md,12,history,rsc/model,N,model moved to `rsc/model/` and its table lost the `default` wrapper (issues/591). A
@@ -1856,10 +1870,10 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,rsc/schema/agent/sessionConversation/CHANGELOG.md,Y,
 ,,,rsc/schema/agent/sessionConversation/v2.json,Y,
 ,,,rsc/schema/browser/claude/apiConversation/CHANGELOG.md,Y,
-,,,rsc/schema/browser/claude/apiConversation/v19.json,Y,
+,,,rsc/schema/browser/claude/apiConversation/v20.json,Y,
 ,,,rsc/schema/browser/markdownConversation/CHANGELOG.md,Y,
 ,,,rsc/schema/browser/markdownConversation/v5.json,Y,
-,,,rsc/schema/export/claude/conversations/v26.json,Y,
+,,,rsc/schema/export/claude/conversations/v27.json,Y,
 ,,,rsc/schema/export/claude/login_history/CHANGELOG.md,Y,
 ,,,rsc/schema/export/claude/login_history/v1.json,Y,
 ,,,rsc/schema/export/claude/manifest/CHANGELOG.md,Y,

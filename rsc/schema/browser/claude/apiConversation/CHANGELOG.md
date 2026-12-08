@@ -13,6 +13,62 @@ holds - the same review catch as conversations v19's signature, applied where
 the reviewer found it. No validation effect: no new version. The fresh captures
 of 2026-08-24 validate identically before and after.
 
+## v20
+
+claude.ai's API returns two more keys on every conversation, and a conversation uses a tool
+no version knew. Home-room's browser capture of 2026-12-08 staged 135 conversations, and the
+rehearsal of 2026-12-08T174019Z refused every one at v19 with `Additional properties are not
+allowed ('misty_jelly', 'unavailable_actions' were unexpected)`. 130 of them are the 130
+conversations held under data/input, each identical to its held capture by message uuids, so
+promotion replaces every held copy; the other 5 are held nowhere. The union v20 admits is
+therefore the 135 staged captures alone (rsc/schema/WORKFLOW.md, issues/1223).
+
+Validating every fault of the 135 against v19, on home-room, 2026-12-08, found five shapes
+(issues/1224). Every conversation carries `misty_jelly`, false in each, and
+`unavailable_actions`, empty in 126 and `["CONVERSATION_USER_ACTION_SEARCH_MESSAGES"]` in 9; v20
+requires both, since every datum of the union carries them. Conversation
+`eec062a0-5630-4ef5-bf01-08db363fe736` ("Noh poem translation and wordplay") calls a tool
+`SendUserFile` 7 times from 2026-12-01T19:53:19Z, each result carrying `file_deliveries`, and 3
+of its message files carry `download_source` "files-api", a fourth none. Conversation
+`1c14c603-655d-48d2-83b4-0356410a84cf` ("Apple Watch inbox workflow") carries
+`voice_spoken_chars` on the text blocks of 2 messages of 2026-12-03. The bulk export of
+2026-12-08 holds `SendUserFile` and `voice_spoken_chars` in the same messages (conversations
+v27, and the join rows added with this mint).
+
+Validated on home-room, 2026-12-08: v20 refuses none of the 135 staged captures, and refuses
+each of the 130 held captures for lacking the two keys alone.
+
+### Replaces
+
+v19
+
+#### Restricted (non-material)
+
+- `ApiConversation`: `required` gains `misty_jelly`.
+- `ApiConversation`: `required` gains `unavailable_actions`.
+
+No datum of the union passed v19, so none that passed v19 fails v20. What now fails is a
+conversation lacking either key: the 130 captures held under data/input, of 2026-11-24 and
+before, each superseded by its capture of 2026-12-08.
+
+#### Relaxed
+
+- `ApiConversation`: `properties` gains `misty_jelly`, a boolean.
+- `ApiConversation`: `properties` gains `unavailable_actions`, a list whose items are the
+  closed enum `CONVERSATION_USER_ACTION_SEARCH_MESSAGES`.
+- `ApiToolUseBlock`: `oneOf` gains `SendUserFileToolUseBlock` - `name` "SendUserFile", `input`
+  a `ToolInputSendUserFile` of `caption`, `display` ("attach", "render"), `files` and `status`
+  ("normal").
+- `ApiToolResultBlock`: `oneOf` gains `SendUserFileToolResultBlock` - `name` "SendUserFile",
+  requiring `file_deliveries`, a list of `FileDelivery`, `{file_uuid, path}`.
+- `ApiToolResultBlockBase`: `properties` gains `file_deliveries`.
+- `ApiMessageFile`: `properties` gains `download_source`, the closed enum "files-api".
+- `ApiTextBlock`: `properties` gains `voice_spoken_chars`, an integer.
+
+#### Refactored
+
+None.
+
 ## v19
 
 claude.ai's API returns a fourth flag on every conversation that no version knew.

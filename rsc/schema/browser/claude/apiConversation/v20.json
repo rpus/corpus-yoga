@@ -26,7 +26,9 @@
         "settings",
         "is_wiggle_enabled",
         "effective_thinking_mode",
-        "chat_messages"
+        "chat_messages",
+        "misty_jelly",
+        "unavailable_actions"
       ],
       "additionalProperties": false,
       "properties": {
@@ -116,6 +118,20 @@
         "has_assistant_outputs": {
           "type": "boolean",
           "description": "Whether the conversation holds assistant outputs. First observed 2026-10-14, true, on one conversation of 2026-10-14; absent on every other."
+        },
+        "misty_jelly": {
+          "description": "A flag claude.ai returns on the conversation, undocumented by claude.ai. Observed home-room 2026-12-08 on every one of the 135 conversations captured, false in each; none of the captures of 2026-11-24 and before carries it, and every one of them is superseded by its capture of 2026-12-08 (issues/1224). A reading: a feature flag under a codename; nothing short of a documented meaning would contradict it. Undeclared before v20.",
+          "type": "boolean"
+        },
+        "unavailable_actions": {
+          "description": "The actions claude.ai withholds from the person in the conversation - a reading: a value naming something other than an action would contradict it. Observed home-room 2026-12-08 on every one of the 135 conversations captured: empty in 126, the one action CONVERSATION_USER_ACTION_SEARCH_MESSAGES in 9. A closed enum, so that a new action fails loudly. Undeclared before v20.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "CONVERSATION_USER_ACTION_SEARCH_MESSAGES"
+            ]
+          }
         }
       }
     },
@@ -404,6 +420,13 @@
         },
         "preview_asset": {
           "type": "object"
+        },
+        "download_source": {
+          "description": "Where the file is downloaded from: \"files-api\" on 3 files of conversation eec062a0, messages of 2026-12-01 and 2026-12-02; a document file of the same conversation carries none, so it is optional. Undeclared before v20.",
+          "type": "string",
+          "enum": [
+            "files-api"
+          ]
         }
       }
     },
@@ -449,6 +472,10 @@
         "citations_grouping_mode": {
           "description": "Display grouping mode for citations. Observed value: \"combine\". Likely an open set.",
           "type": "string"
+        },
+        "voice_spoken_chars": {
+          "description": "An integer on 2 text blocks of conversation 1c14c603, of 2026-12-03, each smaller than its text's length (38 of 297, 15 of 933). A reading: how many characters of the text voice mode spoke; a value above the text's length would contradict it. Optional. Undeclared before v20.",
+          "type": "integer"
         }
       }
     },
@@ -643,6 +670,9 @@
           "$ref": "#/definitions/WriteToolUseBlock"
         },
         {
+          "$ref": "#/definitions/SendUserFileToolUseBlock"
+        },
+        {
           "$ref": "#/definitions/AskUserToolUseBlock"
         },
         {
@@ -737,6 +767,9 @@
         },
         {
           "$ref": "#/definitions/WriteToolResultBlock"
+        },
+        {
+          "$ref": "#/definitions/SendUserFileToolResultBlock"
         },
         {
           "$ref": "#/definitions/AskUserToolResultBlock"
@@ -1172,6 +1205,27 @@
         },
         "input": {
           "$ref": "#/definitions/ToolInputWrite"
+        }
+      },
+      "required": [
+        "name",
+        "input"
+      ]
+    },
+    "SendUserFileToolUseBlock": {
+      "title": "SendUserFileToolUseBlock",
+      "description": "Tool use block for the SendUserFile tool - shares files the harness made with the person, a tool of the harness claude.ai runs, named as Claude Code names it, `integration_name` \"Claude Code\". First observed 2026-12-01 in 7 calls of conversation eec062a0-5630-4ef5-bf01-08db363fe736 (home-room's capture and export of 2026-12-08).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "(discriminator)",
+          "type": "string",
+          "enum": [
+            "SendUserFile"
+          ]
+        },
+        "input": {
+          "$ref": "#/definitions/ToolInputSendUserFile"
         }
       },
       "required": [
@@ -1707,6 +1761,10 @@
         },
         "display_content": {
           "$ref": "#/definitions/ApiDisplayContent"
+        },
+        "file_deliveries": {
+          "description": "The files a SendUserFile call delivered, on its result alone, whose block states their shape. Undeclared before v20.",
+          "type": "array"
         }
       }
     },
@@ -1861,6 +1919,31 @@
       },
       "required": [
         "name"
+      ]
+    },
+    "SendUserFileToolResultBlock": {
+      "title": "SendUserFileToolResultBlock",
+      "description": "Tool result block for the SendUserFile tool: text items, and the file deliveries, one per file shared. The bulk export writes the same result with an empty name, an UnnamedToolResultBlock there.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "(discriminator)",
+          "type": "string",
+          "enum": [
+            "SendUserFile"
+          ]
+        },
+        "file_deliveries": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/FileDelivery"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "file_deliveries"
       ]
     },
     "AskUserToolResultBlock": {
@@ -2446,6 +2529,47 @@
         }
       }
     },
+    "ToolInputSendUserFile": {
+      "title": "ToolInputSendUserFile",
+      "description": "Input for the SendUserFile tool, closed over the keys observed in 7 calls of 2026-12-01 and 2026-12-02, each carrying all four.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caption",
+        "display",
+        "files",
+        "status"
+      ],
+      "properties": {
+        "caption": {
+          "description": "What the harness says of the files it shares.",
+          "type": "string"
+        },
+        "display": {
+          "description": "How the files are shown to the person: \"attach\" in 5 calls, \"render\" in 2. Likely an open set, closed here over the values observed so that a new one fails loudly. A reading: attached as files, or rendered in the conversation; a call rendering a file that cannot be rendered would contradict it.",
+          "type": "string",
+          "enum": [
+            "attach",
+            "render"
+          ]
+        },
+        "files": {
+          "description": "The paths of the files shared, in the harness's container: 1 or 2 per call.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "description": "\"normal\" in every observed call.",
+          "type": "string",
+          "enum": [
+            "normal"
+          ]
+        }
+      }
+    },
     "ToolInputAskUser": {
       "title": "ToolInputAskUser",
       "description": "Input for the ask_user_input_v0 tool, which presents the user with one or more questions as interactive widgets. See: https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
@@ -3017,6 +3141,24 @@
         },
         "memory_op_kind": {
           "description": "The operation that produced the list, as its documents carry it. Observed value: \"read\", on the list of 2026-11-07; absent on the 2026-08 lists.",
+          "type": "string"
+        }
+      }
+    },
+    "FileDelivery": {
+      "title": "FileDelivery",
+      "description": "One file a SendUserFile call delivered: the file's uuid, and its path in the harness's container. Observed 2026-12-01 and 2026-12-02 in 7 results, 1 or 2 per result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file_uuid",
+        "path"
+      ],
+      "properties": {
+        "file_uuid": {
+          "$ref": "#/definitions/UuidV4orV5orV7"
+        },
+        "path": {
           "type": "string"
         }
       }
