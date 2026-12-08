@@ -356,7 +356,7 @@ check_machine() {
     return
   fi
   local name; name="$(cat "$binding")"
-  if tail -n +2 "$registry" 2>/dev/null | cut -d, -f1 | grep -qxF "$name"; then
+  if grep -qxF "$name" < <(tail -n +2 "$registry" 2>/dev/null | cut -d, -f1); then
     ok "binding" "$name"
   else
     # the same declaredness gate machine.py gives every consumer: an undeclared
