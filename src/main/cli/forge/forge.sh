@@ -381,7 +381,7 @@ push() {
     (cd "$REPO_DIR" && send enact patch "${words[@]: -2}" >/dev/null) || { echo "corpus-yoga forge push: $(phrase "{key} failed - settings unchanged for it" key="$key")" >&2; exit 1; }
   done <<< "$rows"
   if [[ "$drift" == 0 ]]; then
-    if ! printf '%s\n' "$rows" | grep -q $'^OK\t'; then
+    if ! grep -q $'^OK\t' <<< "$rows"; then
       effect "$(act forge push): NOT DONE - $(phrase "the live settings could not be read; nothing verified, nothing to agree")"
       return 1
     fi

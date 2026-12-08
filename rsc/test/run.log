@@ -490,8 +490,8 @@ check_upstream_chain: |
   ✓ reference.status_reads_its_fetch
   ✓ mcp.upstream_as_fetched_is_judged
 
-check_gated_repository_as_found: |
-  ✓ gate.leaves_the_gated_repository_as_found
+check_gated_configuration_as_found: |
+  ✓ gate.leaves_the_gated_configuration_as_found
 
 check_grammar_laws: |
   ✓ grammar.laws_parse
@@ -1016,7 +1016,7 @@ stages:
     failures: 0
     tier: schema
     line: "488"
-  check_gated_repository_as_found:
+  check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code

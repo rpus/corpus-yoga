@@ -1263,12 +1263,13 @@ def check_gate_logs(run) -> None:
         None if held else f'(planted, sentinel) staged {reached!r}, where ([\'file\'], [])', check='gate.planted_git_reaches_only_its_repository')
 
 
-@check(tier='code', says=('gate.leaves_the_gated_repository_as_found',), after_all=True)
-def check_gated_repository_as_found(run, _cited) -> None:
-    """The gate leaves the repository it gates as it found it (issues/1227): the gated repository's
-    shared git configuration holds after every other check the bytes it held as the gate loaded. A
-    check's git that inherits the commit hook's GIT_DIR from a linked worktree writes there - a git
-    init sets core.bare, and every worktree of the repository stops reading as one."""
+@check(tier='code', says=('gate.leaves_the_gated_configuration_as_found',), after_all=True)
+def check_gated_configuration_as_found(run, _cited) -> None:
+    """The gate leaves the gated repository's shared git configuration as it found it (issues/1227):
+    after every other check, the configuration holds the bytes it held as the gate loaded. A check's
+    git that inherits the commit hook's GIT_DIR from a linked worktree writes there - a git init sets
+    core.bare, and every worktree of the repository stops reading as one. Any writer during the gate
+    fails it the same way, whether a check or not."""
     import difflib
     import gate
     after = gate.gated_configuration()
@@ -1278,7 +1279,7 @@ def check_gated_repository_as_found(run, _cited) -> None:
                                               (after or b'').decode(errors='replace').splitlines(), lineterm='', n=0)
         if line[:1] in '+-' and line[:3] not in ('+++', '---'))
     run("gate: the gated repository's git configuration is as the gate found it, after every check", held,
-        None if held else f'a check changed it: {changed}', check='gate.leaves_the_gated_repository_as_found')
+        None if held else f'the configuration changed during the gate: {changed}', check='gate.leaves_the_gated_configuration_as_found')
 
 
 @check(tier='code', says=('logs.no_verb_logs_for_itself',), on=['src/main/cli'])
