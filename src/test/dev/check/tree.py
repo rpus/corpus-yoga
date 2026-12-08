@@ -16,6 +16,7 @@ from gate import (
     RSC,
     SRC,
     check,
+    planted_environment,
 )
 from member import members
 import provider
@@ -536,7 +537,7 @@ def check_layout(run) -> None:
         anchored == want, None if anchored == want else f'.gitignore anchors {anchored}, where {want}', check='layout.gitignore_anchors_the_roots')
     with tempfile.TemporaryDirectory() as scratch:
         room = Path(scratch).resolve()
-        subprocess.run(['git', 'init', '-q', str(room)], check=True)
+        subprocess.run(['git', 'init', '-q', str(room)], check=True, env=planted_environment())
         for name in ('src', 'rsc', 'corpus-yoga', 'pyrightconfig.json'):
             (room / name).symlink_to(REPO_ROOT / name)
         shutil.copy(REPO_ROOT / '.gitignore', room / '.gitignore')

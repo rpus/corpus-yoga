@@ -222,6 +222,19 @@ def _check_csv_pointers(csv_path: Path, columns: tuple, base_for: dict, fails: l
                         fails.append(f'row {i} {col}: bad pointer: {ref}')
 
 
+def gated_configuration() -> bytes | None:
+    """The bytes of the gated repository's shared git configuration - the config file of its common
+    directory, which every worktree of it reads - or None where no repository stands. Read with the
+    gate's own environment, so that under the commit hook it is the repository being committed."""
+    found = subprocess.run(['git', '-C', str(REPO_ROOT), 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+                           capture_output=True, text=True)
+    path = Path(found.stdout.strip()) / 'config'
+    return path.read_bytes() if found.returncode == 0 and path.is_file() else None
+
+
+CONFIGURATION_AT_START = gated_configuration()   # read as the gate loads, before any check runs (issues/1227)
+
+
 # ── Checks ────────────────────────────────────────────────────────────────────
 
 def planted_environment(**extra: str) -> dict[str, str]:
