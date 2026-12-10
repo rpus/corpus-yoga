@@ -126,13 +126,22 @@ def validate_versions(input_file, schema_dir, log_dir, label):
         record = _validate_one(input_file, schema_path, log_out, input_digest)
         ran = True
         note = ''
+    superseding = None
+    if record['verdict'] != 'valid':
+        import corpus   # the held item's standing; read only where its held copy fails
+        held = corpus.held_unit(Path(input_file))
+        superseding = corpus.superseded(held) if held is not None else None
     if record['verdict'] == 'valid':
         print(f'  {label}: validates at {version}{note}')
     else:
         # the atom names the fault (issues/952): its subject first, then the fault's path, the
         # rule it fails, what the datum held there (issues/1141), the schema node and the log
-        # that holds the whole, each a fact beneath
-        print(f'  FAIL: {label}: does not validate at latest {version}{note}')
+        # that holds the whole, each a fact beneath. A held copy a passing staged copy supersedes
+        # fails as its own, and its item stands valid: no atom (issues/1233).
+        if superseding is None:
+            print(f'  FAIL: {label}: does not validate at latest {version}{note}')
+        else:
+            print(f'  {label}: does not validate at latest {version}{note} - superseded by its staged copy: {superseding}')
         for key, said in (('path', 'path'), ('rule', 'rule'), ('holds', 'holds'), ('schema_path', 'schema')):
             if record.get(key):
                 print(f'    {said}: {record[key]}')

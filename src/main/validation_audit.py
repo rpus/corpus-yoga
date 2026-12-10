@@ -207,7 +207,8 @@ def audit_source(pipeline: str, source: Source) -> int:
         return 0
     print(f'{name}: each {cache_root.relative_to(REPO)}/<datum> against its families\' latest versions')
     processed: set[str] = set()
-    matrices = [0, 0]; inputs = [0, 0]; at_latest = [0, 0]
+    matrices = [0, 0]; inputs = [0, 0]; at_latest = [0, 0]; superseded = 0
+    held: dict[tuple[str, ...], corpus.Unit] | None = None   # read only where a held copy fails
     for datum_dir in datum_dirs(cache_root, depth):
         subject = ' / '.join(datum_dir.relative_to(cache_root).parts)
         expected = rows_from_records(datum_dir, schema_parent)
@@ -219,11 +220,20 @@ def audit_source(pipeline: str, source: Source) -> int:
             at_latest[1] += 1
             if symbol == '✓':
                 at_latest[0] += 1
-            else:
-                where = f'{leaf(subject)}' + (f' / {item}' if item else '')
-                print(f'FAIL: {where}: {name}/{family} does not validate at latest {version} - '
-                      f'a version is owed, or the datum is ruled out (rsc/schema/WORKFLOW.md)')
-                fails += 1
+                continue
+            where = f'{leaf(subject)}' + (f' / {item}' if item else '')
+            if held is None:
+                held = {u.subject: u for u in corpus.select(tier.DATA / 'input', source.store)}
+            unit = held.get(datum_dir.relative_to(cache_root).parts)
+            superseding = corpus.superseded(unit) if unit is not None else None
+            if superseding is not None:
+                # the held copy fails as its own; its item stands valid (issues/1233)
+                print(f'{where}: {name}/{family} does not validate at latest {version} - superseded by its staged copy: {superseding}')
+                superseded += 1
+                continue
+            print(f'FAIL: {where}: {name}/{family} does not validate at latest {version} - '
+                  f'a version is owed, or the datum is ruled out (rsc/schema/WORKFLOW.md)')
+            fails += 1
         mfile = datum_dir / 'matrix.md'
         if not mfile.exists():
             print(f'FAIL: {name}: matrix missing: {leaf(subject)} - {mfile.relative_to(REPO)}; '
@@ -253,7 +263,7 @@ def audit_source(pipeline: str, source: Source) -> int:
             inputs[0] += 1
     print(f'{name}: matrices current {matrices[0]}/{matrices[1]} · '
           f'inputs processed {inputs[0]}/{inputs[1]} · '
-          f'validates at latest {at_latest[0]}/{at_latest[1]}')
+          f'validates at latest {at_latest[0]}/{at_latest[1]}' + (f' · superseded by a passing staged copy {superseded}' if superseded else ''))
     return fails
 
 

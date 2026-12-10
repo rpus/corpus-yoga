@@ -150,6 +150,97 @@ def check_rehearsal_record(run) -> None:
         check='rehearsal.done_when_every_unit_is_judged')
 
 
+@check(tier='code', on=['src/main/corpus.py', 'src/main/validate_versions.py', 'src/main/validation_audit.py'], says=(
+    'stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it',
+    'stage.a_refusal_at_an_unlicensed_version_is_invalid',
+))
+def check_held_item_superseded(run) -> None:
+    """A held item is valid when its held copy passes, or when the promote would replace that copy with a
+    staged copy the rehearsal judged valid at this checkout's versions (issues/1233). Over a planted store
+    and stage of claude API captures, under a schema requiring a key the held copies lack: the copy a
+    passing staged copy extends is stated failing and superseded, never as a FAIL; one the staged copy
+    would lose messages of, one whose staged copy is invalid, and one no copy is staged for, each FAIL."""
+    import contextlib
+    import io
+    import tempfile
+    import corpus
+    import validate_versions
+    from corpus import Judgement
+    store = next(s for s in corpus.stores() if s.pipeline == 'browser' and s.provider == 'claude')
+    conversation = lambda *uuids, **keys: json.dumps({'chat_messages': [{'uuid': u} for u in uuids], **keys})   # noqa: E731
+    planted = {   # name: (held copy, staged copy or None, the staged copy's judgement)
+        'extended':  (conversation('m1'), conversation('m1', 'm2', key=1), Judgement.UNLICENSED),
+        'identical': (conversation('m1'), conversation('m1', key=1), Judgement.VALID),
+        'losing':    (conversation('m1', 'm2'), conversation('m1', key=1), Judgement.VALID),
+        'refused':   (conversation('m1'), conversation('m1', 'm2'), Judgement.INVALID),
+        'unstaged':  (conversation('m1'), None, Judgement.VALID),
+    }
+    kept = {name: getattr(corpus, name) for name in ('STAGED', 'HELD', 'verdict', 'store_cache', 'SCHEMA_ROOT')}
+    said: dict[str, str] = {}
+    stated_in_status: object = None
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            held_root, stage_root, schema_dir = root / 'store', root / 'stage', root / 'schema' / 'browser' / 'claude' / 'apiConversation'
+            schema_dir.mkdir(parents=True)
+            (schema_dir / 'v1.json').write_text(json.dumps({'$schema': 'http://json-schema.org/draft-04/schema#', 'type': 'object', 'required': ['key']}))
+            for name, (held, staged, _) in planted.items():
+                for tier_root, body in ((held_root, held), (stage_root, staged)):
+                    if body is not None:
+                        (tier_root / store.input / name).mkdir(parents=True)
+                        (tier_root / store.input / name / f'{name}.json').write_text(body)
+            setattr(corpus, 'STAGED', stage_root)
+            setattr(corpus, 'HELD', held_root)
+            setattr(corpus, 'verdict', lambda unit: (planted[unit.address.name][2], f'judged {planted[unit.address.name][2].value}', None))
+            for name in planted:
+                printed = io.StringIO()
+                with contextlib.redirect_stdout(printed):
+                    validate_versions.validate_versions(str(held_root / store.input / name / f'{name}.json'), str(schema_dir),
+                                                        str(root / 'cache' / name / 'validation' / 'apiConversation'), name)
+                said[name] = printed.getvalue()
+            # the store's status states each held copy a passing staged copy supersedes, by the version it fails
+            setattr(corpus, 'store_cache', lambda pipeline, provider=None: root / 'cache')
+            setattr(corpus, 'SCHEMA_ROOT', str(root / 'schema'))
+            rows = [corpus.Judged(u, corpus.relation(u)[0], '', planted[u.address.name][2], '') for u in corpus.select(stage_root, store)]
+            stated_in_status = corpus.superseded_held(rows)
+    finally:
+        for name, value in kept.items():
+            setattr(corpus, name, value)
+    failing = {name for name, out in said.items() if f'FAIL: {name}:' in out}
+    stated = {name for name, out in said.items() if 'does not validate at latest v1' in out and 'superseded by its staged copy' in out}
+    want_failing, want_stated = {'losing', 'refused', 'unstaged'}, {'extended', 'identical'}
+    held = failing == want_failing and stated == want_stated
+    run('stage: a held item is valid when a passing staged copy supersedes its held copy, the held copy stated failing', held,
+        None if held else f'FAIL for {sorted(failing)}, stated superseded for {sorted(stated)}, where FAIL for {sorted(want_failing)} '
+        f'and superseded for {sorted(want_stated)}', check='stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it')
+    want_status = {f'{store.input.as_posix()}/{store.globs[0].pattern}': {'fails apiConversation v1, superseded by its staged copy': 2}}
+    run("stage: the store's status counts the held copies a passing staged copy supersedes, by the version each fails",
+        stated_in_status == want_status, None if stated_in_status == want_status else f'it states {stated_in_status!r}, where {want_status!r}',
+        check='stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it')
+
+    # The verdict a staged copy is superseded by reads every family's recorded verdict before its licence: a
+    # refusal at a version origin/main does not hold is INVALID, never an unlicensed pass, and a later
+    # family's refusal is read past an earlier family's licence - the rehearsal record's own words, with
+    # origin/main at v1 and this checkout at v2.
+    record_of = lambda *verdicts: {'stamp': 's', 'units': {'x/u': {'digests': ['d'], 'verdicts': {   # noqa: E731
+        family: {'version': version, 'datum_sha256': 'd', 'schema_sha256': version, 'verdict': said, 'reason': 'Valid!' if said == 'valid' else 'Validation error: y',
+                 'path': None, 'schema_path': None, 'rule': None, 'holds': None} for family, version, said in verdicts}}}}
+    unit = corpus.Unit(Path('x/u'), [], [], [], 'message-uuids', 'browser', 'claude',
+                       families=('claude/apiConversation', 'claude/markdownConversation'))
+    main = lambda pipeline, family: ('v1', 'v1')   # noqa: E731
+    judged = lambda pipeline, family, version, schema_sha256: schema_sha256   # noqa: E731
+    cases = {
+        'refused at an unlicensed version': (record_of(('claude/apiConversation', 'v2', 'invalid')), Judgement.INVALID),
+        "refused by a later family, past an earlier one's licence": (record_of(('claude/apiConversation', 'v2', 'valid'), ('claude/markdownConversation', 'v1', 'invalid')), Judgement.INVALID),
+        'valid at an unlicensed version': (record_of(('claude/apiConversation', 'v2', 'valid'), ('claude/markdownConversation', 'v1', 'valid')), Judgement.UNLICENSED),
+    }
+    read = {what: corpus.verdict(unit, record, {'d'}, main, judged)[0] for what, (record, _) in cases.items()}
+    wrong = {what: (got.value, cases[what][1].value) for what, got in read.items() if got is not cases[what][1]}
+    run("stage: a staged copy's verdict reads every family's recorded refusal before its licence", not wrong,
+        None if not wrong else '; '.join(f'{what} read {got}, where {want}' for what, (got, want) in wrong.items()),
+        check='stage.a_refusal_at_an_unlicensed_version_is_invalid')
+
+
 @check(tier='code', says=('stage.promote_runs_every_pipelines_promote',), on=['src/main/cli/stage', 'src/main/frontier.py', 'src/main/spell.py'])
 def check_stage_promote(run) -> None:
     """corpus-yoga stage promote promotes every promotable staged unit with one command (issues/1203): it runs
