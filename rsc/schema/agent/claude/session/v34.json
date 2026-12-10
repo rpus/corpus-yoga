@@ -97,6 +97,9 @@
           "$ref": "#/definitions/ApiRequestRecord"
         },
         {
+          "$ref": "#/definitions/ApiRequestRouteRecord"
+        },
+        {
           "$ref": "#/definitions/DataFlowRecordsRecord"
         },
         {
@@ -950,6 +953,42 @@
         },
         "requestDigest": {
           "$ref": "#/definitions/HexDigest64"
+        },
+        "account": {
+          "description": "Observed on 193 of the 355 api-request records of home-room's session 1e0630ef-74a9-4112-a65c-cb008f1c5017: every one from record 1552, of 2026-12-08T22:30:06.410Z under Claude Code 2.1.339, onward, one value on all 193; absent from the 162 before it and from the 8,199 api-request records of the 27 sessions held before. Read as a digest naming the account the request ran under - a reading a second value within one account's sessions would contradict.",
+          "$ref": "#/definitions/HexDigest64"
+        }
+      }
+    },
+    "ApiRequestRouteRecord": {
+      "title": "ApiRequestRouteRecord",
+      "description": "A record of type api-request-route. Observed 152 times in home-room's session 1e0630ef-74a9-4112-a65c-cb008f1c5017, written from 2026-12-08 by Claude Code 2.1.337 to 2.1.341 and staged 2026-12-10, the first at record 1; none in any of the 27 sessions held before. Each holds exactly four keys. Read as the route the session's API requests take - the provider they go to and the credential they go with - a reading of one session's records, which requests of the session sent to another provider than its route records name would contradict. Undeclared before v34.",
+      "type": "object",
+      "required": [
+        "type",
+        "provider",
+        "credential",
+        "sessionId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "api-request-route"
+          ],
+          "description": "(discriminator)"
+        },
+        "provider": {
+          "type": "string",
+          "description": "Observed value: \"anthropic\", on all 152 records of session 1e0630ef. Free text: a value of one case, not a typed set."
+        },
+        "credential": {
+          "type": "string",
+          "description": "Observed value: \"login\", on all 152 records of session 1e0630ef. Free text: a value of one case, not a typed set."
+        },
+        "sessionId": {
+          "$ref": "#/definitions/UuidV4"
         }
       }
     },
