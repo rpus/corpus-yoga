@@ -98,6 +98,7 @@ def status_facts() -> corpus.StoreStatus:
     out.staged = corpus.promotion_facts(rows) if rows else facts.phrase('none staged')
     out.re_rendered = corpus.re_rendered_by(rows) or None
     out.would_lose = corpus.relation_would_lose(rows) or None
+    out.superseded = corpus.superseded_held(rows) or None
     ahead, absent = live.ahead()
     items, found, level = live.ahead_facts(ahead, absent)
     out.live = items if items else (facts.phrase('no live store is mounted in this workspace') if not ahead

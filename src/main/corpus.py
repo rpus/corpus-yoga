@@ -828,11 +828,40 @@ def superseded(held: Unit) -> str | None:
         for staged in select(STAGED, store):
             if staged.address != held.address:
                 continue
-            if staged.missing or relation(staged)[0] in REFUSING:
+            rel = relation(staged)[0]
+            if rel in REFUSING:
                 return None
             judgement, words, _ = verdict(staged)
-            return words if judgement in (Judgement.VALID, Judgement.UNLICENSED) else None
+            return words if supersedes(staged, rel, judgement) else None
     return None
+
+
+def supersedes(staged: Unit, rel: Relation, judgement: Judgement) -> bool:
+    """Whether the staged copy supersedes the held copy at its address with one that passes
+    (issues/1233): whole, in a relation that loses nothing of a held copy, and judged valid at this
+    checkout's versions - at origin/main's, or unlicensed, at a version only this checkout holds."""
+    return (not staged.missing and rel not in REFUSING and rel is not Relation.ABSENT
+            and judgement in (Judgement.VALID, Judgement.UNLICENSED))
+
+
+def superseded_held(rows: list[Judged]) -> dict[str, object]:
+    """The held copies that fail their family's latest version and that a passing staged copy
+    supersedes (issues/1233), by selection, by the version each fails, with how many - each held
+    copy's own verdict, read from its record."""
+    from validation_matrix import rows_from_records
+    counts: dict[tuple[str, ...], int] = {}
+    for row in rows:
+        if row.unit.pipeline is None or not supersedes(row.unit, row.relation, row.judgement):
+            continue
+        datum = store_cache(row.unit.pipeline, row.unit.provider) / Path(*row.unit.subject)
+        for (family, _item, version), (symbol, _bytes) in sorted(rows_from_records(datum, REPO / SCHEMA_ROOT / row.unit.pipeline).items()):
+            if symbol == '✗':
+                path = (kind_of(row.unit), facts.phrase('fails {family} {version}, superseded by its staged copy', family=family, version=version))
+                counts[path] = counts.get(path, 0) + 1
+    out: dict[str, object] = {}
+    for path, n in sorted(counts.items()):
+        nest(out, path, n)
+    return out
 
 
 def extent(noun: str, provider: str | None, everything: bool, unit_id: str | None) -> list[Unit]:
@@ -1533,6 +1562,7 @@ class StoreStatus:
     re_rendered: dict[str, dict[str, str]] | None = field(default=None, metadata={'key': 're-rendered'})   # by selection, then address: the same by the measure, other bytes (issues/1138)
     stage_orphans: dict[str, 'Orphan'] | None = None   # by path: what under stage nothing reads, with the act that removes it
     would_lose: dict[str, object] | None = None   # by selection, by the relation's words: how many the held copy would lose by (issues/867)
+    superseded: dict[str, object] | None = None   # by selection, by the version the held copy fails: how many a passing staged copy supersedes (issues/1233)
     now: dict | str | None = None   # the store's standing: every act its body names, gathered (issues/1028)
 
 

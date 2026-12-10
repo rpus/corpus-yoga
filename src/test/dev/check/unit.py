@@ -175,13 +175,14 @@ def check_held_item_superseded(run) -> None:
         'refused':   (conversation('m1'), conversation('m1', 'm2'), Judgement.INVALID),
         'unstaged':  (conversation('m1'), None, Judgement.VALID),
     }
-    kept = {name: getattr(corpus, name) for name in ('STAGED', 'HELD', 'verdict')}
+    kept = {name: getattr(corpus, name) for name in ('STAGED', 'HELD', 'verdict', 'store_cache', 'SCHEMA_ROOT')}
     said: dict[str, str] = {}
+    stated_in_status: object = None
     try:
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch).resolve()
-            held_root, stage_root, schema_dir = root / 'store', root / 'stage', root / 'schema'
-            schema_dir.mkdir()
+            held_root, stage_root, schema_dir = root / 'store', root / 'stage', root / 'schema' / 'browser' / 'claude' / 'apiConversation'
+            schema_dir.mkdir(parents=True)
             (schema_dir / 'v1.json').write_text(json.dumps({'$schema': 'http://json-schema.org/draft-04/schema#', 'type': 'object', 'required': ['key']}))
             for name, (held, staged, _) in planted.items():
                 for tier_root, body in ((held_root, held), (stage_root, staged)):
@@ -197,6 +198,11 @@ def check_held_item_superseded(run) -> None:
                     validate_versions.validate_versions(str(held_root / store.input / name / f'{name}.json'), str(schema_dir),
                                                         str(root / 'cache' / name / 'validation' / 'apiConversation'), name)
                 said[name] = printed.getvalue()
+            # the store's status states each held copy a passing staged copy supersedes, by the version it fails
+            setattr(corpus, 'store_cache', lambda pipeline, provider=None: root / 'cache')
+            setattr(corpus, 'SCHEMA_ROOT', str(root / 'schema'))
+            rows = [corpus.Judged(u, corpus.relation(u)[0], '', planted[u.address.name][2], '') for u in corpus.select(stage_root, store)]
+            stated_in_status = corpus.superseded_held(rows)
     finally:
         for name, value in kept.items():
             setattr(corpus, name, value)
@@ -207,6 +213,10 @@ def check_held_item_superseded(run) -> None:
     run('stage: a held item is valid when a passing staged copy supersedes its held copy, the held copy stated failing', held,
         None if held else f'FAIL for {sorted(failing)}, stated superseded for {sorted(stated)}, where FAIL for {sorted(want_failing)} '
         f'and superseded for {sorted(want_stated)}', check='stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it')
+    want_status = {f'{store.input.as_posix()}/{store.globs[0].pattern}': {'fails apiConversation v1, superseded by its staged copy': 2}}
+    run("stage: the store's status counts the held copies a passing staged copy supersedes, by the version each fails",
+        stated_in_status == want_status, None if stated_in_status == want_status else f'it states {stated_in_status!r}, where {want_status!r}',
+        check='stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it')
 
     # The verdict a staged copy is superseded by reads every family's recorded verdict before its licence: a
     # refusal at a version origin/main does not hold is INVALID, never an unlicensed pass, and a later

@@ -1,4 +1,4 @@
-run.py: code+schema 1934/1934
+run.py: code+schema 1935/1935
 
 
 check_reply_without_text: |
@@ -379,7 +379,7 @@ check_rehearsal_record: |
   ✓ rehearsal.done_when_every_unit_is_judged
 
 check_held_item_superseded: |
-  ✓ stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it
+  ✓ stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it  (2/2)
   ✓ stage.a_refusal_at_an_unlicensed_version_is_invalid
 
 check_stage_promote: |
@@ -887,7 +887,7 @@ stages:
     tier: code
     line: "375"
   check_held_item_superseded:
-    passes: 2
+    passes: 3
     failures: 0
     tier: code
     line: "381"
@@ -1052,8 +1052,8 @@ stages:
     tier: code
     line: "520"
 
-checks[code+schema]: 307 types, 1934/1934 invocations passing
-checks[code]: 248 types, 1204/1204 invocations passing
+checks[code+schema]: 307 types, 1935/1935 invocations passing
+checks[code]: 248 types, 1205/1205 invocations passing
 checks[schema]: 59 types, 730/730 invocations passing
 
-dev gate: PASS - code+schema 1934/1934 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 1935/1935 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
