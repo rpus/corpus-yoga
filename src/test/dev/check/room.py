@@ -793,6 +793,77 @@ def check_syntactic_class(run) -> None:
         check='forge.syntactic_class_is_the_regenerated_artifacts')
 
 
+@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=(
+    'forge.settle_gates_the_relocated_tree',
+    'forge.data_gate_runs_the_head_being_merged',
+    'gate.hands_another_tree_its_own_root',
+    'gate.refusal_names_its_condition',
+))
+def check_settle_gates_the_relocated_tree(run) -> None:
+    """The dev gate a relocation runs on its worktree gates that worktree, with the worktree as its root
+    (issues/1230): the forge is started with the root of the checkout it runs in, and src/test/dev/run.sh
+    refuses a root that is not the tree it stands in. A gate that hands over to another tree's gate hands
+    that tree's root with it, and a gate that refuses names the condition that refused it. The merge's
+    data gate runs the pipeline of the worktree at the head being merged, with that worktree as its root."""
+    import shutil
+    import tempfile
+    forge_sh = SRC / 'main' / 'cli' / 'forge' / 'forge.sh'
+    gate_sh = SRC / 'test' / 'dev' / 'run.sh'
+    stub = '#!/bin/bash\nprintf "%s" "$CORPUS_YOGA_ROOT" > "${0%/src/*}/handed-root"\n'   # written in the stub's own tree
+    with tempfile.TemporaryDirectory() as scratch:
+        tree = Path(scratch).resolve() / 'relocated'
+        (tree / 'src' / 'test' / 'dev').mkdir(parents=True)
+        subprocess.run(['git', 'init', '-q', str(tree)], check=True, env=planted_environment())
+        launcher, tree_gate = tree / 'corpus-yoga', tree / 'src' / 'test' / 'dev' / 'run.sh'
+        tree_pipeline = tree / 'src' / 'main' / 'cli' / 'pipeline' / 'pipeline.sh'
+        tree_pipeline.parent.mkdir(parents=True)
+        launcher.write_text('#!/bin/bash\nexit 0\n')
+        tree_gate.write_text(stub)
+        tree_pipeline.write_text(stub)
+        launcher.chmod(0o755); tree_gate.chmod(0o755); tree_pipeline.chmod(0o755)
+        handed = {**planted_environment(), 'CORPUS_YOGA_ROOT': str(REPO_ROOT),
+                  tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}
+
+        def handed_root() -> str:
+            said = tree / 'handed-root'
+            root = said.read_text() if said.is_file() else 'nothing'
+            said.unlink(missing_ok=True)
+            return root
+        settled = subprocess.run(['bash', '-c', 'source "$1"; settle "$2"', '_', str(forge_sh), str(tree)],
+                                 capture_output=True, text=True, cwd=REPO_ROOT, env=handed, timeout=60)
+        root = handed_root()
+        gated = root == str(tree)
+        run('forge: the settle gates the relocated worktree with that worktree as its root', gated,
+            None if gated else f'the worktree\'s gate was handed the root {root!r}, where {str(tree)!r}'
+            + (f' ({settled.stderr.strip().splitlines()[-1]})' if settled.stderr.strip() else ''),
+            check='forge.settle_gates_the_relocated_tree')
+
+        piped = subprocess.run(['bash', '-c', 'source "$1"; gate_pipeline "$2" run', '_', str(forge_sh), str(tree)],
+                               capture_output=True, text=True, cwd=REPO_ROOT, env=handed, timeout=60)
+        root = handed_root()
+        merged = root == str(tree)
+        run("forge: the merge's data gate runs the pipeline at the head being merged, with its worktree as the root", merged,
+            None if merged else f'the worktree\'s pipeline was handed the root {root!r}, where {str(tree)!r}'
+            + (f' ({piped.stderr.strip().splitlines()[-1]})' if piped.stderr.strip() else ''),
+            check='forge.data_gate_runs_the_head_being_merged')
+
+        handed_on = subprocess.run([str(gate_sh)], capture_output=True, text=True, cwd=tree, env=handed, timeout=60)
+        root = handed_root()
+        own = root == str(tree)
+        run("gate: a gate that hands over to another tree's gate hands that tree's root with it", own,
+            None if own else f'the other tree\'s gate was handed the root {root!r}, where {str(tree)!r}'
+            + (f' ({handed_on.stderr.strip().splitlines()[0]})' if handed_on.stderr.strip() else ''),
+            check='gate.hands_another_tree_its_own_root')
+
+        shutil.copy2(gate_sh, tree_gate)
+        refused = subprocess.run([str(tree_gate)], capture_output=True, text=True, cwd=tree, env=handed, timeout=60)
+        said = refused.stderr.strip()
+        named = refused.returncode != 0 and 'no executable' not in said and str(REPO_ROOT) in said and str(tree) in said
+        run('gate: a gate handed the root of a tree other than its own refuses, naming both trees', named,
+            None if named else f'it exited {refused.returncode} saying {said[:300]!r}',
+            check='gate.refusal_names_its_condition')
+
+
 @check(tier='code', on=['src/main/cli/forge', 'src/test'], says=(
     'forge.aim_one_line_per_issue',
     'forge.issue_is_a_should_with_wired_relations',
