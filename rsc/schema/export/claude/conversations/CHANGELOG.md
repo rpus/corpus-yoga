@@ -19,6 +19,59 @@ no tool-use block of this family names them, so no block references their inputs
 (v19, reading-room, 2026-09-09). A description change is not a validation change:
 no new version.
 
+## v27
+
+A message carries a document block, the harness shares files, and a conversation can be
+empty. Home-room's bulk export of 2026-12-08 (`data-0fc4c1e0-…-2026-12-08-16-19-07`), captured
+by `corpus-yoga export capture` into the stage, is refused at v26 by the rehearsal of
+2026-12-08T174019Z at conversation 132, message 26, content block 0: a block of `type`
+"document". The export held under data/input, of 2026-11-27, is held whole within it by the
+export's atoms, so the store disposes of it once the stage is promoted, and the union v27
+admits is the staged export alone (rsc/schema/WORKFLOW.md, issues/1223).
+
+Validating every fault of the staged export against v26, on home-room, 2026-12-08, found four
+shapes (issues/1225), indexes counted from 0. The document block, the one of its kind, is in
+conversation 132 (`eec062a0-5630-4ef5-bf01-08db363fe736`, "Noh poem translation and
+wordplay"), message 26 (`ca07602a-b232-45bb-9b56-e53288b6078b`, human, 2026-12-01T19:43:39Z),
+before the text block of what the person typed: `file_uuid`
+`24964a46-706f-4ecd-ba4e-35a5d7766eb3`, `title` "RilkeOEH.pdf", and `start_timestamp`,
+`stop_timestamp` and `flags` null; the same file stands in the message's `files`, and the API
+capture of the message holds the file and a text block alone. The same conversation calls
+`SendUserFile` in messages 31, 41, 43, 55, 57, 59 and 61, writing each result with an empty
+name, which `UnnamedToolResultBlock` admits. Conversation 133 carries `voice_spoken_chars` on
+the text blocks of messages 5 and 13. Conversations 134 to 139 have no messages, each with an
+empty `name`, created between 2026-12-02T17:07Z and 2026-12-03T22:22Z; the API capture holds
+none of them. The API capture holds `SendUserFile` and `voice_spoken_chars` in the same
+messages (apiConversation v20, and the join rows added with this mint). The session family's
+`DocumentBlock` shares the name and not the shape: it carries the document's `source`, where
+this carries a file's uuid.
+
+Validated on home-room, 2026-12-08: v27 refuses neither the staged export nor the held export
+of 2026-11-27.
+
+### Replaces
+
+v26
+
+#### Restricted
+
+None.
+
+#### Relaxed
+
+- `ContentBlock`: `oneOf` gains `DocumentBlock` - `type` "document", `file_uuid` a uuid,
+  `title` a string, `start_timestamp`, `stop_timestamp` and `flags` null, each required.
+- `ToolUseBlock`: `oneOf` gains `SendUserFileToolUseBlock` - `name` "SendUserFile", `input` a
+  `ToolInputSendUserFile` of `caption`, `display` ("attach", "render"), `files` and `status`
+  ("normal").
+- `TextBlock`: `properties` gains `voice_spoken_chars`, an integer.
+- `Conversation.chat_messages`: `minItems` 1 removed.
+
+#### Refactored
+
+- `ContentBlock`: the description names the document block among the blocks claude.ai's
+  own. No validation effect.
+
 ## v26
 
 A citation's uuid can be version 5. Reading-room's bulk export of 2026-11-27

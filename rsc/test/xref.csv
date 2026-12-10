@@ -611,6 +611,18 @@ rsc/metamodel/join.csv,284,path_str,rsc/schema/browser/claude/apiConversation#/d
 rsc/metamodel/join.csv,285,path_str,rsc/schema/agent/claude/session#/definitions/AssistantMessage/properties/model,Y,",rsc/schema/agent/claude/session#/definitions/AssistantMessage/properties/model,,rsc/schema/browser/claude/apiConversati"
 rsc/metamodel/join.csv,285,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ApiConversation/properties/model,Y,",rsc/schema/agent/claude/session#/definitions/AssistantMessage/properties/model,,rsc/schema/browser/claude/apiConversati"
 rsc/metamodel/join.csv,286,path_str,rsc/schema/export/claude/conversations#/definitions/UuidV4orV5,Y,"rsc/schema/export/claude/conversations#/definitions/UuidV4orV5,,,,,export_only,proposed 2026-11-27 at the mint conversat"
+rsc/metamodel/join.csv,287,path_str,rsc/schema/export/claude/conversations#/definitions/SendUserFileToolUseBlock,Y,"rsc/schema/export/claude/conversations#/definitions/SendUserFileToolUseBlock,,,rsc/schema/browser/claude/apiConversation"
+rsc/metamodel/join.csv,287,path_str,rsc/schema/browser/claude/apiConversation#/definitions/SendUserFileToolUseBlock,Y,"rsc/schema/export/claude/conversations#/definitions/SendUserFileToolUseBlock,,,rsc/schema/browser/claude/apiConversation"
+rsc/metamodel/join.csv,288,path_str,rsc/schema/export/claude/conversations#/definitions/ToolInputSendUserFile,Y,"rsc/schema/export/claude/conversations#/definitions/ToolInputSendUserFile,,,rsc/schema/browser/claude/apiConversation#/d"
+rsc/metamodel/join.csv,288,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ToolInputSendUserFile,Y,"rsc/schema/export/claude/conversations#/definitions/ToolInputSendUserFile,,,rsc/schema/browser/claude/apiConversation#/d"
+rsc/metamodel/join.csv,289,path_str,rsc/schema/browser/claude/apiConversation#/definitions/SendUserFileToolResultBlock,Y,",,,rsc/schema/browser/claude/apiConversation#/definitions/SendUserFileToolResultBlock,,api_only,adopted 2026-12-08 at th"
+rsc/metamodel/join.csv,290,path_str,rsc/schema/browser/claude/apiConversation#/definitions/FileDelivery,Y,",,,rsc/schema/browser/claude/apiConversation#/definitions/FileDelivery,,api_only,adopted 2026-12-08 at the coupled mint "
+rsc/metamodel/join.csv,291,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ApiConversation/properties/misty_jelly,Y,",,,rsc/schema/browser/claude/apiConversation#/definitions/ApiConversation/properties/misty_jelly,,api_only,a flag claude"
+rsc/metamodel/join.csv,292,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ApiConversation/properties/unavailable_actions,Y,",,,rsc/schema/browser/claude/apiConversation#/definitions/ApiConversation/properties/unavailable_actions,,api_only,the a"
+rsc/metamodel/join.csv,293,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ApiMessageFile/properties/download_source,Y,",,,rsc/schema/browser/claude/apiConversation#/definitions/ApiMessageFile/properties/download_source,,api_only,""files-api"
+rsc/metamodel/join.csv,294,path_str,rsc/schema/export/claude/conversations#/definitions/TextBlock/properties/voice_spoken_chars,Y,"rsc/schema/export/claude/conversations#/definitions/TextBlock/properties/voice_spoken_chars,,,rsc/schema/browser/claude/"
+rsc/metamodel/join.csv,294,path_str,rsc/schema/browser/claude/apiConversation#/definitions/ApiTextBlock/properties/voice_spoken_chars,Y,"rsc/schema/export/claude/conversations#/definitions/TextBlock/properties/voice_spoken_chars,,,rsc/schema/browser/claude/"
+rsc/metamodel/join.csv,295,path_str,rsc/schema/export/claude/conversations#/definitions/DocumentBlock,Y,"rsc/schema/export/claude/conversations#/definitions/DocumentBlock,,,,,export_only,adopted 2026-12-08 at the coupled mint"
 rsc/migration/1047.sh,2,comment,rsc/migration/1047.sh,Y,# rsc/migration/1047.sh - each pipeline is named for the noun whose promote deposits its
 rsc/migration/1047.sh,7,comment,rsc/migration/step.sh,Y,# shellcheck source=rsc/migration/step.sh
 rsc/migration/1052.sh,2,comment,rsc/migration/1052.sh,Y,# rsc/migration/1052.sh - python's bytecode stands under tmp/cache/python (issues/1052): each
@@ -668,59 +680,62 @@ rsc/reference/mcp/README.md,24,doc,rsc/schema/mcp/2026-07-28/mcpMessage,Y,"`rsc/
 rsc/reference/mcp/generate.md,39,doc,src/main/mcp/reproduce.sh,Y,`corpus-yoga mcp reproduce` (`src/main/mcp/reproduce.sh`) runs upstream's own
 rsc/rpus/documenter.json,2,$schema,rsc/rpus/documenter.json,Y,"""$schema"": ""./documenter.json"","
 rsc/rpus/documenter.json,2,path_str,rsc/rpus/documenter.json,Y,"""$schema"": ""./documenter.json"","
-rsc/schema/WORKFLOW.md,36,doc,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"`rsc/rpus/grammar/JSONSchema/draft04.g4` names in its `annotation` rule, `title` and"
-rsc/schema/WORKFLOW.md,38,doc,src/main/corpus.py,Y,"admitted, and the promotion licence (`src/main/corpus.py`) holds a verdict at the reworded"
-rsc/schema/WORKFLOW.md,48,doc,rsc/schema/export/claude/conversations/CHANGELOG.md,Y,"`rsc/schema/export/claude/conversations/CHANGELOG.md` is the worked precedent: what changed,"
-rsc/schema/WORKFLOW.md,123,doc,rsc/reference,Y,"`rsc/reference/` does not mint: it holds every lineage upstream publishes, brought"
-rsc/schema/WORKFLOW.md,129,doc,rsc/schema,Y,git mv rsc/schema/<family>/vN.json rsc/schema/<family>/v{N+1}.json
-rsc/schema/WORKFLOW.md,138,doc,rsc/schema,Y,git diff -M HEAD -- rsc/schema/<family>/
-rsc/schema/WORKFLOW.md,149,doc,src/test/dev/repairs,Y,"corpus-yoga test run --fix   # each failing principle's repair, src/test/dev/repairs/<principle>.py"
-rsc/schema/WORKFLOW.md,157,doc,rsc/schema/export/claude/conversations/unreachable.csv,Y,no definition. `rsc/schema/export/claude/conversations/unreachable.csv` declares
-rsc/schema/WORKFLOW.md,159,doc,rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv,Y,`rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv` the result union no message
-rsc/schema/WORKFLOW.md,176,doc,src/main/tier.py,Y,(src/main/tier.py) and records what it saw and judged as stage/rehearsal.json
-rsc/schema/WORKFLOW.md,177,doc,src/main/rehearsal.py,Y,"(src/main/rehearsal.py), so the run above is that one over the staged units."
-rsc/schema/WORKFLOW.md,183,doc,src/validation_matrix.py,Y,"the shared renderer `src/validation_matrix.py` whenever the log changes, so it can never"
-rsc/schema/WORKFLOW.md,196,doc,src/main/validation_audit.py,Y,"(`src/main/validation_audit.py`), which the collate also performs as its corpus step -"
-rsc/schema/WORKFLOW.md,226,doc,rsc/metamodel/join_kinds.csv,Y,always-null claims the corpus has outgrown (`rsc/metamodel/join_kinds.csv` states
-rsc/schema/WORKFLOW.md,237,doc,rsc/metamodel/join.csv,Y,Open `rsc/metamodel/join.csv` and:
-rsc/schema/WORKFLOW.md,240,doc,rsc/schema/export/claude/conversations,Y,"to the repo root (`rsc/schema/export/claude/conversations#/definitions/…`,"
-rsc/schema/WORKFLOW.md,241,doc,rsc/schema/agent/claude/session,Y,"`rsc/schema/agent/claude/session#/definitions/…`, `rsc/reference/mcp#/$defs/…` -"
-rsc/schema/WORKFLOW.md,244,doc,src/main/latest.py,Y,"reference project against its lineage (`src/main/latest.py`), so a mint costs this file"
-rsc/schema/WORKFLOW.md,276,doc,rsc/reference,Y,### 5. Check rsc/reference
-rsc/schema/WORKFLOW.md,278,doc,rsc/reference,Y,"`rsc/reference/` holds upstream reference artefacts byte-for-byte, one directory"
-rsc/schema/WORKFLOW.md,282,doc,src/main/mcp/derivation.json,Y,"`src/main/mcp/derivation.json` declares read by `corpus-yoga mcp derive`, which generates the house factoring from it th"
-rsc/schema/WORKFLOW.md,284,doc,rsc/reference/mcp/generate.md,Y,into `schema.json`; `rsc/reference/mcp/generate.md` states the generation);
-rsc/schema/WORKFLOW.md,285,doc,rsc/reference/JSONSchema/draft-04,Y,"`rsc/reference/JSONSchema/draft-04/` holds the draft-04 meta-schema, the dialect"
-rsc/schema/WORKFLOW.md,286,doc,src/schema_walk.py,Y,"every house schema declares, and the declaration `src/schema_walk.py` derives every"
-rsc/schema/WORKFLOW.md,292,doc,rsc/reference/mcp/provenance.csv,Y,"(`rsc/reference/mcp/provenance.csv`, `rsc/reference/JSONSchema/provenance.csv`)"
-rsc/schema/WORKFLOW.md,292,doc,rsc/reference/JSONSchema/provenance.csv,Y,"(`rsc/reference/mcp/provenance.csv`, `rsc/reference/JSONSchema/provenance.csv`)"
-rsc/schema/WORKFLOW.md,294,doc,rsc/reference/mcp/reference.json,Y,"sha256), and the reference declaration (`rsc/reference/mcp/reference.json`,"
-rsc/schema/WORKFLOW.md,295,doc,rsc/reference/JSONSchema/reference.json,Y,"`rsc/reference/JSONSchema/reference.json`) names upstream and, where upstream"
-rsc/schema/WORKFLOW.md,298,doc,rsc/metamodel/join.csv,Y,"validates against it, no house diagnostic runs over it, and `rsc/metamodel/join.csv`"
-rsc/schema/WORKFLOW.md,303,doc,rsc/reference,Y,"`fetch/reference`, and writes nothing under `rsc/reference`; `corpus-yoga"
-rsc/schema/WORKFLOW.md,307,doc,rsc/reference,Y,reaches `rsc/reference` as a commit - the fetched files and their `fetched.csv`
-rsc/schema/WORKFLOW.md,315,doc,rsc/schema/mcp/2026-07-28/mcpMessage,Y,"`rsc/schema/mcp/2026-07-28/mcpMessage/` is the house factoring of the mcp schema (issues/562, issues/598), a"
-rsc/schema/WORKFLOW.md,316,doc,src/main/mcp/factoring.py,Y,committed derivation: `corpus-yoga mcp derive` (`src/main/mcp/factoring.py`)
-rsc/schema/WORKFLOW.md,318,doc,rsc/rpus/grammar/TypeScript,Y,read through the parser generated from `rsc/rpus/grammar/TypeScript` into the flat
-rsc/schema/WORKFLOW.md,320,doc,src/main/mcp/generation.py,Y,"(`src/main/mcp/generation.py`), composed over the extends clauses and tagged by"
-rsc/schema/WORKFLOW.md,321,doc,src/main/mcp/extraction.py,Y,"the categories `src/main/mcp/extraction.py` reads (issues/581, issues/595; the two tables"
-rsc/schema/WORKFLOW.md,322,doc,rsc/cache_io.csv,Y,"faced under `cache/mcp/`, `rsc/cache_io.csv`) - and from the hand-written tables"
-rsc/schema/WORKFLOW.md,323,doc,rsc/schema/mcp/2026-07-28/mcpMessage/description.csv,Y,beside the version file: `rsc/schema/mcp/2026-07-28/mcpMessage/description.csv` (house
-rsc/schema/WORKFLOW.md,325,doc,rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv,Y,`rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv` (the definitions no message
-rsc/schema/WORKFLOW.md,327,doc,rsc/schema/mcp/2026-07-28/mcpMessage/layer.csv,Y,"refuses to disagree with), `rsc/schema/mcp/2026-07-28/mcpMessage/layer.csv` (the layers"
-rsc/schema/WORKFLOW.md,330,doc,rsc/schema/mcp/2026-07-28/mcpMessage/category_layer.csv,Y,`rsc/schema/mcp/2026-07-28/mcpMessage/category_layer.csv` (the house's reading of the
-rsc/schema/WORKFLOW.md,331,doc,rsc/schema/mcp/2026-07-28/mcpMessage/placement.csv,Y,"`@category` tags into those layers), `rsc/schema/mcp/2026-07-28/mcpMessage/placement.csv`"
-rsc/schema/WORKFLOW.md,333,doc,rsc/schema/mcp/2026-07-28/mcpMessage/addition.csv,Y,and `rsc/schema/mcp/2026-07-28/mcpMessage/addition.csv` (where the house reads differently
-rsc/schema/WORKFLOW.md,340,doc,src/main/mcp/face.py,Y,"`cache/mcp/` (`src/main/mcp/face.py`, issues/605): the consumer face, every"
-rsc/schema/WORKFLOW.md,350,doc,rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,Y,"`rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md`; its mint is the derive's, not step 2's"
-rsc/schema/WORKFLOW.md,365,doc,rsc/metamodel/metamodel.json,Y,`rsc/metamodel/metamodel.json` is the hand-curated cross-family type reference - a table of
-rsc/schema/WORKFLOW.md,367,doc,rsc/metamodel/metamodel.schema.json,Y,"against the row shape beside it, `rsc/metamodel/metamodel.schema.json` (`model.table_valid`,"
-rsc/schema/WORKFLOW.md,368,doc,rsc/CALCULUS.md,Y,issues/591) - under the `curate` disposal discipline (issues/19; rsc/CALCULUS.md) as TWO
-rsc/schema/WORKFLOW.md,369,doc,src/main/metamodel/curation.py,Y,"loops with different pressure, both computed by `src/main/metamodel/curation.py`"
-rsc/schema/WORKFLOW.md,379,doc,rsc/metamodel/join_kinds.csv,Y,"are declared data — `rsc/metamodel/join_kinds.csv`, each with its claim class —"
-rsc/schema/WORKFLOW.md,384,doc,rsc/metamodel/rejected.txt,Y,there or REJECTED with a reason in `rsc/metamodel/rejected.txt` — and every
-rsc/schema/WORKFLOW.md,409,doc,rsc/test/run.log,Y,git diff rsc/test/run.log
-rsc/schema/WORKFLOW.md,416,doc,src/test/dev/check,Y,`src/test/dev/check/`. Adding a schema version multiplies invocations of existing checks and
+rsc/schema/WORKFLOW.md,22,doc,src/main/corpus.py,Y,"`src/main/corpus.py`) lets it replace the held one, the held copy where the relation"
+rsc/schema/WORKFLOW.md,24,doc,src/main/export/atoms.py,Y,"contains by its kind's measure (an export's atoms, `src/main/export/atoms.py`, held whole"
+rsc/schema/WORKFLOW.md,25,doc,src/main/corpus.py,Y,within a later export; `held_twice` in `src/main/corpus.py` names it). Every datum of the
+rsc/schema/WORKFLOW.md,34,doc,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"`rsc/rpus/grammar/JSONSchema/draft04.g4` names in its `annotation` rule, `title` and"
+rsc/schema/WORKFLOW.md,36,doc,src/main/corpus.py,Y,"admitted, and the promotion licence (`src/main/corpus.py`) holds a verdict at the reworded"
+rsc/schema/WORKFLOW.md,46,doc,rsc/schema/export/claude/conversations/CHANGELOG.md,Y,"`rsc/schema/export/claude/conversations/CHANGELOG.md` is the worked precedent: what changed,"
+rsc/schema/WORKFLOW.md,127,doc,rsc/reference,Y,"`rsc/reference/` does not mint: it holds every lineage upstream publishes, brought"
+rsc/schema/WORKFLOW.md,133,doc,rsc/schema,Y,git mv rsc/schema/<family>/vN.json rsc/schema/<family>/v{N+1}.json
+rsc/schema/WORKFLOW.md,153,doc,rsc/schema,Y,git diff -M HEAD -- rsc/schema/<family>/
+rsc/schema/WORKFLOW.md,164,doc,src/test/dev/repairs,Y,"corpus-yoga test run --fix   # each failing principle's repair, src/test/dev/repairs/<principle>.py"
+rsc/schema/WORKFLOW.md,172,doc,rsc/schema/export/claude/conversations/unreachable.csv,Y,no definition. `rsc/schema/export/claude/conversations/unreachable.csv` declares
+rsc/schema/WORKFLOW.md,174,doc,rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv,Y,`rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv` the result union no message
+rsc/schema/WORKFLOW.md,191,doc,src/main/tier.py,Y,(src/main/tier.py) and records what it saw and judged as stage/rehearsal.json
+rsc/schema/WORKFLOW.md,192,doc,src/main/rehearsal.py,Y,"(src/main/rehearsal.py), so the run above is that one over the staged units."
+rsc/schema/WORKFLOW.md,198,doc,src/validation_matrix.py,Y,"the shared renderer `src/validation_matrix.py` whenever the log changes, so it can never"
+rsc/schema/WORKFLOW.md,211,doc,src/main/validation_audit.py,Y,"(`src/main/validation_audit.py`), which the collate also performs as its corpus step -"
+rsc/schema/WORKFLOW.md,268,doc,rsc/metamodel/join_kinds.csv,Y,always-null claims the corpus has outgrown (`rsc/metamodel/join_kinds.csv` states
+rsc/schema/WORKFLOW.md,279,doc,rsc/metamodel/join.csv,Y,Open `rsc/metamodel/join.csv` and:
+rsc/schema/WORKFLOW.md,282,doc,rsc/schema/export/claude/conversations,Y,"to the repo root (`rsc/schema/export/claude/conversations#/definitions/…`,"
+rsc/schema/WORKFLOW.md,283,doc,rsc/schema/agent/claude/session,Y,"`rsc/schema/agent/claude/session#/definitions/…`, `rsc/reference/mcp#/$defs/…` -"
+rsc/schema/WORKFLOW.md,286,doc,src/main/latest.py,Y,"reference project against its lineage (`src/main/latest.py`), so a mint costs this file"
+rsc/schema/WORKFLOW.md,318,doc,rsc/reference,Y,### 5. Check rsc/reference
+rsc/schema/WORKFLOW.md,320,doc,rsc/reference,Y,"`rsc/reference/` holds upstream reference artefacts byte-for-byte, one directory"
+rsc/schema/WORKFLOW.md,324,doc,src/main/mcp/derivation.json,Y,"`src/main/mcp/derivation.json` declares read by `corpus-yoga mcp derive`, which generates the house factoring from it th"
+rsc/schema/WORKFLOW.md,326,doc,rsc/reference/mcp/generate.md,Y,into `schema.json`; `rsc/reference/mcp/generate.md` states the generation);
+rsc/schema/WORKFLOW.md,327,doc,rsc/reference/JSONSchema/draft-04,Y,"`rsc/reference/JSONSchema/draft-04/` holds the draft-04 meta-schema, the dialect"
+rsc/schema/WORKFLOW.md,328,doc,src/schema_walk.py,Y,"every house schema declares, and the declaration `src/schema_walk.py` derives every"
+rsc/schema/WORKFLOW.md,334,doc,rsc/reference/mcp/provenance.csv,Y,"(`rsc/reference/mcp/provenance.csv`, `rsc/reference/JSONSchema/provenance.csv`)"
+rsc/schema/WORKFLOW.md,334,doc,rsc/reference/JSONSchema/provenance.csv,Y,"(`rsc/reference/mcp/provenance.csv`, `rsc/reference/JSONSchema/provenance.csv`)"
+rsc/schema/WORKFLOW.md,336,doc,rsc/reference/mcp/reference.json,Y,"sha256), and the reference declaration (`rsc/reference/mcp/reference.json`,"
+rsc/schema/WORKFLOW.md,337,doc,rsc/reference/JSONSchema/reference.json,Y,"`rsc/reference/JSONSchema/reference.json`) names upstream and, where upstream"
+rsc/schema/WORKFLOW.md,340,doc,rsc/metamodel/join.csv,Y,"validates against it, no house diagnostic runs over it, and `rsc/metamodel/join.csv`"
+rsc/schema/WORKFLOW.md,345,doc,rsc/reference,Y,"`fetch/reference`, and writes nothing under `rsc/reference`; `corpus-yoga"
+rsc/schema/WORKFLOW.md,349,doc,rsc/reference,Y,reaches `rsc/reference` as a commit - the fetched files and their `fetched.csv`
+rsc/schema/WORKFLOW.md,357,doc,rsc/schema/mcp/2026-07-28/mcpMessage,Y,"`rsc/schema/mcp/2026-07-28/mcpMessage/` is the house factoring of the mcp schema (issues/562, issues/598), a"
+rsc/schema/WORKFLOW.md,358,doc,src/main/mcp/factoring.py,Y,committed derivation: `corpus-yoga mcp derive` (`src/main/mcp/factoring.py`)
+rsc/schema/WORKFLOW.md,360,doc,rsc/rpus/grammar/TypeScript,Y,read through the parser generated from `rsc/rpus/grammar/TypeScript` into the flat
+rsc/schema/WORKFLOW.md,362,doc,src/main/mcp/generation.py,Y,"(`src/main/mcp/generation.py`), composed over the extends clauses and tagged by"
+rsc/schema/WORKFLOW.md,363,doc,src/main/mcp/extraction.py,Y,"the categories `src/main/mcp/extraction.py` reads (issues/581, issues/595; the two tables"
+rsc/schema/WORKFLOW.md,364,doc,rsc/cache_io.csv,Y,"faced under `cache/mcp/`, `rsc/cache_io.csv`) - and from the hand-written tables"
+rsc/schema/WORKFLOW.md,365,doc,rsc/schema/mcp/2026-07-28/mcpMessage/description.csv,Y,beside the version file: `rsc/schema/mcp/2026-07-28/mcpMessage/description.csv` (house
+rsc/schema/WORKFLOW.md,367,doc,rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv,Y,`rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv` (the definitions no message
+rsc/schema/WORKFLOW.md,369,doc,rsc/schema/mcp/2026-07-28/mcpMessage/layer.csv,Y,"refuses to disagree with), `rsc/schema/mcp/2026-07-28/mcpMessage/layer.csv` (the layers"
+rsc/schema/WORKFLOW.md,372,doc,rsc/schema/mcp/2026-07-28/mcpMessage/category_layer.csv,Y,`rsc/schema/mcp/2026-07-28/mcpMessage/category_layer.csv` (the house's reading of the
+rsc/schema/WORKFLOW.md,373,doc,rsc/schema/mcp/2026-07-28/mcpMessage/placement.csv,Y,"`@category` tags into those layers), `rsc/schema/mcp/2026-07-28/mcpMessage/placement.csv`"
+rsc/schema/WORKFLOW.md,375,doc,rsc/schema/mcp/2026-07-28/mcpMessage/addition.csv,Y,and `rsc/schema/mcp/2026-07-28/mcpMessage/addition.csv` (where the house reads differently
+rsc/schema/WORKFLOW.md,382,doc,src/main/mcp/face.py,Y,"`cache/mcp/` (`src/main/mcp/face.py`, issues/605): the consumer face, every"
+rsc/schema/WORKFLOW.md,392,doc,rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,Y,"`rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md`; its mint is the derive's, not step 2's"
+rsc/schema/WORKFLOW.md,407,doc,rsc/metamodel/metamodel.json,Y,`rsc/metamodel/metamodel.json` is the hand-curated cross-family type reference - a table of
+rsc/schema/WORKFLOW.md,409,doc,rsc/metamodel/metamodel.schema.json,Y,"against the row shape beside it, `rsc/metamodel/metamodel.schema.json` (`model.table_valid`,"
+rsc/schema/WORKFLOW.md,410,doc,rsc/CALCULUS.md,Y,issues/591) - under the `curate` disposal discipline (issues/19; rsc/CALCULUS.md) as TWO
+rsc/schema/WORKFLOW.md,411,doc,src/main/metamodel/curation.py,Y,"loops with different pressure, both computed by `src/main/metamodel/curation.py`"
+rsc/schema/WORKFLOW.md,421,doc,rsc/metamodel/join_kinds.csv,Y,"are declared data — `rsc/metamodel/join_kinds.csv`, each with its claim class —"
+rsc/schema/WORKFLOW.md,426,doc,rsc/metamodel/rejected.txt,Y,there or REJECTED with a reason in `rsc/metamodel/rejected.txt` — and every
+rsc/schema/WORKFLOW.md,451,doc,rsc/test/run.log,Y,git diff rsc/test/run.log
+rsc/schema/WORKFLOW.md,458,doc,src/test/dev/check,Y,`src/test/dev/check/`. Adding a schema version multiplies invocations of existing checks and
 rsc/schema/agent/claude/session/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
 rsc/schema/agent/claude/session/CHANGELOG.md,243,history,rsc/model/model_join.csv,N,"and asserted identical in rsc/model/model_join.csv, so an id neither knows refuses in both. The"
 rsc/schema/agent/claude/session/CHANGELOG.md,265,history,rsc/metamodel/join.csv,Y,"- A description that names the table of shared types (in place) names it where it now stands, `rsc/metamodel/join.csv`, "
@@ -733,14 +748,15 @@ rsc/schema/agent/sessionConversation/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.
 rsc/schema/agent/sessionConversation/CHANGELOG.md,36,history,rsc/metamodel/join.csv,Y,"- A description that names the table of shared types (in place) names it where it now stands, `rsc/metamodel/join.csv`, "
 rsc/schema/agent/sessionConversation/CHANGELOG.md,79,history,rsc/schema,Y,"`cache/` → `tmp/cache/`, for the four-root migration (pull/20), which `rsc/schema/` was"
 rsc/schema/browser/claude/apiConversation/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,93,history,rsc/model/model_join.csv,N,"definition shared with session v28 and asserted identical in rsc/model/model_join.csv, so an id"
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,114,history,rsc/schema/export/claude/conversations,Y,"- The family description (v17, in place) names the bulk export's family where it stands since 2026-11-10, `rsc/schema/ex"
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,115,history,rsc/metamodel/join.csv,Y,"- A description that names the table of shared types (in place) names it where it now stands, `rsc/metamodel/join.csv`, "
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,216,history,rsc/model/model_join.csv,N,"definitions are one shape under one name in both families (rsc/model/model_join.csv), as"
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,327,history,rsc/model/model_join.csv,N,shared under one name (rsc/model/model_join.csv). Where the two sources differ is
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,387,history,rsc/schema/pipeline/chat-export/claude/conversations,N,"2026-09-16 (issues/632), `rsc/schema/pipeline/chat-export/claude/conversations/`, the layout"
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,389,history,rsc/schema/pipeline/chat-capture/claude,N,`rsc/schema/pipeline/chat-capture/claude/`. No validation effect.
-rsc/schema/browser/claude/apiConversation/CHANGELOG.md,391,history,rsc/rpus/documenter.json,Y,documenter (`rsc/rpus/documenter.json`) beside the draft-04 meta-schema:
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,24,history,rsc/schema/WORKFLOW.md,Y,"therefore the 135 staged captures alone (rsc/schema/WORKFLOW.md, issues/1223)."
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,149,history,rsc/model/model_join.csv,N,"definition shared with session v28 and asserted identical in rsc/model/model_join.csv, so an id"
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,170,history,rsc/schema/export/claude/conversations,Y,"- The family description (v17, in place) names the bulk export's family where it stands since 2026-11-10, `rsc/schema/ex"
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,171,history,rsc/metamodel/join.csv,Y,"- A description that names the table of shared types (in place) names it where it now stands, `rsc/metamodel/join.csv`, "
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,272,history,rsc/model/model_join.csv,N,"definitions are one shape under one name in both families (rsc/model/model_join.csv), as"
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,383,history,rsc/model/model_join.csv,N,shared under one name (rsc/model/model_join.csv). Where the two sources differ is
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,443,history,rsc/schema/pipeline/chat-export/claude/conversations,N,"2026-09-16 (issues/632), `rsc/schema/pipeline/chat-export/claude/conversations/`, the layout"
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,445,history,rsc/schema/pipeline/chat-capture/claude,N,`rsc/schema/pipeline/chat-capture/claude/`. No validation effect.
+rsc/schema/browser/claude/apiConversation/CHANGELOG.md,447,history,rsc/rpus/documenter.json,Y,documenter (`rsc/rpus/documenter.json`) beside the draft-04 meta-schema:
 rsc/schema/browser/markdownConversation/CHANGELOG.md,6,history,src/main/markdown_projection.py,Y,"src/main/markdown_projection.py - and judges it as a family of the pipeline, with a"
 rsc/schema/browser/markdownConversation/CHANGELOG.md,9,history,rsc/schema/WORKFLOW.md,Y,always did (see `rsc/schema/WORKFLOW.md`).
 rsc/schema/browser/markdownConversation/CHANGELOG.md,40,history,rsc/schema/pipeline/chat-capture/markdownConversation,N,"- The family's address: rsc/schema/pipeline/chat-capture/markdownConversation, a family"
@@ -748,10 +764,11 @@ rsc/schema/browser/markdownConversation/CHANGELOG.md,117,history,rsc/schema,Y,"f
 rsc/schema/export/claude/conversations/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
 rsc/schema/export/claude/conversations/CHANGELOG.md,9,history,rsc/schema/browser/claude/apiConversation,Y,The API-format variants (`ApiConversation` etc.) live in [`rsc/schema/browser/claude/apiConversation/`](../../../browser
 rsc/schema/export/claude/conversations/CHANGELOG.md,10,history,rsc/schema/browser/claude/apiConversation,Y,and have their own versioning. See [`rsc/schema/browser/claude/apiConversation/`](../../../browser/claude/apiConversatio
-rsc/schema/export/claude/conversations/CHANGELOG.md,155,history,rsc/model/model_join.csv,N,one definition under one name in both families and identical by its rsc/model/model_join.csv
-rsc/schema/export/claude/conversations/CHANGELOG.md,201,history,rsc/model/model_join.csv,N,"definitions are one shape under one name in both families (rsc/model/model_join.csv), as is"
-rsc/schema/export/claude/conversations/CHANGELOG.md,307,history,rsc/model/model_join.csv,N,(rsc/model/model_join.csv).
-rsc/schema/export/claude/conversations/CHANGELOG.md,340,history,rsc/rpus/documenter.json,Y,documenter (`rsc/rpus/documenter.json`) beside the draft-04 meta-schema:
+rsc/schema/export/claude/conversations/CHANGELOG.md,30,history,rsc/schema/WORKFLOW.md,Y,"admits is the staged export alone (rsc/schema/WORKFLOW.md, issues/1223)."
+rsc/schema/export/claude/conversations/CHANGELOG.md,208,history,rsc/model/model_join.csv,N,one definition under one name in both families and identical by its rsc/model/model_join.csv
+rsc/schema/export/claude/conversations/CHANGELOG.md,254,history,rsc/model/model_join.csv,N,"definitions are one shape under one name in both families (rsc/model/model_join.csv), as is"
+rsc/schema/export/claude/conversations/CHANGELOG.md,360,history,rsc/model/model_join.csv,N,(rsc/model/model_join.csv).
+rsc/schema/export/claude/conversations/CHANGELOG.md,393,history,rsc/rpus/documenter.json,Y,documenter (`rsc/rpus/documenter.json`) beside the draft-04 meta-schema:
 rsc/schema/export/claude/login_history/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
 rsc/schema/export/claude/login_history/CHANGELOG.md,11,history,model/model.json,N,`../../../../../model/model.json` with the fragment `#/UserUUID` - the cross-family
 rsc/schema/export/claude/login_history/CHANGELOG.md,12,history,rsc/model,N,model moved to `rsc/model/` and its table lost the `default` wrapper (issues/591). A
@@ -1853,10 +1870,10 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,rsc/schema/agent/sessionConversation/CHANGELOG.md,Y,
 ,,,rsc/schema/agent/sessionConversation/v2.json,Y,
 ,,,rsc/schema/browser/claude/apiConversation/CHANGELOG.md,Y,
-,,,rsc/schema/browser/claude/apiConversation/v19.json,Y,
+,,,rsc/schema/browser/claude/apiConversation/v20.json,Y,
 ,,,rsc/schema/browser/markdownConversation/CHANGELOG.md,Y,
 ,,,rsc/schema/browser/markdownConversation/v5.json,Y,
-,,,rsc/schema/export/claude/conversations/v26.json,Y,
+,,,rsc/schema/export/claude/conversations/v27.json,Y,
 ,,,rsc/schema/export/claude/login_history/CHANGELOG.md,Y,
 ,,,rsc/schema/export/claude/login_history/v1.json,Y,
 ,,,rsc/schema/export/claude/manifest/CHANGELOG.md,Y,

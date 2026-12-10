@@ -63,10 +63,10 @@
         },
         "chat_messages": {
           "type": "array",
-          "minItems": 1,
           "items": {
             "$ref": "#/definitions/Message"
-          }
+          },
+          "description": "The conversation's messages, empty for a conversation opened and left before its first message - 6 of the 143 of the export of 2026-12-08 (home-room), each with an empty name; a reading, which an empty conversation with a non-empty name would contradict. At least one before v27."
         }
       }
     },
@@ -159,7 +159,7 @@
     },
     "ContentBlock": {
       "title": "ContentBlock",
-      "description": "The API content block union - text, tool_use, tool_result, with thinking - and, from the export of 2026-09-17, the injected prompt block, claude.ai's own, which the API union lacks. See: https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+      "description": "The API content block union - text, tool_use, tool_result, with thinking - and, from the export of 2026-09-17, the injected prompt block, and from the export of 2026-12-08 the document block, claude.ai's own, which the API union lacks. See: https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
       "type": "object",
       "allOf": [
         {
@@ -181,6 +181,9 @@
         },
         {
           "$ref": "#/definitions/InjectedPromptBlock"
+        },
+        {
+          "$ref": "#/definitions/DocumentBlock"
         }
       ]
     },
@@ -321,6 +324,10 @@
         "citations_grouping_mode": {
           "description": "Display grouping mode for citations. Observed value: \"combine\". Likely an open set.",
           "type": "string"
+        },
+        "voice_spoken_chars": {
+          "description": "An integer on 2 text blocks of conversation 1c14c603, of 2026-12-03, each smaller than its text's length (38 of 297, 15 of 933). A reading: how many characters of the text voice mode spoke; a value above the text's length would contradict it. Optional. Undeclared before v27.",
+          "type": "integer"
         }
       }
     },
@@ -437,6 +444,9 @@
         },
         {
           "$ref": "#/definitions/WriteToolUseBlock"
+        },
+        {
+          "$ref": "#/definitions/SendUserFileToolUseBlock"
         },
         {
           "$ref": "#/definitions/AskUserToolUseBlock"
@@ -641,6 +651,49 @@
         "stop_timestamp": {
           "description": "Equal to start_timestamp in every observed block.",
           "$ref": "#/definitions/Timestamp"
+        }
+      }
+    },
+    "DocumentBlock": {
+      "title": "DocumentBlock",
+      "description": "A file the person attached, written by the export as a block of the message it was sent with, before the text block of what the person typed - a reading: a document block whose file_uuid stands in no file of its message would contradict it. First observed in the export of 2026-12-08 (home-room), on one human message of conversation eec062a0-5630-4ef5-bf01-08db363fe736, of 2026-12-01; the API capture of the same message holds the file in its files and a text block alone. The session family's DocumentBlock shares the name and not the shape.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "file_uuid",
+        "title",
+        "flags",
+        "start_timestamp",
+        "stop_timestamp"
+      ],
+      "properties": {
+        "type": {
+          "description": "(discriminator)",
+          "type": "string",
+          "enum": [
+            "document"
+          ]
+        },
+        "file_uuid": {
+          "description": "The uuid of the file, as it stands in the message's files.",
+          "$ref": "#/definitions/UuidV4orV5orV7"
+        },
+        "title": {
+          "description": "The file's name.",
+          "type": "string"
+        },
+        "flags": {
+          "description": "Null in the one observed block.",
+          "type": "null"
+        },
+        "start_timestamp": {
+          "description": "Null in the one observed block.",
+          "type": "null"
+        },
+        "stop_timestamp": {
+          "description": "Null in the one observed block.",
+          "type": "null"
         }
       }
     },
@@ -1026,6 +1079,27 @@
         },
         "input": {
           "$ref": "#/definitions/ToolInputWrite"
+        }
+      },
+      "required": [
+        "name",
+        "input"
+      ]
+    },
+    "SendUserFileToolUseBlock": {
+      "title": "SendUserFileToolUseBlock",
+      "description": "Tool use block for the SendUserFile tool - shares files the harness made with the person, a tool of the harness claude.ai runs, named as Claude Code names it, `integration_name` \"Claude Code\". First observed 2026-12-01 in 7 calls of conversation eec062a0-5630-4ef5-bf01-08db363fe736 (home-room's capture and export of 2026-12-08).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "(discriminator)",
+          "type": "string",
+          "enum": [
+            "SendUserFile"
+          ]
+        },
+        "input": {
+          "$ref": "#/definitions/ToolInputSendUserFile"
         }
       },
       "required": [
@@ -2287,6 +2361,47 @@
         },
         "file_path": {
           "type": "string"
+        }
+      }
+    },
+    "ToolInputSendUserFile": {
+      "title": "ToolInputSendUserFile",
+      "description": "Input for the SendUserFile tool, closed over the keys observed in 7 calls of 2026-12-01 and 2026-12-02, each carrying all four.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caption",
+        "display",
+        "files",
+        "status"
+      ],
+      "properties": {
+        "caption": {
+          "description": "What the harness says of the files it shares.",
+          "type": "string"
+        },
+        "display": {
+          "description": "How the files are shown to the person: \"attach\" in 5 calls, \"render\" in 2. Likely an open set, closed here over the values observed so that a new one fails loudly. A reading: attached as files, or rendered in the conversation; a call rendering a file that cannot be rendered would contradict it.",
+          "type": "string",
+          "enum": [
+            "attach",
+            "render"
+          ]
+        },
+        "files": {
+          "description": "The paths of the files shared, in the harness's container: 1 or 2 per call.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "description": "\"normal\" in every observed call.",
+          "type": "string",
+          "enum": [
+            "normal"
+          ]
         }
       }
     },

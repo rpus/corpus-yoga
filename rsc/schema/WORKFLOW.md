@@ -15,20 +15,18 @@ a PR is the anchored observation, not the data it observes.
 
 Mint `vN+1.json` - rename `vN.json` in place (`git mv`) and edit it; the latest
 version is the schema and the rest history (issues/557), so no other version file
-exists in the family - when the schema change is:
+exists in the family - when a datum of the union fails vN.
 
-- **Relaxed** — the provider's data grew and the version admits the growth: a new field,
-  a widened type, a new value - and a new REQUIRED field too, when the provider now emits
-  it on everything. A relaxation is a disjunction: under a closed object the old version
-  refused every datum carrying the field, so admitting it is what changed; that the new
-  version refuses the old, smaller datums is the same fact read backwards, and is filed
-  beneath the relaxation as its BACKWARD CLAUSE - which datums it refuses and their
-  disposal (re-capture, re-model, or rule them out explicitly: a decision made at the
-  mint, issues/557, never a fact left for an older version's log to carry). Growth is never
-  filed as a restriction.
-- **Restricted** — a narrowing: the provider dropped or narrowed a shape (rare, and news),
-  or the repo tightened its own model of what was always true (a pattern, an enum). Marked
-  *material* when a held datum fails it, *non-material* when every held datum passes (issues/400).
+The union is what stands once the stage is promoted and the store's duplicates are
+disposed: for each unit, the staged copy where the promote's relation (`relation` in
+`src/main/corpus.py`) lets it replace the held one, the held copy where the relation
+refuses, each copy where only one tier holds it - and no held copy that another unit
+contains by its kind's measure (an export's atoms, `src/main/export/atoms.py`, held whole
+within a later export; `held_twice` in `src/main/corpus.py` names it). Every datum of the
+union passes v{N+1}; a held copy the stage supersedes is no datum of it (issues/1223).
+
+A mint is two acts, in order. Step 2 decides, from the union, what v{N+1} says. Step 3
+classifies each syntactic change of the diff from vN to v{N+1}, by the one table there.
 
 Purely **refactored** changes (no validation effect) can go directly into the current version;
 document them in the CHANGELOG narrative under `#### Refactored`, naming the vintage in prose.
@@ -48,7 +46,7 @@ second `#### Refactored` under the same version. The `RichLink.source` entry in
 `rsc/schema/export/claude/conversations/CHANGELOG.md` is the worked precedent: what changed,
 in which versions, "No validation effect", and what was deliberately left untouched.
 
-If a new export or capture fails validation against the current latest version, that is the
+If a datum of the union fails validation against the current latest version, that is the
 signal to create a new version. Run the item-level validate command from the `corpus-yoga test run` fix
 hints to see the exact error before changing the schema.
 
@@ -103,7 +101,7 @@ Read `users` as "the array the export's users.json holds",
 
 ## Step-by-step
 
-### 1. Identify the failure
+### 1. Survey the union
 
 ```bash
 corpus-yoga pipeline run browser data/input/claude/chat/API-capture/<uuid>
@@ -114,6 +112,12 @@ corpus-yoga pipeline run agent   data/input/claude/code/machine-transport/<machi
 (agent converts each `.jsonl` before validating, so its runnable item is the project.)
 
 Read the validation log in `cache/pipeline/<provider>/<channel>/<capture>/<unit>/validation/<schema>/vN.log` - the unit's own input address under `cache/pipeline/`.
+
+A log, and the rehearsal's record, hold one fault per datum: the validator stops at the
+first. The survey holds every fault of every datum of the union - each fault admitted in a
+scratch copy of vN and the union validated again, until none remains - and anchors each
+shape it finds: the room, the date, the unit, the path, how many datums carry it, and the
+values they hold.
 
 ### 2. Mint the new schema version
 
@@ -129,7 +133,18 @@ change is a section of its own changelog
 git mv rsc/schema/<family>/vN.json rsc/schema/<family>/v{N+1}.json
 ```
 
-Edit `v{N+1}.json` minimally - only the changes needed to pass the failing data. The old
+Before editing, decide what `v{N+1}.json` says about each shape the survey found:
+
+- **presence** - required where every datum of the union carries the field, optional
+  where some datum lacks it;
+- **domain** - a closed enum of the observed values, so that a new value fails loudly, or
+  an open type where the values are free text, identifiers or measures;
+- **cardinality and nullability** - an empty list, a null, a minimum or a maximum, each
+  as the union holds it;
+- **reading** - what the field means, stated as a reading with what would contradict it.
+
+The assistant proposes each decision, anchored to the survey, in the mint's issue, and the
+maintainer rules. Edit `v{N+1}.json` to say what was decided, and nothing else. The old
 version's content is git history; its narrative stays in the CHANGELOG. Then
 **diff against the parent and read the diff** - the rename shows as one, the edit
 as the change:
@@ -203,16 +218,43 @@ categories nested under it as constant-titled h4s: `#### Restricted`, `#### Rela
 `#### Refactored`. State which data it now validates. A family's first section, `v1`,
 replaces nothing and holds no `### Replaces`; `schema.changelog_replaces` holds the form.
 
-`Restricted` / `Relaxed` / `Refactored` are the PR template's fractures / features /
-fixes - semver's major / minor / patch: what vN admitted and v{N+1} rejects; what
-vN rejected and v{N+1} admits; no validation effect. A new REQUIRED field is one Restricted entry (ruling 2026-07-12, the
-thinking_hidden mint). Versions are observations of eras: new-era data is data
-vN "now happens to reject", never data vN "rejected".
+Each syntactic change of the diff from vN to v{N+1} is one entry, under the one category
+this table gives it. The table is the categories' one home: a change it holds no row for
+gains its row here, in the same PR as the mint that makes it.
 
-For a Restriction, also state its **materiality**: material means some observed
-datum that passed vN fails v{N+1} — name what is excluded and where it rests;
-non-material means every observed datum passes both, and the tightening bites
-only futures — mark the section `#### Restricted (non-material)` and
+| the change in v{N+1} | category |
+|---|---|
+| `properties` gains a key, on an object with `additionalProperties: false` | Relaxed |
+| `properties` gains a key, on an object that admits additional properties | Restricted |
+| `properties` loses a key, on an object that admits additional properties | Relaxed |
+| `required` gains a name | Restricted |
+| `required` loses a name | Relaxed |
+| `enum` gains a value | Relaxed |
+| `enum` loses a value | Restricted |
+| `type` gains a type | Relaxed |
+| `type` loses a type | Restricted |
+| `anyOf` gains a branch | Relaxed |
+| `oneOf` gains a branch that overlaps no branch it held | Relaxed |
+| `oneOf` gains a branch that overlaps a branch it held - a datum matching both now fails | Restricted |
+| `minItems`, `minLength` or `minimum` lowered or removed; their maxima raised or removed | Relaxed |
+| `minItems`, `minLength` or `minimum` raised or added; their maxima lowered or added | Restricted |
+| `pattern` added or narrowed | Restricted |
+| `pattern` removed or widened | Relaxed |
+| a definition added or changed that the root reaches only through a change above | none of its own: the change above is the entry |
+| an annotation alone - `title`, `description` and the rest of the grammar's `annotation` rule | Refactored |
+
+`Restricted` / `Relaxed` / `Refactored` are the PR template's fractures / features /
+fixes - semver's major / minor / patch. A key a datum must newly carry, under
+`additionalProperties: false`, is two changes and two entries: `properties` gains it, a
+relaxation, and `required` gains it, a restriction. Versions are observations of eras:
+new-era data is data vN "now happens to reject", never data vN "rejected".
+
+For a Restriction, also state its **materiality**: material means some datum of the union
+that passed vN fails v{N+1} - name what is excluded and where it rests, and decide at the
+mint what becomes of it: re-capture, re-model, or rule it out (issues/557), never left to
+a log of vN. A held copy the stage supersedes is no datum of the union, so it makes no
+restriction material. Non-material means every datum of the union passes both, and the
+tightening bites only futures - mark the section `#### Restricted (non-material)` and
 say what would now fail by name. A closed enum minted from a survey is the
 typical non-material case (session v9, `ModelId`: no observed record excluded;
 a new model id now fails loudly instead of sliding through a bare string). The
