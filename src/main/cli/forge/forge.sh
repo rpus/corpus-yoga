@@ -623,6 +623,14 @@ gate_worktree() {
   echo "$wt"
 }
 
+# gate_pipeline <worktree> <verb>: the data gate's pipeline <verb>, the worktree's own, handed the
+# worktree as its root (issues/1230), over this checkout's corpus reached by link. The gate's python writes no bytecode (issues/1069): the gate's
+# worktree reaches the checkout's cache by link and lives for this one run, so what it wrote there
+# would outlive its sources as an orphan of the cache.
+gate_pipeline() {  # <worktree> <verb>
+  CORPUS_YOGA_ROOT="$1" PYTHONDONTWRITEBYTECODE=1 "$1/src/main/cli/pipeline/pipeline.sh" "$2"
+}
+
 dispose_worktree() {  # <path>
   git -C "$REPO_DIR" worktree remove --force "$1" >/dev/null 2>&1 || true
   git -C "$REPO_DIR" worktree prune >/dev/null 2>&1 || true
@@ -855,10 +863,7 @@ merge_chain() {
     set +e
     # each is recorded whole beneath its item (issues/943): its sections, stages and verdict are
     # the one full account of what the gate ran, and the terminal is no record
-    # the gate's python writes no bytecode (issues/1069): the gate's worktree reaches the checkout's
-    # cache by link and lives for this one run, so what it wrote there would outlive its
-    # sources as an orphan of the cache
-    CORPUS_YOGA_NARRATION_DEPTH=$(( record_depth + 3 )) PYTHONDONTWRITEBYTECODE=1 "$gate_wt/src/main/cli/pipeline/pipeline.sh" "$gate_verb" 2>&1 | tee "$verdict"
+    CORPUS_YOGA_NARRATION_DEPTH=$(( record_depth + 3 )) gate_pipeline "$gate_wt" "$gate_verb" 2>&1 | tee "$verdict"
     gate_rc=${PIPESTATUS[0]}
     set -e
     stages="$(sed -n 's/.*usr gate: FAIL - failing stage(s) //p' "$verdict" | head -1)"
