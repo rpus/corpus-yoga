@@ -1,4 +1,4 @@
-run.py: code+schema 1933/1933
+run.py: code+schema 1934/1934
 
 
 check_reply_without_text: |
@@ -380,6 +380,7 @@ check_rehearsal_record: |
 
 check_held_item_superseded: |
   ✓ stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it
+  ✓ stage.a_refusal_at_an_unlicensed_version_is_invalid
 
 check_stage_promote: |
   ✓ stage.promote_runs_every_pipelines_promote
@@ -886,7 +887,7 @@ stages:
     tier: code
     line: "375"
   check_held_item_superseded:
-    passes: 1
+    passes: 2
     failures: 0
     tier: code
     line: "381"
@@ -894,165 +895,165 @@ stages:
     passes: 1
     failures: 0
     tier: code
-    line: "384"
+    line: "385"
   check_export_one_folder:
     passes: 1
     failures: 0
     tier: code
-    line: "387"
+    line: "388"
   check_unit_state:
     passes: 10
     failures: 0
     tier: code
-    line: "390"
+    line: "391"
   check_store:
     passes: 3
     failures: 0
     tier: code
-    line: "401"
+    line: "402"
   check_export_atoms:
     passes: 2
     failures: 0
     tier: code
-    line: "406"
+    line: "407"
   check_renamed_checkout:
     passes: 3
     failures: 0
     tier: code
-    line: "410"
+    line: "411"
   check_effective_acts:
     passes: 4
     failures: 0
     tier: code
-    line: "414"
+    line: "415"
   check_bytecode:
     passes: 3
     failures: 0
     tier: code
-    line: "419"
+    line: "420"
   check_screen_and_scratch:
     passes: 3
     failures: 0
     tier: code
-    line: "424"
+    line: "425"
   check_sweep:
     passes: 5
     failures: 0
     tier: code
-    line: "429"
+    line: "430"
   check_rooms_settle_each_with_its_own_memory:
     passes: 4
     failures: 0
     tier: code
-    line: "436"
+    line: "437"
   check_effect_lines_and_unprojected_page:
     passes: 2
     failures: 0
     tier: code
-    line: "439"
+    line: "440"
   check_migration_merge_order:
     passes: 3
     failures: 0
     tier: code
-    line: "443"
+    line: "444"
   check_migration_idempotent:
     passes: 1
     failures: 0
     tier: code
-    line: "446"
+    line: "447"
   check_migration_status_relays_steps:
     passes: 1
     failures: 0
     tier: code
-    line: "449"
+    line: "450"
   check_agent_memory_disposed:
     passes: 1
     failures: 0
     tier: code
-    line: "452"
+    line: "453"
   check_session_continued_apart:
     passes: 3
     failures: 0
     tier: code
-    line: "455"
+    line: "456"
   check_roots_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "458"
+    line: "459"
   check_stage_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "461"
+    line: "462"
   check_stage_layout_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "464"
+    line: "465"
   check_cache_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "467"
+    line: "468"
   check_indexing_judgement_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "470"
+    line: "471"
   check_unit_cache_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "473"
+    line: "474"
   check_spent_stage:
     passes: 1
     failures: 0
     tier: code
-    line: "476"
+    line: "477"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "479"
+    line: "480"
   check_reference:
     passes: 21
     failures: 0
     tier: schema
-    line: "482"
+    line: "483"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "488"
+    line: "489"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "494"
+    line: "495"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "497"
+    line: "498"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "502"
+    line: "503"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "505"
+    line: "506"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "519"
+    line: "520"
 
-checks[code+schema]: 306 types, 1933/1933 invocations passing
-checks[code]: 247 types, 1203/1203 invocations passing
+checks[code+schema]: 307 types, 1934/1934 invocations passing
+checks[code]: 248 types, 1204/1204 invocations passing
 checks[schema]: 59 types, 730/730 invocations passing
 
-dev gate: PASS - code+schema 1933/1933 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 1934/1934 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate

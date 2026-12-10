@@ -591,8 +591,10 @@ def verdict(unit: Unit, record: dict | str | None = None, own: set[str] | None =
     main_digest = _main_schema_digest if main_digest is None else main_digest
     judged_digest = _judged_digest if judged_digest is None else judged_digest
     words = []
+    unlicensed: Refusal | None = None   # said only once every family is read: a later family's refusal decides first
     for family, one in sorted(seen['verdicts'].items()):
         version = one['version']
+        licence = None
         if one['datum_sha256'] not in own and not converted:
             return Judgement.CHANGED, facts.phrase('the verdict at {family} is on other bytes than this staged unit',
                                                      family=family), None
@@ -610,23 +612,28 @@ def verdict(unit: Unit, record: dict | str | None = None, own: set[str] | None =
             if digest is None and main_version is None:
                 # a family this checkout declares and origin/main does not hold at all (issues/965): the
                 # mint's merge licenses the promotion, as it does a version main does not hold
-                refusal = Refusal(unit.pipeline, family, version, facts.phrase(
-                    "a family of this checkout, which origin/main does not hold - the mint's merge licenses the promotion"))
-                return Judgement.UNLICENSED, facts.phrase('valid at {at} - {reason}', at=refusal.at, reason=refusal.reason), refusal
-            if digest is None or version_number(version) < version_number(main_version or ''):
+                licence = facts.phrase(
+                    "a family of this checkout, which origin/main does not hold - the mint's merge licenses the promotion")
+            elif digest is None or version_number(version) < version_number(main_version or ''):
                 return Judgement.SUPERSEDED, facts.phrase(
                     'judged at {family} {version}; origin/main holds {main_version}',
                     family=family, version=version, main_version=main_version), None
-            refusal = Refusal(unit.pipeline, family, version, facts.phrase(
-                "a version of this checkout, which origin/main does not hold ({main_version} there) - the mint's merge licenses the promotion",
-                main_version=main_version))
-            return Judgement.UNLICENSED, facts.phrase('valid at {at} - {reason}', at=refusal.at, reason=refusal.reason), refusal
+            else:
+                licence = facts.phrase(
+                    "a version of this checkout, which origin/main does not hold ({main_version} there) - the mint's merge licenses the promotion",
+                    main_version=main_version)
+        # the recorded verdict decides before the licence: a refusal at a version origin/main does
+        # not hold is a refusal, never an unlicensed pass (issues/1233)
         if one['verdict'] != 'valid':
             refusal = Refusal(unit.pipeline, family, version, reason(one['reason']), one.get('path'), one.get('rule'), one.get('schema_path'),
                               one.get('holds'))
             return Judgement.INVALID, facts.phrase('invalid at {at} - {reason} - a version is owed, or the datum is ruled out (rsc/schema/WORKFLOW.md)',
                                                      at=refusal.at, reason=refusal.reason), refusal
+        if licence is not None and unlicensed is None:
+            unlicensed = Refusal(unit.pipeline, family, version, licence)
         words.append(f'{family} {version}')
+    if unlicensed is not None:
+        return Judgement.UNLICENSED, facts.phrase('valid at {at} - {reason}', at=unlicensed.at, reason=unlicensed.reason), unlicensed
     return Judgement.VALID, facts.phrase('validates at {families} (origin/main; rehearsal {stamp})', families=', '.join(words), stamp=stamp), None
 
 
@@ -800,6 +807,8 @@ def held_unit(path: Path) -> Unit | None:
     except ValueError:
         return None
     for store in stores():
+        if not rel.is_relative_to(store.input):
+            continue                      # only the store whose input holds the file is read
         for unit in select(held, store):
             if rel == unit.address or rel in unit.files:
                 return unit
@@ -814,6 +823,8 @@ def superseded(held: Unit) -> str | None:
     valid at origin/main's, or unlicensed, valid at a version only this checkout holds, which the
     merge being gated licenses. The held copy's own verdict is not this one, and stands."""
     for store in stores():
+        if (store.pipeline, store.provider) != (held.pipeline, held.provider) or not held.selection.startswith(f'{store.input.as_posix()}/'):
+            continue                      # only the store that selected the held copy is read
         for staged in select(STAGED, store):
             if staged.address != held.address:
                 continue

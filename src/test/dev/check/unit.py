@@ -152,6 +152,7 @@ def check_rehearsal_record(run) -> None:
 
 @check(tier='code', on=['src/main/corpus.py', 'src/main/validate_versions.py', 'src/main/validation_audit.py'], says=(
     'stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it',
+    'stage.a_refusal_at_an_unlicensed_version_is_invalid',
 ))
 def check_held_item_superseded(run) -> None:
     """A held item is valid when its held copy passes, or when the promote would replace that copy with a
@@ -206,6 +207,28 @@ def check_held_item_superseded(run) -> None:
     run('stage: a held item is valid when a passing staged copy supersedes its held copy, the held copy stated failing', held,
         None if held else f'FAIL for {sorted(failing)}, stated superseded for {sorted(stated)}, where FAIL for {sorted(want_failing)} '
         f'and superseded for {sorted(want_stated)}', check='stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it')
+
+    # The verdict a staged copy is superseded by reads every family's recorded verdict before its licence: a
+    # refusal at a version origin/main does not hold is INVALID, never an unlicensed pass, and a later
+    # family's refusal is read past an earlier family's licence - the rehearsal record's own words, with
+    # origin/main at v1 and this checkout at v2.
+    record_of = lambda *verdicts: {'stamp': 's', 'units': {'x/u': {'digests': ['d'], 'verdicts': {   # noqa: E731
+        family: {'version': version, 'datum_sha256': 'd', 'schema_sha256': version, 'verdict': said, 'reason': 'Valid!' if said == 'valid' else 'Validation error: y',
+                 'path': None, 'schema_path': None, 'rule': None, 'holds': None} for family, version, said in verdicts}}}}
+    unit = corpus.Unit(Path('x/u'), [], [], [], 'message-uuids', 'browser', 'claude',
+                       families=('claude/apiConversation', 'claude/markdownConversation'))
+    main = lambda pipeline, family: ('v1', 'v1')   # noqa: E731
+    judged = lambda pipeline, family, version, schema_sha256: schema_sha256   # noqa: E731
+    cases = {
+        'refused at an unlicensed version': (record_of(('claude/apiConversation', 'v2', 'invalid')), Judgement.INVALID),
+        "refused by a later family, past an earlier one's licence": (record_of(('claude/apiConversation', 'v2', 'valid'), ('claude/markdownConversation', 'v1', 'invalid')), Judgement.INVALID),
+        'valid at an unlicensed version': (record_of(('claude/apiConversation', 'v2', 'valid'), ('claude/markdownConversation', 'v1', 'valid')), Judgement.UNLICENSED),
+    }
+    read = {what: corpus.verdict(unit, record, {'d'}, main, judged)[0] for what, (record, _) in cases.items()}
+    wrong = {what: (got.value, cases[what][1].value) for what, got in read.items() if got is not cases[what][1]}
+    run("stage: a staged copy's verdict reads every family's recorded refusal before its licence", not wrong,
+        None if not wrong else '; '.join(f'{what} read {got}, where {want}' for what, (got, want) in wrong.items()),
+        check='stage.a_refusal_at_an_unlicensed_version_is_invalid')
 
 
 @check(tier='code', says=('stage.promote_runs_every_pipelines_promote',), on=['src/main/cli/stage', 'src/main/frontier.py', 'src/main/spell.py'])
