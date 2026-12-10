@@ -791,6 +791,39 @@ def promotable(rel: Relation, ok: Judgement) -> bool:
     return rel not in REFUSING and ok in (Judgement.VALID, Judgement.NONE)
 
 
+def held_unit(path: Path) -> Unit | None:
+    """The held unit a file under data/input belongs to, by the declaration that selects it; None
+    for a file elsewhere, or one no store selects."""
+    held = HELD.resolve()
+    try:
+        rel = Path(path).resolve().relative_to(held)
+    except ValueError:
+        return None
+    for store in stores():
+        for unit in select(held, store):
+            if rel == unit.address or rel in unit.files:
+                return unit
+    return None
+
+
+def superseded(held: Unit) -> str | None:
+    """Where a held copy is superseded by a staged copy that passes (issues/1233), the staged
+    copy's verdict in words; else None. A held item is valid when its held copy passes, or when
+    the promote would replace that copy - the staged copy at its address, whole, in a relation
+    that loses nothing of it - with one the rehearsal judged valid at this checkout's versions:
+    valid at origin/main's, or unlicensed, valid at a version only this checkout holds, which the
+    merge being gated licenses. The held copy's own verdict is not this one, and stands."""
+    for store in stores():
+        for staged in select(STAGED, store):
+            if staged.address != held.address:
+                continue
+            if staged.missing or relation(staged)[0] in REFUSING:
+                return None
+            judgement, words, _ = verdict(staged)
+            return words if judgement in (Judgement.VALID, Judgement.UNLICENSED) else None
+    return None
+
+
 def extent(noun: str, provider: str | None, everything: bool, unit_id: str | None) -> list[Unit]:
     """The staged units a noun's promote names: every unit under the noun's roots, or one
     provider's, or one unit of that provider by a prefix of a component of its address - never a

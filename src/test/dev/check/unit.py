@@ -150,6 +150,64 @@ def check_rehearsal_record(run) -> None:
         check='rehearsal.done_when_every_unit_is_judged')
 
 
+@check(tier='code', on=['src/main/corpus.py', 'src/main/validate_versions.py', 'src/main/validation_audit.py'], says=(
+    'stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it',
+))
+def check_held_item_superseded(run) -> None:
+    """A held item is valid when its held copy passes, or when the promote would replace that copy with a
+    staged copy the rehearsal judged valid at this checkout's versions (issues/1233). Over a planted store
+    and stage of claude API captures, under a schema requiring a key the held copies lack: the copy a
+    passing staged copy extends is stated failing and superseded, never as a FAIL; one the staged copy
+    would lose messages of, one whose staged copy is invalid, and one no copy is staged for, each FAIL."""
+    import contextlib
+    import io
+    import tempfile
+    import corpus
+    import validate_versions
+    from corpus import Judgement
+    store = next(s for s in corpus.stores() if s.pipeline == 'browser' and s.provider == 'claude')
+    conversation = lambda *uuids, **keys: json.dumps({'chat_messages': [{'uuid': u} for u in uuids], **keys})   # noqa: E731
+    planted = {   # name: (held copy, staged copy or None, the staged copy's judgement)
+        'extended':  (conversation('m1'), conversation('m1', 'm2', key=1), Judgement.UNLICENSED),
+        'identical': (conversation('m1'), conversation('m1', key=1), Judgement.VALID),
+        'losing':    (conversation('m1', 'm2'), conversation('m1', key=1), Judgement.VALID),
+        'refused':   (conversation('m1'), conversation('m1', 'm2'), Judgement.INVALID),
+        'unstaged':  (conversation('m1'), None, Judgement.VALID),
+    }
+    kept = {name: getattr(corpus, name) for name in ('STAGED', 'HELD', 'verdict')}
+    said: dict[str, str] = {}
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            held_root, stage_root, schema_dir = root / 'store', root / 'stage', root / 'schema'
+            schema_dir.mkdir()
+            (schema_dir / 'v1.json').write_text(json.dumps({'$schema': 'http://json-schema.org/draft-04/schema#', 'type': 'object', 'required': ['key']}))
+            for name, (held, staged, _) in planted.items():
+                for tier_root, body in ((held_root, held), (stage_root, staged)):
+                    if body is not None:
+                        (tier_root / store.input / name).mkdir(parents=True)
+                        (tier_root / store.input / name / f'{name}.json').write_text(body)
+            setattr(corpus, 'STAGED', stage_root)
+            setattr(corpus, 'HELD', held_root)
+            setattr(corpus, 'verdict', lambda unit: (planted[unit.address.name][2], f'judged {planted[unit.address.name][2].value}', None))
+            for name in planted:
+                printed = io.StringIO()
+                with contextlib.redirect_stdout(printed):
+                    validate_versions.validate_versions(str(held_root / store.input / name / f'{name}.json'), str(schema_dir),
+                                                        str(root / 'cache' / name / 'validation' / 'apiConversation'), name)
+                said[name] = printed.getvalue()
+    finally:
+        for name, value in kept.items():
+            setattr(corpus, name, value)
+    failing = {name for name, out in said.items() if f'FAIL: {name}:' in out}
+    stated = {name for name, out in said.items() if 'does not validate at latest v1' in out and 'superseded by its staged copy' in out}
+    want_failing, want_stated = {'losing', 'refused', 'unstaged'}, {'extended', 'identical'}
+    held = failing == want_failing and stated == want_stated
+    run('stage: a held item is valid when a passing staged copy supersedes its held copy, the held copy stated failing', held,
+        None if held else f'FAIL for {sorted(failing)}, stated superseded for {sorted(stated)}, where FAIL for {sorted(want_failing)} '
+        f'and superseded for {sorted(want_stated)}', check='stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it')
+
+
 @check(tier='code', says=('stage.promote_runs_every_pipelines_promote',), on=['src/main/cli/stage', 'src/main/frontier.py', 'src/main/spell.py'])
 def check_stage_promote(run) -> None:
     """corpus-yoga stage promote promotes every promotable staged unit with one command (issues/1203): it runs
