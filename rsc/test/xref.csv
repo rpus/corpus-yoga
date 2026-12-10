@@ -1004,11 +1004,11 @@ src/main/cli/forge/forge.sh,81,comment,src/main/cli/forge/superseded-heads.graph
 src/main/cli/forge/forge.sh,301,comment,src/main/cleaner.py,Y,"# count <n> <singular> <plural>: a verdict's count of one kind, as src/main/cleaner.py says it."
 src/main/cli/forge/forge.sh,308,comment,src/main/cleaner.py,Y,"# every clean verb prints (src/main/cleaner.py): will remove: over the entries, did or"
 src/main/cli/forge/forge.sh,426,comment,src/main/cli/forge/superseded-heads.graphql,Y,# timeline's beforeCommits (src/main/cli/forge/superseded-heads.graphql). A stacked
-src/main/cli/forge/forge.sh,568,comment,src/test/dev/run.sh,Y,# src/test/dev/run.sh gates the tree the current directory belongs to.
-src/main/cli/forge/forge.sh,592,comment,rsc/test/run.log,Y,"# (issues/1147) - the worktree's rsc/test/run.log, which names each failing check, and the newest"
-src/main/cli/forge/forge.sh,628,comment,rsc/test/run.log,Y,"# usually a red gate's own findings in rsc/test/run.log, evidence left where the gate wrote it,"
-src/main/cli/forge/forge.sh,797,comment,src/main/cli/forge/aim.py,Y,"# The aimed set is read in the aim's one grammar (src/main/cli/forge/aim.py, issues/884): one"
-src/main/cli/forge/forge.sh,981,comment,src/main/cli/forge/capture.py,Y,# The capture is src/main/cli/forge/capture.py's; this face only stamps the deposit.
+src/main/cli/forge/forge.sh,587,comment,src/test/dev/run.sh,Y,"# and the settle runs FROM there, handed the worktree as its root: src/test/dev/run.sh refuses a root"
+src/main/cli/forge/forge.sh,598,comment,rsc/test/run.log,Y,"# (issues/1147) - the worktree's rsc/test/run.log, which names each failing check, and the newest"
+src/main/cli/forge/forge.sh,634,comment,rsc/test/run.log,Y,"# usually a red gate's own findings in rsc/test/run.log, evidence left where the gate wrote it,"
+src/main/cli/forge/forge.sh,803,comment,src/main/cli/forge/aim.py,Y,"# The aimed set is read in the aim's one grammar (src/main/cli/forge/aim.py, issues/884): one"
+src/main/cli/forge/forge.sh,987,comment,src/main/cli/forge/capture.py,Y,# The capture is src/main/cli/forge/capture.py's; this face only stamps the deposit.
 src/main/cli/forge/merge.json,94,path_str,rsc/test/run.log,Y,"""rsc/test/run.log"","
 src/main/cli/forge/merge.json,95,path_str,rsc/test/xref.csv,Y,"""rsc/test/xref.csv"","
 src/main/cli/forge/merge.json,96,path_str,rsc/test/xref_expected_score,Y,"""rsc/test/xref_expected_score"","
@@ -1455,6 +1455,7 @@ src/test/dev/check/room.py,688,comment,rsc/test/prepare-commit-msg-hook.sh,Y,rsc
 src/test/dev/check/room.py,696,comment,src/main/stamp_signature.sh,Y,"branch based on main before src/main/stamp_signature.sh - is refused, the hook naming the rebase onto"
 src/test/dev/check/room.py,778,comment,rsc/test/run.log,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
 src/test/dev/check/room.py,778,comment,rsc/test/xref.csv,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
+src/test/dev/check/room.py,803,comment,src/test/dev/run.sh,Y,"(issues/1230): the forge is started with the root of the checkout it runs in, and src/test/dev/run.sh"
 src/test/dev/check/room.py,667,path_str,src/main/cli/browser,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
 src/test/dev/check/room.py,667,path_str,src/main/browser,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
 src/test/dev/check/room.py,667,path_str,src/main/cli/agent,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
@@ -1483,15 +1484,18 @@ src/test/dev/check/room.py,683,path_str,src/main/stamp_signature.sh,Y,"on=['rsc/
 src/test/dev/check/room.py,683,path_str,src/main/provider.sh,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
 src/test/dev/check/room.py,683,path_str,src/main/provider.py,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
 src/test/dev/check/room.py,775,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh'])"
-src/test/dev/check/room.py,796,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
-src/test/dev/check/room.py,796,path_str,src/test,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
+src/test/dev/check/room.py,796,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=("
+src/test/dev/check/room.py,796,path_str,src/test/dev/run.sh,Y,"@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=("
+src/test/dev/check/room.py,853,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
+src/test/dev/check/room.py,853,path_str,src/test,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
 src/test/dev/check/room.py,265,path_str,src/main/standing.py,Y,None if same else 'src/main/standing.py has no failing(said)' if gather is None
 src/test/dev/check/room.py,491,path_str,src/main,Y,"'src/main has no printer of facts: every status prints prose of its own', check='facts.lines_are_yaml')"
 src/test/dev/check/room.py,665,path_str,rsc/provider/providers.csv,Y,"None if declared else 'rsc/provider/providers.csv declares no provider', check='provider.registry_parses')"
-src/test/dev/check/room.py,819,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
-src/test/dev/check/room.py,844,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
-src/test/dev/check/room.py,975,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
-src/test/dev/check/room.py,1005,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
+src/test/dev/check/room.py,820,path_str,src/main/cli/forge/rebase.json,Y,tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}
+src/test/dev/check/room.py,876,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
+src/test/dev/check/room.py,901,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
+src/test/dev/check/room.py,1032,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
+src/test/dev/check/room.py,1062,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
 src/test/dev/check/schema.py,30,comment,rsc/provider/providers.csv,Y,segment that is a row of rsc/provider/providers.csv or a lineage the reference holds under
 src/test/dev/check/schema.py,61,comment,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"(rsc/rpus/grammar/JSONSchema/draft04.g4), annotation or restriction - $ref, a JSON"
 src/test/dev/check/schema.py,105,comment,rsc/reference/JSONSchema/draft-04/schema.json,Y,"(rsc/reference/JSONSchema/draft-04/schema.json), the dialect every one of them"
@@ -1780,11 +1784,11 @@ src/test/dev/run.py,747,comment,rsc/test/xref.csv,Y,# settle loop above already 
 src/test/dev/run.sh,5,comment,src/test/dev/run.sh,Y,#   src/test/dev/run.sh [--fix]    # --fix runs every fix command; stages nothing
 src/test/dev/run.sh,6,comment,src/test/dev/run.sh,Y,#   src/test/dev/run.sh --fresh     # ignore the section cache: re-run every check
 src/test/dev/run.sh,35,comment,rsc/test/run.log,Y,# git diff rsc/test/run.log
-src/test/dev/run.sh,79,comment,rsc/test/pre-commit-hook.sh,Y,"# The test is EQUALITY with rsc/test/pre-commit-hook.sh, the one authority on what an"
-src/test/dev/run.sh,127,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
-src/test/dev/run.sh,136,comment,rsc/test/run.log,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
-src/test/dev/run.sh,136,comment,rsc/test/xref.csv,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
-src/test/dev/run.sh,163,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
+src/test/dev/run.sh,84,comment,rsc/test/pre-commit-hook.sh,Y,"# The test is EQUALITY with rsc/test/pre-commit-hook.sh, the one authority on what an"
+src/test/dev/run.sh,132,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
+src/test/dev/run.sh,141,comment,rsc/test/run.log,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
+src/test/dev/run.sh,141,comment,rsc/test/xref.csv,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
+src/test/dev/run.sh,168,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
 src/test/dev/schema_recommendations.py,6,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/test/dev/schema_recommendations.py <instance-file> <schema-file>
 src/test/dev/schema_recommendations.py,6,comment,src/test/dev/schema_recommendations.py,Y,src/run_python_script.sh src/test/dev/schema_recommendations.py <instance-file> <schema-file>
 src/test/dev/xref.py,3,comment,rsc/test/xref.csv,Y,"rebuilds it, writes rsc/test/xref.csv, and reports; the dev gate rebuilds it on every run and holds its"

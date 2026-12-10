@@ -58,12 +58,17 @@ REPO_DIR="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every
 TOPLEVEL="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 if [[ -n "$TOPLEVEL" && "$TOPLEVEL" != "$REPO_DIR" ]]; then
   if [[ -x "$TOPLEVEL/src/test/dev/run.sh" ]] && ! [[ "$TOPLEVEL/src/test/dev/run.sh" -ef "${BASH_SOURCE[0]}" ]]; then
-    exec "$TOPLEVEL/src/test/dev/run.sh" "$@"
+    CORPUS_YOGA_ROOT="$TOPLEVEL" exec "$TOPLEVEL/src/test/dev/run.sh" "$@"
   fi
   # REFUSE, never fall through (pull/25 review): running the home gate against
   # the home tree inside the other tree's git context is exactly the chimera
   # this guard abolishes — a fallthrough would restore it silently, with the
   # same unsatisfiable ERROR that cost a day. A loud refusal is recoverable.
+  if [[ -x "$TOPLEVEL/src/test/dev/run.sh" ]]; then
+    echo "ERROR: cannot gate $TOPLEVEL - this is its gate, handed the root $REPO_DIR, another tree." >&2
+    echo "       Whatever starts this gate should hand it the tree it gates as CORPUS_YOGA_ROOT." >&2
+    exit 1
+  fi
   echo "ERROR: cannot gate $TOPLEVEL — no executable src/test/dev/run.sh there." >&2
   echo "       Restore that tree's gate (or commit from a tree that has one);" >&2
   echo "       this home gate will not gate a different tree." >&2

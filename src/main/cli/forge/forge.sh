@@ -563,12 +563,7 @@ relocated() {  # <verb> <base> <head> <old-sha>
       GIT_EDITOR=true attempt git -C "$wt" -c advice.mergeConflict=false rebase --continue >&2 || true
     done
   fi
-  # The worktree is a fresh tree: the machine-local parsers (src/gen, issues/597) are
-  # generated there before the gate needs them, and the settle runs FROM there -
-  # src/test/dev/run.sh gates the tree the current directory belongs to.
-  (cd "$wt" && labour "$wt/corpus-yoga" grammar generate) >&2 \
-    || say "the parsers could not be generated in the worktree - the settle below will say what it lacks" >&2
-  (cd "$wt" && labour "$wt/src/test/dev/run.sh" --settle) >&2 \
+  settle "$wt" \
     || { local kept_at
          kept_at="$(kept_settle "$wt" "$LOGS_DIR/forge/$verb/$(stamp_of forge "$verb")")"
          say "relocation halted - the settle run failed; a red check on the relocated head is a real failure - its run.log and report are kept at {kept}" kept="${kept_at#"$REPO_DIR/"}" >&2
@@ -585,6 +580,17 @@ relocated() {  # <verb> <base> <head> <old-sha>
   oid="$(git -C "$wt" rev-parse HEAD)"
   dispose
   echo "$oid"
+}
+
+# settle <worktree>: the dev gate's settle run on a relocated tree. The worktree is a fresh tree:
+# the machine-local parsers (src/gen, issues/597) are generated there before the gate needs them,
+# and the settle runs FROM there, handed the worktree as its root: src/test/dev/run.sh refuses a root
+# other than the tree it stands in, and the forge's own root is the checkout it was run in (issues/1230).
+settle() {  # <worktree>
+  local wt="$1"
+  (cd "$wt" && labour "$wt/corpus-yoga" grammar generate) >&2 \
+    || say "the parsers could not be generated in the worktree - the settle below will say what it lacks" >&2
+  (cd "$wt" && labour env CORPUS_YOGA_ROOT="$wt" "$wt/src/test/dev/run.sh" --settle) >&2
 }
 
 # kept_settle <worktree> <dest>: a red settle's evidence kept before its worktree is disposed of -
