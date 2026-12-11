@@ -6,6 +6,51 @@ and git-ignored: each datum directory under `tmp/cache/` carries a `matrix.md` b
 
 ---
 
+## v34
+
+A session can carry the route its API requests take, and an api-request record the account it ran
+under. Home-room's session `1e0630ef-74a9-4112-a65c-cb008f1c5017`, written from 2026-12-08 by Claude
+Code 2.1.337 to 2.1.341 and staged by `corpus-yoga agent capture` on 2026-12-10, is refused at v33 by
+the rehearsal of 2026-12-10T223531Z at its record 1, of type `api-request-route` (issues/1236).
+Surveyed whole against v33, each record against the `Record` branch nearest it, the session's
+conversion (3,291 records) fails on 345 records, in two shapes, and no others:
+
+- `api-request-route`, a record type no version declared: 152 records, the first at record 1, each
+  with exactly `type`, `provider`, `credential` and `sessionId` - `provider` "anthropic",
+  `credential` "login" and `sessionId` the session's own on all 152.
+- `account` on an `api-request` record: 193 of the session's 355, every one from record 1552, of
+  2026-12-08T22:30:06.410Z under Claude Code 2.1.339, onward - 64 lowercase hexadecimal digits, one
+  value on all 193. The 162 before it carry none, nor do the 8,199 `api-request` records of the 27
+  held sessions.
+
+That the route record names where the session's requests go and with what credential, and that
+`account` is a digest naming the account a request ran under, are readings of one session, which
+requests sent to another provider than the route records name, or a second `account` within one
+account's sessions, would contradict.
+
+Validated on home-room, 2026-12-10, over the rehearsal's conversion of the staged session and the
+27 held sessions' verdict records: v33 refuses the staged one, at its 345 records, and admits the
+27; v34 admits all 28. v34 adds one record branch, whose type no other branch admits, and one
+optional key, and narrows nothing, so every datum v33 admits, v34 admits.
+
+### Replaces
+
+v33
+
+#### Restricted
+
+None.
+
+#### Relaxed
+
+- `Record`: admits an `ApiRequestRouteRecord` - `type` "api-request-route", `provider` and
+  `credential` strings, `sessionId` a `UuidV4`, all four required, no other key.
+- `ApiRequestRecord`: admits an optional `account`, a `HexDigest64`.
+
+#### Refactored
+
+None.
+
 ## v33
 
 A subagent's hand-back carries a tool use id, and a data-flow entry can mark a tool use no message
