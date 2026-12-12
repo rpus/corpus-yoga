@@ -1,4 +1,4 @@
-run.py: code+schema 1939/1939
+run.py: code+schema 1958/1958
 
 
 check_reply_without_text: |
@@ -101,15 +101,15 @@ check_turn_count_one_home: |
 
 check_status_facts: |
   ✓ status.remedy_names_a_command  (8/8)
-  ✓ status.lines_load_as_yaml  (25/25)
-  ✓ report.shows_every_status_whole  (23/23)
-  ✓ status.room_round_trip_holds_no_pair  (25/25)
+  ✓ status.lines_load_as_yaml  (26/26)
+  ✓ report.shows_every_status_whole  (24/24)
+  ✓ status.room_round_trip_holds_no_pair  (26/26)
   ✓ report.says_what_the_nouns_say
   ✓ report.every_standing_noun_ends_on_now
   ✓ report.now_is_the_fold
   ✓ report.fail_is_the_findings
-  ✓ status.value_holds_no_pair  (25/25)
-  ✓ phrase.each_is_said  (50/50)
+  ✓ status.value_holds_no_pair  (26/26)
+  ✓ phrase.each_is_said  (52/52)
   ✓ environment.names_carry_the_prefix
   ✓ cli.no_send_flag  (3/3)
   ✓ status.pipeline_says_declarations_and_units  (4/4)
@@ -241,15 +241,15 @@ check_cli_surface: |
   ✓ cli.table_parses
   ✓ cli.commands_unique
   ✓ cli.commands_alphabetical
-  ✓ cli.target_exists  (26/26)
-  ✓ cli.calculus_defined  (26/26)
+  ✓ cli.target_exists  (27/27)
+  ✓ cli.calculus_defined  (27/27)
   ✓ cli.advertised_flags_exist  (12/12)
   ✓ cli.docstring_flags_advertised  (23/23)
   ✓ cli.subcommands_dispatch  (23/23)
   ✓ cli.target_flags_advertised  (23/23)
   ✓ cli.verb_accepts_command_flags  (2/2)
   ✓ cli.completions_parse
-  ✓ naming.target_stem_matches_command  (26/26)
+  ✓ naming.target_stem_matches_command  (27/27)
   ✓ shell.shellcheck_clean
   ✓ naming.log_path_derives_from_command  (25/25)
   ✓ naming.venv_default_agrees  (2/2)
@@ -262,11 +262,11 @@ check_cli_surface: |
   ✓ python.pyright_clean
   ✓ output.plan_lines_name_their_target  (86/86)
   ✓ structure.file_at_level_of_subject  (48/48)
-  ✓ structure.cli_declaration_mirrors_the_api  (27/27)
-  ✓ structure.cli_declaration_validates  (82/82)
-  ✓ cli.every_form_listed  (26/26)
-  ✓ cli.help_is_the_declaration  (27/27)
-  ✓ cli.prose_holds_no_pair  (81/81)
+  ✓ structure.cli_declaration_mirrors_the_api  (28/28)
+  ✓ structure.cli_declaration_validates  (83/83)
+  ✓ cli.every_form_listed  (27/27)
+  ✓ cli.help_is_the_declaration  (28/28)
+  ✓ cli.prose_holds_no_pair  (82/82)
   ✓ cli.flag_not_axis_value  (24/24)
   ✓ cli.block_identity_stable  (2/2)
   ✓ cli.block_convergence
@@ -477,6 +477,12 @@ check_unit_cache_migration: |
 check_spent_stage: |
   ✓ stage.clean_leaves_no_spent_stage
 
+check_library_handed_over: |
+  ✓ library.names_every_file_handed_over
+
+check_graft_is_a_mapping_or_a_list: |
+  ✓ status.each_graft_is_a_mapping_or_a_list  (4/4)
+
 check_grammar: |
   ✓ grammar.parser_current  (2/2)
 
@@ -657,7 +663,7 @@ stages:
     tier: code
     line: "98"
   check_status_facts:
-    passes: 171
+    passes: 177
     failures: 0
     tier: code
     line: "102"
@@ -762,7 +768,7 @@ stages:
     tier: code
     line: "237"
   check_cli_surface:
-    passes: 607
+    passes: 615
     failures: 0
     tier: code
     line: "240"
@@ -1011,49 +1017,59 @@ stages:
     failures: 0
     tier: code
     line: "477"
+  check_library_handed_over:
+    passes: 1
+    failures: 0
+    tier: code
+    line: "480"
+  check_graft_is_a_mapping_or_a_list:
+    passes: 4
+    failures: 0
+    tier: code
+    line: "483"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "480"
+    line: "486"
   check_reference:
     passes: 21
     failures: 0
     tier: schema
-    line: "483"
+    line: "489"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "489"
+    line: "495"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "495"
+    line: "501"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "498"
+    line: "504"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "503"
+    line: "509"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "506"
+    line: "512"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "520"
+    line: "526"
 
-checks[code+schema]: 307 types, 1939/1939 invocations passing
-checks[code]: 248 types, 1205/1205 invocations passing
+checks[code+schema]: 309 types, 1958/1958 invocations passing
+checks[code]: 250 types, 1224/1224 invocations passing
 checks[schema]: 59 types, 734/734 invocations passing
 
-dev gate: PASS - code+schema 1939/1939 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 1958/1958 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate

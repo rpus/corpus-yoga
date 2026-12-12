@@ -6,7 +6,7 @@ extracted_heredocs/ to report files not yet harvested.
 
 Batch extraction dirs are joined by the canonical <ordinal>-<slug> name; the
 durable library data/output/artifacts/claude/chat/downloaded/ is joined by uuid (via
-src/main/export/library.py and the uuid column of data-chats.json) — its <ordinal>-<slug>-<uuid8> names survive the (dressing-refreshed)
+src/main/cli/library/library.py and the uuid column of data-chats.json) — its <ordinal>-<slug>-<uuid8> names survive the (dressing-refreshed)
 renumbering that batch ordinals don't.
 
 Usage:

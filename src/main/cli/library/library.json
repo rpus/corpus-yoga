@@ -1,0 +1,24 @@
+{
+  "summary": "the files Claude handed over in claude.ai conversations, as the held records name them, against the artifact library data/output/artifacts/claude/chat/downloaded - per conversation, each file and each of its revisions the library lacks, by uuid and time, a work-list for fetching by hand (bare is the status; the noun has no verb)",
+  "standing": true,
+  "explanation": {
+    "library": "the library whole - how many of the files handed over it holds by name, and how many revisions were handed over in how many conversations",
+    "lacking": "each conversation whose files the library lacks, by its uuid's first 8 characters and its name, then how many of the revisions it handed over are missing - every revision of a name the library does not hold, and all but one of a name it holds",
+    "conversations": "each conversation that lacks a file it handed over, by its uuid's first 8 characters and its name, then each file it lacks by name, with every revision handed over as its uuid and the time of the message that handed it over; a file handed over more than once whose name the library holds stands for one revision the library holds, which one unknown, beside the others",
+    "now": "the room's standing as the library noun reads it - none, since no verb fetches a handed-over file"
+  },
+  "phrase": [
+    "{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations",
+    "{missing} of {revisions} revisions missing",
+    "one held, which unknown - {n} revisions",
+    "{uuid} at {at}",
+    "no uuid in the record"
+  ],
+  "target": "src/main/cli/library/library.py",
+  "calculus": "project",
+  "args": [],
+  "r": [
+    "data/input/claude/chat",
+    "data/output/artifacts/claude/chat/downloaded"
+  ]
+}
