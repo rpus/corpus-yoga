@@ -1,5 +1,6 @@
 {
   "schemas": [
+    "claude/artifacts",
     "claude/conversations",
     "claude/manifest",
     "claude/memories",
@@ -14,6 +15,7 @@
   "extra_measure": "",
   "unit": "export",
   "families": [
+    "claude/artifacts",
     "claude/conversations",
     "claude/manifest",
     "claude/memories",

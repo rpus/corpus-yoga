@@ -1,4 +1,4 @@
-run.py: code+schema 1959/1959
+run.py: code+schema 1994/1994
 
 
 check_reply_without_text: |
@@ -37,7 +37,7 @@ check_metamodel_occurrences: |
   ✓ metamodel.occurrences_cover_edges
 
 check_metamodel_obligations: |
-  ✓ metamodel.shared_type_disposed  (110/110)
+  ✓ metamodel.shared_type_disposed  (111/111)
   ✓ metamodel.documented_type_grounded  (106/106)
 
 check_metamodel_identity: |
@@ -161,54 +161,54 @@ check_forge_aim: |
   ✓ forge.rebase_concludes_in_the_tree_it_converged_on
 
 check_schema_layout: |
-  ✓ schema.family_mirrors_writer  (14/14)
-  ✓ schema.pipeline_schema_placed  (11/11)
+  ✓ schema.family_mirrors_writer  (15/15)
+  ✓ schema.pipeline_schema_placed  (12/12)
 
 check_keyword_roles: |
   ✓ schema.keyword_role_total
   ✓ schema.restrictions_keep_names
 
 check_schema_validity: |
-  ✓ schema.valid_json_with_schema  (14/14)
+  ✓ schema.valid_json_with_schema  (15/15)
 
 check_schema_meta_validity: |
-  ✓ schema.valid_against_meta_schema  (14/14)
+  ✓ schema.valid_against_meta_schema  (15/15)
 
 check_schema_single_version: |
-  ✓ schema.single_version  (14/14)
+  ✓ schema.single_version  (15/15)
 
 check_schema_changelogs: |
-  ✓ schema.changelog_replaces  (14/14)
-  ✓ schema.changelog_narrative  (14/14)
-  ✓ schema.changelog_no_todo  (14/14)
+  ✓ schema.changelog_replaces  (15/15)
+  ✓ schema.changelog_narrative  (15/15)
+  ✓ schema.changelog_no_todo  (15/15)
 
 check_versioned_schema_diagnostics: |
-  ✓ schema.has_versions  (14/14)
-  ✓ composition.base_not_used_directly  (14/14)
-  ✓ composition.discriminator_values_disjoint  (14/14)
-  ✓ composition.no_additional_properties_on_subtypes  (14/14)
-  ✓ composition.wrapper_has_five_fields  (14/14)
-  ✓ documentation.discriminator_fields_annotated  (14/14)
-  ✓ documentation.every_definition_has_title_and_description  (14/14)
-  ✓ documentation.null_only_fields_documented  (14/14)
-  ✓ documentation.open_set_enums_documented  (14/14)
-  ✓ empirical.nullable_fields_surveyed  (14/14)
-  ✓ empirical.oneOf_branches_evidenced  (14/14)
-  ✓ naming.property_keys_lowercase  (14/14)
-  ✓ naming.title_matches_key  (14/14)
-  ✓ naming.upper_camel_case  (14/14)
-  ✓ structure.all_definitions_reachable  (14/14)
-  ✓ structure.bfs_order  (14/14)
-  ✓ structure.definitions_at_bottom  (14/14)
-  ✓ structure.enum_refines_explicit_type  (14/14)
-  ✓ structure.field_order  (14/14)
-  ✓ structure.keywords_declared  (14/14)
-  ✓ structure.minItems_on_non_empty_arrays  (14/14)
-  ✓ structure.no_dangling_refs  (14/14)
-  ✓ structure.no_redundant_additional_properties_true  (14/14)
-  ✓ structure.pattern_constraints_enforced  (14/14)
-  ✓ structure.required_subset_of_properties  (14/14)
-  ✓ composition.base_schemas_closed  (13/13)
+  ✓ schema.has_versions  (15/15)
+  ✓ composition.base_not_used_directly  (15/15)
+  ✓ composition.discriminator_values_disjoint  (15/15)
+  ✓ composition.no_additional_properties_on_subtypes  (15/15)
+  ✓ composition.wrapper_has_five_fields  (15/15)
+  ✓ documentation.discriminator_fields_annotated  (15/15)
+  ✓ documentation.every_definition_has_title_and_description  (15/15)
+  ✓ documentation.null_only_fields_documented  (15/15)
+  ✓ documentation.open_set_enums_documented  (15/15)
+  ✓ empirical.nullable_fields_surveyed  (15/15)
+  ✓ empirical.oneOf_branches_evidenced  (15/15)
+  ✓ naming.property_keys_lowercase  (15/15)
+  ✓ naming.title_matches_key  (15/15)
+  ✓ naming.upper_camel_case  (15/15)
+  ✓ structure.all_definitions_reachable  (15/15)
+  ✓ structure.bfs_order  (15/15)
+  ✓ structure.definitions_at_bottom  (15/15)
+  ✓ structure.enum_refines_explicit_type  (15/15)
+  ✓ structure.field_order  (15/15)
+  ✓ structure.keywords_declared  (15/15)
+  ✓ structure.minItems_on_non_empty_arrays  (15/15)
+  ✓ structure.no_dangling_refs  (15/15)
+  ✓ structure.no_redundant_additional_properties_true  (15/15)
+  ✓ structure.pattern_constraints_enforced  (15/15)
+  ✓ structure.required_subset_of_properties  (15/15)
+  ✓ composition.base_schemas_closed  (14/14)
 
 check_validate_verdict: |
   ✓ validate.undeclared_type_names_the_union  (4/4)
@@ -573,7 +573,7 @@ stages:
     tier: schema
     line: "34"
   check_metamodel_obligations:
-    passes: 216
+    passes: 217
     failures: 0
     tier: schema
     line: "39"
@@ -703,7 +703,7 @@ stages:
     tier: code
     line: "150"
   check_schema_layout:
-    passes: 25
+    passes: 27
     failures: 0
     tier: schema
     line: "163"
@@ -713,27 +713,27 @@ stages:
     tier: schema
     line: "167"
   check_schema_validity:
-    passes: 14
+    passes: 15
     failures: 0
     tier: schema
     line: "171"
   check_schema_meta_validity:
-    passes: 14
+    passes: 15
     failures: 0
     tier: schema
     line: "174"
   check_schema_single_version:
-    passes: 14
+    passes: 15
     failures: 0
     tier: schema
     line: "177"
   check_schema_changelogs:
-    passes: 42
+    passes: 45
     failures: 0
     tier: schema
     line: "180"
   check_versioned_schema_diagnostics:
-    passes: 363
+    passes: 389
     failures: 0
     tier: schema
     line: "185"
@@ -1068,8 +1068,8 @@ stages:
     tier: code
     line: "526"
 
-checks[code+schema]: 309 types, 1959/1959 invocations passing
+checks[code+schema]: 309 types, 1994/1994 invocations passing
 checks[code]: 250 types, 1225/1225 invocations passing
-checks[schema]: 59 types, 734/734 invocations passing
+checks[schema]: 59 types, 769/769 invocations passing
 
-dev gate: PASS - code+schema 1959/1959 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 1994/1994 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
