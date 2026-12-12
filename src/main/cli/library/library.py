@@ -167,9 +167,8 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
     return out
 
 
-def library_names(uuid: str, library: Path) -> set[str]:
-    """The names the library holds for one conversation, at any depth of its directory."""
-    directory = find(uuid, library)
+def library_names(directory: Path | None) -> set[str]:
+    """The names one library directory holds, at any depth."""
     return {p.name for p in directory.rglob('*') if p.is_file()} if directory is not None else set()
 
 
@@ -180,9 +179,10 @@ def revision(handing: Handing) -> str:
 @dataclass
 class Status:
     """Bare corpus-yoga library: what the records say Claude handed over, against what the
-    library holds, and each revision it lacks."""
+    library holds, each revision it lacks, and each file it holds that no record names."""
     library: str = facts.named('library')
     lacking: dict[str, str] | str | None = None
+    unnamed: dict[str, str] | str | None = None
     conversations: dict[str, dict] | str | None = None
 
 
@@ -191,17 +191,22 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     revisions = names = held = 0
     by_conversation: dict[str, dict] = {}
     lacking_by_conversation: dict[str, str] = {}
+    unnamed_by_conversation: dict[str, str] = {}
     handing_conversations = 0
+    found: set[Path] = set()
     for uuid, (title, handings) in sorted(held_conversations.items(), key=lambda kv: kv[0]):
-        if not handings:
-            continue
-        handing_conversations += 1
+        key = f'{uuid[:8]} {title}'.rstrip()
+        directory = find(uuid, library)
+        if directory is not None:
+            found.add(directory)
+        in_library = library_names(directory)
         by_path: dict[str, list[Handing]] = {}
         for h in handings:
             by_path.setdefault(h.path, []).append(h)
-        in_library = library_names(uuid, library)
+        if by_path:
+            handing_conversations += 1
         lacking: dict[str, object] = {}
-        missing = 0
+        missing = missing_files = 0
         for path, revs in by_path.items():
             names += 1
             revisions += len(revs)
@@ -213,15 +218,27 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
                     lacking[name] = {facts.phrase('one held, which unknown - {n} revisions', n=len(revs)): [revision(r) for r in revs]}
             else:
                 missing += len(revs)
+                missing_files += 1
                 lacking[name] = [revision(r) for r in revs]
+        unnamed = sorted(in_library - {Path(path).name for path in by_path})
+        if unnamed:
+            lacking[facts.phrase('held, named by no record')] = unnamed
+            unnamed_by_conversation[key] = facts.phrase('{n} held, named by no record', n=len(unnamed))
         if lacking:
-            by_conversation[f'{uuid[:8]} {title}'.rstrip()] = lacking
+            by_conversation[key] = lacking
         if missing:
-            lacking_by_conversation[f'{uuid[:8]} {title}'.rstrip()] = facts.phrase(
-                '{missing} of {revisions} revisions missing', missing=missing, revisions=sum(len(revs) for revs in by_path.values()))
+            lacking_by_conversation[key] = facts.phrase(
+                '{missing_files} of {files} files missing - {missing} of {revisions} revisions',
+                missing_files=missing_files, files=len(by_path), missing=missing, revisions=sum(len(revs) for revs in by_path.values()))
+    for directory in sorted(d for d in library.iterdir() if d.is_dir() and d not in found) if library.is_dir() else []:
+        unheld = sorted(library_names(directory))
+        if unheld:
+            unnamed_by_conversation[directory.name] = facts.phrase('{n} held - no record holds its conversation', n=len(unheld))
+            by_conversation[directory.name] = {facts.phrase('held, named by no record'): unheld}
     said = facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
                         held=held, names=names, revisions=revisions, conversations=handing_conversations)
-    return Status(said, lacking_by_conversation or facts.phrase('none'), by_conversation or facts.phrase('none'))
+    return Status(said, lacking_by_conversation or facts.phrase('none'), unnamed_by_conversation or facts.phrase('none'),
+                  by_conversation or facts.phrase('none'))
 
 
 def main() -> int:

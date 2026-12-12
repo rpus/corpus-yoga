@@ -1666,20 +1666,30 @@ def check_library_handed_over(run) -> None:
         (root / 'exports' / 'batch' / 'conversations.json').write_text(json.dumps(export))
         (root / 'library' / f'1-first-{first[:8]}').mkdir(parents=True)
         (root / 'library' / f'1-first-{first[:8]}' / 'a.pdf').write_text('held')
+        (root / 'library' / f'1-first-{first[:8]}' / 'upload.png').write_text('uploaded')
+        (root / 'library' / '9-gone-dddddddd').mkdir()
+        (root / 'library' / '9-gone-dddddddd' / 'x.txt').write_text('unheld')
         said = status.status_facts(root / 'captures', root / 'exports', root / 'library')
     rev = lambda uuid, at: status.facts.phrase('{uuid} at {at}', uuid=uuid, at=at)   # noqa: E731
     want_conversations = {
         'c1aaaaaa first': {
             'a.pdf': {status.facts.phrase('one held, which unknown - {n} revisions', n=2): [rev('u1', 't1'), rev('u2', 't2')]},
-            'b.pdf': [rev('u3', 't2')]},
-        'c2bbbbbb second': {'c.txt': [rev('u4', 't3')]}}
+            'b.pdf': [rev('u3', 't2')],
+            status.facts.phrase('held, named by no record'): ['upload.png']},
+        'c2bbbbbb second': {'c.txt': [rev('u4', 't3')]},
+        '9-gone-dddddddd': {status.facts.phrase('held, named by no record'): ['x.txt']}}
     want_library = status.facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
                                        held=1, names=3, revisions=4, conversations=2)
-    want_lacking = {'c1aaaaaa first': status.facts.phrase('{missing} of {revisions} revisions missing', missing=2, revisions=3),
-                    'c2bbbbbb second': status.facts.phrase('{missing} of {revisions} revisions missing', missing=1, revisions=1)}
-    named = said.conversations == want_conversations and said.library == want_library and said.lacking == want_lacking
-    run('library: every file handed over is named, each revision held or missing, from the API capture and the export alike', named,
-        None if named else f'it states {said.library!r}, {said.lacking!r} and {said.conversations!r}, where {want_library!r}, {want_lacking!r} and {want_conversations!r}',
+    lacks = '{missing_files} of {files} files missing - {missing} of {revisions} revisions'
+    want_lacking = {'c1aaaaaa first': status.facts.phrase(lacks, missing_files=1, files=2, missing=2, revisions=3),
+                    'c2bbbbbb second': status.facts.phrase(lacks, missing_files=1, files=1, missing=1, revisions=1)}
+    want_unnamed = {'c1aaaaaa first': status.facts.phrase('{n} held, named by no record', n=1),
+                    '9-gone-dddddddd': status.facts.phrase('{n} held - no record holds its conversation', n=1)}
+    named = (said.conversations == want_conversations and said.library == want_library and said.lacking == want_lacking
+             and said.unnamed == want_unnamed)
+    run('library: every file handed over is named, each revision held or missing, from the API capture and the export alike, and each file the library holds that no record names', named,
+        None if named else (f'it states {said.library!r}, {said.lacking!r}, {said.unnamed!r} and {said.conversations!r}, '
+                            f'where {want_library!r}, {want_lacking!r}, {want_unnamed!r} and {want_conversations!r}'),
         check='library.names_every_file_handed_over')
 
 
