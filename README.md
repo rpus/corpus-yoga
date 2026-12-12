@@ -42,7 +42,8 @@ and names whatever stands where the declaration names nothing, which `corpus-yog
 A capture writes to `stage/data/input/`, at the address its unit will have under
 `data/input/` - and the claude browser capture, beside it, the files a conversation names into
 the artifacts library, `data/output/artifacts/claude/chat/downloaded/`, which it reads for what it
-lacks. The tiers are a declared contract (`src/main/tier.py`):
+lacks. `corpus-yoga library` names, per conversation, each file the held records say Claude handed
+over and each of its revisions the library lacks, by uuid and time. The tiers are a declared contract (`src/main/tier.py`):
 every script reads its data, cache, logs and tmp under one root, the checkout's, or the stage,
 `stage/`, laid out as the checkout is, when `CORPUS_YOGA_REHEARSAL` names a rehearsal's stamp, and
 `corpus-yoga pipeline run --stage-rehearsal` is the checkout's own code run under that name, its input
