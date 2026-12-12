@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft-04/schema#",
+  "title": "artifacts",
+  "description": "The account's claude.ai artifacts, from a data export: the file artifacts/artifacts.json the frames archive unpacks to. Each artifact's metadata only - a Doc's text and a page's content are not in the export.",
+  "type": "object",
+  "required": [
+    "artifacts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "artifacts": {
+      "description": "One entry per artifact the account owns.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "link",
+          "id",
+          "title",
+          "description",
+          "type",
+          "created_at",
+          "last_used_on",
+          "view_count",
+          "unique_viewer_count",
+          "public_view_count",
+          "kind",
+          "updated_at",
+          "visibility",
+          "owner_account"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "link": {
+            "description": "The artifact's claude.ai address: its id's 128 bits written in base58, the Bitcoin alphabet. A reading: a link that decodes to another uuid would contradict it.",
+            "type": "string",
+            "pattern": "^https://claude\\.ai/artifact/[1-9A-HJ-NP-Za-km-z]{1,22}$"
+          },
+          "id": {
+            "description": "The artifact's uuid. A reading: the slug the live listing /api/frame/frames names for it; an id that listing does not hold for a live artifact would contradict it.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "title": {
+            "description": "The artifact's title.",
+            "type": "string"
+          },
+          "description": {
+            "description": "The artifact's description. A reading: for a claude_docs artifact, the Docs type's text rather than the doc's own; a doc whose description differs from every other doc's by its own content would contradict it.",
+            "type": "string"
+          },
+          "type": {
+            "description": "What made the artifact: code, a page Claude Code wrote; claude_docs, a Doc. A reading: code pairs with the kind artifact and claude_docs with page; a code item of kind page, or the reverse, would contradict it.",
+            "type": "string",
+            "enum": [
+              "code",
+              "claude_docs"
+            ]
+          },
+          "created_at": {
+            "description": "When the artifact was created.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+00:00$"
+          },
+          "last_used_on": {
+            "description": "The day the artifact was last used. A reading: for a Doc, the day of its last edit; a doc edited on a day later than this would contradict it.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "view_count": {
+            "description": "How many times the artifact was viewed.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "unique_viewer_count": {
+            "description": "How many distinct viewers viewed the artifact.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "public_view_count": {
+            "description": "How many times the artifact was viewed through a public link.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "kind": {
+            "description": "The artifact's kind: artifact or page.",
+            "type": "string",
+            "enum": [
+              "artifact",
+              "page"
+            ]
+          },
+          "updated_at": {
+            "description": "When the artifact was last updated. A reading: a Doc's edits do not move it; a doc edited after its creation whose updated_at moved would contradict it.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+00:00$"
+          },
+          "visibility": {
+            "description": "Who may view the artifact.",
+            "type": "string",
+            "enum": [
+              "private"
+            ]
+          },
+          "owner_account": {
+            "description": "../../../../metamodel/metamodel.json#/UserUUID",
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          }
+        }
+      }
+    }
+  },
+  "default": {
+    "artifacts": []
+  }
+}

@@ -2,6 +2,9 @@
   "UserUUID": {
     "description": "The UUID of data export's user",
     "occurrences": {
+      "export/claude/artifacts": [
+        "#/artifacts/0/owner_account"
+      ],
       "export/claude/memories": [
         "#/account_uuid"
       ],
