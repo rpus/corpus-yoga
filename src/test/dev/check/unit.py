@@ -1626,3 +1626,56 @@ def check_spent_stage(run) -> None:
     want = {'spent': (['spent stage'], ['stage'], False), 'held': ([], [], True)}
     run('stage: once no unit is staged, the janitor removes stage/ whole and the status names it; while one is, neither does',
         said == want, None if said == want else f'(kinds, named, stage left) were {said!r}', check='stage.clean_leaves_no_spent_stage')
+
+
+@check(tier='code', on=['src/main/cli/library'], says=(
+    'library.names_every_file_handed_over',
+))
+def check_library_handed_over(run) -> None:
+    """Every file the held records say Claude handed over is named, each revision on its own, held where
+    the artifact library holds its name and missing where it does not (issues/1245). Over a planted store
+    and library: a conversation's API capture hands a path over twice by present_files and a second path
+    by SendUserFile, its export repeating the first and writing SendUserFile with no deliveries; a second
+    conversation is held in the export alone; the library holds the first path's name. The status holds
+    the first path as one held of two revisions, the delivered path and the export-only path as missing,
+    each by its uuid."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
+    assert spec is not None and spec.loader is not None
+    status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(status)
+    first, second = 'c1aaaaaa-0000-4000-8000-000000000001', 'c2bbbbbb-0000-4000-8000-000000000002'
+    presented = lambda path, uuid: {'type': 'tool_result', 'name': 'present_files', 'content': [   # noqa: E731
+        {'type': 'local_resource', 'file_path': path, 'name': Path(path).stem, 'uuid': uuid}]}
+    delivered = lambda deliveries: {'type': 'tool_result', 'name': 'SendUserFile', 'content': [], **deliveries}   # noqa: E731
+    message = lambda at, *blocks: {'created_at': at, 'content': list(blocks)}   # noqa: E731
+    capture = {'uuid': first, 'name': 'first', 'chat_messages': [
+        message('t1', presented('/mnt/user-data/outputs/a.pdf', 'u1')),
+        message('t2', presented('/mnt/user-data/outputs/a.pdf', 'u2'), delivered({'file_deliveries': [{'file_uuid': 'u3', 'path': '/home/claude/out/b.pdf'}]}))]}
+    export = [
+        {'uuid': first, 'name': 'first', 'chat_messages': [
+            message('t1', presented('/mnt/user-data/outputs/a.pdf', 'u1')),
+            message('t2', presented('/mnt/user-data/outputs/a.pdf', 'u2'), delivered({}))]},
+        {'uuid': second, 'name': 'second', 'chat_messages': [message('t3', presented('/mnt/user-data/outputs/c.txt', 'u4'))]}]
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        (root / 'captures' / first).mkdir(parents=True)
+        (root / 'captures' / first / f'{first}.json').write_text(json.dumps(capture))
+        (root / 'exports' / 'batch').mkdir(parents=True)
+        (root / 'exports' / 'batch' / 'conversations.json').write_text(json.dumps(export))
+        (root / 'library' / f'1-first-{first[:8]}').mkdir(parents=True)
+        (root / 'library' / f'1-first-{first[:8]}' / 'a.pdf').write_text('held')
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library')
+    rev = lambda uuid, at: status.facts.phrase('{uuid} at {at}', uuid=uuid, at=at)   # noqa: E731
+    want_conversations = {
+        'c1aaaaaa first': {
+            'a.pdf': {status.facts.phrase('one held, which unknown - {n} revisions', n=2): [rev('u1', 't1'), rev('u2', 't2')]},
+            'b.pdf': [rev('u3', 't2')]},
+        'c2bbbbbb second': {'c.txt': [rev('u4', 't3')]}}
+    want_library = status.facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
+                                       held=1, names=3, revisions=4, conversations=2)
+    named = said.conversations == want_conversations and said.library == want_library
+    run('library: every file handed over is named, each revision held or missing, from the API capture and the export alike', named,
+        None if named else f'it states {said.library!r} and {said.conversations!r}, where {want_library!r} and {want_conversations!r}',
+        check='library.names_every_file_handed_over')
