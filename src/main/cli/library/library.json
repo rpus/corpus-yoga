@@ -4,8 +4,8 @@
   "explanation": {
     "library": "the library whole - how many of the files handed over it holds by name, and how many revisions were handed over in how many conversations",
     "lacking": "each conversation whose files the library lacks, by its uuid's first 8 characters and its name, then how many of the files it handed over the library lacks by name, and how many of the revisions - every revision of a name the library does not hold, and all but one of a name it holds",
-    "unnamed": "each library directory holding files that no record of a file handed over names - the person's uploads, files Claude wrote without handing them over, or a directory whose conversation no record holds - by the conversation's uuid's first 8 characters and its name, or by the directory's name, then how many",
-    "conversations": "each conversation whose record and library differ, by its uuid's first 8 characters and its name, then each file it lacks by name, with every revision handed over as its uuid and the time of the message that handed it over, and the files it holds that no record names; a file handed over more than once whose name the library holds stands for one revision the library holds, which one unknown, beside the others",
+    "unexplained": "each library directory holding files that no record this listing reads accounts for - with the records of files handed over alone, the person's uploads and files Claude wrote without handing them over, and every file of a directory whose conversation no record holds - by the conversation's uuid's first 8 characters and its name, or by the directory's name, then how many",
+    "conversations": "each conversation whose record and library differ, by its uuid's first 8 characters and its name, then each file it lacks by name, with every revision handed over as its uuid and the time of the message that handed it over, and the files it holds that no record explains; a file handed over more than once whose name the library holds stands for one revision the library holds, which one unknown, beside the others",
     "now": "the room's standing as the library noun reads it - none, since no verb fetches a handed-over file"
   },
   "phrase": [
@@ -14,8 +14,8 @@
     "one held, which unknown - {n} revisions",
     "{uuid} at {at}",
     "no uuid in the record",
-    "held, named by no record",
-    "{n} held, named by no record",
+    "held, which no record explains",
+    "{n} held, which no record explains",
     "{n} held - no record holds its conversation"
   ],
   "target": "src/main/cli/library/library.py",

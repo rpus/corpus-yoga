@@ -179,10 +179,10 @@ def revision(handing: Handing) -> str:
 @dataclass
 class Status:
     """Bare corpus-yoga library: what the records say Claude handed over, against what the
-    library holds, each revision it lacks, and each file it holds that no record names."""
+    library holds, each revision it lacks, and each file it holds that no record explains."""
     library: str = facts.named('library')
     lacking: dict[str, str] | str | None = None
-    unnamed: dict[str, str] | str | None = None
+    unexplained: dict[str, str] | str | None = None
     conversations: dict[str, dict] | str | None = None
 
 
@@ -191,7 +191,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     revisions = names = held = 0
     by_conversation: dict[str, dict] = {}
     lacking_by_conversation: dict[str, str] = {}
-    unnamed_by_conversation: dict[str, str] = {}
+    unexplained_by_conversation: dict[str, str] = {}
     handing_conversations = 0
     found: set[Path] = set()
     for uuid, (title, handings) in sorted(held_conversations.items(), key=lambda kv: kv[0]):
@@ -220,10 +220,10 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
                 missing += len(revs)
                 missing_files += 1
                 lacking[name] = [revision(r) for r in revs]
-        unnamed = sorted(in_library - {Path(path).name for path in by_path})
-        if unnamed:
-            lacking[facts.phrase('held, named by no record')] = unnamed
-            unnamed_by_conversation[key] = facts.phrase('{n} held, named by no record', n=len(unnamed))
+        unexplained = sorted(in_library - {Path(path).name for path in by_path})
+        if unexplained:
+            lacking[facts.phrase('held, which no record explains')] = unexplained
+            unexplained_by_conversation[key] = facts.phrase('{n} held, which no record explains', n=len(unexplained))
         if lacking:
             by_conversation[key] = lacking
         if missing:
@@ -233,11 +233,11 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     for directory in sorted(d for d in library.iterdir() if d.is_dir() and d not in found) if library.is_dir() else []:
         unheld = sorted(library_names(directory))
         if unheld:
-            unnamed_by_conversation[directory.name] = facts.phrase('{n} held - no record holds its conversation', n=len(unheld))
-            by_conversation[directory.name] = {facts.phrase('held, named by no record'): unheld}
+            unexplained_by_conversation[directory.name] = facts.phrase('{n} held - no record holds its conversation', n=len(unheld))
+            by_conversation[directory.name] = {facts.phrase('held, which no record explains'): unheld}
     said = facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
                         held=held, names=names, revisions=revisions, conversations=handing_conversations)
-    return Status(said, lacking_by_conversation or facts.phrase('none'), unnamed_by_conversation or facts.phrase('none'),
+    return Status(said, lacking_by_conversation or facts.phrase('none'), unexplained_by_conversation or facts.phrase('none'),
                   by_conversation or facts.phrase('none'))
 
 
