@@ -1675,7 +1675,38 @@ def check_library_handed_over(run) -> None:
         'c2bbbbbb second': {'c.txt': [rev('u4', 't3')]}}
     want_library = status.facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
                                        held=1, names=3, revisions=4, conversations=2)
-    named = said.conversations == want_conversations and said.library == want_library
+    want_lacking = {'c1aaaaaa first': status.facts.phrase('{missing} of {revisions} revisions missing', missing=2, revisions=3),
+                    'c2bbbbbb second': status.facts.phrase('{missing} of {revisions} revisions missing', missing=1, revisions=1)}
+    named = said.conversations == want_conversations and said.library == want_library and said.lacking == want_lacking
     run('library: every file handed over is named, each revision held or missing, from the API capture and the export alike', named,
-        None if named else f'it states {said.library!r} and {said.conversations!r}, where {want_library!r} and {want_conversations!r}',
+        None if named else f'it states {said.library!r}, {said.lacking!r} and {said.conversations!r}, where {want_library!r}, {want_lacking!r} and {want_conversations!r}',
         check='library.names_every_file_handed_over')
+
+
+@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))
+def check_graft_is_a_mapping_or_a_list(run) -> None:
+    """Each spot corpus-yoga status grafts into its short report is a field its noun's status
+    types as a mapping or a list: the short report shows a spot's facts as they stand and drops
+    a spot that holds a line, so a graft of a line never shows (issues/1245). The field is
+    sought in the dataclasses the noun's module holds or reaches through a module it imports."""
+    import dataclasses
+    import importlib.util
+    import re
+    import types
+    import typing
+    grafts = re.findall(r'^\s*graft (\S+) "(/[^"/]*)', (SRC / 'main' / 'cli' / 'status' / 'status.sh').read_text(), re.M)
+    for noun, pointer in grafts:
+        target = REPO_ROOT / json.loads((SRC / 'main' / 'cli' / noun / f'{noun}.json').read_text())['target']
+        spec = importlib.util.spec_from_file_location(f'graft_{noun}', target)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        field = pointer[1:]
+        reached = list(vars(module).values()) + [value for imported in vars(module).values()
+                                                 if isinstance(imported, types.ModuleType) for value in vars(imported).values()]
+        typed = {str(typing.get_type_hints(value)[field]) for value in reached
+                 if isinstance(value, type) and dataclasses.is_dataclass(value) and field in {f.name for f in dataclasses.fields(value)}}
+        listed = any('dict[' in kind or 'list[' in kind for kind in typed)
+        run(f'status: the graft {noun} {pointer} is a field corpus-yoga {noun} types as a mapping or a list', listed,
+            None if listed else f'corpus-yoga {noun} types {field} as {sorted(typed) or "nothing"}',
+            check='status.each_graft_is_a_mapping_or_a_list')

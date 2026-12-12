@@ -182,6 +182,7 @@ class Status:
     """Bare corpus-yoga library: what the records say Claude handed over, against what the
     library holds, and each revision it lacks."""
     library: str = facts.named('library')
+    lacking: dict[str, str] | str | None = None
     conversations: dict[str, dict] | str | None = None
 
 
@@ -189,6 +190,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     held_conversations = conversations(captures, exports)
     revisions = names = held = 0
     by_conversation: dict[str, dict] = {}
+    lacking_by_conversation: dict[str, str] = {}
     handing_conversations = 0
     for uuid, (title, handings) in sorted(held_conversations.items(), key=lambda kv: kv[0]):
         if not handings:
@@ -199,21 +201,27 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
             by_path.setdefault(h.path, []).append(h)
         in_library = library_names(uuid, library)
         lacking: dict[str, object] = {}
+        missing = 0
         for path, revs in by_path.items():
             names += 1
             revisions += len(revs)
             name = Path(path).name
             if name in in_library:
                 held += 1
+                missing += len(revs) - 1
                 if len(revs) > 1:
                     lacking[name] = {facts.phrase('one held, which unknown - {n} revisions', n=len(revs)): [revision(r) for r in revs]}
             else:
+                missing += len(revs)
                 lacking[name] = [revision(r) for r in revs]
         if lacking:
             by_conversation[f'{uuid[:8]} {title}'.rstrip()] = lacking
+        if missing:
+            lacking_by_conversation[f'{uuid[:8]} {title}'.rstrip()] = facts.phrase(
+                '{missing} of {revisions} revisions missing', missing=missing, revisions=sum(len(revs) for revs in by_path.values()))
     said = facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
                         held=held, names=names, revisions=revisions, conversations=handing_conversations)
-    return Status(said, by_conversation or facts.phrase('none'))
+    return Status(said, lacking_by_conversation or facts.phrase('none'), by_conversation or facts.phrase('none'))
 
 
 def main() -> int:

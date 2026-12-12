@@ -1,4 +1,4 @@
-run.py: code+schema 1954/1954
+run.py: code+schema 1958/1958
 
 
 check_reply_without_text: |
@@ -479,6 +479,9 @@ check_spent_stage: |
 
 check_library_handed_over: |
   ✓ library.names_every_file_handed_over
+
+check_graft_is_a_mapping_or_a_list: |
+  ✓ status.each_graft_is_a_mapping_or_a_list  (4/4)
 
 check_grammar: |
   ✓ grammar.parser_current  (2/2)
@@ -1019,49 +1022,54 @@ stages:
     failures: 0
     tier: code
     line: "480"
+  check_graft_is_a_mapping_or_a_list:
+    passes: 4
+    failures: 0
+    tier: code
+    line: "483"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "483"
+    line: "486"
   check_reference:
     passes: 21
     failures: 0
     tier: schema
-    line: "486"
+    line: "489"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "492"
+    line: "495"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "498"
+    line: "501"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "501"
+    line: "504"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "506"
+    line: "509"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "509"
+    line: "512"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "523"
+    line: "526"
 
-checks[code+schema]: 308 types, 1954/1954 invocations passing
-checks[code]: 249 types, 1220/1220 invocations passing
+checks[code+schema]: 309 types, 1958/1958 invocations passing
+checks[code]: 250 types, 1224/1224 invocations passing
 checks[schema]: 59 types, 734/734 invocations passing
 
-dev gate: PASS - code+schema 1954/1954 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 1958/1958 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
