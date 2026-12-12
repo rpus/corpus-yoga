@@ -6,6 +6,49 @@ and git-ignored: each datum directory under `tmp/cache/` carries a `matrix.md` b
 
 ---
 
+## v35
+
+A tool use's data-flow entry can name the MCP server that answered it. Reading-room's session
+`c47d8eb9-e7e5-463a-9933-86d8e60f5bdf`, staged on 2026-12-12, is refused at v34 by the rehearsal
+of 2026-12-12T193603Z at its record 16512, a `data-flow-records` record, at `records/0`
+(issues/1256). Surveyed whole against v34, the session's 19,388 records fail on 4, and on nothing
+but 12 entries of `DataFlowToolUseEntry` across them. Each of the 12 is one of the session's calls
+to an MCP tool, carrying two keys v34 did not admit:
+
+- `mcp_tool_name` - `read` (8), `guide` (2), `list_artifacts` (2), each the part of `tool_name`
+  after its last `__`.
+- `server` - `type` `claude_ai_connector` with `id` and `directory_id` null (10, the Claude Docs
+  connector), or `type` `anthropic` with `id` alone (2, the artifacts server). All 12 `id`s are
+  version-5 uuids.
+
+No other held or staged session carried either key on 2026-12-12. That `mcp_tool_name` is the
+tool's name on its server, and that `server` names the server that answered, are readings of one
+session's 12 entries, which a value that is not the suffix of `tool_name`, or a `server` on a tool
+no MCP server provides, would contradict.
+
+Validated on reading-room, 2026-12-12, over the staged session: v34 refuses it at its 4 records,
+and v35 admits all 19,388. v35 adds two optional keys to an entry and two definitions, and
+narrows nothing, so every datum v34 admits, v35 admits.
+
+### Replaces
+
+v34
+
+#### Restricted
+
+None.
+
+#### Relaxed
+
+- `DataFlowToolUseEntry`: admits an optional `mcp_tool_name`, a string.
+- `DataFlowToolUseEntry`: admits an optional `server`, an `McpServer` - `type` closed over
+  "claude_ai_connector" and "anthropic", and `id` a `UuidV5`, both required; `directory_id`
+  null and optional; no other key.
+
+#### Refactored
+
+None.
+
 ## v34
 
 A session can carry the route its API requests take, and an api-request record the account it ran
