@@ -1698,7 +1698,8 @@ def check_graft_is_a_mapping_or_a_list(run) -> None:
     """Each spot corpus-yoga status grafts into its short report is a field its noun's status
     types as a mapping or a list: the short report shows a spot's facts as they stand and drops
     a spot that holds a line, so a graft of a line never shows (issues/1245). The field is
-    sought in the dataclasses the noun's module holds or reaches through a module it imports."""
+    sought in the dataclasses the noun's module holds or reaches through a module it imports - for
+    a noun whose target is a shell script, each Python module of the noun's directory."""
     import dataclasses
     import importlib.util
     import re
@@ -1707,13 +1708,15 @@ def check_graft_is_a_mapping_or_a_list(run) -> None:
     grafts = re.findall(r'^\s*graft (\S+) "(/[^"/]*)', (SRC / 'main' / 'cli' / 'status' / 'status.sh').read_text(), re.M)
     for noun, pointer in grafts:
         target = REPO_ROOT / json.loads((SRC / 'main' / 'cli' / noun / f'{noun}.json').read_text())['target']
-        spec = importlib.util.spec_from_file_location(f'graft_{noun}', target)
-        assert spec is not None and spec.loader is not None
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        reached = []
+        for source in ([target] if target.suffix == '.py' else sorted(target.parent.glob('*.py'))):
+            spec = importlib.util.spec_from_file_location(f'graft_{noun}_{source.stem}', source)
+            assert spec is not None and spec.loader is not None
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            reached += list(vars(module).values()) + [value for imported in vars(module).values()
+                                                      if isinstance(imported, types.ModuleType) for value in vars(imported).values()]
         field = pointer[1:]
-        reached = list(vars(module).values()) + [value for imported in vars(module).values()
-                                                 if isinstance(imported, types.ModuleType) for value in vars(imported).values()]
         typed = {str(typing.get_type_hints(value)[field]) for value in reached
                  if isinstance(value, type) and dataclasses.is_dataclass(value) and field in {f.name for f in dataclasses.fields(value)}}
         listed = any('dict[' in kind or 'list[' in kind for kind in typed)

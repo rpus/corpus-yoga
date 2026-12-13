@@ -702,6 +702,44 @@ def check_published_standing(run) -> None:
         check='browser.published_standing_offers_capture')
 
 
+@check(tier='code', says=('browser.uncaptured_published_listed',), on=['src/main/cli/browser/account.py', 'src/main/cli/status/status.sh'])
+def check_uncaptured_published_listed(run) -> None:
+    """Bare `corpus-yoga status` lists, under corpus-yoga browser, each artifact Claude Code
+    published that no held version brings level, by its uuid's first 8 characters and its title,
+    with its standing - the spot status.sh grafts, so that what is offered under now: is also
+    said by name (issues/1264). A captured artifact is not listed. Held over the reader alone, in
+    process, over a planted listing and planted held versions."""
+    import importlib
+    import json
+    import tempfile
+    from pathlib import Path
+    import tier
+    account = importlib.import_module('account')
+    fresh, moved, level = ('a1a1a1a1-0000-4000-8000-000000000000', 'b2b2b2b2-0000-4000-8000-000000000000',
+                           'c3c3c3c3-0000-4000-8000-000000000000')
+    answer = {'artifacts': [
+        {'id': fresh, 'title': 'Fresh', 'source': 'code', 'updated_at': '2026-12-13T10:00:00Z', 'open_url': 'https://claude.ai/artifact/FRESH'},
+        {'id': moved, 'title': 'Moved', 'source': 'code', 'updated_at': '2026-12-13T11:00:00Z', 'open_url': 'https://claude.ai/artifact/MOVED'},
+        {'id': level, 'title': 'Level', 'source': 'code', 'updated_at': '2026-09-06T17:17:04Z', 'open_url': 'https://claude.ai/artifact/LEVEL'},
+    ]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        record = root / 'listing.json'
+        record.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'answer': answer}))
+        stage, store = root / 'stage', root / 'store'
+        for where, uuid, live, updated in ((store, moved, '1-aaaa', '2026-12-01T00:00:00Z'), (stage, level, '2-bbbb', '2026-09-06T17:17:04Z')):
+            (where / uuid / live).mkdir(parents=True)
+            (where / uuid / live / 'open.json').write_text(json.dumps({'live': live, 'updated_at': updated}))
+        listed = account.uncaptured(account.artifacts(record, held_in=(stage, store)))
+    graft = 'graft browser "/uncaptured" standing'
+    grafted = graft in (tier.REPO / 'src' / 'main' / 'cli' / 'status' / 'status.sh').read_text()
+    expected = {'a1a1a1a1 Fresh': 'new - never captured', 'b2b2b2b2 Moved': "changed - updated 2026-12-13T11:00:00Z since the capture's 2026-12-01T00:00:00Z"}
+    held = listed == expected and grafted
+    run('browser: bare status lists each published artifact not captured, by name, with its standing', held,
+        None if held else f'the uncaptured spot reads {listed}, where {expected}; status.sh grafts it: {grafted}',
+        check='browser.uncaptured_published_listed')
+
+
 @check(tier='code', says=('browser.published_capture_keeps_no_token',), on=['src/main/cli/browser/claude'])
 def check_published_capture(run) -> None:
     """A captured version of what Claude Code published is written at <uuid>/<live>/ as the open

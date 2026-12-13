@@ -222,3 +222,11 @@ def artifacts(record: Path, held_in: tuple[Path, ...] | None = None) -> Artifact
         else:
             unsorted[item['id']] = Unsorted(title, address, source, type_)
     return Artifacts(held['fetched'], len(listed), Chat(doc or 'none', invisible_doc or 'none'), Code(code or 'none'), unsorted or None)
+
+
+def uncaptured(reading: Artifacts | Unfetched) -> dict[str, str] | None:
+    """Each published artifact no held version brings level, by its uuid's first 8 characters and
+    its title, with its standing; None where every one is level or nothing was fetched."""
+    published = reading.code.published if isinstance(reading, Artifacts) and isinstance(reading.code.published, dict) else {}
+    listed = {f'{uuid[:8]} {artifact.title}'.rstrip(): artifact.standing for uuid, artifact in published.items() if artifact.act is not None}
+    return listed or None
