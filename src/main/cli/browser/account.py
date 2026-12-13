@@ -2,7 +2,7 @@
 account.py - each provider's account as last fetched (corpus-yoga browser fetch records it at
 fetch/<provider>/chat/listing.json) against the captures: which chats are new or have grown since
 their capture, each with the capture that brings it level; and the claude account's artifacts as
-last fetched (fetch/claude/artifact/listing.json), sorted into pages, Docs and empty Docs. Read by
+last fetched (fetch/claude/artifact/listing.json), sorted into pages, Docs and invisible Docs. Read by
 bare `corpus-yoga browser`; reads, never sends.
 
   claude - the account's list gives each chat's updated_at, compared against each captured
@@ -124,20 +124,21 @@ def account(provider: str, record: Path, root: Path | None = None) -> Account | 
 @dataclass
 class Artifact:
     """One artifact of the listing: its title, and the address that opens it - the one way to
-    reach an empty Doc, which the artifacts page does not show."""
+    reach an invisible Doc, which the artifacts page does not show."""
     title: str
     address: str
 
 
 @dataclass
 class Artifacts:
-    """The claude account's artifacts as last fetched, sorted: the pages, the Docs, and the Docs
-    the account marks empty, each by its id."""
+    """The claude account's artifacts as last fetched, sorted: the pages, the Docs, and the
+    invisible Docs - those the account marks empty, which the artifacts page leaves out of its own
+    answer - each by its id."""
     fetched: str
     artifacts_listed: int
     pages: dict[str, Artifact] | str
     docs: dict[str, Artifact] | str
-    empty_docs: dict[str, Artifact] | str
+    invisible_docs: dict[str, Artifact] | str
 
 
 def artifacts(record: Path) -> Artifacts | Unfetched:
@@ -147,8 +148,8 @@ def artifacts(record: Path) -> Artifacts | Unfetched:
                          facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1}))
     held = json.loads(record.read_text())
     listed = held['answer']['artifacts']
-    sorted_: dict[str, dict[str, Artifact]] = {'pages': {}, 'docs': {}, 'empty_docs': {}}
+    sorted_: dict[str, dict[str, Artifact]] = {'pages': {}, 'docs': {}, 'invisible_docs': {}}
     for item in listed:
-        kind = 'empty_docs' if item.get('empty') is True else 'docs' if item.get('type_title') == 'Docs' else 'pages'
+        kind = 'invisible_docs' if item.get('empty') is True else 'docs' if item.get('type_title') == 'Docs' else 'pages'
         sorted_[kind][item['id']] = Artifact(facts.plain_words(item.get('title', '')), item.get('open_url', '').split('?')[0])
     return Artifacts(held['fetched'], len(listed), **{kind: held_ or 'none' for kind, held_ in sorted_.items()})

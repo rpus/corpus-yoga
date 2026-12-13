@@ -6,7 +6,8 @@ without sending.
 
 claude - one read of the account's chat list, each chat with the time it was last updated; and
 the account's artifacts, recorded at fetch/claude/artifact/listing.json as the artifacts page
-answers its own listing request with the empty Docs it leaves out put back (issues/1258).
+answers its own listing request with the Docs it leaves out - the invisible Docs - put back
+(issues/1258).
 gemini - its list holds no such time, so each captured chat is opened and the end of its last
 exchange recorded as it renders; a chat holds what it held, so a changed end is a grown chat.
 """
