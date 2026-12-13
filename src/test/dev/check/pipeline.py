@@ -627,6 +627,27 @@ def check_artifact_listing(run) -> None:
         None if offered else f'with no listing kept it read {unfetched!r} and named {acts!r}', check='browser.artifact_listing_is_sorted')
 
 
+@check(tier='code', says=('browser.uncaptured_chat_gives_its_address',), on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py'])
+def check_uncaptured_chat_address(run) -> None:
+    """Bare `corpus-yoga browser` gives each chat new or grown since its capture with the address
+    that opens it - the provider's chat address, as the capture declares it - beside its standing
+    and the capture that brings it level, so that a chat the account lists can be reached, read or
+    deleted from the listing alone (issues/1258). Held over the reader alone, in process."""
+    import importlib
+    import facts
+    account = importlib.import_module('account')
+    chat = '279215e8-612c-4caf-b3fb-6a45f8981e8e'
+    said = {provider: facts.plain(account.moved(provider, [('new', chat, 'never captured')])) for provider in ('claude', 'gemini')}
+    expected = {'claude': f'https://claude.ai/chat/{chat}', 'gemini': f'https://gemini.google.com/app/{chat}'}
+    def address(reading) -> str | None:
+        held = reading.get(chat) if isinstance(reading, dict) else None
+        return held.get('address') if isinstance(held, dict) else None
+    got = {provider: address(reading) for provider, reading in said.items()}
+    run('browser: a chat new since its capture is said with the address that opens it', got == expected,
+        None if got == expected else f'the reader said {said!r}, where each chat carries its address {expected!r}',
+        check='browser.uncaptured_chat_gives_its_address')
+
+
 @check(tier='code', says=('capture.monotone_record',), on=['src', 'data/output/indexing'])
 def check_capture_monotone(run) -> None:
     """L4 where a browser capture BECOMES the record. Gemini has no API, so its DOM

@@ -35,8 +35,10 @@ def artifact_record() -> Path:
 
 @dataclass
 class Moved:
-    """A chat new or grown since its capture, with the capture that acts on it."""
+    """A chat new or grown since its capture, with the address that opens it and the capture
+    that acts on it."""
     standing: str
+    address: str
     act: facts.Would
 
 
@@ -75,7 +77,9 @@ def captured(provider: str, root: Path | None = None) -> dict[str, Path]:
 def moved(provider: str, findings: list[tuple[str, str, str]]) -> dict[str, Moved] | str:
     """Each chat new or grown since its capture, with the command that acts on it - never a
     bare id in a list that has left its provider behind."""
-    return {cid: Moved(facts.phrase('{kind} - {detail}', kind=kind, detail=detail), facts.Would(spell.line('browser', 'capture', provider=provider, id=cid), {cid: 1}))
+    from capture import PROVIDERS
+    return {cid: Moved(facts.phrase('{kind} - {detail}', kind=kind, detail=detail), PROVIDERS[provider]['chat_url'].format(id=cid),
+                       facts.Would(spell.line('browser', 'capture', provider=provider, id=cid), {cid: 1}))
             for kind, cid, detail in findings} or 'none'
 
 
