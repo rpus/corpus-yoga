@@ -151,9 +151,19 @@ class Chat:
 
 
 @dataclass
+class Published:
+    """One artifact Claude Code published: its title, its address, its standing against the
+    versions held in the stage and the store, and the capture that brings it level."""
+    title: str
+    address: str
+    standing: str
+    act: facts.Would | None = None
+
+
+@dataclass
 class Code:
     """What Claude Code published, each by its id."""
-    published: dict[str, Artifact] | str
+    published: dict[str, Published] | str
 
 
 @dataclass
@@ -168,24 +178,47 @@ class Artifacts:
     unsorted: dict[str, Unsorted] | None = None
 
 
-def artifacts(record: Path) -> Artifacts | Unfetched:
-    """The claude account's artifacts as the artifacts page last answered; read, never sent."""
+def published_roots() -> tuple[Path, ...]:
+    """Where a captured version of what Claude Code published is held: the stage, then the store."""
+    return tuple(root / 'claude' / 'code' / 'published' for root in (tier.STAGE_INPUT, tier.DATA / 'input'))
+
+
+def held_update(uuid: str, roots: tuple[Path, ...]) -> str | None:
+    """The latest updated_at among an artifact's held versions, or None where none is held."""
+    held = [json.loads(opened.read_text()).get('updated_at') or '' for root in roots for opened in sorted((root / uuid).glob('*/open.json'))]
+    return max(held) if held else None
+
+
+def published(item: dict, title: str, address: str, roots: tuple[Path, ...]) -> Published:
+    """One published artifact against its held versions, with the capture where it is not level."""
+    listed, held = item.get('updated_at') or '', held_update(item['id'], roots)
+    if held == listed:
+        return Published(title, address, facts.phrase('{kind} - {detail}', kind='captured', detail=facts.phrase('updated {listed}', listed=listed)))
+    standing = (facts.phrase('{kind} - {detail}', kind='new', detail=facts.phrase('never captured')) if held is None
+                else facts.phrase('{kind} - {detail}', kind='changed', detail=facts.phrase("updated {listed} since the capture's {held}", listed=listed, held=held)))
+    return Published(title, address, standing, facts.Would(spell.line('browser', 'capture', provider='claude', artifact=item['id']), {item['id']: 1}))
+
+
+def artifacts(record: Path, held_in: tuple[Path, ...] | None = None) -> Artifacts | Unfetched:
+    """The claude account's artifacts as the artifacts page last answered, what Claude Code
+    published each against its held versions; read, never sent."""
     if not record.is_file():
         return Unfetched(facts.phrase('unfetched - no fetch has recorded what the account holds'),
                          facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1}))
     held = json.loads(record.read_text())
     listed = held['answer']['artifacts']
-    groups: dict[tuple[str, str], dict[str, Artifact]] = {('chat', 'doc'): {}, ('chat', 'invisible_doc'): {}, ('code', 'published'): {}}
+    roots = held_in if held_in is not None else published_roots()
+    doc: dict[str, Artifact] = {}
+    invisible_doc: dict[str, Artifact] = {}
+    code: dict[str, Published] = {}
     unsorted: dict[str, Unsorted] = {}
     for item in listed:
         source, type_ = item.get('source'), item.get('type_title')
         title, address = facts.plain_words(item.get('title', '')), item.get('open_url', '').split('?')[0]
-        group = (('chat', 'invisible_doc' if item.get('empty') is True else 'doc') if (source, type_) == ('chat', 'Docs')
-                 else ('code', 'published') if (source, type_) == ('code', None) else None)
-        if group is None:
-            unsorted[item['id']] = Unsorted(title, address, source, type_)
+        if (source, type_) == ('chat', 'Docs'):
+            (invisible_doc if item.get('empty') is True else doc)[item['id']] = Artifact(title, address)
+        elif (source, type_) == ('code', None):
+            code[item['id']] = published(item, title, address, roots)
         else:
-            groups[group][item['id']] = Artifact(title, address)
-    said = {group: held_ or 'none' for group, held_ in groups.items()}
-    return Artifacts(held['fetched'], len(listed), Chat(said[('chat', 'doc')], said[('chat', 'invisible_doc')]),
-                     Code(said[('code', 'published')]), unsorted or None)
+            unsorted[item['id']] = Unsorted(title, address, source, type_)
+    return Artifacts(held['fetched'], len(listed), Chat(doc or 'none', invisible_doc or 'none'), Code(code or 'none'), unsorted or None)

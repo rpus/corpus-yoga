@@ -481,6 +481,55 @@ def capture_all(provider, ids, api_root, dom_root, navigate=True, mechanisms=())
     return failed
 
 
+def published_listed() -> list[str]:
+    """The ids of what Claude Code published, as the artifact listing corpus-yoga browser fetch
+    keeps lists them - none where no listing is kept, which is said."""
+    import account
+    record = account.artifact_record()
+    if not record.is_file():
+        emit(facts.phrase('no artifact listing kept - {fetch} keeps one', fetch=spell.line('browser', 'fetch', provider='claude')))
+        return []
+    return [item['id'] for item in json.loads(record.read_text())['answer']['artifacts'] if item.get('source') == 'code' and not item.get('type_title')]
+
+
+def published_unlevel() -> list[str]:
+    """What Claude Code published whose listed update no held version has (issues/1264)."""
+    import account
+    record = account.artifact_record()
+    if not record.is_file():
+        return published_listed()
+    reading = account.artifacts(record)
+    held = reading.code.published if isinstance(reading, account.Artifacts) and isinstance(reading.code.published, dict) else {}
+    return [uuid for uuid, artifact in held.items() if isinstance(artifact, account.Published) and artifact.act is not None]
+
+
+def capture_published(uuids: list[str]) -> bool:
+    """Each artifact's live version into the stage, in the work tab; whether any failed."""
+    if not uuids:
+        return False
+    from claude import published
+    root = tier.STAGE_INPUT / 'claude' / 'code' / 'published'
+    RUN['total'] += len(uuids)
+    try:
+        published.open_page()
+    except RuntimeError as failed:
+        for uuid in uuids:
+            RUN['failed'].append((uuid, str(failed)))
+            emit('FAIL: ' + facts.phrase('{id} not captured - {why}', id=uuid, why=str(failed)))
+        return True
+    failed_any = False
+    for uuid in uuids:
+        try:
+            out = published.capture(uuid, root)
+            RUN['done'] += 1
+            emit(facts.phrase('captured {id} {live} at {path}', id=uuid, live=out.name, path=rel(out)))
+        except (RuntimeError, KeyError, ValueError) as failed:
+            failed_any = True
+            RUN['failed'].append((uuid, str(failed)))
+            emit('FAIL: ' + facts.phrase('{id} not captured - {why}', id=uuid, why=str(failed)))
+    return failed_any
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--provider', choices=sorted(PROVIDERS),
@@ -495,6 +544,9 @@ def main():
     ap.add_argument('--id', metavar='ID',
                     help='Capture ONE conversation — in place if the front tab shows it, '
                          'else navigated to in a work tab; default is to discover and capture all')
+    ap.add_argument('--artifact', metavar='ID',
+                    help='Capture ONE artifact Claude Code published, by its id or a prefix of it '
+                         '(issues/1264); requires --provider claude')
     ap.add_argument('--mechanism', choices=['API', 'DOM'], default=None,
                     help='restrict to one mechanism (default: every mechanism this provider has)')
     ap.add_argument('--progress', default=None,
@@ -557,7 +609,21 @@ def main():
     if 'DOM' in mechanisms:
         dom_root.mkdir(parents=True, exist_ok=True)
 
-    if args.id:
+    if args.artifact:
+        if args.provider != 'claude' or args.id:
+            ap.error('--artifact names what Claude Code published on claude.ai: it takes --provider claude, and no --id')
+        listed = published_listed()
+        full = resolve_id(args.artifact, listed)
+        if full is None:
+            emit('FAIL: ' + facts.phrase('{id} names {n} artifact(s) Claude Code published - a prefix names exactly one',
+                                         id=args.artifact, n=sum(1 for i in listed if i.startswith(args.artifact))))
+            raise SystemExit(1)
+        prev_tab = safari_open_work_tab()
+        try:
+            failed = capture_published([full])
+        finally:
+            safari_close_work_tab(prev_tab)
+    elif args.id:
         # Single capture. If the front tab already shows the conversation, capture it in
         # place (the capture-what-you're-reading workflow: no navigation, browser untouched);
         # otherwise do exactly what discovery mode does for one id — navigate in a dedicated
@@ -597,6 +663,8 @@ def main():
             write_ordering(cfg, ids, dom_root)
             failed = capture_all(args.provider, ids, api_root, dom_root,
                                  navigate=True, mechanisms=mechanisms)
+            if args.provider == 'claude' and 'API' in mechanisms:
+                failed = capture_published(published_unlevel()) or failed
         finally:
             safari_close_work_tab(prev_tab)
     footer()

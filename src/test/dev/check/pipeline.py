@@ -615,15 +615,15 @@ def check_artifact_listing(run) -> None:
     ], 'folders_enabled': True}
     with tempfile.TemporaryDirectory() as scratch:
         record = Path(scratch) / 'listing.json'
-        unfetched = facts.plain(read(record))
-        acts = facts.now_of(read(record))
+        unfetched = facts.plain(read(record, held_in=()))
+        acts = facts.now_of(read(record, held_in=()))
         record.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'answer': answer}))
-        said = facts.plain(read(record))
+        said = facts.plain(read(record, held_in=()))
     expected = {'fetched': '2026-12-13T120000Z', 'artifacts listed': 5,
                 'chat': {'doc': {doc: {'title': 'Orpheus - a Noh', 'address': 'https://claude.ai/artifact/DOC'},
                                  blank: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/BLANK'}},
                          'invisible doc': {invisible: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/INVISIBLE'}}},
-                'code': {'published': {page: {'title': 'Corpus Site Dataflow', 'address': 'https://claude.ai/artifact/PAGE'}}},
+                'code': {'published': {page: {'title': 'Corpus Site Dataflow', 'address': 'https://claude.ai/artifact/PAGE', 'standing': 'new - never captured'}}},
                 'unsorted': {odd: {'title': 'Deck', 'address': 'https://claude.ai/artifact/ODD', 'source': 'chat', 'type': 'Slides'}}}
     sorted_ = said == expected
     run('browser: the artifact listing is said by source, then by what each artifact is', sorted_,
@@ -652,6 +652,90 @@ def check_uncaptured_chat_address(run) -> None:
     run('browser: a chat new since its capture is said with the address that opens it', got == expected,
         None if got == expected else f'the reader said {said!r}, where each chat carries its address {expected!r}',
         check='browser.uncaptured_chat_gives_its_address')
+
+
+@check(tier='code', says=('browser.published_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.json'])
+def check_published_standing(run) -> None:
+    """Bare `corpus-yoga browser` says, beside each artifact Claude Code published, its standing
+    against the versions held in the stage and the store (issues/1264): new where none is held,
+    changed where the listing's updated_at is not the held latest's, captured where it is - and
+    names under now: the capture of each new or changed one by its artifact, so that
+    `corpus-yoga status` offers it. Held over the reader alone, in process, over a planted
+    listing and planted held versions."""
+    import importlib
+    import json
+    import tempfile
+    from pathlib import Path
+    import facts
+    account = importlib.import_module('account')
+    fresh, moved, level = ('a1a1a1a1-0000-4000-8000-000000000000', 'b2b2b2b2-0000-4000-8000-000000000000',
+                           'c3c3c3c3-0000-4000-8000-000000000000')
+    answer = {'artifacts': [
+        {'id': fresh, 'title': 'Fresh', 'source': 'code', 'updated_at': '2026-12-13T10:00:00Z', 'open_url': 'https://claude.ai/artifact/FRESH'},
+        {'id': moved, 'title': 'Moved', 'source': 'code', 'updated_at': '2026-12-13T11:00:00Z', 'open_url': 'https://claude.ai/artifact/MOVED'},
+        {'id': level, 'title': 'Level', 'source': 'code', 'updated_at': '2026-09-06T17:17:04Z', 'open_url': 'https://claude.ai/artifact/LEVEL'},
+    ]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        record = root / 'listing.json'
+        record.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'answer': answer}))
+        stage, store = root / 'stage', root / 'store'
+        for where, uuid, live, updated in ((store, moved, '1-aaaa', '2026-12-01T00:00:00Z'), (stage, level, '2-bbbb', '2026-09-06T17:17:04Z')):
+            (where / uuid / live).mkdir(parents=True)
+            (where / uuid / live / 'open.json').write_text(json.dumps({'live': live, 'updated_at': updated}))
+        try:
+            reading = account.artifacts(record, held_in=(stage, store))
+        except TypeError as e:
+            run('browser: each published artifact is said with its standing, and its capture offered', False,
+                f'src/main/cli/browser/account.py reads no held version of a published artifact ({e})', check='browser.published_standing_offers_capture')
+            return
+        said = facts.plain(reading)
+        acts = json.dumps(facts.now_of(reading))
+    published = said.get('code', {}).get('published', {}) if isinstance(said, dict) else {}
+    standings = {uuid[:8]: (published.get(uuid) or {}).get('standing') for uuid in (fresh, moved, level)}
+    expected = {fresh[:8]: 'new - never captured', moved[:8]: "changed - updated 2026-12-13T11:00:00Z since the capture's 2026-12-01T00:00:00Z",
+                level[:8]: 'captured - updated 2026-09-06T17:17:04Z'}
+    offered = {uuid[:8]: f'--artifact {uuid}' in acts for uuid in (fresh, moved, level)}
+    held = standings == expected and offered == {fresh[:8]: True, moved[:8]: True, level[:8]: False}
+    run('browser: each published artifact is said with its standing, and its capture offered', held,
+        None if held else f'the standings read {standings}, where {expected}; the captures offered {offered}',
+        check='browser.published_standing_offers_capture')
+
+
+@check(tier='code', says=('browser.published_capture_keeps_no_token',), on=['src/main/cli/browser/claude'])
+def check_published_capture(run) -> None:
+    """A captured version of what Claude Code published is written at <uuid>/<live>/ as the open
+    request's answer, as open.json, with every field named for a token removed at any depth, and
+    the files the answer lists beside it - so that no token the answer carried is written to any
+    file (issues/1264). Held over the writer alone, in process, over a planted answer."""
+    import importlib
+    import json
+    import tempfile
+    from pathlib import Path
+    try:
+        published = importlib.import_module('claude.published')
+    except ImportError:
+        published = None
+    write = getattr(published, 'write_version', None)
+    if write is None:
+        run('browser: a captured published version holds its answer and files, and no token', False,
+            'src/main/cli/browser/claude/published.py writes no captured version', check='browser.published_capture_keeps_no_token')
+        return
+    uuid, live = 'cd7245ba-5182-4c7b-b803-fd1806d4a32d', '1788715024-77cd'
+    secrets = ('ASSET-SECRET-0123456789', 'SYNC-SECRET-9876543210', 'NESTED-SECRET-5555')
+    answer = {'ver': live, 'live': live, 'history': [live], 'title': 'Reason, not the knead', 'updated_at': '2026-09-06T17:17:04Z',
+              'files': [{'path': 'index.html', 'contentType': 'text/html'}],
+              'assetToken': secrets[0], 'syncToken': secrets[1], 'perm': {'shareToken': secrets[2], 'role': 'owner'}}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        out = write(root, uuid, answer, {'index.html': b'<title>Reason, not the knead</title>'})
+        written = {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob('*') if p.is_file()}
+    leaked = sorted(name for name, body in written.items() if any(secret.encode() in body for secret in secrets))
+    opened = json.loads(written.get(f'{uuid}/{live}/open.json', b'{}'))
+    whole = (not leaked and set(written) == {f'{uuid}/{live}/open.json', f'{uuid}/{live}/index.html'}
+             and opened.get('live') == live and opened.get('perm') == {'role': 'owner'} and out == root / uuid / live)
+    run('browser: a captured published version holds its answer and files, and no token', whole,
+        None if whole else f'it wrote {sorted(written)}, a token in {leaked}, open.json {opened}', check='browser.published_capture_keeps_no_token')
 
 
 @check(tier='code', says=('capture.monotone_record',), on=['src', 'data/output/indexing'])
