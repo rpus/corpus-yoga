@@ -20,9 +20,8 @@ REPO = tier.REPO
 @dataclass
 class Status(capture_audit.Audit):
     """The audit's standing, each account as last fetched against the captures, the claude
-    account's artifacts and, by name, each one Claude Code published that no capture brings
-    level - the spot bare corpus-yoga status grafts - then the staged units the browser captured,
-    each by its facts."""
+    account's artifacts and every chat and artifact nothing held brings level - the spot bare
+    corpus-yoga status grafts - then the staged units the browser captured, each by its facts."""
     claude_account: account.Account | account.Unfetched | None = None
     claude_artifacts: account.Artifacts | account.Unfetched | None = None
     uncaptured: account.Uncaptured | None = None
@@ -37,7 +36,7 @@ def main() -> int:
     report = corpus.report_facts('browser')
     artifacts = account.artifacts(account.artifact_record())
     facts.say_standing(Status(shape.claude, shape.gemini, claude_account=accounts['claude'],
-                              claude_artifacts=artifacts, uncaptured=account.uncaptured(artifacts),
+                              claude_artifacts=artifacts, uncaptured=account.uncaptured(artifacts, accounts),
                               gemini_account=accounts['gemini'], staged=report.staged))
     return 1 if found else 0
 

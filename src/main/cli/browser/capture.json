@@ -46,7 +46,7 @@
       "runs": "osascript -e",
       "refused": "fails",
       "does": [
-        "for claude, GETs in the page each file asset the conversation JSON names (/api/<org>/files/<uuid>/<variant>) that the artifact library lacks - the capture completes the record (issues/422)"
+        "for claude, GETs in the page each file asset the conversation JSON names (/api/<org>/files/<uuid>/<variant>) that the artifact library lacks, and each revision of each file Claude handed over that it lacks, by its uuid (/api/organizations/<org>/files/<uuid>/contents), written at its <stem>-v<n><ext> - the capture completes the record (issues/422, issues/1247)"
       ]
     },
     "artifact-open": {
@@ -68,6 +68,7 @@
     "data/input/gemini/chat",
     "data/input/claude/code/published",
     "fetch/claude/artifact",
+    "fetch/claude/chat/listing.json",
     "data/output/markdown",
     "machine-name.txt"
   ]
