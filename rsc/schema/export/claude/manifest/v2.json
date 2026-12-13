@@ -29,6 +29,7 @@
       "type": "array",
       "minItems": 1,
       "items": {
+        "description": "One payload file: an archive, named for its category, that unpacks to what the category's rows of rsc/naming/export_archive_members.csv name - what it deposits judged by the family of rsc/schema/export/claude/ that the deposit's name names.",
         "type": "object",
         "required": [
           "batch_index",
@@ -48,7 +49,7 @@
             "type": "string"
           },
           "category": {
-            "description": "What the file holds. Closed over the categories observed - four on 2026-08-24, frames since 2026-11-28; a new category fails loudly by name (the ModelId precedent). conversations, memories and projects name pre-manifest components; light_metadata is new to this flow; frames unpacks to the artifacts directory (rsc/naming/export_archive_members.csv); users and login_history have no category here.",
+            "description": "What the file holds. Closed over the categories observed - four on 2026-08-24, frames since 2026-11-28; a new category fails loudly by name (the ModelId precedent). conversations, memories and projects name pre-manifest components; light_metadata is new to this flow, and holds users and login_history, which have no category of their own.",
             "type": "string",
             "enum": [
               "light_metadata",

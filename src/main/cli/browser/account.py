@@ -1,8 +1,9 @@
 """
 account.py - each provider's account as last fetched (corpus-yoga browser fetch records it at
 fetch/<provider>/chat/listing.json) against the captures: which chats are new or have grown since
-their capture, each with the capture that brings it level. Read by bare `corpus-yoga browser`;
-reads, never sends.
+their capture, each with the capture that brings it level; and the claude account's artifacts as
+last fetched (fetch/claude/artifact/listing.json), sorted into pages, Docs and empty Docs. Read by
+bare `corpus-yoga browser`; reads, never sends.
 
   claude - the account's list gives each chat's updated_at, compared against each captured
   JSON's: new (never captured) and grown (updated since capture).
@@ -25,6 +26,11 @@ REPO = tier.REPO
 def record(provider: str) -> Path:
     """The provider's chat listing as last fetched, at the address of its chats in the store."""
     return tier.FETCH / provider / 'chat' / 'listing.json'
+
+
+def artifact_record() -> Path:
+    """The claude account's artifact listing as last fetched, at the address of its artifacts in the store."""
+    return tier.FETCH / 'claude' / 'artifact' / 'listing.json'
 
 
 @dataclass
@@ -113,3 +119,35 @@ def account(provider: str, record: Path, root: Path | None = None) -> Account | 
                 found.append(('grown', cid, facts.phrase('"{name}" - rendered tail no longer matches the captured last turns', name=mds[0].stem)))
     return Account(held['fetched'], len(listed), sum(1 for k, _, _ in found if k == 'new'), sum(1 for k, _, _ in found if k == 'grown'),
                    len(set(chats) - set(listed)), ends, moved(provider, found))
+
+
+@dataclass
+class Artifact:
+    """One artifact of the listing: its title, and whether the account marks it deletable."""
+    title: str
+    deletable: bool | None
+
+
+@dataclass
+class Artifacts:
+    """The claude account's artifacts as last fetched, sorted: the pages, the Docs, and the Docs
+    the account marks empty, each by its id."""
+    fetched: str
+    artifacts_listed: int
+    pages: dict[str, Artifact] | str
+    docs: dict[str, Artifact] | str
+    empty_docs: dict[str, Artifact] | str
+
+
+def artifacts(record: Path) -> Artifacts | Unfetched:
+    """The claude account's artifacts as the artifacts page last answered; read, never sent."""
+    if not record.is_file():
+        return Unfetched(facts.phrase('unfetched - no fetch has recorded what the account holds'),
+                         facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1}))
+    held = json.loads(record.read_text())
+    listed = held['answer']['artifacts']
+    sorted_: dict[str, dict[str, Artifact]] = {'pages': {}, 'docs': {}, 'empty_docs': {}}
+    for item in listed:
+        kind = 'empty_docs' if item.get('empty') is True else 'docs' if item.get('type_title') == 'Docs' else 'pages'
+        sorted_[kind][item['id']] = Artifact(facts.plain_words(item.get('title', '')), item.get('deletable'))
+    return Artifacts(held['fetched'], len(listed), **{kind: held_ or 'none' for kind, held_ in sorted_.items()})

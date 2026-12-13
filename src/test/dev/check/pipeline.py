@@ -577,6 +577,53 @@ def check_capture_prefix(run) -> None:
         check='capture.prefix_resolves_to_one')
 
 
+@check(tier='code', says=('browser.artifact_listing_is_sorted',), on=['src/main/cli/browser/account.py', 'src/main/cli/browser/status.py'])
+def check_artifact_listing(run) -> None:
+    """Bare `corpus-yoga browser` says the claude account's artifacts as last fetched
+    (issues/1258): the listing `corpus-yoga browser fetch --provider claude` keeps at
+    fetch/claude/artifact/listing.json - the artifacts page's own answer, kept as it arrived -
+    sorted into pages, Docs and the Docs the account marks empty, each by its id with its title
+    and whether the account marks it deletable, a title's colon written as the printer writes
+    borrowed words; where no fetch has kept one, the fetch that keeps it. Held over the reader
+    alone, in process, over a planted listing: Safari is the reader's, not the gate's."""
+    import importlib
+    import json
+    import tempfile
+    from pathlib import Path
+    import facts
+    account = importlib.import_module('account')
+    read = getattr(account, 'artifacts', None)
+    if read is None:
+        run('browser: the artifact listing is said as pages, Docs and empty Docs', False,
+            'src/main/cli/browser/account.py reads no artifact listing: bare corpus-yoga browser says nothing of the account\'s artifacts',
+            check='browser.artifact_listing_is_sorted')
+        return
+    page, doc, blank, empty = ('cd7245ba-0000-4000-8000-000000000000', '51d42229-0000-4000-8000-000000000000',
+                               '14a99fe6-0000-4000-8000-000000000000', '44ee076b-0000-4000-8000-000000000000')
+    answer = {'artifacts': [
+        {'kind': 'page', 'id': page, 'title': 'Corpus Site Dataflow', 'deletable': True},
+        {'kind': 'page', 'id': doc, 'title': 'Orpheus: a Noh', 'type_title': 'Docs', 'deletable': True},
+        {'kind': 'page', 'id': blank, 'title': 'Untitled', 'title_unnamed': 'blank', 'type_title': 'Docs', 'deletable': True},
+        {'kind': 'page', 'id': empty, 'title': 'Untitled', 'title_unnamed': 'blank', 'type_title': 'Docs', 'empty': True, 'deletable': False},
+    ], 'folders_enabled': True}
+    with tempfile.TemporaryDirectory() as scratch:
+        record = Path(scratch) / 'listing.json'
+        unfetched = facts.plain(read(record))
+        acts = facts.now_of(read(record))
+        record.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'answer': answer}))
+        said = facts.plain(read(record))
+    expected = {'fetched': '2026-12-13T120000Z', 'artifacts listed': 4,
+                'pages': {page: {'title': 'Corpus Site Dataflow', 'deletable': True}},
+                'docs': {doc: {'title': 'Orpheus - a Noh', 'deletable': True}, blank: {'title': 'Untitled', 'deletable': True}},
+                'empty docs': {empty: {'title': 'Untitled', 'deletable': False}}}
+    sorted_ = said == expected
+    run('browser: the artifact listing is said as pages, Docs and empty Docs', sorted_,
+        None if sorted_ else f'the planted listing read {said!r}, where {expected!r}', check='browser.artifact_listing_is_sorted')
+    offered = 'corpus-yoga browser fetch --provider claude' in json.dumps(acts)
+    run('browser: an unfetched artifact listing names the fetch that keeps it', offered,
+        None if offered else f'with no listing kept it read {unfetched!r} and named {acts!r}', check='browser.artifact_listing_is_sorted')
+
+
 @check(tier='code', says=('capture.monotone_record',), on=['src', 'data/output/indexing'])
 def check_capture_monotone(run) -> None:
     """L4 where a browser capture BECOMES the record. Gemini has no API, so its DOM
