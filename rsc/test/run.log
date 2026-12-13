@@ -101,8 +101,8 @@ check_uncaptured_chat_address: |
 check_published_standing: |
   ✓ browser.published_standing_offers_capture
 
-check_uncaptured_published_listed: |
-  ✓ browser.uncaptured_published_listed
+check_uncaptured_listed: |
+  ✓ browser.uncaptured_listed
 
 check_published_capture: |
   ✓ browser.published_capture_keeps_no_token
@@ -682,7 +682,7 @@ stages:
     failures: 0
     tier: code
     line: "101"
-  check_uncaptured_published_listed:
+  check_uncaptured_listed:
     passes: 1
     failures: 0
     tier: code

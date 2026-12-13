@@ -1696,7 +1696,7 @@ def check_library_handed_over(run) -> None:
 @check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))
 def check_graft_is_a_mapping_or_a_list(run) -> None:
     """Each spot corpus-yoga status grafts into its short report is a field its noun's status
-    types as a mapping or a list: the short report shows a spot's facts as they stand and drops
+    types as a mapping, a list or a dataclass, which the printer says as a mapping: the short report shows a spot's facts as they stand and drops
     a spot that holds a line, so a graft of a line never shows (issues/1245). The field is
     sought in the dataclasses the noun's module holds or reaches through a module it imports - for
     a noun whose target is a shell script, each Python module of the noun's directory."""
@@ -1717,9 +1717,11 @@ def check_graft_is_a_mapping_or_a_list(run) -> None:
             reached += list(vars(module).values()) + [value for imported in vars(module).values()
                                                       if isinstance(imported, types.ModuleType) for value in vars(imported).values()]
         field = pointer[1:]
-        typed = {str(typing.get_type_hints(value)[field]) for value in reached
-                 if isinstance(value, type) and dataclasses.is_dataclass(value) and field in {f.name for f in dataclasses.fields(value)}}
-        listed = any('dict[' in kind or 'list[' in kind for kind in typed)
+        hints = [typing.get_type_hints(value)[field] for value in reached
+                 if isinstance(value, type) and dataclasses.is_dataclass(value) and field in {f.name for f in dataclasses.fields(value)}]
+        typed = {str(hint) for hint in hints}
+        listed = any('dict[' in kind or 'list[' in kind for kind in typed) or any(
+            isinstance(part, type) and dataclasses.is_dataclass(part) for hint in hints for part in (hint, *typing.get_args(hint)))
         run(f'status: the graft {noun} {pointer} is a field corpus-yoga {noun} types as a mapping or a list', listed,
             None if listed else f'corpus-yoga {noun} types {field} as {sorted(typed) or "nothing"}',
             check='status.each_graft_is_a_mapping_or_a_list')

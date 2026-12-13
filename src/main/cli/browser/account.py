@@ -14,7 +14,7 @@ bare `corpus-yoga browser`; reads, never sends.
 """
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import facts
@@ -126,11 +126,25 @@ def account(provider: str, record: Path, root: Path | None = None) -> Account | 
 
 
 @dataclass
+class Held:
+    """What is held of one artifact, in words, and whether it brings the artifact level with the
+    listing - said as its words."""
+    words: str
+    level: bool
+
+    def said(self) -> str:
+        return self.words
+
+
+@dataclass
 class Artifact:
-    """One artifact of the listing: its title, and the address that opens it - the one way to
-    reach an invisible Doc, which the artifacts page does not show."""
+    """One artifact of the listing: its title; the address that opens it - the one way to reach an
+    invisible Doc, which the artifacts page does not show; its standing, as read at the folder its
+    capture is held in; and, where a capture brings it level, that capture."""
     title: str
     address: str
+    standing: Held
+    act: facts.Would | None = None
 
 
 @dataclass
@@ -146,24 +160,14 @@ class Unsorted:
 class Chat:
     """The artifacts made in chats: the Docs, and the invisible Docs - those the account marks
     empty, which the artifacts page leaves out of its own answer - each by its id."""
-    doc: dict[str, Artifact] | str
-    invisible_doc: dict[str, Artifact] | str
-
-
-@dataclass
-class Published:
-    """One artifact Claude Code published: its title, its address, its standing against the
-    versions held in the stage and the store, and the capture that brings it level."""
-    title: str
-    address: str
-    standing: str
-    act: facts.Would | None = None
+    doc: dict[str, Artifact] | str | None
+    invisible_doc: dict[str, Artifact] | str | None
 
 
 @dataclass
 class Code:
     """What Claude Code published, each by its id."""
-    published: dict[str, Published] | str
+    published: dict[str, Artifact] | str | None
 
 
 @dataclass
@@ -178,55 +182,87 @@ class Artifacts:
     unsorted: dict[str, Unsorted] | None = None
 
 
-def published_roots() -> tuple[Path, ...]:
-    """Where a captured version of what Claude Code published is held: the stage, then the store."""
-    return tuple(root / 'claude' / 'code' / 'published' for root in (tier.STAGE_INPUT, tier.DATA / 'input'))
+@dataclass
+class Uncaptured:
+    """The artifacts of the listing nothing held brings level, in the listing's own hierarchy and
+    as it says each - a group with none left out; the spot bare corpus-yoga status grafts."""
+    chat: Chat | None = None
+    code: Code | None = None
+    unsorted: dict[str, Unsorted] | None = None
 
 
-def held_update(uuid: str, roots: tuple[Path, ...]) -> str | None:
-    """The latest updated_at among an artifact's held versions, or None where none is held."""
-    held = [json.loads(opened.read_text()).get('updated_at') or '' for root in roots for opened in sorted((root / uuid).glob('*/open.json'))]
-    return max(held) if held else None
+PLACES = {'doc': Path('claude') / 'chat' / 'doc', 'published': Path('claude') / 'code' / 'published'}
 
 
-def published(item: dict, title: str, address: str, roots: tuple[Path, ...]) -> Published:
-    """One published artifact against its held versions, with the capture where it is not level."""
-    listed, held = item.get('updated_at') or '', held_update(item['id'], roots)
+def held_roots() -> tuple[Path, Path]:
+    """Where a captured artifact is held, beneath each its place: the stage, then the store."""
+    return tier.STAGE_INPUT, tier.DATA / 'input'
+
+
+def shown(path: Path) -> str:
+    """A folder as the reader types it: from the repository's root where it lies beneath it."""
+    try:
+        return f'{path.relative_to(tier.REPO)}/'
+    except ValueError:
+        return f'{path}/'
+
+
+def standing(item: dict, place: Path, roots: tuple[Path, Path]) -> Held:
+    """What is held of one artifact, read at its folder in the stage and the store - the latest
+    version by its updated_at, where it is and when, with the listing's update where that differs -
+    and whether that brings it level with the listing."""
+    stage, store = roots
+    listed = item.get('updated_at') or ''
+    versions = [(json.loads(opened.read_text()).get('updated_at') or '', where, opened.parent)
+                for where, root in (('stored', store), ('staged', stage))
+                for opened in sorted((root / place / item['id']).glob('*/open.json'))]
+    if not versions:
+        return Held(facts.phrase('nothing stored at {path} nor staged', path=shown(store / place / item['id'])), False)
+    held, where, version = max(versions, key=lambda found: found[0])
+    said = facts.phrase('{where} at {path}, updated {held}', where=where, path=shown(version), held=held)
     if held == listed:
-        return Published(title, address, facts.phrase('{kind} - {detail}', kind='captured', detail=facts.phrase('updated {listed}', listed=listed)))
-    standing = (facts.phrase('{kind} - {detail}', kind='new', detail=facts.phrase('never captured')) if held is None
-                else facts.phrase('{kind} - {detail}', kind='changed', detail=facts.phrase("updated {listed} since the capture's {held}", listed=listed, held=held)))
-    return Published(title, address, standing, facts.Would(spell.line('browser', 'capture', provider='claude', artifact=item['id']), {item['id']: 1}))
+        return Held(said, True)
+    return Held(facts.phrase('{held} - the listing says {listed}', held=said, listed=listed), False)
 
 
-def artifacts(record: Path, held_in: tuple[Path, ...] | None = None) -> Artifacts | Unfetched:
-    """The claude account's artifacts as the artifacts page last answered, what Claude Code
-    published each against its held versions; read, never sent."""
+def artifacts(record: Path, held_in: tuple[Path, Path] | None = None) -> Artifacts | Unfetched:
+    """The claude account's artifacts as the artifacts page last answered, each with its standing
+    read at the folder its capture is held in; read, never sent."""
     if not record.is_file():
         return Unfetched(facts.phrase('unfetched - no fetch has recorded what the account holds'),
                          facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1}))
     held = json.loads(record.read_text())
     listed = held['answer']['artifacts']
-    roots = held_in if held_in is not None else published_roots()
+    roots = held_in if held_in is not None else held_roots()
     doc: dict[str, Artifact] = {}
     invisible_doc: dict[str, Artifact] = {}
-    code: dict[str, Published] = {}
+    code: dict[str, Artifact] = {}
     unsorted: dict[str, Unsorted] = {}
     for item in listed:
         source, type_ = item.get('source'), item.get('type_title')
         title, address = facts.plain_words(item.get('title', '')), item.get('open_url', '').split('?')[0]
         if (source, type_) == ('chat', 'Docs'):
-            (invisible_doc if item.get('empty') is True else doc)[item['id']] = Artifact(title, address)
+            (invisible_doc if item.get('empty') is True else doc)[item['id']] = Artifact(title, address, standing(item, PLACES['doc'], roots))
         elif (source, type_) == ('code', None):
-            code[item['id']] = published(item, title, address, roots)
+            held_here = standing(item, PLACES['published'], roots)
+            code[item['id']] = Artifact(title, address, held_here, None if held_here.level else
+                                        facts.Would(spell.line('browser', 'capture', provider='claude', artifact=item['id']), {item['id']: 1}))
         else:
             unsorted[item['id']] = Unsorted(title, address, source, type_)
     return Artifacts(held['fetched'], len(listed), Chat(doc or 'none', invisible_doc or 'none'), Code(code or 'none'), unsorted or None)
 
 
-def uncaptured(reading: Artifacts | Unfetched) -> dict[str, str] | None:
-    """Each published artifact no held version brings level, by its uuid's first 8 characters and
-    its title, with its standing; None where every one is level or nothing was fetched."""
-    published = reading.code.published if isinstance(reading, Artifacts) and isinstance(reading.code.published, dict) else {}
-    listed = {f'{uuid[:8]} {artifact.title}'.rstrip(): artifact.standing for uuid, artifact in published.items() if artifact.act is not None}
-    return listed or None
+def uncaptured(reading: Artifacts | Unfetched) -> Uncaptured | None:
+    """The reading's artifacts nothing held brings level, in its hierarchy, with every artifact no
+    group sorts, since no folder holds one; None where every one is level or nothing was fetched."""
+    if not isinstance(reading, Artifacts):
+        return None
+    def kept(group, keep):
+        # without its act: the capture is offered once, from the listing
+        return {uuid: replace(artifact, act=None) for uuid, artifact in group.items() if keep(artifact)} or None if isinstance(group, dict) else None
+    unlevel = lambda artifact: not artifact.standing.level
+    doc, invisible_doc = kept(reading.chat.doc, unlevel), kept(reading.chat.invisible_doc, unlevel)
+    published = kept(reading.code.published, unlevel)
+    found = Uncaptured(Chat(doc, invisible_doc) if doc or invisible_doc else None,
+                       Code(published) if published else None, reading.unsorted)
+    return found if found.chat or found.code or found.unsorted else None

@@ -25,7 +25,7 @@ class Status(capture_audit.Audit):
     each by its facts."""
     claude_account: account.Account | account.Unfetched | None = None
     claude_artifacts: account.Artifacts | account.Unfetched | None = None
-    uncaptured: dict[str, str] | None = None
+    uncaptured: account.Uncaptured | None = None
     gemini_account: account.Account | account.Unfetched | None = None
     staged: dict[str, corpus.Staged] | None = None
 

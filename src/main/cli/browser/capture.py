@@ -500,7 +500,7 @@ def published_unlevel() -> list[str]:
         return published_listed()
     reading = account.artifacts(record)
     held = reading.code.published if isinstance(reading, account.Artifacts) and isinstance(reading.code.published, dict) else {}
-    return [uuid for uuid, artifact in held.items() if isinstance(artifact, account.Published) and artifact.act is not None]
+    return [uuid for uuid, artifact in held.items() if isinstance(artifact, account.Artifact) and artifact.act is not None]
 
 
 def capture_published(uuids: list[str]) -> bool:
