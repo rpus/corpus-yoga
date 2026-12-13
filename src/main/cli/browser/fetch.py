@@ -79,7 +79,7 @@ GEMINI_END_JS = """(function(){
 
 def claude() -> dict:
     """The account's chats, each with the time it was last updated."""
-    safari_navigate('https://claude.ai/recents')
+    safari_navigate('https://claude.ai/')
     time.sleep(PAGE_LOAD_WAIT + 2)
     safari_eval_js(CLAUDE_LIST_JS)
     raw = ''
