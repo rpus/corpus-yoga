@@ -96,8 +96,13 @@ def safari_open_work_tab():
 
 
 def safari_close_work_tab(prev_index):
-    """Close the work tab and restore the user's previously-selected tab."""
+    """Close the work tab and restore the user's previously-selected tab - saying so where the
+    work tab stays open."""
+    count = 'tell application "Safari" to count tabs of front window'
+    before = osascript(count)
     osascript('tell application "Safari" to tell front window to close current tab')
+    if osascript(count) == before:
+        print('FAIL: the work tab is still open - close it by hand', file=sys.stderr)
     if prev_index:
         osascript(f'tell application "Safari" to tell front window to set current tab to tab {prev_index}')
 

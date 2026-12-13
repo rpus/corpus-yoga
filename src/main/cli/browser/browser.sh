@@ -10,6 +10,7 @@
 #   corpus-yoga browser capture --all                        # every provider, every mechanism it has
 #   corpus-yoga browser capture --provider gemini            # one provider (--mechanism API|DOM restricts too)
 #   corpus-yoga browser capture --provider claude --id <id>  # one conversation
+#   corpus-yoga browser capture --provider claude --artifact <id>  # one artifact Claude Code published
 #   corpus-yoga browser promote --all | --provider <p> [--id <id>]   # what capture staged, into data/input
 #
 #   A claude capture COMPLETES each conversation's record (issues/422): the JSON, and the file
@@ -40,7 +41,7 @@ main() {
     --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
     *) echo "Usage: corpus-yoga browser capture (--provider claude|gemini | --all) [--mechanism API|DOM] [--id <id>]  (corpus-yoga browser -h for details)" >&2; exit 1 ;;
   esac
-  local provider="" mechanism="" id="" all=""
+  local provider="" mechanism="" id="" artifact="" all=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --all) all="1"; shift ;;
@@ -59,6 +60,11 @@ main() {
           ''|--*) echo "error: --id takes a conversation id (got: ${2-})" >&2; exit 1 ;;
           *) id="$2"; shift 2 ;;
         esac ;;
+      --artifact)
+        case "${2-}" in
+          ''|--*) echo "error: --artifact takes the id of an artifact Claude Code published (got: ${2-})" >&2; exit 1 ;;
+          *) artifact="$2"; shift 2 ;;
+        esac ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
       *) echo "Unknown argument: $1"; echo "Usage: corpus-yoga browser capture (--provider claude|gemini | --all) [--mechanism API|DOM] [--id <id>]"; echo "Pass corpus-yoga browser -h for more information."; exit 1 ;;
     esac
@@ -75,6 +81,10 @@ main() {
   # --provider, and asking is better than guessing wrong and capturing into the wrong tree.
   if [[ -n "$id" && -z "$provider" ]]; then
     echo "error: --id names one conversation, and an id's shape does not say whose — pass --provider claude|gemini with it" >&2
+    exit 1
+  fi
+  if [[ -n "$artifact" && ( "$provider" != "claude" || -n "$id" ) ]]; then
+    echo "error: --artifact names what Claude Code published on claude.ai - pass --provider claude with it, and no --id" >&2
     exit 1
   fi
 
@@ -124,7 +134,7 @@ main() {
     mechs="${provider_mechs[$i]}"
     echo "$p: capturing by ${mechs//+/ and }"
     "$SCRIPT_DIR/capture.sh" --progress "${logs[$i]}" --provider "$p" ${mechanism:+--mechanism "$mechanism"} \
-      ${id:+--id "$id"} || rc=$?
+      ${id:+--id "$id"} ${artifact:+--artifact "$artifact"} || rc=$?
     i=$((i + 1))
   done
   # what an act reports (issues/876, issues/896): the effect, the last line where no launcher asked for
