@@ -1,6 +1,7 @@
 """
 status.py - bare `corpus-yoga browser`: the capture audit's offline pass, then each account as
-last fetched against the captures (corpus-yoga browser fetch records it), then the stage's units
+last fetched against the captures, and the claude account's artifacts as last fetched (corpus-yoga
+browser fetch records both), then the stage's units
 of the browser's captures, as one shape (issues/759). Reads; writes nothing, sends nothing.
 """
 import sys
@@ -18,9 +19,10 @@ REPO = tier.REPO
 
 @dataclass
 class Status(capture_audit.Audit):
-    """The audit's standing, each account as last fetched against the captures, then the
-    staged units the browser captured, each by its facts."""
+    """The audit's standing, each account as last fetched against the captures, the claude
+    account's artifacts, then the staged units the browser captured, each by its facts."""
     claude_account: account.Account | account.Unfetched | None = None
+    claude_artifacts: account.Artifacts | account.Unfetched | None = None
     gemini_account: account.Account | account.Unfetched | None = None
     staged: dict[str, corpus.Staged] | None = None
 
@@ -30,7 +32,9 @@ def main() -> int:
     shape, found = capture_audit.audit(tier.DATA / 'input', tier.DATA / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations')
     accounts = {provider: account.account(provider, account.record(provider)) for provider in ('claude', 'gemini')}
     report = corpus.report_facts('browser')
-    facts.say_standing(Status(shape.claude, shape.gemini, accounts['claude'], accounts['gemini'], report.staged))
+    facts.say_standing(Status(shape.claude, shape.gemini, claude_account=accounts['claude'],
+                              claude_artifacts=account.artifacts(account.artifact_record()),
+                              gemini_account=accounts['gemini'], staged=report.staged))
     return 1 if found else 0
 
 

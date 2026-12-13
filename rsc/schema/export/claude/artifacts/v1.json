@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft-04/schema#",
   "title": "artifacts",
-  "description": "The account's claude.ai artifacts, from a data export: the file artifacts/artifacts.json the frames archive unpacks to. Each artifact's metadata only - a Doc's text and a page's content are not in the export.",
+  "description": "The account's claude.ai artifacts, from a bulk export: the file artifacts.json, the one file of the artifacts directory that the archive of the manifest's frames entry unpacks to - the provider's names, which rsc/naming/export_archive_members.csv maps and rsc/schema/export/claude/manifest describes. Each artifact's metadata only - a Doc's text and a page's content are not in the export.",
   "type": "object",
   "required": [
     "artifacts"
@@ -37,7 +37,7 @@
             "pattern": "^https://claude\\.ai/artifact/[1-9A-HJ-NP-Za-km-z]{1,22}$"
           },
           "id": {
-            "description": "The artifact's uuid. A reading: the slug the live listing /api/frame/frames names for it; an id that listing does not hold for a live artifact would contradict it.",
+            "description": "The artifact's uuid. A reading: the id the live listing names it by - the answer to the artifacts page's /api/frame/artifacts request, which corpus-yoga browser fetch --provider claude keeps at fetch/claude/artifact/listing.json; an id that listing does not hold for a live artifact would contradict it.",
             "type": "string",
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
           },

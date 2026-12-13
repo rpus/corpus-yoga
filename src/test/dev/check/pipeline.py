@@ -577,6 +577,77 @@ def check_capture_prefix(run) -> None:
         check='capture.prefix_resolves_to_one')
 
 
+@check(tier='code', says=('browser.artifact_listing_is_sorted',), on=['src/main/cli/browser/account.py', 'src/main/cli/browser/status.py'])
+def check_artifact_listing(run) -> None:
+    """Bare `corpus-yoga browser` says the claude account's artifacts as last fetched
+    (issues/1258): the listing `corpus-yoga browser fetch --provider claude` keeps at
+    fetch/claude/artifact/listing.json - the artifacts page's own answer, kept as it arrived -
+    sorted into pages, Docs, and the invisible Docs - those the account marks empty, which the
+    artifacts page leaves out of its own answer and so never shows - each by its id with its
+    title, a title's colon written as the printer writes borrowed words, and the address that
+    opens it - the listing's open_url, without its query, the one way to reach an invisible Doc;
+    where no fetch has kept one, the fetch that keeps it. Held over the reader
+    alone, in process, over a planted listing: Safari is the reader's, not the gate's."""
+    import importlib
+    import json
+    import tempfile
+    from pathlib import Path
+    import facts
+    account = importlib.import_module('account')
+    read = getattr(account, 'artifacts', None)
+    if read is None:
+        run('browser: the artifact listing is said as pages, Docs and invisible Docs', False,
+            'src/main/cli/browser/account.py reads no artifact listing: bare corpus-yoga browser says nothing of the account\'s artifacts',
+            check='browser.artifact_listing_is_sorted')
+        return
+    page, doc, blank, invisible = ('cd7245ba-0000-4000-8000-000000000000', '51d42229-0000-4000-8000-000000000000',
+                               '14a99fe6-0000-4000-8000-000000000000', '44ee076b-0000-4000-8000-000000000000')
+    answer = {'artifacts': [
+        {'kind': 'page', 'id': page, 'title': 'Corpus Site Dataflow', 'open_url': 'https://claude.ai/artifact/PAGE?org=ORG'},
+        {'kind': 'page', 'id': doc, 'title': 'Orpheus: a Noh', 'type_title': 'Docs', 'open_url': 'https://claude.ai/artifact/DOC?org=ORG'},
+        {'kind': 'page', 'id': blank, 'title': 'Untitled', 'title_unnamed': 'blank', 'type_title': 'Docs', 'open_url': 'https://claude.ai/artifact/BLANK?org=ORG'},
+        {'kind': 'page', 'id': invisible, 'title': 'Untitled', 'title_unnamed': 'blank', 'type_title': 'Docs', 'empty': True, 'open_url': 'https://claude.ai/artifact/INVISIBLE?org=ORG'},
+    ], 'folders_enabled': True}
+    with tempfile.TemporaryDirectory() as scratch:
+        record = Path(scratch) / 'listing.json'
+        unfetched = facts.plain(read(record))
+        acts = facts.now_of(read(record))
+        record.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'answer': answer}))
+        said = facts.plain(read(record))
+    expected = {'fetched': '2026-12-13T120000Z', 'artifacts listed': 4,
+                'pages': {page: {'title': 'Corpus Site Dataflow', 'address': 'https://claude.ai/artifact/PAGE'}},
+                'docs': {doc: {'title': 'Orpheus - a Noh', 'address': 'https://claude.ai/artifact/DOC'},
+                         blank: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/BLANK'}},
+                'invisible docs': {invisible: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/INVISIBLE'}}}
+    sorted_ = said == expected
+    run('browser: the artifact listing is said as pages, Docs and invisible Docs', sorted_,
+        None if sorted_ else f'the planted listing read {said!r}, where {expected!r}', check='browser.artifact_listing_is_sorted')
+    offered = 'corpus-yoga browser fetch --provider claude' in json.dumps(acts)
+    run('browser: an unfetched artifact listing names the fetch that keeps it', offered,
+        None if offered else f'with no listing kept it read {unfetched!r} and named {acts!r}', check='browser.artifact_listing_is_sorted')
+
+
+@check(tier='code', says=('browser.uncaptured_chat_gives_its_address',), on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py'])
+def check_uncaptured_chat_address(run) -> None:
+    """Bare `corpus-yoga browser` gives each chat new or grown since its capture with the address
+    that opens it - the provider's chat address, as the capture declares it - beside its standing
+    and the capture that brings it level, so that a chat the account lists can be reached, read or
+    deleted from the listing alone (issues/1258). Held over the reader alone, in process."""
+    import importlib
+    import facts
+    account = importlib.import_module('account')
+    chat = '279215e8-612c-4caf-b3fb-6a45f8981e8e'
+    said = {provider: facts.plain(account.moved(provider, [('new', chat, 'never captured')])) for provider in ('claude', 'gemini')}
+    expected = {'claude': f'https://claude.ai/chat/{chat}', 'gemini': f'https://gemini.google.com/app/{chat}'}
+    def address(reading) -> str | None:
+        held = reading.get(chat) if isinstance(reading, dict) else None
+        return held.get('address') if isinstance(held, dict) else None
+    got = {provider: address(reading) for provider, reading in said.items()}
+    run('browser: a chat new since its capture is said with the address that opens it', got == expected,
+        None if got == expected else f'the reader said {said!r}, where each chat carries its address {expected!r}',
+        check='browser.uncaptured_chat_gives_its_address')
+
+
 @check(tier='code', says=('capture.monotone_record',), on=['src', 'data/output/indexing'])
 def check_capture_monotone(run) -> None:
     """L4 where a browser capture BECOMES the record. Gemini has no API, so its DOM

@@ -1,8 +1,9 @@
 """
 account.py - each provider's account as last fetched (corpus-yoga browser fetch records it at
 fetch/<provider>/chat/listing.json) against the captures: which chats are new or have grown since
-their capture, each with the capture that brings it level. Read by bare `corpus-yoga browser`;
-reads, never sends.
+their capture, each with the capture that brings it level; and the claude account's artifacts as
+last fetched (fetch/claude/artifact/listing.json), sorted into pages, Docs and invisible Docs. Read by
+bare `corpus-yoga browser`; reads, never sends.
 
   claude - the account's list gives each chat's updated_at, compared against each captured
   JSON's: new (never captured) and grown (updated since capture).
@@ -27,10 +28,17 @@ def record(provider: str) -> Path:
     return tier.FETCH / provider / 'chat' / 'listing.json'
 
 
+def artifact_record() -> Path:
+    """The claude account's artifact listing as last fetched, at the address of its artifacts in the store."""
+    return tier.FETCH / 'claude' / 'artifact' / 'listing.json'
+
+
 @dataclass
 class Moved:
-    """A chat new or grown since its capture, with the capture that acts on it."""
+    """A chat new or grown since its capture, with the address that opens it and the capture
+    that acts on it."""
     standing: str
+    address: str
     act: facts.Would
 
 
@@ -69,7 +77,9 @@ def captured(provider: str, root: Path | None = None) -> dict[str, Path]:
 def moved(provider: str, findings: list[tuple[str, str, str]]) -> dict[str, Moved] | str:
     """Each chat new or grown since its capture, with the command that acts on it - never a
     bare id in a list that has left its provider behind."""
-    return {cid: Moved(facts.phrase('{kind} - {detail}', kind=kind, detail=detail), facts.Would(spell.line('browser', 'capture', provider=provider, id=cid), {cid: 1}))
+    from capture import PROVIDERS
+    return {cid: Moved(facts.phrase('{kind} - {detail}', kind=kind, detail=detail), PROVIDERS[provider]['chat_url'].format(id=cid),
+                       facts.Would(spell.line('browser', 'capture', provider=provider, id=cid), {cid: 1}))
             for kind, cid, detail in findings} or 'none'
 
 
@@ -113,3 +123,37 @@ def account(provider: str, record: Path, root: Path | None = None) -> Account | 
                 found.append(('grown', cid, facts.phrase('"{name}" - rendered tail no longer matches the captured last turns', name=mds[0].stem)))
     return Account(held['fetched'], len(listed), sum(1 for k, _, _ in found if k == 'new'), sum(1 for k, _, _ in found if k == 'grown'),
                    len(set(chats) - set(listed)), ends, moved(provider, found))
+
+
+@dataclass
+class Artifact:
+    """One artifact of the listing: its title, and the address that opens it - the one way to
+    reach an invisible Doc, which the artifacts page does not show."""
+    title: str
+    address: str
+
+
+@dataclass
+class Artifacts:
+    """The claude account's artifacts as last fetched, sorted: the pages, the Docs, and the
+    invisible Docs - those the account marks empty, which the artifacts page leaves out of its own
+    answer - each by its id."""
+    fetched: str
+    artifacts_listed: int
+    pages: dict[str, Artifact] | str
+    docs: dict[str, Artifact] | str
+    invisible_docs: dict[str, Artifact] | str
+
+
+def artifacts(record: Path) -> Artifacts | Unfetched:
+    """The claude account's artifacts as the artifacts page last answered; read, never sent."""
+    if not record.is_file():
+        return Unfetched(facts.phrase('unfetched - no fetch has recorded what the account holds'),
+                         facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1}))
+    held = json.loads(record.read_text())
+    listed = held['answer']['artifacts']
+    sorted_: dict[str, dict[str, Artifact]] = {'pages': {}, 'docs': {}, 'invisible_docs': {}}
+    for item in listed:
+        kind = 'invisible_docs' if item.get('empty') is True else 'docs' if item.get('type_title') == 'Docs' else 'pages'
+        sorted_[kind][item['id']] = Artifact(facts.plain_words(item.get('title', '')), item.get('open_url', '').split('?')[0])
+    return Artifacts(held['fetched'], len(listed), **{kind: held_ or 'none' for kind, held_ in sorted_.items()})

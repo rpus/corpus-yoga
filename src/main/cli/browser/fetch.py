@@ -4,7 +4,10 @@ recorded whole at fetch/<provider>/chat/listing.json, so that bare `corpus-yoga 
 chats are new or have grown since their capture, read against the account as last fetched,
 without sending.
 
-claude - one read of the account's chat list, each chat with the time it was last updated.
+claude - one read of the account's chat list, each chat with the time it was last updated; and
+the account's artifacts, recorded at fetch/claude/artifact/listing.json as the artifacts page
+answers its own listing request with the Docs it leaves out - the invisible Docs - put back
+(issues/1258).
 gemini - its list holds no such time, so each captured chat is opened and the end of its last
 exchange recorded as it renders; a chat holds what it held, so a changed end is a grown chat.
 """
@@ -35,6 +38,35 @@ CLAUDE_LIST_JS = """(async function(){
   window.__fetched = JSON.stringify(arr.map(c => [c.uuid, c.updated_at]));
 })();"""
 
+# The artifacts page's listing request answers 404 without the headers the page sends, so the page's
+# own request is resent from inside the page with its own settings, never read out of it. The page
+# sends it with empty=exclude, which leaves out the Docs the account marks empty; resent without
+# it, the answer holds every artifact. A request with kind= lists only some kinds, so it is passed by.
+ARTIFACT_HOOK_JS = """(function(){
+  if (window.__artifactHooked) { return; }
+  window.__artifactHooked = true;
+  const original = window.fetch;
+  window.fetch = function(input, init) {
+    const url = typeof input === 'string' ? input : (input instanceof URL ? input.href : input.url);
+    if (!window.__artifacts && /\\/api\\/frame\\/artifacts\\?/.test(url) && !/[?&]kind=/.test(url)) {
+      window.__artifacts = 'pending';
+      const every = url.replace(/([?&])empty=exclude(&|$)/, (all, before, after) => after ? before : '');
+      const resent = (typeof input === 'string' || input instanceof URL) ? original.call(window, every, init) : original.call(window, new Request(every, input), init);
+      resent.then(r => r.ok ? r.text() : Promise.reject('HTTP ' + r.status))
+            .then(text => { window.__artifacts = text; })
+            .catch(why => { window.__artifacts = 'ERROR: ' + why; });
+    }
+    return original.apply(this, arguments);
+  };
+})()"""
+
+ARTIFACT_PAGE_JS = """(function(){
+  const link = document.querySelector('a[href="/artifacts"]');
+  if (!link) { return 'ERROR: no link to /artifacts on ' + location.pathname; }
+  link.click();
+  return 'opened';
+})()"""
+
 # Each part is sliced SEPARATELY: a long final response must not evict the human end from the
 # returned text.
 GEMINI_END_JS = """(function(){
@@ -48,7 +80,7 @@ GEMINI_END_JS = """(function(){
 
 def claude() -> dict:
     """The account's chats, each with the time it was last updated."""
-    safari_navigate('https://claude.ai/recents')
+    safari_navigate('https://claude.ai/')
     time.sleep(PAGE_LOAD_WAIT + 2)
     safari_eval_js(CLAUDE_LIST_JS)
     raw = ''
@@ -60,6 +92,23 @@ def claude() -> dict:
     if not raw or raw.startswith('ERROR'):
         raise RuntimeError(facts.phrase('listing fetch failed ({why})', why=raw or 'timeout'))
     return {'updated': dict(json.loads(raw))}
+
+
+def claude_artifacts() -> dict:
+    """The account's artifacts, as the artifacts page answers its own listing request."""
+    safari_eval_js(ARTIFACT_HOOK_JS)
+    opened = safari_eval_js(ARTIFACT_PAGE_JS)
+    if opened.startswith('ERROR'):
+        raise RuntimeError(facts.phrase('listing fetch failed ({why})', why=opened))
+    raw = ''
+    for _ in range(40):
+        raw = safari_eval_js('window.__artifacts || ""')
+        if raw and raw != 'pending':
+            break
+        time.sleep(0.5)
+    if not raw or raw == 'pending' or raw.startswith('ERROR'):
+        raise RuntimeError(facts.phrase('listing fetch failed ({why})', why=raw if raw.startswith('ERROR') else 'the artifacts page sent no listing request'))
+    return {'answer': json.loads(raw)}
 
 
 def gemini() -> dict:
@@ -83,6 +132,7 @@ def main() -> int:
         previous = safari_open_work_tab()
         try:
             read = claude() if provider == 'claude' else gemini()
+            artifacts = claude_artifacts() if provider == 'claude' else None
         finally:
             safari_close_work_tab(previous)
     except send.SendRefused as refused:
@@ -93,10 +143,16 @@ def main() -> int:
         return 1
     record = account.record(provider)
     record.parent.mkdir(parents=True, exist_ok=True)
-    record.write_text(json.dumps({'fetched': tier.stamp_of('browser fetch'), **read}, indent=1) + '\n')
+    stamp = tier.stamp_of('browser fetch')
+    record.write_text(json.dumps({'fetched': stamp, **read}, indent=1) + '\n')
     listed = len(read['updated']) if provider == 'claude' else len(read['listed'])
-    facts.report(None, facts.act('browser', 'fetch') + ': DONE - ' + facts.phrase('{n} chat(s) of the {provider} account recorded at {record}',
-                                                                n=listed, provider=provider, record=record.relative_to(REPO)))
+    said = facts.phrase('{n} chat(s) of the {provider} account recorded at {record}', n=listed, provider=provider, record=record.relative_to(REPO))
+    if artifacts is not None:
+        kept = account.artifact_record()
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text(json.dumps({'fetched': stamp, **artifacts}, indent=1, ensure_ascii=False) + '\n')
+        said += '; ' + facts.phrase('{n} artifact(s) recorded at {record}', n=len(artifacts['answer'].get('artifacts', [])), record=kept.relative_to(REPO))
+    facts.report(None, facts.act('browser', 'fetch') + ': DONE - ' + said)
     return 0
 
 
