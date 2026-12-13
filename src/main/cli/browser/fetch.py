@@ -4,7 +4,8 @@ recorded whole at fetch/<provider>/chat/listing.json, so that bare `corpus-yoga 
 chats are new or have grown since their capture, read against the account as last fetched,
 without sending.
 
-claude - one read of the account's chat list, each chat with the time it was last updated; and
+claude - one read of the account's chat list, each chat with the time it was last updated and its
+title, beside the organization that serves the account's files (issues/1247); and
 the account's artifacts, recorded at fetch/claude/artifact/listing.json as the artifacts page
 answers its own listing request with the Docs it leaves out - the invisible Docs - put back
 (issues/1258).
@@ -35,7 +36,7 @@ CLAUDE_LIST_JS = """(async function(){
   if (!r.ok) { window.__fetched = 'ERROR: HTTP ' + r.status; return; }
   const d = await r.json();
   const arr = Array.isArray(d) ? d : (d.data || d.chat_conversations || []);
-  window.__fetched = JSON.stringify(arr.map(c => [c.uuid, c.updated_at]));
+  window.__fetched = JSON.stringify({org: orgId, chats: arr.map(c => [c.uuid, c.updated_at, c.name || ''])});
 })();"""
 
 # The artifacts page's listing request answers 404 without the headers the page sends, so the page's
@@ -78,8 +79,17 @@ GEMINI_END_JS = """(function(){
 })()"""
 
 
+def listing(raw: str) -> dict:
+    """The record of the account's chat list as the page answered it: the organization that serves
+    the account's files, and each chat's last update and title."""
+    answered = json.loads(raw)
+    return {'org': answered['org'], 'updated': {uuid: updated for uuid, updated, _ in answered['chats']},
+            'title': {uuid: title for uuid, _, title in answered['chats'] if title}}
+
+
 def claude() -> dict:
-    """The account's chats, each with the time it was last updated."""
+    """The account's chats, each with the time it was last updated and its title, and the
+    organization that serves its files."""
     safari_navigate('https://claude.ai/')
     time.sleep(PAGE_LOAD_WAIT + 2)
     safari_eval_js(CLAUDE_LIST_JS)
@@ -91,7 +101,7 @@ def claude() -> dict:
         time.sleep(0.5)
     if not raw or raw.startswith('ERROR'):
         raise RuntimeError(facts.phrase('listing fetch failed ({why})', why=raw or 'timeout'))
-    return {'updated': dict(json.loads(raw))}
+    return listing(raw)
 
 
 def claude_artifacts() -> dict:

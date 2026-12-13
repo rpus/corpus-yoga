@@ -1,12 +1,13 @@
 """
 account.py - each provider's account as last fetched (corpus-yoga browser fetch records it at
-fetch/<provider>/chat/listing.json) against the captures: which chats are new or have grown since
-their capture, each with the capture that brings it level; and the claude account's artifacts as
-last fetched (fetch/claude/artifact/listing.json), sorted by source, then by what each is. Read by
-bare `corpus-yoga browser`; reads, never sends.
+fetch/<provider>/chat/listing.json) against the captures in the stage and the store: each chat
+nothing held brings level, with what each folder its capture is held in holds and the capture that
+brings it level; and the claude account's artifacts as last fetched
+(fetch/claude/artifact/listing.json), sorted by source, then by what each is. Read by bare
+`corpus-yoga browser`; reads, never sends.
 
-  claude - the account's list gives each chat's updated_at, compared against each captured
-  JSON's: new (never captured) and grown (updated since capture).
+  claude - the account's list gives each chat's title and updated_at, compared against each
+  captured JSON's: level where the latest held is the listing's.
   gemini - the list gives the chats; the end of each captured chat's last exchange, as it
   rendered, is compared against the capture's last turns, alphanumeric-normalized so
   markdown-vs-rendered differences wash out. A chat holds what it held, so a changed end is a
@@ -18,6 +19,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import facts
+import held
 import spell
 from markdown_projection import turn_seq  # the format authority owns the parsers
 
@@ -34,12 +36,15 @@ def artifact_record() -> Path:
 
 
 @dataclass
-class Moved:
-    """A chat new or grown since its capture, with the address that opens it and the capture
-    that acts on it."""
-    standing: str
+class Listed:
+    """A chat of the listing nothing held brings level: its title and the listing's update, where
+    the listing gives them; the address that opens it; its standing at each folder its capture is
+    held in; and the capture that brings it level."""
+    title: str | None
     address: str
-    act: facts.Would
+    updated: str | None
+    standing: held.Standing
+    act: facts.Would | None
 
 
 @dataclass
@@ -51,7 +56,7 @@ class Account:
     grown_since_capture: int
     captured_but_no_longer_listed: int
     ends_compared: int | None = None
-    chats: dict[str, Moved] | str = facts.named('chats', default='none')   # by chat
+    chats: dict[str, Listed] | str = facts.named('chats', default='none')   # by chat
 
 
 @dataclass
@@ -68,82 +73,124 @@ def alnum(s: str) -> str:
 CAPTURES = {'claude': ('claude', 'chat', 'API-capture'), 'gemini': ('gemini', 'chat', 'DOM-capture')}
 
 
-def captured(provider: str, root: Path | None = None) -> dict[str, Path]:
-    """Each captured chat of the provider, by its id, under the input root."""
-    where = (root or tier.DATA / 'input').joinpath(*CAPTURES[provider])
-    return {d.name: d for d in sorted(where.iterdir()) if d.is_dir()} if where.is_dir() else {}
+def held_roots() -> tuple[Path, Path]:
+    """Where a capture is held, beneath each its place: the stage, then the store."""
+    return tier.STAGE_INPUT, tier.DATA / 'input'
 
 
-def moved(provider: str, findings: list[tuple[str, str, str]]) -> dict[str, Moved] | str:
-    """Each chat new or grown since its capture, with the command that acts on it - never a
-    bare id in a list that has left its provider behind."""
+def captured(provider: str, held_in: tuple[Path, Path] | None = None) -> dict[str, list[Path]]:
+    """Each captured chat of the provider, by its id: the folders holding it, the stage's before
+    the store's."""
+    out: dict[str, list[Path]] = {}
+    for root in held_in or held_roots():
+        where = root.joinpath(*CAPTURES[provider])
+        for folder in sorted(where.iterdir()) if where.is_dir() else []:
+            if folder.is_dir():
+                out.setdefault(folder.name, []).append(folder)
+    return out
+
+
+def listed(provider: str, cid: str, standing: held.Standing, title: str | None = None, updated: str | None = None) -> Listed:
+    """A chat nothing held brings level, with the address that opens it and the command that
+    captures it - never a bare id in a list that has left its provider behind."""
     from capture import PROVIDERS
-    return {cid: Moved(facts.phrase('{kind} - {detail}', kind=kind, detail=detail), PROVIDERS[provider]['chat_url'].format(id=cid),
-                       facts.Would(spell.line('browser', 'capture', provider=provider, id=cid), {cid: 1}))
-            for kind, cid, detail in findings} or 'none'
+    return Listed(title, PROVIDERS[provider]['chat_url'].format(id=cid), updated, standing,
+                  facts.Would(spell.line('browser', 'capture', provider=provider, id=cid), {cid: 1}))
 
 
-def account(provider: str, record: Path, root: Path | None = None) -> Account | Unfetched:
-    """The provider's account as last fetched, against its captures; read, never sent."""
+def claude_standing(cid: str, updated: str, roots: tuple[Path, Path]) -> tuple[held.Standing, bool]:
+    """What each folder a claude capture is held in holds of one chat - the update its captured
+    record carries - and whether any holds one; level where the latest held is the listing's."""
+    found: dict[str, str] = {}
+    held_at: list[str] = []
+    for root in roots:
+        folder = root.joinpath(*CAPTURES['claude'], cid)
+        record = folder / f'{cid}.json'
+        if not record.is_file():
+            found[held.shown(folder)] = held.nothing()
+            continue
+        was = json.loads(record.read_text()).get('updated_at') or ''
+        found[held.shown(folder)] = (facts.phrase('updated {held}', held=was) if was
+                                     else facts.phrase('{file} records no update', file=record.name))
+        held_at.append(was)
+    return held.Standing(found, bool(held_at) and max(held_at) >= updated), bool(held_at)
+
+
+def gemini_standing(cid: str, end: str | None, roots: tuple[Path, Path]) -> tuple[held.Standing, bool, bool]:
+    """What each folder a gemini capture is held in holds of one chat - its markdown, and whether
+    its last turns end the chat as it last rendered - whether any holds one, and whether any was
+    compared. A chat holds what it held, so a changed end is a grown chat; level where a folder
+    holds one whose end was not compared, or matches."""
+    found: dict[str, str] = {}
+    held_any = compared = level = False
+    for root in roots:
+        folder = root.joinpath(*CAPTURES['gemini'], cid)
+        mds = sorted(folder.glob('*.md')) if folder.is_dir() else []
+        if not mds:
+            found[held.shown(folder)] = held.nothing()
+            continue
+        held_any = True
+        seq = turn_seq(mds[0].read_text())
+        # Two probes, either match = current. The HUMAN probe is the robust one (typed
+        # text renders literally); the agent probe can false-mismatch when a response
+        # ends in rendered maths/markup, whose glyphs alnum-normalize away.
+        probes = [alnum([b for r, b in seq if r == role][-1])[-120:] for role in ('H', 'A') if any(r == role for r, _ in seq)]
+        probes = [p for p in probes if p]
+        if end is None or not probes:
+            found[held.shown(folder)] = facts.phrase('"{name}" - its end not compared', name=mds[0].stem)
+            level = True
+        elif any(p in end for p in probes):
+            compared = level = True
+            found[held.shown(folder)] = facts.phrase('"{name}" - its last turns end the rendered chat', name=mds[0].stem)
+        else:
+            compared = True
+            found[held.shown(folder)] = facts.phrase('"{name}" - rendered tail no longer matches the captured last turns', name=mds[0].stem)
+    return held.Standing(found, level), held_any, compared
+
+
+def account(provider: str, record: Path, held_in: tuple[Path, Path] | None = None) -> Account | Unfetched:
+    """The provider's account as last fetched, against its captures in the stage and the store;
+    read, never sent."""
     if not record.is_file():
         return Unfetched(facts.phrase('unfetched - no fetch has recorded what the account holds'),
                          facts.Would(spell.line('browser', 'fetch', provider=provider), {f'{provider} account': 1}))
-    held = json.loads(record.read_text())
-    chats = captured(provider, root)
-    found = []
+    kept = json.loads(record.read_text())
+    roots = held_in or held_roots()
+    chats = captured(provider, roots)
+    unlevel: dict[str, Listed] = {}
+    new = grown = 0
     ends = None
     if provider == 'claude':
-        updated = held['updated']
-        listed = sorted(updated)
-        for cid in listed:
-            json_file = chats[cid] / f'{cid}.json' if cid in chats else None
-            was = json.loads(json_file.read_text()).get('updated_at', '') if json_file and json_file.is_file() else None
-            if cid not in chats:
-                found.append(('new', cid, facts.phrase('never captured')))
-            elif was is not None and updated[cid] > was:
-                found.append(('grown', cid, facts.phrase('captured {captured} < updated {updated}', captured=was, updated=updated[cid])))
+        updated = kept['updated']
+        titles = kept.get('title') or {}
+        ids = sorted(updated)
+        for cid in ids:
+            standing, held_any = claude_standing(cid, updated[cid], roots)
+            if not standing.level:
+                title = facts.plain_words(titles[cid]) if titles.get(cid) else None
+                unlevel[cid] = listed(provider, cid, standing, title, updated[cid])
+                new, grown = (new, grown + 1) if held_any else (new + 1, grown)
     else:
-        listed = held['listed']
-        found = [('new', cid, facts.phrase('never captured')) for cid in listed if cid not in chats]
+        ids = kept['listed']
         ends = 0
-        for cid, end in sorted(held['ends'].items()):
-            mds = sorted(chats[cid].glob('*.md')) if cid in chats else []
-            if not mds:
-                continue
-            seq = turn_seq(mds[0].read_text())
-            # Two probes, either match = current. The HUMAN probe is the robust one (typed
-            # text renders literally); the agent probe can false-mismatch when a response
-            # ends in rendered maths/markup, whose glyphs alnum-normalize away.
-            probes = [alnum([b for r, b in seq if r == role][-1])[-120:] for role in ('H', 'A') if any(r == role for r, _ in seq)]
-            probes = [p for p in probes if p]
-            if not probes:
-                continue
-            ends += 1
-            if not any(p in end for p in probes):
-                found.append(('grown', cid, facts.phrase('"{name}" - rendered tail no longer matches the captured last turns', name=mds[0].stem)))
-    return Account(held['fetched'], len(listed), sum(1 for k, _, _ in found if k == 'new'), sum(1 for k, _, _ in found if k == 'grown'),
-                   len(set(chats) - set(listed)), ends, moved(provider, found))
-
-
-@dataclass
-class Held:
-    """What is held of one artifact, in words, and whether it brings the artifact level with the
-    listing - said as its words."""
-    words: str
-    level: bool
-
-    def said(self) -> str:
-        return self.words
+        for cid in ids:
+            standing, held_any, compared = gemini_standing(cid, kept['ends'].get(cid), roots)
+            ends += compared
+            if not standing.level:
+                unlevel[cid] = listed(provider, cid, standing)
+                new, grown = (new, grown + 1) if held_any else (new + 1, grown)
+    return Account(kept['fetched'], len(ids), new, grown, len(set(chats) - set(ids)), ends, unlevel or 'none')
 
 
 @dataclass
 class Artifact:
     """One artifact of the listing: its title; the address that opens it - the one way to reach an
-    invisible Doc, which the artifacts page does not show; its standing, as read at the folder its
-    capture is held in; and, where a capture brings it level, that capture."""
+    invisible Doc, which the artifacts page does not show; the listing's update; its standing at
+    each folder its capture is held in; and, where a capture brings it level, that capture."""
     title: str
     address: str
-    standing: Held
+    updated: str | None
+    standing: held.Standing
     act: facts.Would | None = None
 
 
@@ -183,46 +230,42 @@ class Artifacts:
 
 
 @dataclass
-class Uncaptured:
+class Unheld:
     """The artifacts of the listing nothing held brings level, in the listing's own hierarchy and
-    as it says each - a group with none left out; the spot bare corpus-yoga status grafts."""
+    as it says each - a group with none left out."""
     chat: Chat | None = None
     code: Code | None = None
     unsorted: dict[str, Unsorted] | None = None
 
 
+@dataclass
+class Uncaptured:
+    """Every chat and artifact of the listings nothing held brings level, as bare corpus-yoga
+    browser says each, without the capture it offers there - the spot bare corpus-yoga status
+    grafts."""
+    claude_chats: dict[str, Listed] | None = None
+    gemini_chats: dict[str, Listed] | None = None
+    claude_artifacts: Unheld | None = None
+
+
 PLACES = {'doc': Path('claude') / 'chat' / 'doc', 'published': Path('claude') / 'code' / 'published'}
 
 
-def held_roots() -> tuple[Path, Path]:
-    """Where a captured artifact is held, beneath each its place: the stage, then the store."""
-    return tier.STAGE_INPUT, tier.DATA / 'input'
-
-
-def shown(path: Path) -> str:
-    """A folder as the reader types it: from the repository's root where it lies beneath it."""
-    try:
-        return f'{path.relative_to(tier.REPO)}/'
-    except ValueError:
-        return f'{path}/'
-
-
-def standing(item: dict, place: Path, roots: tuple[Path, Path]) -> Held:
-    """What is held of one artifact, read at its folder in the stage and the store - the latest
-    version by its updated_at, where it is and when, with the listing's update where that differs -
-    and whether that brings it level with the listing."""
-    stage, store = roots
-    listed = item.get('updated_at') or ''
-    versions = [(json.loads(opened.read_text()).get('updated_at') or '', where, opened.parent)
-                for where, root in (('stored', store), ('staged', stage))
-                for opened in sorted((root / place / item['id']).glob('*/open.json'))]
-    if not versions:
-        return Held(facts.phrase('nothing stored at {path} nor staged', path=shown(store / place / item['id'])), False)
-    held, where, version = max(versions, key=lambda found: found[0])
-    said = facts.phrase('{where} at {path}, updated {held}', where=where, path=shown(version), held=held)
-    if held == listed:
-        return Held(said, True)
-    return Held(facts.phrase('{held} - the listing says {listed}', held=said, listed=listed), False)
+def standing(item: dict, place: Path, roots: tuple[Path, Path]) -> held.Standing:
+    """What each folder an artifact's capture is held in holds of it - the latest version there by
+    its updated_at - and whether the latest held is the listing's update."""
+    found: dict[str, str] = {}
+    held_at: list[str] = []
+    for root in roots:
+        folder = root / place / item['id']
+        versions = [(json.loads(opened.read_text()).get('updated_at') or '', opened.parent) for opened in sorted(folder.glob('*/open.json'))]
+        if not versions:
+            found[held.shown(folder)] = held.nothing()
+            continue
+        at, version = max(versions, key=lambda found_version: found_version[0])
+        found[held.shown(folder)] = facts.phrase('{version}, updated {held}', version=version.name, held=at)
+        held_at.append(at)
+    return held.Standing(found, bool(held_at) and max(held_at) == (item.get('updated_at') or ''))
 
 
 def artifacts(record: Path, held_in: tuple[Path, Path] | None = None) -> Artifacts | Unfetched:
@@ -240,19 +283,19 @@ def artifacts(record: Path, held_in: tuple[Path, Path] | None = None) -> Artifac
     unsorted: dict[str, Unsorted] = {}
     for item in listed:
         source, type_ = item.get('source'), item.get('type_title')
-        title, address = facts.plain_words(item.get('title', '')), item.get('open_url', '').split('?')[0]
+        title, address, updated = facts.plain_words(item.get('title', '')), item.get('open_url', '').split('?')[0], item.get('updated_at')
         if (source, type_) == ('chat', 'Docs'):
-            (invisible_doc if item.get('empty') is True else doc)[item['id']] = Artifact(title, address, standing(item, PLACES['doc'], roots))
+            (invisible_doc if item.get('empty') is True else doc)[item['id']] = Artifact(title, address, updated, standing(item, PLACES['doc'], roots))
         elif (source, type_) == ('code', None):
             held_here = standing(item, PLACES['published'], roots)
-            code[item['id']] = Artifact(title, address, held_here, None if held_here.level else
+            code[item['id']] = Artifact(title, address, updated, held_here, None if held_here.level else
                                         facts.Would(spell.line('browser', 'capture', provider='claude', artifact=item['id']), {item['id']: 1}))
         else:
             unsorted[item['id']] = Unsorted(title, address, source, type_)
     return Artifacts(held['fetched'], len(listed), Chat(doc or 'none', invisible_doc or 'none'), Code(code or 'none'), unsorted or None)
 
 
-def uncaptured(reading: Artifacts | Unfetched) -> Uncaptured | None:
+def unheld(reading: Artifacts | Unfetched) -> Unheld | None:
     """The reading's artifacts nothing held brings level, in its hierarchy, with every artifact no
     group sorts, since no folder holds one; None where every one is level or nothing was fetched."""
     if not isinstance(reading, Artifacts):
@@ -263,6 +306,16 @@ def uncaptured(reading: Artifacts | Unfetched) -> Uncaptured | None:
     unlevel = lambda artifact: not artifact.standing.level
     doc, invisible_doc = kept(reading.chat.doc, unlevel), kept(reading.chat.invisible_doc, unlevel)
     published = kept(reading.code.published, unlevel)
-    found = Uncaptured(Chat(doc, invisible_doc) if doc or invisible_doc else None,
-                       Code(published) if published else None, reading.unsorted)
+    found = Unheld(Chat(doc, invisible_doc) if doc or invisible_doc else None,
+                   Code(published) if published else None, reading.unsorted)
     return found if found.chat or found.code or found.unsorted else None
+
+
+def uncaptured(artifacts: Artifacts | Unfetched, accounts: dict[str, Account | Unfetched]) -> Uncaptured | None:
+    """Every chat of each account and every artifact nothing held brings level, each without its
+    act, since the capture is offered once, from the listing; None where nothing is unlevel."""
+    chats = {provider: {cid: replace(chat, act=None) for cid, chat in reading.chats.items()} or None
+             if isinstance(reading, Account) and isinstance(reading.chats, dict) else None
+             for provider, reading in accounts.items()}
+    found = Uncaptured(chats.get('claude'), chats.get('gemini'), unheld(artifacts))
+    return found if found.claude_chats or found.gemini_chats or found.claude_artifacts else None

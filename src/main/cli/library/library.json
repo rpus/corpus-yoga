@@ -1,28 +1,31 @@
 {
-  "summary": "the files Claude handed over in claude.ai conversations, as the held records name them, against the artifact library data/output/artifacts/claude/chat/downloaded - per conversation, each file and each of its revisions the library lacks, by uuid and time, a work-list for fetching by hand (bare is the status; the noun has no verb)",
+  "summary": "the files Claude handed over in claude.ai conversations, as the held records name them, against the artifact library data/output/artifacts/claude/chat/downloaded - per conversation, each revision the library lacks, by its uuid, with the address that serves it and each path read for it (bare is the status; the browser capture fetches what it lacks)",
   "standing": true,
   "explanation": {
     "library": "the library whole - how many of the files handed over it holds by name, and how many revisions were handed over in how many conversations",
-    "lacking": "each conversation whose files the library lacks, by its uuid's first 8 characters and its name, then how many of the files it handed over the library lacks by name, and how many of the revisions - every revision of a name the library does not hold, and all but one of a name it holds",
+    "lacking": "each conversation whose files the library lacks, by its uuid's first 8 characters and its name, then how many of the files it handed over the library holds under no name, and how many of the revisions it holds at neither its own <stem>-v<n><ext> nor, for a file handed over once, the bare name",
     "unexplained": "each library directory holding files that no record this listing reads accounts for - with the records of files handed over alone, the person's uploads and files Claude wrote without handing them over, and every file of a directory whose conversation no record holds - by the conversation's uuid's first 8 characters and its name, or by the directory's name, then how many",
-    "conversations": "each conversation whose record and library differ, by its uuid's first 8 characters and its name, then each file it lacks by name, with every revision handed over as its uuid and the time of the message that handed it over, and the files it holds that no record explains; a file handed over more than once whose name the library holds stands for one revision the library holds, which one unknown, beside the others",
-    "now": "the room's standing as the library noun reads it - none, since no verb fetches a handed-over file"
+    "conversations": "each conversation whose record and library differ, by its uuid's first 8 characters and its name, then each revision of a file handed over that the library lacks, by the file's uuid, with its name, which revision of how many, when it was handed over, the address that serves it to the signed-in page, and a standing mapping each path read in the conversation's library directory - the revision's own <stem>-v<n><ext> and the bare name - to what is held there, a bare name held for a file handed over more than once being held, which revision unknown; then the files it holds that no record explains",
+    "now": "the room's standing as the library noun reads it - the browser capture of each conversation lacking a revision, which fetches each by its uuid; or, where no fetch has recorded the account's organization, the fetch that records it"
   },
   "phrase": [
     "{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations",
     "{missing_files} of {files} files missing - {missing} of {revisions} revisions",
-    "one held, which unknown - {n} revisions",
-    "{uuid} at {at}",
-    "no uuid in the record",
     "held, which no record explains",
     "{n} held, which no record explains",
-    "{n} held - no record holds its conversation"
+    "{n} held - no record holds its conversation",
+    "held, which revision unknown",
+    "{n} of {of}",
+    "no uuid in the record - {name} at {at}",
+    "unknown - {command} records the organization that serves it",
+    "none - the record names no uuid"
   ],
   "target": "src/main/cli/library/library.py",
   "calculus": "project",
   "args": [],
   "r": [
     "data/input/claude/chat",
-    "data/output/artifacts/claude/chat/downloaded"
+    "data/output/artifacts/claude/chat/downloaded",
+    "fetch/claude/chat/listing.json"
   ]
 }

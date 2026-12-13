@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 
 import tier  # the tiers, one home (issues/702)
+import facts
+import spell
 from safari import safari_fetch_api_json, safari_fetch_asset, process_chain
 
 REPO_DIR = tier.REPO
@@ -90,39 +92,57 @@ def _library():
     return _LIBRARY
 
 
+def deposit(url, name, lib_dir, notes):
+    """One file fetched in the front claude.ai page and moved into the library directory under
+    `name`; whether a regular file stands there after - a failed asset is a note, never a failed
+    capture."""
+    lib_rel = rel(lib_dir)
+    print(f'  file: {name} ← {url} → {lib_rel}/')
+    got = safari_fetch_asset(url, name)
+    if got is None:
+        notes.append(f'file {name}: no completed download arrived — fetch by hand: {url}')
+        return False
+    lib_dir.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(got), lib_dir / name)
+    # the count states verified deposits: a move that leaves no regular
+    # file at the address is a note, never a success
+    if (lib_dir / name).is_file():
+        return True
+    notes.append(f'file {name}: download arrived but no file stands at '
+                 f'{lib_rel}/{name} — fetch by hand: {url}')
+    return False
+
+
 def complete_files(conv_id, api_dir):
     """A capture COMPLETES the conversation's record (issues/422): the JSON names the
-    conversation's files (uploads — documents, images), so the same visit
-    fetches whatever the artifact library lacks and deposits it uuid-keyed.
-    The library gap is the work-list — a complete library costs nothing — and
-    by-hand remains the stated fallback for what no handle names. Returns
-    (fetched, notes): a failed asset is a note, not a failed capture — the
+    conversation's files - uploads, documents and images, and each revision of each file
+    Claude handed over (issues/1247) - so the same visit fetches whatever the artifact library
+    lacks and deposits it uuid-keyed, a handed-over revision at its own <stem>-v<n><ext>.
+    The library gap is the work-list - a complete library costs nothing. Returns
+    (fetched, notes): a failed asset is a note, not a failed capture - the
     JSON is the record; the files are its belongings."""
+    from library import file_request, handings_of, library_names, organization, placed
     j = api_dir / f'{conv_id}.json'
     if not j.is_file():
         return 0, []
-    handles = asset_handles(json.loads(j.read_text()))
-    if not handles:
-        return 0, []
+    conversation = json.loads(j.read_text())
+    handles = asset_handles(conversation)
     dir_for, dressing = _library()
     lib_dir = dir_for(conv_id, dressing.get(conv_id, ''))
-    lib_rel = rel(lib_dir)
+    names = library_names(lib_dir if lib_dir.is_dir() else None)
+    lacking = [(placing.own, placing.handing.uuid) for placings in placed(handings_of(conversation, True), names).values()
+               for placing in placings if not placing.level and placing.handing.uuid is not None]
     fetched, notes = 0, []
     for url, name in handles:
-        if (lib_dir / name).exists():
-            continue
-        print(f'  file: {name} ← {url} → {lib_rel}/')
-        got = safari_fetch_asset(url, name)
-        if got is None:
-            notes.append(f'file {name}: no completed download arrived — fetch by hand: {url}')
-            continue
-        lib_dir.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(got), lib_dir / name)
-        # the count states verified deposits: a move that leaves no regular
-        # file at the address is a note, never a success
-        if (lib_dir / name).is_file():
-            fetched += 1
-        else:
-            notes.append(f'file {name}: download arrived but no file stands at '
-                         f'{lib_rel}/{name} — fetch by hand: {url}')
+        if not (lib_dir / name).exists():
+            fetched += deposit(url, name, lib_dir, notes)
+    org = organization() if lacking else None
+    if org is None:
+        if not lacking:
+            return fetched, notes
+        notes.append(facts.phrase('{n} revision(s) handed over not fetched - no fetch has recorded the organization that serves them; {command} records it',
+                                  n=len(lacking), command=spell.line('browser', 'fetch', provider='claude')))
+        return fetched, notes
+    for own, uuid in lacking:
+        fetched += deposit(file_request(org, uuid), own, lib_dir, notes)
     return fetched, notes

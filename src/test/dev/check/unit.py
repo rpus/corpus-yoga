@@ -1628,19 +1628,26 @@ def check_spent_stage(run) -> None:
         said == want, None if said == want else f'(kinds, named, stage left) were {said!r}', check='stage.clean_leaves_no_spent_stage')
 
 
-@check(tier='code', on=['src/main/cli/library'], says=(
+@check(tier='code', on=['src/main/cli/library', 'src/main/held.py'], says=(
     'library.names_every_file_handed_over',
 ))
 def check_library_handed_over(run) -> None:
-    """Every file the held records say Claude handed over is named, each revision on its own, held where
-    the artifact library holds its name and missing where it does not (issues/1245). Over a planted store
-    and library: a conversation's API capture hands a path over twice by present_files and a second path
-    by SendUserFile, its export repeating the first and writing SendUserFile with no deliveries; a second
-    conversation is held in the export alone; the library holds the first path's name. The status holds
-    the first path as one held of two revisions, the delivered path and the export-only path as missing,
-    each by its uuid."""
+    """Every file the held records say Claude handed over is named, each revision on its own (issues/1245):
+    keyed by its uuid, with its name, which revision of how many, when it was handed over, the address that
+    serves it - the account's organization's files request, or, with no organization recorded, the fetch
+    that records it - and a standing mapping each path read in the conversation's library directory to what
+    was found there: the revision's own <stem>-v<N><ext> and the bare name, which, held for a file handed
+    over more than once, is held, which revision unknown (issues/1267, issues/1247). A revision held at its
+    own path, or a file handed over once held by its bare name, is level and not listed. The capture of each
+    conversation lacking a revision is offered under now:. Over a planted store and library: a
+    conversation's API capture hands a path over twice by present_files and a second path by SendUserFile,
+    its export repeating the first and writing SendUserFile with no deliveries; a second conversation is
+    held in the export alone, with no library directory; the library holds the first path's bare name and
+    its second revision."""
+    import importlib
     import importlib.util
     import tempfile
+    spell = importlib.import_module('spell')
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
     assert spec is not None and spec.loader is not None
     status = importlib.util.module_from_spec(spec)
@@ -1660,36 +1667,61 @@ def check_library_handed_over(run) -> None:
         {'uuid': second, 'name': 'second', 'chat_messages': [message('t3', presented('/mnt/user-data/outputs/c.txt', 'u4'))]}]
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch).resolve()
+        library = root / 'library'
+        held_dir = library / f'1-first-{first[:8]}'
         (root / 'captures' / first).mkdir(parents=True)
         (root / 'captures' / first / f'{first}.json').write_text(json.dumps(capture))
         (root / 'exports' / 'batch').mkdir(parents=True)
         (root / 'exports' / 'batch' / 'conversations.json').write_text(json.dumps(export))
-        (root / 'library' / f'1-first-{first[:8]}').mkdir(parents=True)
-        (root / 'library' / f'1-first-{first[:8]}' / 'a.pdf').write_text('held')
-        (root / 'library' / f'1-first-{first[:8]}' / 'upload.png').write_text('uploaded')
-        (root / 'library' / '9-gone-dddddddd').mkdir()
-        (root / 'library' / '9-gone-dddddddd' / 'x.txt').write_text('unheld')
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library')
-    rev = lambda uuid, at: status.facts.phrase('{uuid} at {at}', uuid=uuid, at=at)   # noqa: E731
+        held_dir.mkdir(parents=True)
+        for name in ('a.pdf', 'a-v2.pdf', 'upload.png'):
+            (held_dir / name).write_text(name)
+        (library / '9-gone-dddddddd').mkdir()
+        (library / '9-gone-dddddddd' / 'x.txt').write_text('unheld')
+        try:
+            said = status.status_facts(root / 'captures', root / 'exports', library, org='ORG')
+            unorganized = status.status_facts(root / 'captures', root / 'exports', library, org=None)
+        except TypeError as e:
+            run('library: every file handed over is named, each revision held or missing, from the API capture and the export alike, and each file the library holds that no record explains', False,
+                f'src/main/cli/library/library.py reads no organization for a file\'s address ({e})', check='library.names_every_file_handed_over')
+            return
+    phrase = status.facts.phrase
+    address = lambda uuid: f'https://claude.ai/api/organizations/ORG/files/{uuid}/contents'   # noqa: E731
+    unseen = f'{library}/*-{second[:8]}'
     want_conversations = {
         'c1aaaaaa first': {
-            'a.pdf': {status.facts.phrase('one held, which unknown - {n} revisions', n=2): [rev('u1', 't1'), rev('u2', 't2')]},
-            'b.pdf': [rev('u3', 't2')],
-            status.facts.phrase('held, which no record explains'): ['upload.png']},
-        'c2bbbbbb second': {'c.txt': [rev('u4', 't3')]},
-        '9-gone-dddddddd': {status.facts.phrase('held, which no record explains'): ['x.txt']}}
-    want_library = status.facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
-                                       held=1, names=3, revisions=4, conversations=2)
+            'u1': {'title': 'a.pdf', 'revision': phrase('{n} of {of}', n=1, of=2), 'handed over': 't1', 'address': address('u1'),
+                   'standing': {f'{held_dir}/a-v1.pdf': phrase('nothing'), f'{held_dir}/a.pdf': phrase('held, which revision unknown')}},
+            'u3': {'title': 'b.pdf', 'revision': phrase('{n} of {of}', n=1, of=1), 'handed over': 't2', 'address': address('u3'),
+                   'standing': {f'{held_dir}/b-v1.pdf': phrase('nothing'), f'{held_dir}/b.pdf': phrase('nothing')}},
+            phrase('held, which no record explains'): ['upload.png']},
+        'c2bbbbbb second': {
+            'u4': {'title': 'c.txt', 'revision': phrase('{n} of {of}', n=1, of=1), 'handed over': 't3', 'address': address('u4'),
+                   'standing': {f'{unseen}/c-v1.txt': phrase('nothing'), f'{unseen}/c.txt': phrase('nothing')}}},
+        '9-gone-dddddddd': {phrase('held, which no record explains'): ['x.txt']}}
+    want_library = phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
+                          held=1, names=3, revisions=4, conversations=2)
     lacks = '{missing_files} of {files} files missing - {missing} of {revisions} revisions'
-    want_lacking = {'c1aaaaaa first': status.facts.phrase(lacks, missing_files=1, files=2, missing=2, revisions=3),
-                    'c2bbbbbb second': status.facts.phrase(lacks, missing_files=1, files=1, missing=1, revisions=1)}
-    want_unexplained = {'c1aaaaaa first': status.facts.phrase('{n} held, which no record explains', n=1),
-                    '9-gone-dddddddd': status.facts.phrase('{n} held - no record holds its conversation', n=1)}
-    named = (said.conversations == want_conversations and said.library == want_library and said.lacking == want_lacking
-             and said.unexplained == want_unexplained)
-    run('library: every file handed over is named, each revision held or missing, from the API capture and the export alike, and each file the library holds that no record explains', named,
-        None if named else (f'it states {said.library!r}, {said.lacking!r}, {said.unexplained!r} and {said.conversations!r}, '
-                            f'where {want_library!r}, {want_lacking!r}, {want_unexplained!r} and {want_conversations!r}'),
+    want_lacking = {'c1aaaaaa first': phrase(lacks, missing_files=1, files=2, missing=2, revisions=3),
+                    'c2bbbbbb second': phrase(lacks, missing_files=1, files=1, missing=1, revisions=1)}
+    want_unexplained = {'c1aaaaaa first': phrase('{n} held, which no record explains', n=1),
+                        '9-gone-dddddddd': phrase('{n} held - no record holds its conversation', n=1)}
+    plain = status.facts.plain
+    got = {key: plain(getattr(said, key)) for key in ('library', 'lacking', 'unexplained', 'conversations')}
+    want = {'library': want_library, 'lacking': want_lacking, 'unexplained': want_unexplained, 'conversations': want_conversations}
+    run('library: every file handed over is named, each revision held or missing, from the API capture and the export alike, and each file the library holds that no record explains',
+        got == want, None if got == want else f'it states {got!r}, where {want!r}', check='library.names_every_file_handed_over')
+    capture_line = lambda conversation: spell.line('browser', 'capture', provider='claude', id=conversation)   # noqa: E731
+    now = status.facts.now_of(said).get('MAY', {})
+    offered = {line: next(iter(acts.values())) for line, acts in now.items()}
+    want_offered = {capture_line(first): {'u1': 1, 'u3': 1}, capture_line(second): {'u4': 1}}
+    unaddressed = (plain(unorganized.conversations) or {}).get('c1aaaaaa first', {}).get('u1', {}).get('address')
+    fetch_line = spell.line('browser', 'fetch', provider='claude')
+    want_unaddressed = phrase('unknown - {command} records the organization that serves it', command=fetch_line)
+    fetched = fetch_line in status.facts.now_of(unorganized).get('MAY', {})
+    offers = offered == want_offered and unaddressed == want_unaddressed and fetched
+    run('library: the capture of each conversation lacking a revision is offered, and with no organization recorded, the fetch that records it', offers,
+        None if offers else f'now: offered {offered!r}, where {want_offered!r}; with no organization the address read {unaddressed!r}, where {want_unaddressed!r}, and the fetch offered: {fetched}',
         check='library.names_every_file_handed_over')
 
 
