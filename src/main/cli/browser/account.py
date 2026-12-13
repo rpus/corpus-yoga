@@ -123,9 +123,10 @@ def account(provider: str, record: Path, root: Path | None = None) -> Account | 
 
 @dataclass
 class Artifact:
-    """One artifact of the listing: its title, and whether the account marks it deletable."""
+    """One artifact of the listing: its title, and the address that opens it - the one way to
+    reach an empty Doc, which the artifacts page does not show."""
     title: str
-    deletable: bool | None
+    address: str
 
 
 @dataclass
@@ -149,5 +150,5 @@ def artifacts(record: Path) -> Artifacts | Unfetched:
     sorted_: dict[str, dict[str, Artifact]] = {'pages': {}, 'docs': {}, 'empty_docs': {}}
     for item in listed:
         kind = 'empty_docs' if item.get('empty') is True else 'docs' if item.get('type_title') == 'Docs' else 'pages'
-        sorted_[kind][item['id']] = Artifact(facts.plain_words(item.get('title', '')), item.get('deletable'))
+        sorted_[kind][item['id']] = Artifact(facts.plain_words(item.get('title', '')), item.get('open_url', '').split('?')[0])
     return Artifacts(held['fetched'], len(listed), **{kind: held_ or 'none' for kind, held_ in sorted_.items()})

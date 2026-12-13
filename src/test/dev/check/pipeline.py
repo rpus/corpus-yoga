@@ -582,9 +582,10 @@ def check_artifact_listing(run) -> None:
     """Bare `corpus-yoga browser` says the claude account's artifacts as last fetched
     (issues/1258): the listing `corpus-yoga browser fetch --provider claude` keeps at
     fetch/claude/artifact/listing.json - the artifacts page's own answer, kept as it arrived -
-    sorted into pages, Docs and the Docs the account marks empty, each by its id with its title
-    and whether the account marks it deletable, a title's colon written as the printer writes
-    borrowed words; where no fetch has kept one, the fetch that keeps it. Held over the reader
+    sorted into pages, Docs and the Docs the account marks empty, each by its id with its title,
+    a title's colon written as the printer writes borrowed words, and the address that opens it -
+    the listing's open_url, without its query, the one way to reach an empty Doc the artifacts
+    page does not show; where no fetch has kept one, the fetch that keeps it. Held over the reader
     alone, in process, over a planted listing: Safari is the reader's, not the gate's."""
     import importlib
     import json
@@ -601,10 +602,10 @@ def check_artifact_listing(run) -> None:
     page, doc, blank, empty = ('cd7245ba-0000-4000-8000-000000000000', '51d42229-0000-4000-8000-000000000000',
                                '14a99fe6-0000-4000-8000-000000000000', '44ee076b-0000-4000-8000-000000000000')
     answer = {'artifacts': [
-        {'kind': 'page', 'id': page, 'title': 'Corpus Site Dataflow', 'deletable': True},
-        {'kind': 'page', 'id': doc, 'title': 'Orpheus: a Noh', 'type_title': 'Docs', 'deletable': True},
-        {'kind': 'page', 'id': blank, 'title': 'Untitled', 'title_unnamed': 'blank', 'type_title': 'Docs', 'deletable': True},
-        {'kind': 'page', 'id': empty, 'title': 'Untitled', 'title_unnamed': 'blank', 'type_title': 'Docs', 'empty': True, 'deletable': False},
+        {'kind': 'page', 'id': page, 'title': 'Corpus Site Dataflow', 'open_url': 'https://claude.ai/artifact/PAGE?org=ORG'},
+        {'kind': 'page', 'id': doc, 'title': 'Orpheus: a Noh', 'type_title': 'Docs', 'open_url': 'https://claude.ai/artifact/DOC?org=ORG'},
+        {'kind': 'page', 'id': blank, 'title': 'Untitled', 'title_unnamed': 'blank', 'type_title': 'Docs', 'open_url': 'https://claude.ai/artifact/BLANK?org=ORG'},
+        {'kind': 'page', 'id': empty, 'title': 'Untitled', 'title_unnamed': 'blank', 'type_title': 'Docs', 'empty': True, 'open_url': 'https://claude.ai/artifact/EMPTY?org=ORG'},
     ], 'folders_enabled': True}
     with tempfile.TemporaryDirectory() as scratch:
         record = Path(scratch) / 'listing.json'
@@ -613,9 +614,10 @@ def check_artifact_listing(run) -> None:
         record.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'answer': answer}))
         said = facts.plain(read(record))
     expected = {'fetched': '2026-12-13T120000Z', 'artifacts listed': 4,
-                'pages': {page: {'title': 'Corpus Site Dataflow', 'deletable': True}},
-                'docs': {doc: {'title': 'Orpheus - a Noh', 'deletable': True}, blank: {'title': 'Untitled', 'deletable': True}},
-                'empty docs': {empty: {'title': 'Untitled', 'deletable': False}}}
+                'pages': {page: {'title': 'Corpus Site Dataflow', 'address': 'https://claude.ai/artifact/PAGE'}},
+                'docs': {doc: {'title': 'Orpheus - a Noh', 'address': 'https://claude.ai/artifact/DOC'},
+                         blank: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/BLANK'}},
+                'empty docs': {empty: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/EMPTY'}}}
     sorted_ = said == expected
     run('browser: the artifact listing is said as pages, Docs and empty Docs', sorted_,
         None if sorted_ else f'the planted listing read {said!r}, where {expected!r}', check='browser.artifact_listing_is_sorted')
