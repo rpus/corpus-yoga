@@ -2,7 +2,7 @@
 account.py - each provider's account as last fetched (corpus-yoga browser fetch records it at
 fetch/<provider>/chat/listing.json) against the captures: which chats are new or have grown since
 their capture, each with the capture that brings it level; and the claude account's artifacts as
-last fetched (fetch/claude/artifact/listing.json), sorted into pages, Docs and invisible Docs. Read by
+last fetched (fetch/claude/artifact/listing.json), sorted by source, then by what each is. Read by
 bare `corpus-yoga browser`; reads, never sends.
 
   claude - the account's list gives each chat's updated_at, compared against each captured
@@ -134,15 +134,38 @@ class Artifact:
 
 
 @dataclass
+class Unsorted:
+    """An artifact of no source and type the reader sorts, with both as the listing declares them."""
+    title: str
+    address: str
+    source: str | None
+    type: str | None
+
+
+@dataclass
+class Chat:
+    """The artifacts made in chats: the Docs, and the invisible Docs - those the account marks
+    empty, which the artifacts page leaves out of its own answer - each by its id."""
+    doc: dict[str, Artifact] | str
+    invisible_doc: dict[str, Artifact] | str
+
+
+@dataclass
+class Code:
+    """What Claude Code published, each by its id."""
+    published: dict[str, Artifact] | str
+
+
+@dataclass
 class Artifacts:
-    """The claude account's artifacts as last fetched, sorted: the pages, the Docs, and the
-    invisible Docs - those the account marks empty, which the artifacts page leaves out of its own
-    answer - each by its id."""
+    """The claude account's artifacts as last fetched, sorted first by the source the listing
+    declares, then by what each is, as the folders the captures write read (issues/1262); an
+    artifact of no such source and type unsorted, with both."""
     fetched: str
     artifacts_listed: int
-    pages: dict[str, Artifact] | str
-    docs: dict[str, Artifact] | str
-    invisible_docs: dict[str, Artifact] | str
+    chat: Chat
+    code: Code
+    unsorted: dict[str, Unsorted] | None = None
 
 
 def artifacts(record: Path) -> Artifacts | Unfetched:
@@ -152,8 +175,17 @@ def artifacts(record: Path) -> Artifacts | Unfetched:
                          facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1}))
     held = json.loads(record.read_text())
     listed = held['answer']['artifacts']
-    sorted_: dict[str, dict[str, Artifact]] = {'pages': {}, 'docs': {}, 'invisible_docs': {}}
+    groups: dict[tuple[str, str], dict[str, Artifact]] = {('chat', 'doc'): {}, ('chat', 'invisible_doc'): {}, ('code', 'published'): {}}
+    unsorted: dict[str, Unsorted] = {}
     for item in listed:
-        kind = 'invisible_docs' if item.get('empty') is True else 'docs' if item.get('type_title') == 'Docs' else 'pages'
-        sorted_[kind][item['id']] = Artifact(facts.plain_words(item.get('title', '')), item.get('open_url', '').split('?')[0])
-    return Artifacts(held['fetched'], len(listed), **{kind: held_ or 'none' for kind, held_ in sorted_.items()})
+        source, type_ = item.get('source'), item.get('type_title')
+        title, address = facts.plain_words(item.get('title', '')), item.get('open_url', '').split('?')[0]
+        group = (('chat', 'invisible_doc' if item.get('empty') is True else 'doc') if (source, type_) == ('chat', 'Docs')
+                 else ('code', 'published') if (source, type_) == ('code', None) else None)
+        if group is None:
+            unsorted[item['id']] = Unsorted(title, address, source, type_)
+        else:
+            groups[group][item['id']] = Artifact(title, address)
+    said = {group: held_ or 'none' for group, held_ in groups.items()}
+    return Artifacts(held['fetched'], len(listed), Chat(said[('chat', 'doc')], said[('chat', 'invisible_doc')]),
+                     Code(said[('code', 'published')]), unsorted or None)
