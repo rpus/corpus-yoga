@@ -785,8 +785,9 @@ def check_uncaptured_listed(run) -> None:
     the listings nothing held brings level that a capture brings level - each chat no capture held
     brings level, each published artifact not stored or staged at the listing's update - in the
     listing's own hierarchy, each with its title, address and standing as bare corpus-yoga browser
-    says them: the spot status.sh grafts (issues/1264, issues/1267). A Doc and an artifact no group
-    sorts, which no capture takes, are said by bare corpus-yoga browser alone, and the library's
+    says them: the spot status.sh grafts (issues/1264, issues/1267) - each Doc no revision held at
+    the listing's update included (issues/1276). An artifact no group sorts, which no capture
+    takes, is said by bare corpus-yoga browser alone, and the library's
     lacking files by the chat that handed them over, so status.sh grafts no library lacking
     (issues/1270). A level chat or artifact is not listed, nor a group left empty. Held over the
     reader alone, in process, over planted listings and planted held versions."""
@@ -834,9 +835,11 @@ def check_uncaptured_listed(run) -> None:
     grafts = (tier.REPO / 'src' / 'main' / 'cli' / 'status' / 'status.sh').read_text()
     grafted = 'graft browser "/uncaptured" standing' in grafts and 'graft library "/lacking"' not in grafts
     published = whole.get('code', {}).get('published', {}) if isinstance(whole, dict) else {}
+    docs = whole.get('chat', {}).get('doc', {}) if isinstance(whole, dict) else {}
     expected = {'claude chats': {fresh: chat},
-                'claude artifacts': {'code': {'published': {fresh: published.get(fresh), moved: published.get(moved)}}}}
-    held = listed == expected and grafted and None not in (published.get(fresh), published.get(moved), chat) and offers == 1 and offers_chat == 0
+                'claude artifacts': {'chat': {'doc': {doc: docs.get(doc)}},
+                                     'code': {'published': {fresh: published.get(fresh), moved: published.get(moved)}}}}
+    held = listed == expected and grafted and None not in (published.get(fresh), published.get(moved), docs.get(doc), chat) and offers == 1 and offers_chat == 0
     run('browser: bare status lists every artifact nothing held brings level, in the listing\'s hierarchy, as the listing says it', held,
         None if held else f'the uncaptured spot reads {listed}, where {expected}; status.sh grafts it, and no library lacking: {grafted}; the capture of {fresh[:8]} is offered {offers} time(s), where once; the chat\'s capture {offers_chat} time(s) within the spot, where none',
         check='browser.uncaptured_listed')
@@ -876,6 +879,141 @@ def check_published_capture(run) -> None:
              and opened.get('live') == live and opened.get('perm') == {'role': 'owner'} and out == root / uuid / live)
     run('browser: a captured published version holds its answer and files, and no token', whole,
         None if whole else f'it wrote {sorted(written)}, a token in {leaked}, open.json {opened}', check='browser.published_capture_keeps_no_token')
+
+
+def planted_doc_stream(uuid: str) -> list[str]:
+    """A `claude -p` session's output stream that reads a Doc of two tabs and exports each as
+    Markdown, the tabs at revisions 3 and 5, beside a tool search and a call the capture does not
+    read - the read's answer followed by guidance in prose, as the connector answered on 2026-12-14."""
+    import base64
+    import json
+
+    def answer(block_id: str, body: dict, guidance: str = '') -> str:
+        return json.dumps({'type': 'user', 'session_id': 'sess-1', 'message': {'content': [
+            {'type': 'tool_result', 'tool_use_id': block_id, 'content': [{'type': 'text', 'text': json.dumps(body) + guidance}]}]}})
+
+    def call(block_id: str, name: str, given: dict) -> str:
+        return json.dumps({'type': 'assistant', 'session_id': 'sess-1', 'message': {'content': [
+            {'type': 'tool_use', 'id': block_id, 'name': name, 'input': given}]}})
+
+    texts = {'tab-a': '# One\n\nfirst tab\n'.encode(), 'tab-b': '# Two · second\n'.encode()}
+    container = {'kind': 'project', 'id': uuid}
+    lines = [json.dumps({'type': 'system', 'subtype': 'init', 'session_id': 'sess-1'}),
+             call('t0', 'ToolSearch', {'query': 'select:...'}), answer('t0', {}),
+             call('r0', 'mcp__claude_ai_Claude_Docs__read', {'ref': {'object': 'project', 'id': uuid}}),
+             answer('r0', {'verdict': 'allow', 'value': {'name': 'A Doc', 'artifact': {'slug': uuid, 'syncToken': 'READ-SECRET-1'},
+                                                          'tabs': {'tab-a': {'name': 'One', 'order': 'a0'}, 'tab-b': {'name': 'Two', 'order': 'a1'}}}},
+                    '\n\nThis doc takes suggestions.\n\nThe person can comment on this doc.')]
+    for n, (tab, rev) in enumerate((('tab-a', 3), ('tab-b', 5))):
+        text = texts[tab]
+        lines += [call(f'e{n}', 'mcp__claude_ai_Claude_Docs__export', {'container': container, 'file': tab, 'format': 'markdown'}),
+                  answer(f'e{n}', {'verdict': 'allow', 'rev': rev, 'data': {'name': tab, 'mime': 'text/markdown', 'format': 'markdown',
+                                                                           'bytes': len(text), 'notes': [], 'bytes_b64': base64.b64encode(text).decode()}})]
+    return lines + [json.dumps({'type': 'result', 'subtype': 'success', 'session_id': 'sess-1'})]
+
+
+@check(tier='code', says=('browser.doc_capture_writes_each_tab',), on=['src/main/cli/browser/claude'])
+def check_doc_capture(run) -> None:
+    """A claude.ai Doc's capture starts a `claude -p` session allowed the Docs connector's read
+    and export alone, and writes, from the session's own output stream, the Doc's revision at <uuid>/rev-<n>/ - n the highest
+    revision its tabs' exports carry - as the listing's entry, the read answer, what each export
+    said of its tab, and each tab's Markdown decoded, no field named for a token kept; a second
+    capture of a revision held writes nothing (issues/1276). Held over the capture, in process,
+    the session replaced by one that answers a planted stream."""
+    import importlib
+    import json
+    import subprocess
+    import tempfile
+    from pathlib import Path
+    try:
+        doc = importlib.import_module('claude.doc')
+    except ImportError:
+        doc = None
+    capture = getattr(doc, 'capture', None)
+    if capture is None:
+        run('browser: a Doc\'s capture writes its revision and each tab from the session\'s stream', False,
+            'src/main/cli/browser/claude/doc.py captures no Doc', check='browser.doc_capture_writes_each_tab')
+        return
+    uuid = '9c6974d8-8e7e-4237-a602-3b5d955c6fd1'
+    listed = {'id': uuid, 'title': 'A Doc', 'source': 'chat', 'type_title': 'Docs', 'updated_at': '2026-10-14T22:43:31Z', 'shareToken': 'LIST-SECRET-2'}
+    sent = []
+
+    def session(uuid_asked):
+        sent.append(uuid_asked)
+        return subprocess.CompletedProcess(['claude', '-p'], 0, '\n'.join(planted_doc_stream(uuid)) + '\n', '')
+
+    with tempfile.TemporaryDirectory() as scratch:
+        root, store = Path(scratch) / 'stage', Path(scratch) / 'store'
+        first = capture(uuid, listed, root, (store,), session)
+        again = capture(uuid, listed, root, (store,), session)
+        written = {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob('*') if p.is_file()}
+    version = f'{uuid}/rev-5'
+    argv = getattr(doc, 'argv', None)
+    asked = argv(uuid) if argv is not None else []
+    allowed = asked[asked.index('--allowedTools') + 1] if '--allowedTools' in asked else None
+    exported = json.loads(written.get(f'{version}/export.json', b'{}'))
+    leaked = sorted(name for name, body in written.items() if b'SECRET' in body)
+    whole = (set(written) == {f'{version}/{name}' for name in ('listed.json', 'read.json', 'export.json', 'tab-a.md', 'tab-b.md')}
+             and written[f'{version}/tab-b.md'] == '# Two · second\n'.encode() and not leaked
+             and exported == {'session': 'sess-1', 'tabs': {'tab-a': {'name': 'tab-a', 'rev': 3, 'bytes': 17, 'notes': []},
+                                                            'tab-b': {'name': 'tab-b', 'rev': 5, 'bytes': len('# Two · second\n'.encode()), 'notes': []}}}
+             and (first.session, first.rev, first.written) == ('sess-1', 5, root / version) and again.written is None
+             and sent == [uuid, uuid] and allowed == 'mcp__claude_ai_Claude_Docs__read,mcp__claude_ai_Claude_Docs__export')
+    run('browser: a Doc\'s capture writes its revision and each tab from the session\'s stream', whole,
+        None if whole else f'it wrote {sorted(written)}, a token in {leaked}, export.json {exported}; the captures said {first} then {again}; sessions started for {sent}; the session allowed {allowed}',
+        check='browser.doc_capture_writes_each_tab')
+
+
+@check(tier='code', says=('browser.doc_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.json'])
+def check_doc_standing(run) -> None:
+    """Bare `corpus-yoga browser` says, beside each Doc of the listing, its standing against the
+    revisions held in the stage and the store - nothing, or the latest held with the listing's
+    update it was captured at - and names under now: the capture of each Doc no revision held at
+    the listing's update brings level, by its artifact, writing the stage's folder; where no
+    `claude` CLI is on PATH it offers none, and says the capture cannot run and why (issues/1276).
+    Held over the reader alone, in process, over a planted listing and planted held revisions."""
+    import importlib
+    import json
+    import tempfile
+    from pathlib import Path
+    import facts
+    account = importlib.import_module('account')
+    fresh, level = 'd4d4d4d4-0000-4000-8000-000000000000', 'f6f6f6f6-0000-4000-8000-000000000000'
+    answer = {'artifacts': [
+        {'id': fresh, 'title': 'Fresh Doc', 'source': 'chat', 'type_title': 'Docs', 'updated_at': '2026-12-01T00:00:00Z', 'open_url': 'https://claude.ai/artifact/FRESH'},
+        {'id': level, 'title': 'Level Doc', 'source': 'chat', 'type_title': 'Docs', 'updated_at': '2026-10-14T22:43:31Z', 'open_url': 'https://claude.ai/artifact/LEVEL'},
+    ]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        record = root / 'listing.json'
+        record.write_text(json.dumps({'fetched': '2026-12-14T120000Z', 'answer': answer}))
+        stage, store = root / 'stage', root / 'store'
+        version = store / 'claude' / 'chat' / 'doc' / level / 'rev-12'
+        version.mkdir(parents=True)
+        (version / 'listed.json').write_text(json.dumps(answer['artifacts'][1]))
+        try:
+            present = account.artifacts(record, held_in=(stage, store), agent='/opt/homebrew/bin/claude')
+            absent = account.artifacts(record, held_in=(stage, store), agent=None)
+        except TypeError as e:
+            run('browser: each Doc is said with its standing, and its capture offered', False,
+                f'src/main/cli/browser/account.py offers no Doc a capture ({e})', check='browser.doc_standing_offers_capture')
+            return
+        said, without = facts.plain(present), facts.plain(absent)
+        acts, acts_without = json.dumps(facts.now_of(present)), json.dumps(facts.now_of(absent))
+    docs = said.get('chat', {}).get('doc', {}) if isinstance(said, dict) else {}
+    folder = lambda where, uuid: f'{where}/claude/chat/doc/{uuid}/'   # noqa: E731
+    standings = {uuid[:8]: (docs.get(uuid) or {}).get('standing') for uuid in (fresh, level)}
+    expected = {fresh[:8]: {folder(stage, fresh): 'nothing', folder(store, fresh): 'nothing'},
+                level[:8]: {folder(stage, level): 'nothing', folder(store, level): 'rev-12, updated 2026-10-14T22:43:31Z'}}
+    offered = {uuid[:8]: f'--artifact {uuid}' in acts for uuid in (fresh, level)}
+    writes = f'"{folder(stage, fresh)}": 1' in acts
+    skipped = ((without.get('chat', {}).get('doc', {}) if isinstance(without, dict) else {}).get(fresh) or {}).get('capture')
+    whole = (standings == expected and offered == {fresh[:8]: True, level[:8]: False} and writes
+             and '--artifact' not in acts_without and skipped == 'cannot run - no claude CLI is on PATH; the README\'s prerequisites name it')
+    run('browser: each Doc is said with its standing, and its capture offered', whole,
+        None if whole else f'the standings read {standings}, where {expected}; the captures offered {offered}, the stage folder named {writes}; '
+                           f'without a claude CLI the Doc says {skipped!r}, and now: offers {"a capture" if "--artifact" in acts_without else "none"}',
+        check='browser.doc_standing_offers_capture')
 
 
 @check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])

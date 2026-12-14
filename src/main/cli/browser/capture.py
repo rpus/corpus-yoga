@@ -487,26 +487,70 @@ def capture_all(provider, ids, api_root, dom_root, navigate=True, mechanisms=())
     return failed
 
 
-def published_listed() -> list[str]:
-    """The ids of what Claude Code published, as the artifact listing corpus-yoga browser fetch
-    keeps lists them - none where no listing is kept, which is said."""
+# the artifacts a capture takes, by the source and type the listing declares (issues/1262)
+CAPTURED = {('code', None): 'published', ('chat', 'Docs'): 'doc'}
+
+
+def artifacts_listed() -> dict[str, tuple[str, dict]]:
+    """Each artifact a capture takes - what Claude Code published and each Doc - by its id, with
+    its kind and the listing's entry, as the artifact listing corpus-yoga browser fetch keeps
+    lists them; none where no listing is kept, which is said."""
     import account
     record = account.artifact_record()
     if not record.is_file():
         emit(facts.phrase('no artifact listing kept - {fetch} keeps one', fetch=spell.line('browser', 'fetch', provider='claude')))
-        return []
-    return [item['id'] for item in json.loads(record.read_text())['answer']['artifacts'] if item.get('source') == 'code' and not item.get('type_title')]
+        return {}
+    listed = json.loads(record.read_text())['answer']['artifacts']
+    return {item['id']: (CAPTURED[key], item) for item in listed if (key := (item.get('source'), item.get('type_title'))) in CAPTURED}
 
 
-def published_unlevel() -> list[str]:
-    """What Claude Code published whose listed update no held version has (issues/1264)."""
+def artifacts_unlevel() -> dict[str, tuple[str, dict]]:
+    """Each artifact a capture takes whose listed update no held version has, where its capture
+    can run here (issues/1264, issues/1276)."""
     import account
     record = account.artifact_record()
+    listed = artifacts_listed()
     if not record.is_file():
-        return published_listed()
+        return listed
     reading = account.artifacts(record)
-    held = reading.code.published if isinstance(reading, account.Artifacts) and isinstance(reading.code.published, dict) else {}
-    return [uuid for uuid, artifact in held.items() if isinstance(artifact, account.Artifact) and artifact.act is not None]
+    if not isinstance(reading, account.Artifacts):
+        return {}
+    groups = (reading.code.published, reading.chat.doc, reading.chat.invisible_doc)
+    offered = {uuid for group in groups if isinstance(group, dict) for uuid, artifact in group.items() if artifact.act is not None}
+    return {uuid: found for uuid, found in listed.items() if uuid in offered}
+
+
+def capture_artifacts(chosen: dict[str, tuple[str, dict]]) -> bool:
+    """Each chosen artifact into the stage, by its kind; whether any failed."""
+    published = [uuid for uuid, (kind, _) in chosen.items() if kind == 'published']
+    docs = {uuid: item for uuid, (kind, item) in chosen.items() if kind == 'doc'}
+    return capture_published(published) | capture_docs(docs)
+
+
+def capture_docs(docs: dict[str, dict]) -> bool:
+    """Each Doc's current revision into the stage, exported by a session of the claude CLI that
+    the log names; whether any failed."""
+    if not docs:
+        return False
+    from claude import doc
+    root = tier.STAGE_INPUT / 'claude' / 'chat' / 'doc'
+    RUN['total'] += len(docs)
+    failed_any = False
+    for uuid, item in docs.items():
+        try:
+            got = doc.capture(uuid, item, root, (tier.DATA / 'input' / 'claude' / 'chat' / 'doc',))
+            RUN['done'] += 1
+            if got.written is None:
+                emit(facts.phrase('captured {id} rev-{rev} - a version held has it, so nothing written; session {session}',
+                                  id=uuid, rev=got.rev, session=got.session))
+            else:
+                emit(facts.phrase('captured {id} rev-{rev} at {path}; session {session}',
+                                  id=uuid, rev=got.rev, path=rel(got.written), session=got.session))
+        except (OSError, RuntimeError, KeyError, ValueError, subprocess.TimeoutExpired) as failed:
+            failed_any = True
+            RUN['failed'].append((uuid, str(failed)))
+            emit('FAIL: ' + facts.phrase('{id} not captured - {why}', id=uuid, why=str(failed)))
+    return failed_any
 
 
 def capture_published(uuids: list[str]) -> bool:
@@ -551,8 +595,8 @@ def main():
                     help='Capture ONE conversation — in place if the front tab shows it, '
                          'else navigated to in a work tab; default is to discover and capture all')
     ap.add_argument('--artifact', metavar='ID',
-                    help='Capture ONE artifact Claude Code published, by its id or a prefix of it '
-                         '(issues/1264); requires --provider claude')
+                    help='Capture ONE artifact Claude Code published, or ONE Doc, by its id or a prefix of it '
+                         '(issues/1264, issues/1276); requires --provider claude')
     ap.add_argument('--mechanism', choices=['API', 'DOM'], default=None,
                     help='restrict to one mechanism (default: every mechanism this provider has)')
     ap.add_argument('--progress', default=None,
@@ -617,18 +661,21 @@ def main():
 
     if args.artifact:
         if args.provider != 'claude' or args.id:
-            ap.error('--artifact names what Claude Code published on claude.ai: it takes --provider claude, and no --id')
-        listed = published_listed()
-        full = resolve_id(args.artifact, listed)
+            ap.error('--artifact names an artifact of the claude.ai listing: it takes --provider claude, and no --id')
+        listed = artifacts_listed()
+        full = resolve_id(args.artifact, list(listed))
         if full is None:
-            emit('FAIL: ' + facts.phrase('{id} names {n} artifact(s) Claude Code published - a prefix names exactly one',
+            emit('FAIL: ' + facts.phrase('{id} names {n} artifact(s) a capture takes - a prefix names exactly one',
                                          id=args.artifact, n=sum(1 for i in listed if i.startswith(args.artifact))))
             raise SystemExit(1)
-        prev_tab = safari_open_work_tab()
-        try:
-            failed = capture_published([full])
-        finally:
-            safari_close_work_tab(prev_tab)
+        if listed[full][0] == 'doc':
+            failed = capture_artifacts({full: listed[full]})
+        else:
+            prev_tab = safari_open_work_tab()
+            try:
+                failed = capture_artifacts({full: listed[full]})
+            finally:
+                safari_close_work_tab(prev_tab)
     elif args.id:
         # Single capture. If the front tab already shows the conversation, capture it in
         # place (the capture-what-you're-reading workflow: no navigation, browser untouched);
@@ -670,7 +717,7 @@ def main():
             failed = capture_all(args.provider, ids, api_root, dom_root,
                                  navigate=True, mechanisms=mechanisms)
             if args.provider == 'claude' and 'API' in mechanisms:
-                failed = capture_published(published_unlevel()) or failed
+                failed = capture_artifacts(artifacts_unlevel()) or failed
         finally:
             safari_close_work_tab(prev_tab)
     footer()
