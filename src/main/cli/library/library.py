@@ -175,8 +175,9 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
 
 
 def library_names(directory: Path | None) -> set[str]:
-    """The names one library directory holds at its top, where the capture writes."""
-    return {p.name for p in directory.iterdir() if p.is_file()} if directory is not None and directory.is_dir() else set()
+    """The names one library directory holds at any depth - a copy downloaded by hand may stand in a
+    folder of its own, and the capture, which writes at the top, never writes over a name standing there."""
+    return {p.name for p in directory.rglob('*') if p.is_file()} if directory is not None and directory.is_dir() else set()
 
 
 def revision_name(name: str, n: int) -> str:

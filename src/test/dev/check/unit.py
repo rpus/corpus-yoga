@@ -1733,10 +1733,11 @@ def check_library_handed_over(run) -> None:
 def check_library_numbers_by_name(run) -> None:
     """The revisions of a file handed over are numbered by the name they are written under, across
     every path the conversation handed that name over at, in the order they were handed over - so
-    that two paths sharing a name never number the same <stem>-v<n><ext> - and a name is held only
-    at the top of the conversation's library directory, where the capture writes it (issues/1270).
-    Over a planted capture that hands README.md over at two paths, three times in all, and x.txt
-    once, with x.txt held only in a folder beneath the library directory."""
+    that two paths sharing a name never number the same <stem>-v<n><ext> - and a name is held at
+    any depth of the conversation's library directory, where a copy downloaded by hand may stand
+    in a folder of its own (issues/1270). Over a planted capture that hands README.md over at two
+    paths, three times in all, and x.txt once, with x.txt held only in a folder beneath the library
+    directory."""
     import importlib.util
     import tempfile
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
@@ -1760,8 +1761,8 @@ def check_library_numbers_by_name(run) -> None:
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     numbered = next(iter(acts.values()), None)
     held_dir = beneath.parent
-    want = {f'{held_dir}/{name}': 1 for name in ('README-v1.md', 'README-v2.md', 'README-v3.md', 'x-v1.txt')}
-    run('library: the revisions of a name are numbered across every path that handed it over, and held only at the top of the library directory',
+    want = {f'{held_dir}/{name}': 1 for name in ('README-v1.md', 'README-v2.md', 'README-v3.md')}
+    run('library: the revisions of a name are numbered across every path that handed it over, and a name is held at any depth of the library directory',
         numbered == want, None if numbered == want else f'the capture would write {numbered!r}, where {want!r}', check='library.revisions_numbered_by_name')
 
 
