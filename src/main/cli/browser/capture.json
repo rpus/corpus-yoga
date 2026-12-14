@@ -57,10 +57,10 @@
       ]
     },
     "doc-export": {
-      "runs": "claude -p",
+      "runs": "env -u ANTHROPIC_API_KEY claude -p",
       "refused": "fails",
       "does": [
-        "for claude, starts a session of the claude CLI allowed the Claude Docs connector's read and export alone, which reads each Doc it captures and exports every tab as Markdown; the capture reads both answers from the session's output stream, and the session writes nothing"
+        "for claude, starts a session of the claude CLI, without ANTHROPIC_API_KEY so that it signs in to claude.ai, whose login alone carries the Docs connector, allowed the connector's read and export alone, which reads each Doc it captures and exports every tab as Markdown; the capture reads both answers from the session's output stream, and the session writes nothing"
       ]
     }
   },

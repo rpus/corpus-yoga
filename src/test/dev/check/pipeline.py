@@ -881,10 +881,12 @@ def check_published_capture(run) -> None:
         None if whole else f'it wrote {sorted(written)}, a token in {leaked}, open.json {opened}', check='browser.published_capture_keeps_no_token')
 
 
-def planted_doc_stream(uuid: str) -> list[str]:
+def planted_doc_stream(uuid: str, signed_in: str = 'none') -> list[str]:
     """A `claude -p` session's output stream that reads a Doc of two tabs and exports each as
     Markdown, the tabs at revisions 3 and 5, beside a tool search and a call the capture does not
-    read - the read's answer followed by guidance in prose, as the connector answered on 2026-12-14."""
+    read - the read's answer followed by guidance in prose, as the connector answered on 2026-12-14.
+    Signed in by an API key, the session starts with no claude.ai connector, and its model finds
+    no tool to call, as session 9fdd1e36 did in reading-room on 2026-12-14."""
     import base64
     import json
 
@@ -898,7 +900,13 @@ def planted_doc_stream(uuid: str) -> list[str]:
 
     texts = {'tab-a': '# One\n\nfirst tab\n'.encode(), 'tab-b': '# Two · second\n'.encode()}
     container = {'kind': 'project', 'id': uuid}
-    lines = [json.dumps({'type': 'system', 'subtype': 'init', 'session_id': 'sess-1'}),
+    keyed = signed_in == 'ANTHROPIC_API_KEY'
+    servers = [{'name': 'claude.ai Wolfram', 'status': 'connected'}] if keyed else [{'name': 'claude.ai Claude Docs', 'status': 'connected'}]
+    init = json.dumps({'type': 'system', 'subtype': 'init', 'session_id': 'sess-1', 'apiKeySource': signed_in, 'mcp_servers': servers})
+    if keyed:
+        return [init, call('t0', 'ToolSearch', {'query': 'Claude Docs'}), answer('t0', {}),
+                json.dumps({'type': 'result', 'subtype': 'success', 'session_id': 'sess-1'})]
+    lines = [init,
              call('t0', 'ToolSearch', {'query': 'select:...'}), answer('t0', {}),
              call('r0', 'mcp__claude_ai_Claude_Docs__read', {'ref': {'object': 'project', 'id': uuid}}),
              answer('r0', {'verdict': 'allow', 'value': {'name': 'A Doc', 'artifact': {'slug': uuid, 'syncToken': 'READ-SECRET-1'},
@@ -912,14 +920,20 @@ def planted_doc_stream(uuid: str) -> list[str]:
     return lines + [json.dumps({'type': 'result', 'subtype': 'success', 'session_id': 'sess-1'})]
 
 
-@check(tier='code', says=('browser.doc_capture_writes_each_tab',), on=['src/main/cli/browser/claude'])
+@check(tier='code', says=('browser.doc_capture_writes_each_tab', 'browser.doc_session_signs_in_to_claude_ai'),
+       on=['src/main/cli/browser/claude', 'src/main/cli/browser/capture.json'])
 def check_doc_capture(run) -> None:
     """A claude.ai Doc's capture starts a `claude -p` session allowed the Docs connector's read
     and export alone, and writes, from the session's own output stream, the Doc's revision at <uuid>/rev-<n>/ - n the highest
     revision its tabs' exports carry - as the listing's entry, the read answer, what each export
     said of its tab, and each tab's Markdown decoded, no field named for a token kept; a second
     capture of a revision held writes nothing (issues/1276). Held over the capture, in process,
-    the session replaced by one that answers a planted stream."""
+    the session replaced by one that answers a planted stream.
+
+    The session is started without ANTHROPIC_API_KEY, so that it signs in to claude.ai, whose
+    login alone carries the Docs connector, in a room that sets the key and one that does not; a
+    session that starts without the connector fails the capture saying so and how it signed in,
+    never that it read no Doc. Held over the declared send and a planted stream signed in by the key."""
     import importlib
     import json
     import subprocess
@@ -942,10 +956,18 @@ def check_doc_capture(run) -> None:
         sent.append(uuid_asked)
         return subprocess.CompletedProcess(['claude', '-p'], 0, '\n'.join(planted_doc_stream(uuid)) + '\n', '')
 
+    def keyed_session(uuid_asked):
+        return subprocess.CompletedProcess(['claude', '-p'], 0, '\n'.join(planted_doc_stream(uuid, 'ANTHROPIC_API_KEY')) + '\n', '')
+
     with tempfile.TemporaryDirectory() as scratch:
         root, store = Path(scratch) / 'stage', Path(scratch) / 'store'
         first = capture(uuid, listed, root, (store,), session)
         again = capture(uuid, listed, root, (store,), session)
+        try:
+            capture(uuid, listed, Path(scratch) / 'keyed', (), keyed_session)
+            keyed = 'nothing raised'
+        except (ValueError, RuntimeError) as e:
+            keyed = str(e)
         written = {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob('*') if p.is_file()}
     version = f'{uuid}/rev-5'
     argv = getattr(doc, 'argv', None)
@@ -962,6 +984,14 @@ def check_doc_capture(run) -> None:
     run('browser: a Doc\'s capture writes its revision and each tab from the session\'s stream', whole,
         None if whole else f'it wrote {sorted(written)}, a token in {leaked}, export.json {exported}; the captures said {first} then {again}; sessions started for {sent}; the session allowed {allowed}',
         check='browser.doc_capture_writes_each_tab')
+    import tier
+    declared = json.loads((tier.REPO / 'src' / 'main' / 'cli' / 'browser' / 'capture.json').read_text())
+    runs = ((declared.get('sends') or {}).get('doc-export') or {}).get('runs')
+    said = 'the session sess-1 started without the claude.ai Claude Docs connector - it signed in by ANTHROPIC_API_KEY'
+    signed = runs == 'env -u ANTHROPIC_API_KEY claude -p' and keyed == said
+    run('browser: a Doc\'s session signs in to claude.ai, and one that started without the Docs connector says so', signed,
+        None if signed else f'the send doc-export runs {runs!r}, where \'env -u ANTHROPIC_API_KEY claude -p\'; a session signed in by the key failed the capture with {keyed!r}, where {said!r}',
+        check='browser.doc_session_signs_in_to_claude_ai')
 
 
 @check(tier='code', says=('browser.doc_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.json'])

@@ -55,6 +55,7 @@
     "cannot run - no claude CLI is on PATH; the README's prerequisites name it",
     "the export of tab {tab} decoded to {got} bytes where it says {bytes}",
     "the session {session} read no Doc",
+    "the session {session} started without the claude.ai Claude Docs connector - it signed in by {signed_in}",
     "the session {session} exported no tab {tabs}",
     "the session exited {code} - {why}",
     "captured {id} {live} at {path}",

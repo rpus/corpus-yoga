@@ -21,6 +21,7 @@ from typing import Callable, Iterable
 import facts
 import send
 
+CONNECTOR = 'claude.ai Claude Docs'
 READ = 'mcp__claude_ai_Claude_Docs__read'
 EXPORT = 'mcp__claude_ai_Claude_Docs__export'
 BOUND = 600
@@ -66,13 +67,18 @@ def said(block: dict) -> str:
 def exported(lines: Iterable[str]) -> Exported:
     """What a session's output stream holds of one Doc: each read and export answer, matched to
     its call. A Doc read but no tab exported, or a tab the read names that no export answered, is
-    an error naming what is missing."""
+    an error naming what is missing; a session that started without the connector, an error
+    naming how it signed in."""
     session, calls, read, tabs = '', {}, None, {}
+    connected, signed_in = False, '?'
     for line in lines:
         if not line.strip():
             continue
         event = json.loads(line)
         session = session or event.get('session_id', '')
+        if event.get('type') == 'system' and event.get('subtype') == 'init':
+            connected = any(server.get('name') == CONNECTOR and server.get('status') == 'connected' for server in event.get('mcp_servers') or [])
+            signed_in = event.get('apiKeySource') or '?'
         for block in (event.get('message') or {}).get('content') or []:
             if not isinstance(block, dict):
                 continue
@@ -95,6 +101,9 @@ def exported(lines: Iterable[str]) -> Exported:
                     raise ValueError(facts.phrase('the export of tab {tab} decoded to {got} bytes where it says {bytes}',
                                                   tab=call['input']['file'], got=len(text), bytes=data['bytes']))
                 tabs[call['input']['file']] = Tab(data['name'], int(answer['rev']), text, data.get('notes') or [])
+    if read is None and not connected:
+        raise ValueError(facts.phrase('the session {session} started without the claude.ai Claude Docs connector - it signed in by {signed_in}',
+                                      session=session or '?', signed_in=signed_in))
     if read is None:
         raise ValueError(facts.phrase('the session {session} read no Doc', session=session or '?'))
     missing = sorted(set(read.get('tabs') or {}) - set(tabs))

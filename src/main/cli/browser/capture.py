@@ -106,7 +106,7 @@ def rel(path):
 RUN = {'t0': None, 'total': 0, 'done': 0, 'failed': [], 'at': '', 'log': None, 'not_fetched': []}
 
 
-def anchor(provider, mechanisms, conv_id):
+def anchor(provider, mechanisms, conv_id, artifact=None):
     """The progress file's first words (issues/412): stamp, the Signature triad the commit hook
     stamps (issues/704), commit, invocation — written before any work, so a wordless artifact is
     impossible."""
@@ -115,7 +115,8 @@ def anchor(provider, mechanisms, conv_id):
     dirty = bool(subprocess.run(['git', '-C', str(REPO_DIR), 'status', '--porcelain'],
                                 capture_output=True, text=True).stdout.strip())
     stamp = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
-    what = f'--provider {provider} --mechanism {"+".join(mechanisms)}' + (f' --id {conv_id}' if conv_id else '')
+    what = (f'--provider {provider} --mechanism {"+".join(mechanisms)}' + (f' --id {conv_id}' if conv_id else '')
+            + (f' --artifact {artifact}' if artifact else ''))
     emit(f'{stamp} · {registry.signature()} · {head}{" (dirty)" if dirty else ""}')
     emit(f'{spell.line("browser", "capture")} {what}')
 
@@ -642,7 +643,7 @@ def main():
                              provider=args.provider, mechanism=args.mechanism, mechanisms=', '.join(cfg['mechanisms'])), file=sys.stderr)
         raise SystemExit(1)
     RUN['t0'] = time.time()
-    anchor(args.provider, mechanisms, args.id)
+    anchor(args.provider, mechanisms, args.id, args.artifact)
     if 'DOM' in mechanisms:
         js_script = SCRIPT_DIR / args.provider / 'dom.js'
         if not js_script.exists():
