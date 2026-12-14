@@ -1760,9 +1760,9 @@ src/test/dev/check/unit.py,1631,path_str,src/main/cli/library,Y,"@check(tier='co
 src/test/dev/check/unit.py,1631,path_str,src/main/held.py,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/held.py'], says=("
 src/test/dev/check/unit.py,1732,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.revisions_numbered_by_name',))"
 src/test/dev/check/unit.py,1769,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.refused_is_uncapturable',))"
-src/test/dev/check/unit.py,1849,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilds_from_the_record',))"
-src/test/dev/check/unit.py,1870,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilt_holds_what_uncapturable_cannot',))"
-src/test/dev/check/unit.py,1924,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
+src/test/dev/check/unit.py,1851,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilds_from_the_record',))"
+src/test/dev/check/unit.py,1872,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilt_holds_what_uncapturable_cannot',))"
+src/test/dev/check/unit.py,1926,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
 src/test/dev/check/unit.py,35,path_str,src/main/rehearsal.py,Y,'src/main/rehearsal.py does not exist: a rehearsal leaves stamped directories under stage/rehearsal '
 src/test/dev/check/unit.py,370,path_str,src/main/corpus.py,Y,"None if not prescribed else f'src/main/corpus.py prints {prescribed[0]}', check='stage.states_are_told_apart')"
 src/test/dev/check/unit.py,692,path_str,src/main/facts.py,Y,"None if effective else 'src/main/facts.py has no would(line, found)' if built is None else f'would gave {built!r}; {empt"

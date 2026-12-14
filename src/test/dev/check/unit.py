@@ -1794,6 +1794,8 @@ def check_library_refused_is_uncapturable(run) -> None:
         directory.mkdir(parents=True)
         (directory / 'uncapturable').mkdir()
         (directory / 'uncapturable' / 'x-v1.svg.txt').write_text(refusal)
+        record = (directory / 'uncapturable' / 'x-v1.svg.txt').relative_to(directory).as_posix()
+        rebuilt = (directory / 'rebuilt' / 'x-v1.svg').relative_to(directory).as_posix()
         said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG')
         asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', root / 'library', org='ORG')
         lacking = status.lacking_of(root / 'captures', root / 'exports', root / 'library')
@@ -1803,8 +1805,8 @@ def check_library_refused_is_uncapturable(run) -> None:
     want_status = {'c4cccccc fourth': "1 revision(s) refused - claude.ai's answer to each stands in uncapturable/"}
     revisions = getattr(asked, 'uncapturable', None)
     standing = {uuid: revision.standing.found for uuid, revision in revisions.items()} if isinstance(revisions, dict) else revisions
-    want_standing = {'u1': {status.refusal_name('x-v1.svg'): '404 Missing files on 2026-12-14T12:20:00Z',
-                            status.rebuilt_name('x-v1.svg'): 'not rebuildable - no call the record holds writes its text'}}
+    want_standing = {'u1': {record: '404 Missing files on 2026-12-14T12:20:00Z',
+                            rebuilt: 'not rebuildable - no call the record holds writes its text'}}
     still = sorted(asked.lacking) if isinstance(getattr(asked, 'lacking', None), dict) else getattr(asked, 'lacking', None)
     whole = (uncapturable == want_status and offered == {f'{directory}/y-v1.txt': 1} and said.unexplained == status.facts.phrase('none')
              and standing == want_standing and still == ['u2'] and lacking == {conversation: (directory, 1)})
