@@ -1,4 +1,4 @@
-run.py: code+schema 2004/2004
+run.py: code+schema 2009/2009
 
 
 check_reply_without_text: |
@@ -259,10 +259,10 @@ check_cli_surface: |
   ✓ cli.commands_alphabetical
   ✓ cli.target_exists  (27/27)
   ✓ cli.calculus_defined  (27/27)
-  ✓ cli.advertised_flags_exist  (12/12)
-  ✓ cli.docstring_flags_advertised  (23/23)
+  ✓ cli.advertised_flags_exist  (13/13)
+  ✓ cli.docstring_flags_advertised  (24/24)
   ✓ cli.subcommands_dispatch  (23/23)
-  ✓ cli.target_flags_advertised  (23/23)
+  ✓ cli.target_flags_advertised  (24/24)
   ✓ cli.verb_accepts_command_flags  (2/2)
   ✓ cli.completions_parse
   ✓ naming.target_stem_matches_command  (27/27)
@@ -283,7 +283,7 @@ check_cli_surface: |
   ✓ cli.every_form_listed  (27/27)
   ✓ cli.help_is_the_declaration  (28/28)
   ✓ cli.prose_holds_no_pair  (82/82)
-  ✓ cli.flag_not_axis_value  (24/24)
+  ✓ cli.flag_not_axis_value  (25/25)
   ✓ cli.block_identity_stable  (2/2)
   ✓ cli.block_convergence
   ✓ cli.step_invokes_verb  (3/3)
@@ -494,7 +494,7 @@ check_spent_stage: |
   ✓ stage.clean_leaves_no_spent_stage
 
 check_library_handed_over: |
-  ✓ library.names_every_file_handed_over  (2/2)
+  ✓ library.names_every_file_handed_over  (3/3)
 
 check_graft_is_a_mapping_or_a_list: |
   ✓ status.each_graft_is_a_mapping_or_a_list  (6/6)
@@ -809,7 +809,7 @@ stages:
     tier: code
     line: "253"
   check_cli_surface:
-    passes: 616
+    passes: 620
     failures: 0
     tier: code
     line: "256"
@@ -1059,7 +1059,7 @@ stages:
     tier: code
     line: "493"
   check_library_handed_over:
-    passes: 2
+    passes: 3
     failures: 0
     tier: code
     line: "496"
@@ -1109,8 +1109,8 @@ stages:
     tier: code
     line: "542"
 
-checks[code+schema]: 315 types, 2004/2004 invocations passing
-checks[code]: 256 types, 1235/1235 invocations passing
+checks[code+schema]: 315 types, 2009/2009 invocations passing
+checks[code]: 256 types, 1240/1240 invocations passing
 checks[schema]: 59 types, 769/769 invocations passing
 
-dev gate: PASS - code+schema 2004/2004 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2009/2009 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate

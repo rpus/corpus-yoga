@@ -3,9 +3,10 @@ library.py (corpus-yoga library) - the durable artifact library: its uuid-keyed 
 its status - the files Claude handed over in claude.ai conversations, as the held records name
 them, against what the library holds (issues/1245).
 
-    corpus-yoga library                 # status: per conversation, each revision of a file handed
-                                        # over the library lacks, by its uuid, with the address that
-                                        # serves it and each path read for it
+    corpus-yoga library                 # status: each conversation lacking a file, in one line, and
+                                        # the capture that fetches what it lacks, by the names it writes
+    corpus-yoga library --id <prefix>   # one conversation: each revision it lacks, by its uuid, with
+                                        # the address that serves it and each name read for it
 
 A file is handed over by a tool call whose result names it: `present_files` as a `local_resource`
 (its uuid, path, name and type), `SendUserFile` as `file_deliveries` (its uuid and path) - the
@@ -233,105 +234,161 @@ def placed(handings: list[Handing], names: set[str]) -> dict[str, list[Placed]]:
 @dataclass
 class Revision:
     """One revision of a file handed over that the library does not hold: its name, which revision
-    of how many, when it was handed over, the address that serves it, and what each path read for
-    it in the conversation's library directory holds; with the capture that fetches it."""
+    of how many, when it was handed over, the address that serves it where the account's
+    organization is recorded, and what each name read for it in the conversation's library
+    directory holds."""
     title: str
     revision: str
     handed_over: str
-    address: str
+    address: str | None
     standing: held.Standing
-    act: facts.Would | None = None
 
 
-def lacking_revision(conversation: str, placing: Placed, directory: Path, org: str | None) -> Revision:
-    """A revision the library does not hold, said with the paths read for it, its address where
-    the account's organization is recorded, and the capture that fetches it."""
+def lacking_revision(placing: Placed, org: str | None) -> Revision:
+    """A revision the library does not hold, with the names read for it and its address."""
     handing, name = placing.handing, placing.handing.name
-    found = {held.shown(directory / placing.own, folder=False): held.nothing(),
-             held.shown(directory / name, folder=False): facts.phrase('held, which revision unknown') if placing.bare else held.nothing()}
-    if handing.uuid is None:
-        address, act = facts.phrase('none - the record names no uuid'), None
-    elif org is None:
-        address = facts.phrase('unknown - {command} records the organization that serves it', command=spell.line('browser', 'fetch', provider='claude'))
-        act = None
-    else:
-        address = CLAUDE + file_request(org, handing.uuid)
-        act = facts.Would(spell.line('browser', 'capture', provider='claude', id=conversation), {handing.uuid: 1})
-    return Revision(name, facts.phrase('{n} of {of}', n=placing.n, of=placing.of), handing.at, address, held.Standing(found, False), act)
+    found = {placing.own: held.nothing(), name: facts.phrase('held, which revision unknown') if placing.bare else held.nothing()}
+    address = (facts.phrase('none - the record names no uuid') if handing.uuid is None
+               else None if org is None else CLAUDE + file_request(org, handing.uuid))
+    return Revision(name, facts.phrase('{n} of {of}', n=placing.n, of=placing.of), handing.at, address, held.Standing(found, False))
+
+
+@dataclass(frozen=True)
+class Reading:
+    """One held conversation against its library directory: the directory, or the pattern that
+    finds it where none is, the names it holds, and each file handed over, its revisions placed."""
+    uuid: str
+    key: str
+    directory: Path | None
+    folder: Path
+    names: frozenset[str]
+    by_path: dict[str, list[Placed]]
+
+    def lacking(self) -> list[Placed]:
+        return [placing for placings in self.by_path.values() for placing in placings if not placing.level]
+
+    def unexplained(self) -> list[str]:
+        explained = {Path(path).name for path in self.by_path} | {placing.own for placings in self.by_path.values() for placing in placings}
+        return sorted(self.names - explained)
+
+
+def reading(uuid: str, title: str, handings: list[Handing], library: Path) -> Reading:
+    directory = find(uuid, library)
+    names = library_names(directory)
+    return Reading(uuid, f'{uuid[:8]} {title}'.rstrip(), directory, directory or library / f'*-{uuid[:8]}', frozenset(names), placed(handings, names))
+
+
+def fetch_act() -> facts.Would:
+    """The fetch that records the account's organization, which addresses every file handed over."""
+    return facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1})
+
+
+def capture_act(read: Reading, org: str | None) -> facts.Would | None:
+    """The capture that fetches the revisions one conversation lacks, over the names it writes;
+    none where no organization addresses them or none has a uuid."""
+    names = {placing.own: 1 for placing in read.lacking() if placing.handing.uuid is not None}
+    return facts.Would(spell.line('browser', 'capture', provider='claude', id=read.uuid), names) if org and names else None
+
+
+def unaddressed(read: Reading, org: str | None) -> bool:
+    """Whether a revision the conversation lacks waits on the organization to be addressed."""
+    return org is None and any(placing.handing.uuid is not None for placing in read.lacking())
 
 
 @dataclass
 class Status:
     """Bare corpus-yoga library: what the records say Claude handed over, against what the
-    library holds, each revision it lacks, and each file it holds that no record explains."""
+    library holds - each conversation lacking a file in one line, and each file it holds that no
+    record explains - with the capture of each conversation over the revisions it lacks."""
     library: str = facts.named('library')
     lacking: dict[str, str] | str | None = None
     unexplained: dict[str, str] | str | None = None
-    conversations: dict[str, dict] | str | None = None
-    fetch: facts.Would | None = None   # where no organization is recorded to address a lacking file
+    acts: facts.Acts | None = None
 
 
 def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY, org: str | None = None) -> Status:
-    held_conversations = conversations(captures, exports)
-    revisions = names = held_names = 0
-    by_conversation: dict[str, dict] = {}
+    revisions = names = held_names = handing_conversations = 0
     lacking_by_conversation: dict[str, str] = {}
     unexplained_by_conversation: dict[str, str] = {}
-    handing_conversations = 0
-    unaddressed = False
+    acts: list[facts.Would] = []
+    waits = False
     found: set[Path] = set()
-    for uuid, (title, handings) in sorted(held_conversations.items(), key=lambda kv: kv[0]):
-        key = f'{uuid[:8]} {title}'.rstrip()
-        directory = find(uuid, library)
-        if directory is not None:
-            found.add(directory)
-        in_library = library_names(directory)
-        by_path = placed(handings, in_library)
-        if by_path:
+    for uuid, (title, handings) in sorted(conversations(captures, exports).items(), key=lambda kv: kv[0]):
+        read = reading(uuid, title, handings, library)
+        if read.directory is not None:
+            found.add(read.directory)
+        if read.by_path:
             handing_conversations += 1
-        lacking: dict[str, object] = {}
-        missing = missing_files = 0
-        for path, placings in by_path.items():
+        missing_files = 0
+        for placings in read.by_path.values():
             names += 1
             revisions += len(placings)
-            if placings[0].bare or any(placing.own in in_library for placing in placings):
+            if placings[0].bare or any(placing.own in read.names for placing in placings):
                 held_names += 1
             else:
                 missing_files += 1
-            for placing in placings:
-                if placing.level:
-                    continue
-                missing += 1
-                said = lacking_revision(uuid, placing, directory or library / f'*-{uuid[:8]}', org)
-                lacking[placing.handing.uuid or facts.phrase('no uuid in the record - {name} at {at}', name=placing.handing.name, at=placing.handing.at)] = said
-                unaddressed = unaddressed or (org is None and placing.handing.uuid is not None)
-        explained = {Path(path).name for path in by_path} | {placing.own for placings in by_path.values() for placing in placings}
-        unexplained = sorted(in_library - explained)
-        if unexplained:
-            lacking[facts.phrase('held, which no record explains')] = unexplained
-            unexplained_by_conversation[key] = facts.phrase('{n} held, which no record explains', n=len(unexplained))
+        lacking = read.lacking()
         if lacking:
-            by_conversation[key] = lacking
-        if missing:
-            lacking_by_conversation[key] = facts.phrase(
+            lacking_by_conversation[read.key] = facts.phrase(
                 '{missing_files} of {files} files missing - {missing} of {revisions} revisions',
-                missing_files=missing_files, files=len(by_path), missing=missing, revisions=sum(len(placings) for placings in by_path.values()))
+                missing_files=missing_files, files=len(read.by_path), missing=len(lacking), revisions=sum(len(placings) for placings in read.by_path.values()))
+        waits = waits or unaddressed(read, org)
+        if (act := capture_act(read, org)) is not None:
+            acts.append(act)
+        if read.unexplained():
+            unexplained_by_conversation[read.key] = facts.phrase('{n} held, which no record explains', n=len(read.unexplained()))
     for directory in sorted(d for d in library.iterdir() if d.is_dir() and d not in found) if library.is_dir() else []:
-        unheld = sorted(library_names(directory))
+        unheld = library_names(directory)
         if unheld:
             unexplained_by_conversation[directory.name] = facts.phrase('{n} held - no record holds its conversation', n=len(unheld))
-            by_conversation[directory.name] = {facts.phrase('held, which no record explains'): unheld}
+    if waits:
+        acts.append(fetch_act())
     said = facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
                         held=held_names, names=names, revisions=revisions, conversations=handing_conversations)
-    fetch = facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1}) if unaddressed else None
     return Status(said, lacking_by_conversation or facts.phrase('none'), unexplained_by_conversation or facts.phrase('none'),
-                  by_conversation or facts.phrase('none'), fetch)
+                  facts.Acts(tuple(acts)) if acts else None)
+
+
+@dataclass
+class Conversation:
+    """One held conversation asked after: its library directory, said once; each revision it
+    lacks, by the file's uuid, with the names read for it there; the files it holds that no record
+    explains; and the capture that fetches what it lacks, or the fetch that addresses it."""
+    conversation: str
+    folder: str
+    lacking: dict[str, Revision] | str
+    unexplained: list[str] | None = None
+    act: facts.Would | None = None
+
+
+@dataclass
+class Unresolved:
+    """A prefix that names no one held conversation."""
+    conversation: facts.Finding
+
+
+def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY,
+                       org: str | None = None) -> Conversation | Unresolved:
+    held_conversations = conversations(captures, exports)
+    named = [uuid for uuid in held_conversations if uuid.startswith(prefix)]
+    if len(named) != 1:
+        return Unresolved(facts.Finding(facts.phrase('{id} names {n} held conversation(s) - a prefix names exactly one', id=prefix, n=len(named))))
+    title, handings = held_conversations[named[0]]
+    read = reading(named[0], title, handings, library)
+    revisions = {placing.handing.uuid or facts.phrase('no uuid in the record - {name} at {at}', name=placing.handing.name, at=placing.handing.at):
+                 lacking_revision(placing, org) for placing in read.lacking()}
+    act = capture_act(read, org) or (fetch_act() if unaddressed(read, org) else None)
+    return Conversation(read.key, held.shown(read.folder), revisions or facts.phrase('none'), read.unexplained() or None, act)
 
 
 def main() -> int:
-    command_parser('library').parse_args()
-    facts.say_standing(status_facts(org=organization()))
-    return 0
+    asked = command_parser('library').parse_args().id
+    if asked is None:
+        facts.say_standing(status_facts(org=organization()))
+        return 0
+    said = conversation_facts(asked, org=organization())
+    facts.say_standing(said)
+    return 1 if isinstance(said, Unresolved) else 0
 
 
 if __name__ == '__main__':
