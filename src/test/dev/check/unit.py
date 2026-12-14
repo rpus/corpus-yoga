@@ -1703,7 +1703,7 @@ def check_library_handed_over(run) -> None:
     capture_line = lambda conversation: spell.line('browser', 'capture', provider='claude', id=conversation)   # noqa: E731
     fetch_line = spell.line('browser', 'fetch', provider='claude')
     offered = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
-    want_offered = {capture_line(first): {'a-v1.pdf': 1, 'b-v1.pdf': 1}, capture_line(second): {'c-v1.txt': 1}}
+    want_offered = {capture_line(first): {f'{held_dir}/a-v1.pdf': 1, f'{held_dir}/b-v1.pdf': 1}, capture_line(second): {f'{library}/*-{second[:8]}/c-v1.txt': 1}}
     unorganized_offered = sorted(status.facts.now_of(unorganized).get('MAY', {}))
     offers = offered == want_offered and unorganized_offered == [fetch_line] and plain(unorganized) == want
     run('library: the capture of each conversation lacking a revision is offered with the names it writes, and with no organization recorded, the fetch that records it', offers,
@@ -1759,7 +1759,8 @@ def check_library_numbers_by_name(run) -> None:
         said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG')
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     numbered = next(iter(acts.values()), None)
-    want = {'README-v1.md': 1, 'README-v2.md': 1, 'README-v3.md': 1, 'x-v1.txt': 1}
+    held_dir = beneath.parent
+    want = {f'{held_dir}/{name}': 1 for name in ('README-v1.md', 'README-v2.md', 'README-v3.md', 'x-v1.txt')}
     run('library: the revisions of a name are numbered across every path that handed it over, and held only at the top of the library directory',
         numbered == want, None if numbered == want else f'the capture would write {numbered!r}, where {want!r}', check='library.revisions_numbered_by_name')
 

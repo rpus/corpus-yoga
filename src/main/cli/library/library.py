@@ -298,9 +298,9 @@ def fetch_act() -> facts.Would:
 
 
 def capture_act(read: Reading, org: str | None) -> facts.Would | None:
-    """The capture that fetches the revisions one conversation lacks, over the names it writes;
-    none where no organization addresses them or none has a uuid."""
-    names = {placing.own: 1 for placing in read.lacking() if placing.handing.uuid is not None}
+    """The capture that fetches the revisions one conversation lacks, over the paths it writes them
+    at; none where no organization addresses them or none has a uuid."""
+    names = {held.shown(read.folder / placing.own, folder=False): 1 for placing in read.lacking() if placing.handing.uuid is not None}
     return facts.Would(spell.line('browser', 'capture', provider='claude', id=read.uuid), names) if org and names else None
 
 

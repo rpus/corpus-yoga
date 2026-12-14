@@ -91,12 +91,13 @@ def captured(provider: str, held_in: tuple[Path, Path] | None = None) -> dict[st
     return out
 
 
-def listed(provider: str, cid: str, standing: held.Standing, title: str | None = None, updated: str | None = None) -> Listed:
+def listed(provider: str, cid: str, standing: held.Standing, stage: Path, title: str | None = None, updated: str | None = None) -> Listed:
     """A chat nothing held brings level, with the address that opens it and the command that
-    captures it - never a bare id in a list that has left its provider behind."""
+    captures it over the stage folder it writes - never a bare id in a list that has left its
+    provider behind."""
     from capture import PROVIDERS
     return Listed(title, PROVIDERS[provider]['chat_url'].format(id=cid), updated, standing,
-                  facts.Would(spell.line('browser', 'capture', provider=provider, id=cid), {cid: 1}))
+                  facts.Would(spell.line('browser', 'capture', provider=provider, id=cid), {held.shown(stage.joinpath(*CAPTURES[provider], cid)): 1}))
 
 
 def claude_standing(cid: str, updated: str, roots: tuple[Path, Path], files: tuple[Path, int] | None = None) -> tuple[held.Standing, bool, bool]:
@@ -181,7 +182,7 @@ def account(provider: str, record: Path, held_in: tuple[Path, Path] | None = Non
             standing, held_any, current = claude_standing(cid, updated[cid], roots, files.get(cid))
             if not standing.level:
                 title = facts.plain_words(titles[cid]) if titles.get(cid) else None
-                unlevel[cid] = listed(provider, cid, standing, title, updated[cid])
+                unlevel[cid] = listed(provider, cid, standing, roots[0], title, updated[cid])
                 if not held_any:
                     new += 1
                 elif not current:
@@ -195,7 +196,7 @@ def account(provider: str, record: Path, held_in: tuple[Path, Path] | None = Non
             standing, held_any, compared = gemini_standing(cid, kept['ends'].get(cid), roots)
             ends += compared
             if not standing.level:
-                unlevel[cid] = listed(provider, cid, standing)
+                unlevel[cid] = listed(provider, cid, standing, roots[0])
                 new, grown = (new, grown + 1) if held_any else (new + 1, grown)
     return Account(kept['fetched'], len(ids), new, grown, len(set(chats) - set(ids)), ends, lacking, unlevel or 'none')
 
@@ -291,8 +292,8 @@ def artifacts(record: Path, held_in: tuple[Path, Path] | None = None) -> Artifac
     if not record.is_file():
         return Unfetched(facts.phrase('unfetched - no fetch has recorded what the account holds'),
                          facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1}))
-    held = json.loads(record.read_text())
-    listed = held['answer']['artifacts']
+    kept = json.loads(record.read_text())
+    listed = kept['answer']['artifacts']
     roots = held_in if held_in is not None else held_roots()
     doc: dict[str, Artifact] = {}
     invisible_doc: dict[str, Artifact] = {}
@@ -306,10 +307,11 @@ def artifacts(record: Path, held_in: tuple[Path, Path] | None = None) -> Artifac
         elif (source, type_) == ('code', None):
             held_here = standing(item, PLACES['published'], roots)
             code[item['id']] = Artifact(title, address, updated, held_here, None if held_here.level else
-                                        facts.Would(spell.line('browser', 'capture', provider='claude', artifact=item['id']), {item['id']: 1}))
+                                        facts.Would(spell.line('browser', 'capture', provider='claude', artifact=item['id']),
+                                                    {held.shown(roots[0] / PLACES['published'] / item['id']): 1}))
         else:
             unsorted[item['id']] = Unsorted(title, address, source, type_)
-    return Artifacts(held['fetched'], len(listed), Chat(doc or 'none', invisible_doc or 'none'), Code(code or 'none'), unsorted or None)
+    return Artifacts(kept['fetched'], len(listed), Chat(doc or 'none', invisible_doc or 'none'), Code(code or 'none'), unsorted or None)
 
 
 def unheld(reading: Artifacts | Unfetched) -> Unheld | None:

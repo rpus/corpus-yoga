@@ -708,14 +708,17 @@ def check_uncaptured_chat(run) -> None:
     run('browser: a chat new since its capture is said with the address that opens it', addressed == want_addressed,
         None if addressed == want_addressed else f'the reader said {chats!r}, where {expected!r}', check='browser.uncaptured_chat_gives_its_address')
     offered = {uuid[:8]: f'--id {uuid}' in acts for uuid in (fresh, grown, level)}
+    # each capture names the folder it writes, never the id its command already names
+    writes = {uuid[:8]: (f'"{stage}/claude/chat/API-capture/{uuid}/": 1' in acts, f'"{uuid}": 1' in acts) for uuid in (fresh, grown, level)}
     claude_said = said['claude'] if isinstance(said['claude'], dict) else {}
     counts = ('chats listed', 'new since capture', 'grown since capture', 'captured but no longer listed', 'lacking files handed over')
     counted = {key: claude_said.get(key) for key in counts}
     whole = (chats == expected and offered == {fresh[:8]: True, grown[:8]: True, level[:8]: True}
+             and writes == {uuid[:8]: (True, False) for uuid in (fresh, grown, level)}
              and counted == dict(zip(counts, (3, 1, 1, 1, 1)))
              and (recorded or {}).get('org') == 'ORG')
     run('browser: each chat nothing held brings level is said with each folder read and what it holds', whole,
-        None if whole else f'the chats read {chats!r}, where {expected!r}; the captures offered {offered}; the counts {counted}; the fetch recorded {recorded!r}',
+        None if whole else f'the chats read {chats!r}, where {expected!r}; the captures offered {offered}, each naming the stage folder it writes and not its id: {writes}; the counts {counted}; the fetch recorded {recorded!r}',
         check='browser.chat_standing_names_each_folder')
 
 
@@ -768,9 +771,11 @@ def check_published_standing(run) -> None:
     updated = {uuid[:8]: (published.get(uuid) or {}).get('updated') for uuid in (fresh, moved, level)}
     listed = {fresh[:8]: '2026-12-13T10:00:00Z', moved[:8]: '2026-12-13T11:00:00Z', level[:8]: '2026-09-06T17:17:04Z'}
     offered = {uuid[:8]: f'--artifact {uuid}' in acts for uuid in (fresh, moved, level)}
-    held = standings == expected and updated == listed and offered == {fresh[:8]: True, moved[:8]: True, level[:8]: False}
+    writes = {uuid[:8]: (f'"{folder(stage, uuid)}": 1' in acts, f'"{uuid}": 1' in acts) for uuid in (fresh, moved)}
+    held = (standings == expected and updated == listed and offered == {fresh[:8]: True, moved[:8]: True, level[:8]: False}
+            and writes == {fresh[:8]: (True, False), moved[:8]: (True, False)})
     run('browser: each published artifact is said with its standing, and its capture offered', held,
-        None if held else f'the standings read {standings}, where {expected}; the listing\'s updates {updated}, where {listed}; the captures offered {offered}',
+        None if held else f'the standings read {standings}, where {expected}; the listing\'s updates {updated}, where {listed}; the captures offered {offered}, each naming the stage folder it writes and not its id: {writes}',
         check='browser.published_standing_offers_capture')
 
 
