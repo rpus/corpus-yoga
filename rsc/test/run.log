@@ -1,4 +1,4 @@
-run.py: code+schema 2015/2015
+run.py: code+schema 2022/2022
 
 
 check_reply_without_text: |
@@ -290,20 +290,20 @@ check_cli_surface: |
   ✓ effects.sends_are_dispatched
   ✓ python.pyright_clean
   ✓ output.plan_lines_name_their_target  (86/86)
-  ✓ structure.file_at_level_of_subject  (49/49)
+  ✓ structure.file_at_level_of_subject  (50/50)
   ✓ structure.cli_declaration_mirrors_the_api  (28/28)
-  ✓ structure.cli_declaration_validates  (83/83)
+  ✓ structure.cli_declaration_validates  (84/84)
   ✓ cli.every_form_listed  (27/27)
   ✓ cli.help_is_the_declaration  (28/28)
-  ✓ cli.prose_holds_no_pair  (82/82)
+  ✓ cli.prose_holds_no_pair  (83/83)
   ✓ cli.flag_not_axis_value  (25/25)
   ✓ cli.block_identity_stable  (2/2)
   ✓ cli.block_convergence
   ✓ cli.step_invokes_verb  (3/3)
 
 check_cli_verb_help: |
-  ✓ cli.verb_help_is_the_nouns_entry  (78/78)
-  ✓ cli.verb_help_answered  (55/55)
+  ✓ cli.verb_help_is_the_nouns_entry  (79/79)
+  ✓ cli.verb_help_answered  (56/56)
   ✓ cli.refusal_is_the_declaration  (3/3)
 
 check_cli_exclusive_classes: |
@@ -514,6 +514,12 @@ check_library_numbers_by_name: |
 
 check_library_refused_is_uncapturable: |
   ✓ library.refused_is_uncapturable
+
+check_library_rebuilds_from_the_record: |
+  ✓ library.rebuilds_from_the_record
+
+check_library_rebuilt_holds_what_uncapturable_cannot: |
+  ✓ library.rebuilt_holds_what_uncapturable_cannot
 
 check_graft_is_a_mapping_or_a_list: |
   ✓ status.each_graft_is_a_mapping_or_a_list  (5/5)
@@ -848,12 +854,12 @@ stages:
     tier: code
     line: "266"
   check_cli_surface:
-    passes: 620
+    passes: 623
     failures: 0
     tier: code
     line: "269"
   check_cli_verb_help:
-    passes: 136
+    passes: 138
     failures: 0
     tier: code
     line: "304"
@@ -1112,54 +1118,64 @@ stages:
     failures: 0
     tier: code
     line: "515"
+  check_library_rebuilds_from_the_record:
+    passes: 1
+    failures: 0
+    tier: code
+    line: "518"
+  check_library_rebuilt_holds_what_uncapturable_cannot:
+    passes: 1
+    failures: 0
+    tier: code
+    line: "521"
   check_graft_is_a_mapping_or_a_list:
     passes: 5
     failures: 0
     tier: code
-    line: "518"
+    line: "524"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "521"
+    line: "527"
   check_reference:
     passes: 21
     failures: 0
     tier: schema
-    line: "524"
+    line: "530"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "530"
+    line: "536"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "536"
+    line: "542"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "539"
+    line: "545"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "544"
+    line: "550"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "547"
+    line: "553"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "561"
+    line: "567"
 
-checks[code+schema]: 322 types, 2015/2015 invocations passing
-checks[code]: 263 types, 1246/1246 invocations passing
+checks[code+schema]: 324 types, 2022/2022 invocations passing
+checks[code]: 265 types, 1253/1253 invocations passing
 checks[schema]: 59 types, 769/769 invocations passing
 
-dev gate: PASS - code+schema 2015/2015 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2022/2022 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate

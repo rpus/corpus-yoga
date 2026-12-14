@@ -11,12 +11,19 @@ them, against what the library holds (issues/1245).
 A file is handed over by a tool call whose result names it: `present_files` as a `local_resource`
 (its uuid, path, name and type), `SendUserFile` as `file_deliveries` (its uuid and path) - the
 latter in the API capture alone, the export writing that result with no deliveries. A path handed
-over n times is n revisions, each with its own uuid, in the order the record hands them over. The
-n-th revision of a name is held at <stem>-v<n><ext> in the conversation's library directory, where
-the browser capture writes it, fetched from the account's organization's files request
-(issues/1247); a bare name, downloaded by hand, is that revision where the name was handed over
-once, and held, which revision unknown, where more than once. Nothing here fetches: the capture of
-each conversation lacking a revision is offered under now:.
+over n times is n revisions, each with its own uuid, in the order the record hands them over.
+
+Where a file stands in a conversation's library directory says how it came to be held
+(issues/1273). The n-th revision of a name fetched is held at <stem>-v<n><ext> at the top, where
+the browser capture writes it from the account's organization's files request (issues/1247); a
+copy the person saved stands at the top or in a folder of the person's own, and a bare name is
+that revision where the name was handed over once, and held, which revision unknown, where more
+than once. A revision rebuilt from the held record (rebuild.py) stands at rebuilt/<stem>-v<n><ext>
+and is held, rebuilt. The answer claude.ai gave a capture refused a revision stands at
+uncapturable/<stem>-v<n><ext>.txt, and is no copy of it. A file any other name holds whose bytes are
+a rebuilt revision is that revision, identified. Nothing here fetches: the capture of each
+conversation lacking a revision is offered under now:, and corpus-yoga browser rebuild, which writes
+each refused revision the record rebuilds - the browser command alone writes the library.
 
 data/output/artifacts/claude/chat/downloaded/ outlives any one export batch, so its directories are
 keyed by identity with presentation as dressing: <ordinal>-<slug>-<uuid8>, where
@@ -38,11 +45,12 @@ rsc/naming/library_dir_vintages.csv.
 """
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from declared_parser import command_parser
 import facts
 import held
+import rebuild
 import spell
 import tier  # the tiers, one home (issues/702)
 
@@ -174,10 +182,34 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
     return out
 
 
-def library_names(directory: Path | None) -> set[str]:
-    """The names one library directory holds at any depth - a copy downloaded by hand may stand in a
-    folder of its own, and the capture, which writes at the top, never writes over a name standing there."""
-    return {p.name for p in directory.rglob('*') if p.is_file()} if directory is not None and directory.is_dir() else set()
+REBUILT = 'rebuilt'
+UNCAPTURABLE = 'uncapturable'
+REFUSAL = '.txt'
+
+
+@dataclass(frozen=True)
+class Shelf:
+    """What one library directory holds, by where it stands: each file by its path within the
+    directory; the names held fetched or saved, at any depth outside rebuilt/ and uncapturable/ - a
+    copy downloaded by hand may stand in a folder of its own, and the capture, which writes at the
+    top, never writes over a name standing there; the names rebuilt; and the names refused."""
+    files: dict[str, Path] = field(default_factory=dict)
+    names: frozenset[str] = frozenset()
+    rebuilt: frozenset[str] = frozenset()
+    refused: frozenset[str] = frozenset()
+
+
+def shelf(directory: Path | None) -> Shelf:
+    """What one library directory holds, by where it stands."""
+    if directory is None or not directory.is_dir():
+        return Shelf()
+    files = {p.relative_to(directory).as_posix(): p for p in sorted(directory.rglob('*')) if p.is_file()}
+    folder = lambda within: within.split('/', 1)[0] if '/' in within else None  # noqa: E731
+    return Shelf(files,
+                 frozenset(p.name for within, p in files.items() if folder(within) not in (REBUILT, UNCAPTURABLE)),
+                 frozenset(within.split('/', 1)[1] for within in files if folder(within) == REBUILT),
+                 frozenset(within.split('/', 1)[1].removesuffix(REFUSAL) for within in files
+                           if folder(within) == UNCAPTURABLE and within.endswith(REFUSAL)))
 
 
 def revision_name(name: str, n: int) -> str:
@@ -187,12 +219,16 @@ def revision_name(name: str, n: int) -> str:
 
 
 CLAUDE = 'https://claude.ai'
-REFUSAL = '.error.txt'
 
 
 def refusal_name(own: str) -> str:
-    """The name the answer a refused revision was given is held under, beside its own name."""
-    return own + REFUSAL
+    """Where the answer a refused revision was given stands within its library directory."""
+    return f'{UNCAPTURABLE}/{own}{REFUSAL}'
+
+
+def rebuilt_name(own: str) -> str:
+    """Where a revision rebuilt from the held record stands within its library directory."""
+    return f'{REBUILT}/{own}'
 
 
 def refusal_text(address: str, status: int, message: str, at: str) -> str:
@@ -221,9 +257,10 @@ def organization() -> str | None:
 
 @dataclass(frozen=True)
 class Placed:
-    """One revision of a file handed over, against the names its library directory holds: which
-    revision of how many, the name its own is held under, whether the bare name is held, and
-    whether either brings it level, or whether a capture was refused it."""
+    """One revision of a file handed over, against what its library directory holds: which
+    revision of how many, the name its own is held under, whether the bare name is held, whether
+    a capture was refused it, how the record rebuilds it, and the names that hold it - its own,
+    the bare name of a file handed over once, its rebuilt name, or a file whose bytes it is."""
     handing: Handing
     n: int
     of: int
@@ -231,30 +268,73 @@ class Placed:
     bare: bool
     level: bool
     refused: bool = False
+    rebuilt: rebuild.Rebuilt | None = None
+
+    @property
+    def rebuildable(self) -> bool:
+        """Whether the held record rebuilds its text."""
+        return self.rebuilt is not None and self.rebuilt.text is not None
 
     @property
     def wanted(self) -> bool:
         """Whether a capture would fetch it: neither held nor refused."""
         return not self.level and not self.refused
 
+    @property
+    def to_rebuild(self) -> bool:
+        """Whether a rebuild would write it: refused, not held, and rebuilt by the record."""
+        return not self.level and self.refused and self.rebuildable
 
-def placed(handings: list[Handing], names: set[str]) -> dict[str, list[Placed]]:
+    @property
+    def lost(self) -> bool:
+        """Whether nothing holds it: refused, and the record does not rebuild it."""
+        return not self.level and self.refused and not self.rebuildable
+
+
+def identified(store: Shelf, by_name: dict[str, list[Placed]]) -> dict[str, Placed | None]:
+    """Each file the directory holds outside rebuilt/ and uncapturable/ whose bytes are a revision
+    the record rebuilds, by its path within the directory, with that revision - but for the bare
+    name of a file handed over once, which is that revision by name; and each bare name of a file
+    handed over more than once, with None where its bytes are none of them."""
+    texts: dict[bytes, Placed] = {}
+    for placings in by_name.values():
+        for placing in placings:
+            if placing.rebuildable and placing.rebuilt is not None and placing.rebuilt.text is not None:
+                texts.setdefault(placing.rebuilt.text.encode(), placing)
+    sizes = {len(text) for text in texts}
+    out: dict[str, Placed | None] = {}
+    for within, path in store.files.items():
+        if within.split('/', 1)[0] in (REBUILT, UNCAPTURABLE) and '/' in within:
+            continue
+        found = texts.get(path.read_bytes()) if path.stat().st_size in sizes else None
+        if found is not None and found.own != path.name and not (found.of == 1 and path.name == found.handing.name):
+            out[within] = found
+        elif found is None and len(by_name.get(path.name, [])) > 1 and any(p.rebuildable for p in by_name[path.name]):
+            out[within] = None
+    return out
+
+
+def placed(handings: list[Handing], store: Shelf, rebuilds: dict[str, rebuild.Rebuilt] | None = None) -> dict[str, list[Placed]]:
     """Each file one conversation handed over, by the name it is written under, as its revisions
-    placed against the names its library directory holds: numbered across every path that handed
-    the name over, in the order they were handed over, since the library holds files by name; a
-    revision held at its own name is level, and a bare name is the one revision of a file handed
-    over once; a revision whose refusal record stands was refused."""
+    placed against what its library directory holds: numbered across every path that handed the
+    name over, in the order they were handed over, since the library holds files by name; a
+    revision held at its own name, rebuilt, or identified by its bytes is level, and a bare name is
+    the one revision of a file handed over once; a revision whose refusal record stands was
+    refused."""
+    rebuilds = rebuilds or {}
     by_name: dict[str, list[Handing]] = {}
     for handing in handings:
         by_name.setdefault(handing.name, []).append(handing)
-    out: dict[str, list[Placed]] = {}
+    first: dict[str, list[Placed]] = {}
     for name, revisions in by_name.items():
-        bare = name in names
-        out[name] = [Placed(handing, n, len(revisions), revision_name(name, n), bare,
-                            revision_name(name, n) in names or bare and len(revisions) == 1,
-                            refusal_name(revision_name(name, n)) in names)
-                     for n, handing in enumerate(revisions, 1)]
-    return out
+        bare = name in store.names
+        first[name] = [Placed(handing, n, len(revisions), revision_name(name, n), bare,
+                              revision_name(name, n) in store.names or revision_name(name, n) in store.rebuilt or bare and len(revisions) == 1,
+                              revision_name(name, n) in store.refused, rebuilds.get(handing.uuid) if handing.uuid else None)
+                       for n, handing in enumerate(revisions, 1)]
+    known = {placing.own for found in identified(store, first).values() if found is not None for placing in [found]}
+    return {name: [Placed(p.handing, p.n, p.of, p.own, p.bare, p.level or p.own in known, p.refused, p.rebuilt) for p in placings]
+            for name, placings in first.items()}
 
 
 @dataclass
@@ -270,10 +350,13 @@ class Revision:
     standing: held.Standing
 
 
-def lacking_revision(placing: Placed, org: str | None) -> Revision:
+def lacking_revision(placing: Placed, org: str | None, read: 'Reading | None' = None) -> Revision:
     """A revision the library does not hold, with the names read for it and its address."""
     handing, name = placing.handing, placing.handing.name
     found = {placing.own: held.nothing(), name: facts.phrase('held, which revision unknown') if placing.bare else held.nothing()}
+    if placing.to_rebuild and read is not None:
+        found[refusal_name(placing.own)] = refusal_answer(read.at(refusal_name(placing.own)))
+        found[rebuilt_name(placing.own)] = held.nothing()
     address = (facts.phrase('none - the record names no uuid') if handing.uuid is None
                else None if org is None else CLAUDE + file_request(org, handing.uuid))
     return Revision(name, facts.phrase('{n} of {of}', n=placing.n, of=placing.of), handing.at, address, held.Standing(found, False))
@@ -282,43 +365,72 @@ def lacking_revision(placing: Placed, org: str | None) -> Revision:
 @dataclass(frozen=True)
 class Reading:
     """One held conversation against its library directory: the directory, or the pattern that
-    finds it where none is, the names it holds, and each file handed over, its revisions placed."""
+    finds it where none is, what it holds, and each file handed over, its revisions placed."""
     uuid: str
     key: str
     directory: Path | None
     folder: Path
-    names: frozenset[str]
+    store: Shelf
     by_name: dict[str, list[Placed]]
 
+    def placings(self) -> list[Placed]:
+        return [placing for placings in self.by_name.values() for placing in placings]
+
+    def wanted(self) -> list[Placed]:
+        """The revisions a capture would fetch."""
+        return [placing for placing in self.placings() if placing.wanted]
+
     def lacking(self) -> list[Placed]:
-        return [placing for placings in self.by_name.values() for placing in placings if placing.wanted]
+        """The revisions nothing holds that a capture would fetch or a rebuild would write."""
+        return [placing for placing in self.placings() if placing.wanted or placing.to_rebuild]
+
+    def to_rebuild(self) -> list[Placed]:
+        return [placing for placing in self.placings() if placing.to_rebuild]
 
     def refused(self) -> list[Placed]:
-        return [placing for placings in self.by_name.values() for placing in placings if not placing.level and placing.refused]
+        """The revisions nothing holds, claude.ai refused, and the record does not rebuild."""
+        return [placing for placing in self.placings() if placing.lost]
+
+    def identified(self) -> dict[str, Placed | None]:
+        return identified(self.store, self.by_name)
 
     def unexplained(self) -> list[str]:
-        explained = set(self.by_name) | {name for placings in self.by_name.values() for placing in placings
-                                         for name in (placing.own, refusal_name(placing.own))}
-        return sorted(self.names - explained)
+        """Each file the directory holds, by its path within it, that no record explains."""
+        names = set(self.by_name) | {placing.own for placing in self.placings()}
+        records = {name for placing in self.placings() for name in (refusal_name(placing.own), rebuilt_name(placing.own))}
+        known = {within for within, found in self.identified().items() if found is not None}
+        return [within for within, path in self.store.files.items()
+                if within not in records and within not in known and (within.split('/', 1)[0] in (REBUILT, UNCAPTURABLE) or path.name not in names)]
 
-    def held_at(self, name: str) -> Path | None:
-        """Where a name this directory holds stands, at any depth."""
-        return next(self.directory.rglob(name), None) if self.directory is not None else None
+    def at(self, within: str) -> Path:
+        return (self.directory or self.folder) / within
 
 
 def refused_revision(placing: Placed, read: Reading) -> Revision:
-    """A revision a capture was refused, with the answer its record holds."""
+    """A revision a capture was refused and the record does not rebuild, with the answer its
+    record holds and why the record does not rebuild it."""
     record = refusal_name(placing.own)
-    kept = read.held_at(record)
+    kept = read.store.files.get(record)
     handing = placing.handing
+    why = placing.rebuilt.why if placing.rebuilt is not None and placing.rebuilt.why else facts.phrase('no call the record holds writes its text')
     return Revision(handing.name, facts.phrase('{n} of {of}', n=placing.n, of=placing.of), handing.at, None,
-                    held.Standing({record: refusal_answer(kept) if kept is not None else held.nothing()}, False))
+                    held.Standing({record: refusal_answer(kept) if kept is not None else held.nothing(),
+                                   rebuilt_name(placing.own): facts.phrase('not rebuildable - {why}', why=why)}, False))
 
 
-def reading(uuid: str, title: str, handings: list[Handing], library: Path) -> Reading:
+def record_of(uuid: str, captures: Path) -> dict | None:
+    """A conversation's held API capture, the record that holds its tool calls."""
+    path = captures / uuid / f'{uuid}.json'
+    record = json.loads(path.read_text()) if path.is_file() else None
+    return record if isinstance(record, dict) else None
+
+
+def reading(uuid: str, title: str, handings: list[Handing], library: Path, captures: Path = CAPTURES) -> Reading:
     directory = find(uuid, library)
-    names = library_names(directory)
-    return Reading(uuid, f'{uuid[:8]} {title}'.rstrip(), directory, directory or library / f'*-{uuid[:8]}', frozenset(names), placed(handings, names))
+    store = shelf(directory)
+    record = record_of(uuid, captures) if handings else None
+    rebuilds = rebuild.rebuilt(record) if record is not None else {}
+    return Reading(uuid, f'{uuid[:8]} {title}'.rstrip(), directory, directory or library / f'*-{uuid[:8]}', store, placed(handings, store, rebuilds))
 
 
 def lacking_of(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY) -> dict[str, tuple[Path, int]]:
@@ -327,8 +439,8 @@ def lacking_of(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path
     many it lacks."""
     out: dict[str, tuple[Path, int]] = {}
     for uuid, (title, handings) in conversations(captures, exports).items():
-        read = reading(uuid, title, handings, library)
-        lacking = sum(1 for placing in read.lacking() if placing.handing.uuid is not None)
+        read = reading(uuid, title, handings, library, captures)
+        lacking = sum(1 for placing in read.wanted() if placing.handing.uuid is not None)
         if lacking:
             out[uuid] = (read.folder, lacking)
     return out
@@ -342,13 +454,19 @@ def fetch_act() -> facts.Would:
 def capture_act(read: Reading, org: str | None) -> facts.Would | None:
     """The capture that fetches the revisions one conversation lacks, over the paths it writes them
     at; none where no organization addresses them or none has a uuid."""
-    names = {held.shown(read.folder / placing.own, folder=False): 1 for placing in read.lacking() if placing.handing.uuid is not None}
+    names = {held.shown(read.folder / placing.own, folder=False): 1 for placing in read.wanted() if placing.handing.uuid is not None}
     return facts.Would(spell.line('browser', 'capture', provider='claude', id=read.uuid), names) if org and names else None
+
+
+def rebuild_act(read: Reading) -> facts.Would | None:
+    """The rebuild that writes each refused revision the record rebuilds, over the paths it writes."""
+    names = {held.shown(read.folder / rebuilt_name(placing.own), folder=False): 1 for placing in read.to_rebuild()}
+    return facts.Would(spell.line('browser', 'rebuild'), names) if names else None
 
 
 def unaddressed(read: Reading, org: str | None) -> bool:
     """Whether a revision the conversation lacks waits on the organization to be addressed."""
-    return org is None and any(placing.handing.uuid is not None for placing in read.lacking())
+    return org is None and any(placing.handing.uuid is not None for placing in read.wanted())
 
 
 @dataclass
@@ -372,7 +490,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     waits = False
     found: set[Path] = set()
     for uuid, (title, handings) in sorted(conversations(captures, exports).items(), key=lambda kv: kv[0]):
-        read = reading(uuid, title, handings, library)
+        read = reading(uuid, title, handings, library, captures)
         if read.directory is not None:
             found.add(read.directory)
         if read.by_name:
@@ -381,7 +499,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
         for placings in read.by_name.values():
             names += 1
             revisions += len(placings)
-            if placings[0].bare or any(placing.own in read.names for placing in placings):
+            if placings[0].bare or any(placing.level for placing in placings):
                 held_names += 1
             else:
                 missing_files += 1
@@ -391,15 +509,16 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
                 '{missing_files} of {files} files missing - {missing} of {revisions} revisions',
                 missing_files=missing_files, files=len(read.by_name), missing=len(lacking), revisions=sum(len(placings) for placings in read.by_name.values()))
         if read.refused():
-            refused_by_conversation[read.key] = facts.phrase('{n} revision(s) refused - each {record} holds the answer claude.ai gave',
-                                                             n=len(read.refused()), record=REFUSAL)
+            refused_by_conversation[read.key] = facts.phrase("{n} revision(s) refused - claude.ai's answer to each stands in {folder}",
+                                                             n=len(read.refused()), folder=f'{UNCAPTURABLE}/')
         waits = waits or unaddressed(read, org)
-        if (act := capture_act(read, org)) is not None:
-            acts.append(act)
+        for act in (capture_act(read, org), rebuild_act(read)):
+            if act is not None:
+                acts.append(act)
         if read.unexplained():
             unexplained_by_conversation[read.key] = facts.phrase('{n} held, which no record explains', n=len(read.unexplained()))
     for directory in sorted(d for d in library.iterdir() if d.is_dir() and d not in found) if library.is_dir() else []:
-        unheld = library_names(directory)
+        unheld = shelf(directory).files
         if unheld:
             unexplained_by_conversation[directory.name] = facts.phrase('{n} held - no record holds its conversation', n=len(unheld))
     if waits:
@@ -419,8 +538,10 @@ class Conversation:
     folder: str
     lacking: dict[str, Revision] | str
     uncapturable: dict[str, Revision] | None = None
+    rebuilt: dict[str, str] | None = None
+    identified: dict[str, str] | None = None
     unexplained: list[str] | None = None
-    act: facts.Would | None = None
+    act: facts.Would | facts.Acts | None = None
 
 
 @dataclass
@@ -436,12 +557,34 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
     if len(named) != 1:
         return Unresolved(facts.Finding(facts.phrase('{id} names {n} held conversation(s) - a prefix names exactly one', id=prefix, n=len(named))))
     title, handings = held_conversations[named[0]]
-    read = reading(named[0], title, handings, library)
+    read = reading(named[0], title, handings, library, captures)
     by = lambda placing: placing.handing.uuid or facts.phrase('no uuid in the record - {name} at {at}', name=placing.handing.name, at=placing.handing.at)  # noqa: E731
-    revisions = {by(placing): lacking_revision(placing, org) for placing in read.lacking()}
+    revisions = {by(placing): lacking_revision(placing, org, read) for placing in read.lacking()}
     refused = {by(placing): refused_revision(placing, read) for placing in read.refused()}
-    act = capture_act(read, org) or (fetch_act() if unaddressed(read, org) else None)
-    return Conversation(read.key, held.shown(read.folder), revisions or facts.phrase('none'), refused or None, read.unexplained() or None, act)
+    which = lambda placing: facts.phrase('{name}, revision {n} of {of}', name=placing.handing.name, n=placing.n, of=placing.of)  # noqa: E731
+    rebuilt = {rebuilt_name(placing.own): which(placing) for placing in read.placings() if placing.own in read.store.rebuilt}
+    known = {within: which(found) if found is not None else facts.phrase('none of the {n} revisions rebuilt', n=sum(p.rebuildable for p in read.by_name[Path(within).name]))
+             for within, found in read.identified().items()}
+    acts = [act for act in (capture_act(read, org) or (fetch_act() if unaddressed(read, org) else None), rebuild_act(read)) if act is not None]
+    act = acts[0] if len(acts) == 1 else facts.Acts(tuple(acts)) if acts else None
+    return Conversation(read.key, held.shown(read.folder), revisions or facts.phrase('none'), refused or None, rebuilt or None, known or None,
+                        read.unexplained() or None, act)
+
+
+def rebuild_all(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY) -> list[Path]:
+    """Each refused revision the held record rebuilds, written at rebuilt/<stem>-v<n><ext> in its
+    conversation's library directory, never over a file standing there; the paths written."""
+    made: list[Path] = []
+    for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
+        read = reading(uuid, title, handings, library, captures)
+        for placing in read.to_rebuild():
+            target = read.at(rebuilt_name(placing.own))
+            if read.directory is None or target.exists() or placing.rebuilt is None or placing.rebuilt.text is None:
+                continue
+            target.parent.mkdir(exist_ok=True)
+            target.write_text(placing.rebuilt.text)
+            made.append(target)
+    return made
 
 
 def main() -> int:

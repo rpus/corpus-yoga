@@ -1768,11 +1768,12 @@ def check_library_numbers_by_name(run) -> None:
 
 @check(tier='code', on=['src/main/cli/library'], says=('library.refused_is_uncapturable',))
 def check_library_refused_is_uncapturable(run) -> None:
-    """A revision whose <stem>-v<n><ext>.error.txt stands in the conversation's library directory
-    was refused when a capture asked for it, and the file holds the answer claude.ai gave: the
-    library says it under uncapturable, with that answer, and neither counts it lacking nor offers
-    a capture of it, and the .error.txt is explained (issues/1270). Over a planted capture that
-    hands x.svg and y.txt over once each, x.svg refused."""
+    """A revision whose uncapturable/<stem>-v<n><ext>.txt stands in the conversation's library
+    directory was refused when a capture asked for it, and the file holds the answer claude.ai
+    gave: the library says it under uncapturable, with that answer, and neither counts it lacking
+    nor offers a capture of it, and the record is explained (issues/1270, issues/1273). Over a
+    planted capture that hands x.svg and y.txt over once each, x.svg refused and no call in the
+    record writing its text."""
     import importlib.util
     import tempfile
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
@@ -1791,17 +1792,19 @@ def check_library_refused_is_uncapturable(run) -> None:
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
         directory = root / 'library' / f'1-fourth-{conversation[:8]}'
         directory.mkdir(parents=True)
-        (directory / 'x-v1.svg.error.txt').write_text(refusal)
+        (directory / 'uncapturable').mkdir()
+        (directory / 'uncapturable' / 'x-v1.svg.txt').write_text(refusal)
         said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG')
         asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', root / 'library', org='ORG')
         lacking = status.lacking_of(root / 'captures', root / 'exports', root / 'library')
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     uncapturable = getattr(said, 'uncapturable', None)
-    want_status = {'c4cccccc fourth': '1 revision(s) refused - each .error.txt holds the answer claude.ai gave'}
+    want_status = {'c4cccccc fourth': "1 revision(s) refused - claude.ai's answer to each stands in uncapturable/"}
     revisions = getattr(asked, 'uncapturable', None)
     standing = {uuid: revision.standing.found for uuid, revision in revisions.items()} if isinstance(revisions, dict) else revisions
-    want_standing = {'u1': {'x-v1.svg.error.txt': '404 Missing files on 2026-12-14T12:20:00Z'}}
+    want_standing = {'u1': {status.refusal_name('x-v1.svg'): '404 Missing files on 2026-12-14T12:20:00Z',
+                            status.rebuilt_name('x-v1.svg'): 'not rebuildable - no call the record holds writes its text'}}
     still = sorted(asked.lacking) if isinstance(getattr(asked, 'lacking', None), dict) else getattr(asked, 'lacking', None)
     whole = (uncapturable == want_status and offered == {f'{directory}/y-v1.txt': 1} and said.unexplained == status.facts.phrase('none')
              and standing == want_standing and still == ['u2'] and lacking == {conversation: (directory, 1)})
@@ -1809,6 +1812,113 @@ def check_library_refused_is_uncapturable(run) -> None:
         None if whole else (f'the status says uncapturable {uncapturable!r}, offers {offered!r}, unexplained {said.unexplained!r}; '
                             f'the conversation says uncapturable {standing!r}, lacking {still!r}; lacking_of reads {lacking!r}'),
         check='library.refused_is_uncapturable')
+
+
+def planted_session() -> dict:
+    """A conversation record whose calls write, edit, view, copy and hand over files on two branches,
+    with one edit claude.ai answered as done that finds its old text nowhere, and a PDF no call writes."""
+    def use(at, name, uid, **inp):
+        return {'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at}
+
+    def done(uid, said='ok', handed=()):
+        return {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False,
+                'content': [{'type': 'text', 'text': said}] + [{'type': 'local_resource', 'file_path': path, 'uuid': file} for path, file in handed]}
+
+    out = '/mnt/user-data/outputs/x.tex'
+    return {'uuid': 'c5cccccc-0000-4000-8000-000000000005', 'name': 'fifth', 'chat_messages': [
+        {'uuid': 'h1', 'parent_message_uuid': None, 'sender': 'human', 'created_at': 't00', 'content': []},
+        {'uuid': 'a1', 'parent_message_uuid': 'h1', 'sender': 'assistant', 'created_at': 't01', 'content': [
+            use('t01', 'create_file', 'c1', path=out, file_text='a\nb\n'), done('c1'),
+            use('t02', 'present_files', 'p1', filepaths=[out]), done('p1', handed=[(out, 'u1')]),
+            use('t03', 'str_replace', 'r1', path=out, old_str='b', new_str='c'), done('r1'),
+            use('t04', 'view', 'v1', path=out), done('v1', '     1\ta\n     2\tc\n     3\t'),
+            use('t05', 'present_files', 'p2', filepaths=[out]), done('p2', handed=[(out, 'u2')])]},
+        {'uuid': 'h2', 'parent_message_uuid': 'a1', 'sender': 'human', 'created_at': 't06', 'content': []},
+        {'uuid': 'a3', 'parent_message_uuid': 'h3', 'sender': 'assistant', 'created_at': 't09', 'content': [
+            use('t09', 'present_files', 'p3', filepaths=[out]), done('p3', handed=[(out, 'u3')]),
+            use('t10', 'bash_tool', 'b1', command="cat > /home/claude/y.tex << 'EOF'\nfresh\nEOF\ncp /home/claude/y.tex /mnt/user-data/outputs/y.tex"), done('b1'),
+            use('t11', 'present_files', 'p4', filepaths=['/mnt/user-data/outputs/y.tex']), done('p4', handed=[('/mnt/user-data/outputs/y.tex', 'u4')]),
+            use('t12', 'str_replace', 'r3', path=out, old_str='zzz', new_str='q'), done('r3'),
+            use('t13', 'present_files', 'p5', filepaths=[out, '/mnt/user-data/outputs/x.pdf']),
+            done('p5', handed=[(out, 'u5'), ('/mnt/user-data/outputs/x.pdf', 'u6')])]},
+        {'uuid': 'h3', 'parent_message_uuid': 'a1', 'sender': 'human', 'created_at': 't07', 'content': []},
+        {'uuid': 'a2', 'parent_message_uuid': 'h2', 'sender': 'assistant', 'created_at': 't08', 'content': [
+            use('t08', 'str_replace', 'r2', path=out, old_str='c', new_str='d'), done('r2')]}]}
+
+
+@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilds_from_the_record',))
+def check_library_rebuilds_from_the_record(run) -> None:
+    """Each revision of a text file Claude wrote in a chat is rebuilt from the conversation's held
+    record by replaying every call that writes it, on every branch, in the order the calls were made
+    - the sandbox is one machine whatever branch a message is on - checked against each view the
+    record holds; an edit answered as done that finds its old text nowhere, and a file no call
+    writes, leave the revision unrebuilt with the reason (issues/1273). Over a planted record: x.tex
+    written, edited, viewed and handed over twice, edited on a second branch made before the third
+    handover's, y.tex written by a heredoc and copied, an edit of x.tex that finds nothing, and a PDF."""
+    try:
+        import rebuild
+        got = {uuid: (made.text, made.why) for uuid, made in rebuild.rebuilt(planted_session()).items()}
+    except (ImportError, AttributeError, TypeError) as missing:
+        got = {'error': repr(missing)}
+    found = 'an edit claude.ai answered as done finds its old text 0 times - the record misses a call'
+    want = {'u1': ('a\nb\n', None), 'u2': ('a\nc\n', None), 'u3': ('a\nd\n', None), 'u4': ('fresh\n', None),
+            'u5': (None, found), 'u6': (None, 'no call the record holds writes its text')}
+    run('library: each revision is rebuilt by replaying every write in the order made, checked against each view', got == want,
+        None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuilds_from_the_record')
+
+
+@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilt_holds_what_uncapturable_cannot',))
+def check_library_rebuilt_holds_what_uncapturable_cannot(run) -> None:
+    """A refused revision the record rebuilds is lacking, and corpus-yoga browser rebuild is offered
+    over rebuilt/<stem>-v<n><ext>, never a capture; once rebuilt it is held, and the refused one no
+    record rebuilds stays under uncapturable; a held copy whose bytes are a rebuilt revision is
+    explained as that revision (issues/1273). Over the planted record of
+    check_library_rebuilds_from_the_record held as an API capture, x-v1.tex, x-v4.tex and x-v1.pdf
+    refused, and a copy of x.tex's second revision in a folder of the person's own."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
+    assert spec is not None and spec.loader is not None
+    status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(status)
+    session = planted_session()
+    conversation = session['uuid']
+    refusal = 'answered: 404 Missing files\naddress: https://claude.ai/api/organizations/ORG/files/u/contents\non: 2026-12-14T12:20:00Z\n'
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            (root / 'captures' / conversation).mkdir(parents=True)
+            (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(session))
+            directory = root / 'library' / f'1-fifth-{conversation[:8]}'
+            (directory / 'uncapturable').mkdir(parents=True)
+            for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
+                (directory / 'uncapturable' / f'{own}.txt').write_text(refusal)
+            (directory / 'kept').mkdir()
+            (directory / 'kept' / 'draft.tex').write_text('a\nc\n')
+            before = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG')
+            offered = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(before).get('MAY', {}).items()}
+            made = status.rebuild_all(root / 'captures', root / 'exports', root / 'library')
+            written = sorted(str(path.relative_to(directory)) for path in made)
+            again = status.rebuild_all(root / 'captures', root / 'exports', root / 'library')
+            after = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG')
+            asked = status.conversation_facts('c5cc', root / 'captures', root / 'exports', root / 'library', org='ORG')
+            text = (directory / 'rebuilt' / 'x-v1.tex').read_text() if (directory / 'rebuilt' / 'x-v1.tex').is_file() else None
+    except (AttributeError, TypeError, KeyError) as missing:
+        run('library: a refused revision the record rebuilds is rebuilt, and only what none rebuilds stays uncapturable', False,
+            f'the library reads no rebuild ({missing!r})', check='library.rebuilt_holds_what_uncapturable_cannot')
+        return
+    rebuild_line = status.spell.line('browser', 'rebuild')
+    want_offer = {f'{directory}/rebuilt/x-v1.tex': 1}
+    key = 'c5cccccc fifth'
+    want_after_uncapturable = {key: "2 revision(s) refused - claude.ai's answer to each stands in uncapturable/"}
+    identified = getattr(asked, 'identified', None)
+    whole = (offered.get(rebuild_line) == want_offer and written == ['rebuilt/x-v1.tex'] and again == [] and text == 'a\nb\n'
+             and rebuild_line not in status.facts.now_of(after).get('MAY', {}) and after.uncapturable == want_after_uncapturable
+             and after.unexplained == status.facts.phrase('none') and identified == {'kept/draft.tex': 'x.tex, revision 2 of 4'})
+    run('library: a refused revision the record rebuilds is rebuilt, and only what none rebuilds stays uncapturable', whole,
+        None if whole else (f'offered {offered!r}; rebuilt {written!r} reading {text!r}, then {again!r}; after, uncapturable {after.uncapturable!r}, '
+                            f'unexplained {after.unexplained!r}, identified {identified!r}'),
+        check='library.rebuilt_holds_what_uncapturable_cannot')
 
 
 @check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))
