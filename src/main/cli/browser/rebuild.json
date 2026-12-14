@@ -1,0 +1,13 @@
+{
+  "help": "write each revision a capture was refused that the conversation's held record rebuilds - every tool call Claude made in it replayed in the order made, checked against each view it holds - at rebuilt/<stem>-v<n><ext> in the conversation's library directory, never over a file standing there; the refusal stays in uncapturable/",
+  "would": "would rebuild",
+  "modality": "MAY",
+  "args": [],
+  "r": [
+    "data/input/claude/chat",
+    "data/output/artifacts/claude/chat/downloaded"
+  ],
+  "w": [
+    "data/output/artifacts/claude/chat/downloaded"
+  ]
+}

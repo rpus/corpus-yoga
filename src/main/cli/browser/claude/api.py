@@ -102,7 +102,7 @@ def deposit(url, name, lib_dir, notes):
     got = safari_fetch_asset(url, name)
     if isinstance(got, Refused):
         from library import CLAUDE, refusal_name, refusal_text
-        lib_dir.mkdir(parents=True, exist_ok=True)
+        (lib_dir / refusal_name(name)).parent.mkdir(parents=True, exist_ok=True)
         (lib_dir / refusal_name(name)).write_text(refusal_text(CLAUDE + url, got.status, got.message,
                                                               time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())))
         notes.append(facts.phrase('file {name} not fetched - claude.ai answered {status} {message}',
@@ -134,7 +134,7 @@ def complete_files(conv_id, api_dir):
     The library gap is the work-list - a complete library costs nothing. Returns
     (fetched, not fetched, notes): a failed asset is a note and a count in the conversation's
     line, not a failed capture - the JSON is the record; the files are its belongings."""
-    from library import file_request, handings_of, library_names, organization, placed
+    from library import file_request, handings_of, organization, placed, shelf
     j = api_dir / f'{conv_id}.json'
     if not j.is_file():
         return 0, 0, []
@@ -142,8 +142,7 @@ def complete_files(conv_id, api_dir):
     handles = asset_handles(conversation)
     dir_for, dressing = _library()
     lib_dir = dir_for(conv_id, dressing.get(conv_id, ''))
-    names = library_names(lib_dir if lib_dir.is_dir() else None)
-    lacking = [(placing.own, placing.handing.uuid) for placings in placed(handings_of(conversation, True), names).values()
+    lacking = [(placing.own, placing.handing.uuid) for placings in placed(handings_of(conversation, True), shelf(lib_dir)).values()
                for placing in placings if placing.wanted and placing.handing.uuid is not None]
     fetched, asked, notes = 0, 0, []
     for url, name in handles:

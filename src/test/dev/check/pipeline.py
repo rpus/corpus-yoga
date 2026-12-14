@@ -1015,7 +1015,7 @@ def check_capture_says_a_refusal(run) -> None:
             setattr(safari, 'safari_eval_js', evaluate)
             setattr(safari, 'DOWNLOADS', folder)
         took = time.time() - began
-        record = library / 'a-v1.svg.error.txt'
+        record = library / 'uncapturable' / 'a-v1.svg.txt'
         recorded = record.read_text() if record.is_file() else None
     said = len(notes) == 1 and '404' in notes[0] and 'Missing files' in notes[0]
     whole = deposited is False and said and took < 5
@@ -1023,8 +1023,8 @@ def check_capture_says_a_refusal(run) -> None:
         None if whole else f'the deposit returned {deposited!r} after {took:.0f}s, with notes {notes!r}',
         check='browser.capture_says_a_refusal')
     kept = recorded is not None and recorded.startswith('answered: 404 Missing files\n') and '/files/u1/contents' in recorded
-    run('browser: a file the page is refused leaves the answer at its name, as <name>.error.txt', kept,
-        None if kept else f'the library holds {recorded!r} at a-v1.svg.error.txt', check='browser.capture_records_a_refusal')
+    run('browser: a file the page is refused leaves the answer in uncapturable/, as <name>.txt', kept,
+        None if kept else f'the library holds {recorded!r} at uncapturable/a-v1.svg.txt', check='browser.capture_records_a_refusal')
 
 
 @check(tier='code', says=('capture.monotone_record',), on=['src', 'data/output/indexing'])
