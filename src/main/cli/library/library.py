@@ -278,6 +278,19 @@ def reading(uuid: str, title: str, handings: list[Handing], library: Path) -> Re
     return Reading(uuid, f'{uuid[:8]} {title}'.rstrip(), directory, directory or library / f'*-{uuid[:8]}', frozenset(names), placed(handings, names))
 
 
+def lacking_of(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY) -> dict[str, tuple[Path, int]]:
+    """Each held conversation lacking a revision a capture can fetch - one whose record names its
+    uuid - by the conversation's uuid: its library directory, or the pattern that finds it, and how
+    many it lacks."""
+    out: dict[str, tuple[Path, int]] = {}
+    for uuid, (title, handings) in conversations(captures, exports).items():
+        read = reading(uuid, title, handings, library)
+        lacking = sum(1 for placing in read.lacking() if placing.handing.uuid is not None)
+        if lacking:
+            out[uuid] = (read.folder, lacking)
+    return out
+
+
 def fetch_act() -> facts.Would:
     """The fetch that records the account's organization, which addresses every file handed over."""
     return facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1})

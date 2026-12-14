@@ -543,7 +543,6 @@ report() {
   graft stage "/invalid" standing
   graft stage "/unlicensed" standing
   graft layout "/undeclared" standing
-  graft library "/lacking" standing
   graft library "/unexplained" standing
   graft browser "/uncaptured" standing
 

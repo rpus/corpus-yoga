@@ -636,13 +636,16 @@ def check_artifact_listing(run) -> None:
 
 
 @check(tier='code', says=('browser.uncaptured_chat_gives_its_address', 'browser.chat_standing_names_each_folder'),
-       on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py', 'src/main/cli/browser/fetch.py', 'src/main/held.py'])
+       on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py', 'src/main/cli/browser/fetch.py', 'src/main/held.py',
+           'src/main/cli/library/library.py'])
 def check_uncaptured_chat(run) -> None:
     """Bare `corpus-yoga browser` gives each chat of the listing nothing held brings level with
     its title, the address that opens it - the provider's chat address, as the capture declares it
     (issues/1258) - the listing's update, and a standing mapping each folder read, the stage's and
     the store's capture folder for it, by its path, to what was found there: nothing, or the update
-    the capture held there records (issues/1267); and names under now: the capture of each. The
+    the capture held there records (issues/1267) - and, where the artifact library lacks a revision
+    the chat handed over, its library directory with how many, which keeps the chat from level
+    (issues/1270); and names under now: the capture of each. The
     fetch records the account's organization and each chat's title beside its update. Held over the
     reader alone, in process, over planted listings and planted captures."""
     import importlib
@@ -667,17 +670,21 @@ def check_uncaptured_chat(run) -> None:
                                      (stage, kept, '2026-01-01T00:00:00Z')):
             folder = where / 'claude' / 'chat' / 'API-capture' / uuid
             folder.mkdir(parents=True)
-            (folder / f'{uuid}.json').write_text(json.dumps({'uuid': uuid, 'updated_at': updated}))
+            handed = [{'created_at': 't1', 'content': [{'type': 'tool_result', 'name': 'present_files', 'content': [
+                {'type': 'local_resource', 'file_path': '/mnt/user-data/outputs/a.pdf', 'uuid': 'u9'}]}]}] if uuid == level else []
+            (folder / f'{uuid}.json').write_text(json.dumps({'uuid': uuid, 'name': uuid[:4], 'updated_at': updated, 'chat_messages': handed}))
         claude, gemini = root / 'claude.json', root / 'gemini.json'
         claude.write_text(json.dumps({'fetched': '2026-12-13T120000Z', **(recorded or {'updated': {fresh: '2026-12-13T10:00:00Z',
                                       grown: '2026-12-13T11:00:00Z', level: '2026-09-06T17:17:04Z'}})}))
         gemini.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'listed': [fresh], 'ends': {}}))
         try:
-            readings = {'claude': account.account('claude', claude, held_in=(stage, store)),
+            library = importlib.import_module('library')
+            files = library.lacking_of(store / 'claude' / 'chat' / 'API-capture', root / 'exports', root / 'library')
+            readings = {'claude': account.account('claude', claude, held_in=(stage, store), files=files),
                         'gemini': account.account('gemini', gemini, held_in=(stage, store))}
-        except TypeError as e:
+        except (TypeError, AttributeError) as e:
             run('browser: each chat nothing held brings level is said with each folder read and what it holds', False,
-                f'src/main/cli/browser/account.py reads no stage beside the store ({e})', check='browser.chat_standing_names_each_folder')
+                f'src/main/cli/browser/account.py reads no stage beside the store, or no file the library lacks ({e})', check='browser.chat_standing_names_each_folder')
             return
         said = {provider: facts.plain(reading) for provider, reading in readings.items()}
         acts = json.dumps(facts.now_of(readings['claude']))
@@ -688,7 +695,11 @@ def check_uncaptured_chat(run) -> None:
                 'standing': nothing('claude', 'API-capture', fresh)},
         grown: {'title': 'Grown - a sequel', 'address': f'https://claude.ai/chat/{grown}', 'updated': '2026-12-13T11:00:00Z',
                 'standing': {folder(stage, 'claude', 'API-capture', grown): 'updated 2026-12-01T00:00:00Z',
-                             folder(store, 'claude', 'API-capture', grown): 'nothing'}}},
+                             folder(store, 'claude', 'API-capture', grown): 'nothing'}},
+        level: {'title': 'Level', 'address': f'https://claude.ai/chat/{level}', 'updated': '2026-09-06T17:17:04Z',
+                'standing': {folder(stage, 'claude', 'API-capture', level): 'nothing',
+                             folder(store, 'claude', 'API-capture', level): 'updated 2026-09-06T17:17:04Z',
+                             f'{root}/library/*-{level[:8]}/': '1 revision(s) handed over not held'}}},
         'gemini': {fresh: {'address': f'https://gemini.google.com/app/{fresh}', 'standing': nothing('gemini', 'DOM-capture', fresh)}}}
     chats = {provider: reading.get('chats') if isinstance(reading, dict) else None for provider, reading in said.items()}
     addressed = {provider: {uuid: (chat or {}).get('address') for uuid, chat in (held or {}).items()} if isinstance(held, dict) else held
@@ -698,9 +709,10 @@ def check_uncaptured_chat(run) -> None:
         None if addressed == want_addressed else f'the reader said {chats!r}, where {expected!r}', check='browser.uncaptured_chat_gives_its_address')
     offered = {uuid[:8]: f'--id {uuid}' in acts for uuid in (fresh, grown, level)}
     claude_said = said['claude'] if isinstance(said['claude'], dict) else {}
-    counted = {key: claude_said.get(key) for key in ('chats listed', 'new since capture', 'grown since capture', 'captured but no longer listed')}
-    whole = (chats == expected and offered == {fresh[:8]: True, grown[:8]: True, level[:8]: False}
-             and counted == {'chats listed': 3, 'new since capture': 1, 'grown since capture': 1, 'captured but no longer listed': 1}
+    counts = ('chats listed', 'new since capture', 'grown since capture', 'captured but no longer listed', 'lacking files handed over')
+    counted = {key: claude_said.get(key) for key in counts}
+    whole = (chats == expected and offered == {fresh[:8]: True, grown[:8]: True, level[:8]: True}
+             and counted == dict(zip(counts, (3, 1, 1, 1, 1)))
              and (recorded or {}).get('org') == 'ORG')
     run('browser: each chat nothing held brings level is said with each folder read and what it holds', whole,
         None if whole else f'the chats read {chats!r}, where {expected!r}; the captures offered {offered}; the counts {counted}; the fetch recorded {recorded!r}',
@@ -765,12 +777,14 @@ def check_published_standing(run) -> None:
 @check(tier='code', says=('browser.uncaptured_listed',), on=['src/main/cli/browser/account.py', 'src/main/cli/status/status.sh'])
 def check_uncaptured_listed(run) -> None:
     """Bare `corpus-yoga status` lists, under corpus-yoga browser, every chat and every artifact of
-    the listings nothing held brings level - each chat no capture held brings level, each Doc, each
-    published artifact not stored or staged at the listing's update, each artifact no group sorts -
-    in the listing's own hierarchy, each with its title, address and standing as bare corpus-yoga
-    browser says them: the spot status.sh grafts (issues/1264, issues/1267). A level chat or
-    artifact is not listed, nor a group left empty. Held over the reader alone, in process, over
-    planted listings and planted held versions."""
+    the listings nothing held brings level that a capture brings level - each chat no capture held
+    brings level, each published artifact not stored or staged at the listing's update - in the
+    listing's own hierarchy, each with its title, address and standing as bare corpus-yoga browser
+    says them: the spot status.sh grafts (issues/1264, issues/1267). A Doc and an artifact no group
+    sorts, which no capture takes, are said by bare corpus-yoga browser alone, and the library's
+    lacking files by the chat that handed them over, so status.sh grafts no library lacking
+    (issues/1270). A level chat or artifact is not listed, nor a group left empty. Held over the
+    reader alone, in process, over planted listings and planted held versions."""
     import importlib
     import json
     import tempfile
@@ -801,7 +815,7 @@ def check_uncaptured_listed(run) -> None:
         chats = root / 'chats.json'
         chats.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'updated': {fresh: '2026-12-13T10:00:00Z'}, 'title': {fresh: 'Fresh'}}))
         try:
-            claude = account.account('claude', chats, held_in=(stage, store))
+            claude = account.account('claude', chats, held_in=(stage, store), files={})
             view = account.uncaptured(reading, {'claude': claude})
         except TypeError:
             claude = view = None   # the reader lists no chat beside the artifacts
@@ -812,18 +826,14 @@ def check_uncaptured_listed(run) -> None:
         chat = said_chats.get(fresh) if isinstance(said_chats, dict) else None
         offers_chat = json.dumps(facts.now_of(view)).count(f'--id {fresh}')
         offers = json.dumps(facts.now_of(reading)).count(f'--artifact {fresh}') + json.dumps(facts.now_of(view)).count(f'--artifact {fresh}')
-    graft = 'graft browser "/uncaptured" standing'
-    grafted = graft in (tier.REPO / 'src' / 'main' / 'cli' / 'status' / 'status.sh').read_text()
+    grafts = (tier.REPO / 'src' / 'main' / 'cli' / 'status' / 'status.sh').read_text()
+    grafted = 'graft browser "/uncaptured" standing' in grafts and 'graft library "/lacking"' not in grafts
     published = whole.get('code', {}).get('published', {}) if isinstance(whole, dict) else {}
     expected = {'claude chats': {fresh: chat},
-                'claude artifacts': {
-                    'chat': {'doc': {doc: {'title': 'A Doc', 'address': 'https://claude.ai/artifact/DOC', 'updated': '2026-12-01T00:00:00Z',
-                                           'standing': {f'{root}/claude/chat/doc/{doc}/': 'nothing' for root in (stage, store)}}}},
-                    'code': {'published': {fresh: published.get(fresh), moved: published.get(moved)}},
-                    'unsorted': {odd: {'title': 'Deck', 'address': 'https://claude.ai/artifact/ODD', 'source': 'chat', 'type': 'Slides'}}}}
+                'claude artifacts': {'code': {'published': {fresh: published.get(fresh), moved: published.get(moved)}}}}
     held = listed == expected and grafted and None not in (published.get(fresh), published.get(moved), chat) and offers == 1 and offers_chat == 0
     run('browser: bare status lists every artifact nothing held brings level, in the listing\'s hierarchy, as the listing says it', held,
-        None if held else f'the uncaptured spot reads {listed}, where {expected}; status.sh grafts it: {grafted}; the capture of {fresh[:8]} is offered {offers} time(s), where once; the chat\'s capture {offers_chat} time(s) within the spot, where none',
+        None if held else f'the uncaptured spot reads {listed}, where {expected}; status.sh grafts it, and no library lacking: {grafted}; the capture of {fresh[:8]} is offered {offers} time(s), where once; the chat\'s capture {offers_chat} time(s) within the spot, where none',
         check='browser.uncaptured_listed')
 
 
