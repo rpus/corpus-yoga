@@ -103,7 +103,7 @@ def rel(path):
 
 # The run's own tally, written by capture_all and read by the footer — including
 # the interrupted footer, which must say how far the run got (issues/415).
-RUN = {'t0': None, 'total': 0, 'done': 0, 'failed': [], 'at': '', 'log': None}
+RUN = {'t0': None, 'total': 0, 'done': 0, 'failed': [], 'at': '', 'log': None, 'not_fetched': []}
 
 
 def anchor(provider, mechanisms, conv_id):
@@ -122,12 +122,15 @@ def anchor(provider, mechanisms, conv_id):
 
 def footer(interrupted=False):
     """The run's last words, on both channels: captured N of M, the failures by
-    id with their reasons, wall-clock. A ctrl-C is a verdict, not an eraser."""
+    id with their reasons, the files not fetched, wall-clock. A ctrl-C is a verdict, not an eraser."""
     dt = time.time() - RUN['t0'] if RUN['t0'] else 0
     verdict = 'INTERRUPTED (ctrl-C)' if interrupted else 'done'
     at = f' at {RUN["at"]}' if interrupted and RUN['at'] else ''
+    missed = RUN.get('not_fetched') or []
+    files = ('; ' + facts.phrase('{n} file(s) not fetched in {conversations} conversation(s) - the notes name each',
+                                 n=sum(n for _, n in missed), conversations=len(missed))) if missed else ''
     emit(f'--- {verdict}{at} - ' + facts.phrase('captured {done} of {total}, {failed} failed, in {seconds}s',
-                                                 done=RUN['done'], total=RUN['total'], failed=len(RUN['failed']), seconds=f'{dt:.0f}') + ' ---')
+                                                 done=RUN['done'], total=RUN['total'], failed=len(RUN['failed']), seconds=f'{dt:.0f}') + files + ' ---')
     for cid, why in RUN['failed']:
         emit(f'    {cid}: {why}')
 SETTLE_PAUSE   = 2
@@ -444,9 +447,12 @@ def capture_all(provider, ids, api_root, dom_root, navigate=True, mechanisms=())
             if j:
                 files.append(j)
                 if provider == 'claude':
-                    fetched, notes = complete_files(conv_id, api_dir)
+                    fetched, missed, notes = complete_files(conv_id, api_dir)
                     if fetched:
                         files.append(f'{fetched} file asset(s)')
+                    if missed:
+                        files.append(facts.phrase('{n} file(s) not fetched - the notes name each', n=missed))
+                        RUN['not_fetched'].append((conv_id, missed))
                     for n in notes:
                         print(f'  note: {n}', file=sys.stderr)
         if do_scrape:

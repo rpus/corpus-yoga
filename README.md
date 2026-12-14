@@ -43,8 +43,8 @@ A capture writes to `stage/data/input/`, at the address its unit will have under
 `data/input/` - and the claude browser capture, beside it, the files a conversation names into
 the artifacts library, `data/output/artifacts/claude/chat/downloaded/`, which it reads for what it
 lacks: each upload, and each revision of each file Claude handed over, at its own
-`<stem>-v<n><ext>`. `corpus-yoga library` names, per conversation, each revision the library
-lacks, by its uuid, with the address that serves it and each path read for it. The tiers are a declared contract (`src/main/tier.py`):
+`<stem>-v<n><ext>`. `corpus-yoga library` says each conversation lacking a file in one line, and
+offers the capture that fetches what it lacks; with `--id`, one conversation's lacking revisions. The tiers are a declared contract (`src/main/tier.py`):
 every script reads its data, cache, logs and tmp under one root, the checkout's, or the stage,
 `stage/`, laid out as the checkout is, when `CORPUS_YOGA_REHEARSAL` names a rehearsal's stamp, and
 `corpus-yoga pipeline run --stage-rehearsal` is the checkout's own code run under that name, its input

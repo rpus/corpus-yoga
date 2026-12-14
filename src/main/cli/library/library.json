@@ -1,12 +1,12 @@
 {
-  "summary": "the files Claude handed over in claude.ai conversations, as the held records name them, against the artifact library data/output/artifacts/claude/chat/downloaded - per conversation, each revision the library lacks, by its uuid, with the address that serves it and each path read for it (bare is the status; the browser capture fetches what it lacks)",
+  "summary": "the files Claude handed over in claude.ai conversations, as the held records name them, against the artifact library data/output/artifacts/claude/chat/downloaded - each conversation lacking a file, in one line, with the capture that fetches what it lacks; with --id, one conversation's lacking revisions, each with its address and each name read for it",
   "standing": true,
   "explanation": {
     "library": "the library whole - how many of the files handed over it holds by name, and how many revisions were handed over in how many conversations",
     "lacking": "each conversation whose files the library lacks, by its uuid's first 8 characters and its name, then how many of the files it handed over the library holds under no name, and how many of the revisions it holds at neither its own <stem>-v<n><ext> nor, for a file handed over once, the bare name",
+    "uncapturable": "each conversation holding a revision a capture asked for and claude.ai refused - its <stem>-v<n><ext>.error.txt standing in the library directory, holding the answer claude.ai gave, the address asked and when - by the conversation's uuid's first 8 characters and its name, then how many; a refused revision is neither lacking nor offered a capture",
     "unexplained": "each library directory holding files that no record this listing reads accounts for - with the records of files handed over alone, the person's uploads and files Claude wrote without handing them over, and every file of a directory whose conversation no record holds - by the conversation's uuid's first 8 characters and its name, or by the directory's name, then how many",
-    "conversations": "each conversation whose record and library differ, by its uuid's first 8 characters and its name, then each revision of a file handed over that the library lacks, by the file's uuid, with its name, which revision of how many, when it was handed over, the address that serves it to the signed-in page, and a standing mapping each path read in the conversation's library directory - the revision's own <stem>-v<n><ext> and the bare name - to what is held there, a bare name held for a file handed over more than once being held, which revision unknown; then the files it holds that no record explains",
-    "now": "the room's standing as the library noun reads it - the browser capture of each conversation lacking a revision, which fetches each by its uuid; or, where no fetch has recorded the account's organization, the fetch that records it"
+    "now": "the room's standing as the library noun reads it - the browser capture of each conversation lacking a revision, over the names it writes them under; or, where no fetch has recorded the account's organization, the fetch that records it"
   },
   "phrase": [
     "{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations",
@@ -17,12 +17,21 @@
     "held, which revision unknown",
     "{n} of {of}",
     "no uuid in the record - {name} at {at}",
-    "unknown - {command} records the organization that serves it",
-    "none - the record names no uuid"
+    "none - the record names no uuid",
+    "{id} names {n} held conversation(s) - a prefix names exactly one",
+    "{n} revision(s) refused - each {record} holds the answer claude.ai gave",
+    "{answered} on {at}"
   ],
   "target": "src/main/cli/library/library.py",
   "calculus": "project",
-  "args": [],
+  "args": [
+    {
+      "name": "--id",
+      "type": "<uuid-prefix>",
+      "cardinality": "",
+      "help": "one held conversation, by its full id or a prefix naming exactly one - its library directory, then each revision it lacks by the file's uuid, and each a capture was refused with the answer claude.ai gave, with its name, which revision of how many, when it was handed over, the address that serves it, and what each name read for it there holds"
+    }
+  ],
   "r": [
     "data/input/claude/chat",
     "data/output/artifacts/claude/chat/downloaded",
