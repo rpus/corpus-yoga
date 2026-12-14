@@ -913,6 +913,51 @@ def check_capture_overwrites_no_file(run) -> None:
         check='browser.capture_overwrites_no_file')
 
 
+@check(tier='code', says=('browser.capture_says_a_refusal',), on=['src/main/safari.py', 'src/main/cli/browser/claude/api.py'])
+def check_capture_says_a_refusal(run) -> None:
+    """A file the page is refused - claude.ai answering 404 Missing files - is said as that answer
+    the moment it comes, never waited out as a download that does not arrive (issues/1270). Held
+    over the deposit in process, the page replaced by one whose fetch is answered 404 and whose
+    Downloads folder stays empty."""
+    import contextlib
+    import importlib
+    import io
+    import tempfile
+    import time
+    from pathlib import Path
+    import safari
+    api = importlib.import_module('claude.api')
+    answer = '{"ok": false, "status": 404, "message": "Missing files"}'
+    asks: list[str] = []
+
+    def page(js_code, name='safari'):
+        asks.append(js_code)
+        return '' if len(asks) == 1 else answer
+
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        library, downloads = root / 'library', root / 'downloads'
+        library.mkdir()
+        downloads.mkdir()
+        evaluate, folder = safari.safari_eval_js, safari.DOWNLOADS
+        setattr(safari, 'safari_eval_js', page)
+        setattr(safari, 'DOWNLOADS', downloads)
+        notes: list[str] = []
+        began = time.time()
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                deposited = api.deposit('/api/organizations/ORG/files/u1/contents', 'a-v1.svg', library, notes)
+        finally:
+            setattr(safari, 'safari_eval_js', evaluate)
+            setattr(safari, 'DOWNLOADS', folder)
+        took = time.time() - began
+    said = len(notes) == 1 and '404' in notes[0] and 'Missing files' in notes[0]
+    whole = deposited is False and said and took < 5
+    run('browser: a file the page is refused is said as the answer it was given, at once', whole,
+        None if whole else f'the deposit returned {deposited!r} after {took:.0f}s, with notes {notes!r}',
+        check='browser.capture_says_a_refusal')
+
+
 @check(tier='code', says=('capture.monotone_record',), on=['src', 'data/output/indexing'])
 def check_capture_monotone(run) -> None:
     """L4 where a browser capture BECOMES the record. Gemini has no API, so its DOM

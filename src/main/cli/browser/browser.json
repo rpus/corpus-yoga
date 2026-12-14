@@ -59,6 +59,8 @@
     "\"{name}\" - its last turns end the rendered chat",
     "{n} revision(s) handed over not held",
     "file {name} not deposited - {held} stands at its name; the download stands at {download}",
+    "file {name} not fetched - claude.ai answered {status} {message}",
+    "{n} file(s) not fetched - the notes name each",
     "{n} revision(s) handed over not fetched - no fetch has recorded the organization that serves them; {command} records it"
   ],
   "target": "src/main/cli/browser/browser.sh",

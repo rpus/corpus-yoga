@@ -444,9 +444,11 @@ def capture_all(provider, ids, api_root, dom_root, navigate=True, mechanisms=())
             if j:
                 files.append(j)
                 if provider == 'claude':
-                    fetched, notes = complete_files(conv_id, api_dir)
+                    fetched, missed, notes = complete_files(conv_id, api_dir)
                     if fetched:
                         files.append(f'{fetched} file asset(s)')
+                    if missed:
+                        files.append(facts.phrase('{n} file(s) not fetched - the notes name each', n=missed))
                     for n in notes:
                         print(f'  note: {n}', file=sys.stderr)
         if do_scrape:
