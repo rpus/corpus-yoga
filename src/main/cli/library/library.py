@@ -187,6 +187,23 @@ def revision_name(name: str, n: int) -> str:
 
 
 CLAUDE = 'https://claude.ai'
+REFUSAL = '.error.txt'
+
+
+def refusal_name(own: str) -> str:
+    """The name the answer a refused revision was given is held under, beside its own name."""
+    return own + REFUSAL
+
+
+def refusal_text(address: str, status: int, message: str, at: str) -> str:
+    """The record of one refusal: the answer claude.ai gave, the address asked, and when."""
+    return f'answered: {status} {message}'.rstrip() + f'\naddress: {address}\non: {at}\n'
+
+
+def refusal_answer(path: Path) -> str:
+    """The answer one refusal record holds, with when it was given."""
+    fields = dict(line.split(': ', 1) for line in path.read_text().splitlines() if ': ' in line)
+    return facts.phrase('{answered} on {at}', answered=fields.get('answered', ''), at=fields.get('on', ''))
 
 
 def file_request(org: str, uuid: str) -> str:
@@ -206,13 +223,19 @@ def organization() -> str | None:
 class Placed:
     """One revision of a file handed over, against the names its library directory holds: which
     revision of how many, the name its own is held under, whether the bare name is held, and
-    whether either brings it level."""
+    whether either brings it level, or whether a capture was refused it."""
     handing: Handing
     n: int
     of: int
     own: str
     bare: bool
     level: bool
+    refused: bool = False
+
+    @property
+    def wanted(self) -> bool:
+        """Whether a capture would fetch it: neither held nor refused."""
+        return not self.level and not self.refused
 
 
 def placed(handings: list[Handing], names: set[str]) -> dict[str, list[Placed]]:
@@ -220,7 +243,7 @@ def placed(handings: list[Handing], names: set[str]) -> dict[str, list[Placed]]:
     placed against the names its library directory holds: numbered across every path that handed
     the name over, in the order they were handed over, since the library holds files by name; a
     revision held at its own name is level, and a bare name is the one revision of a file handed
-    over once."""
+    over once; a revision whose refusal record stands was refused."""
     by_name: dict[str, list[Handing]] = {}
     for handing in handings:
         by_name.setdefault(handing.name, []).append(handing)
@@ -228,7 +251,8 @@ def placed(handings: list[Handing], names: set[str]) -> dict[str, list[Placed]]:
     for name, revisions in by_name.items():
         bare = name in names
         out[name] = [Placed(handing, n, len(revisions), revision_name(name, n), bare,
-                            revision_name(name, n) in names or bare and len(revisions) == 1)
+                            revision_name(name, n) in names or bare and len(revisions) == 1,
+                            refusal_name(revision_name(name, n)) in names)
                      for n, handing in enumerate(revisions, 1)]
     return out
 
@@ -267,11 +291,28 @@ class Reading:
     by_name: dict[str, list[Placed]]
 
     def lacking(self) -> list[Placed]:
-        return [placing for placings in self.by_name.values() for placing in placings if not placing.level]
+        return [placing for placings in self.by_name.values() for placing in placings if placing.wanted]
+
+    def refused(self) -> list[Placed]:
+        return [placing for placings in self.by_name.values() for placing in placings if not placing.level and placing.refused]
 
     def unexplained(self) -> list[str]:
-        explained = set(self.by_name) | {placing.own for placings in self.by_name.values() for placing in placings}
+        explained = set(self.by_name) | {name for placings in self.by_name.values() for placing in placings
+                                         for name in (placing.own, refusal_name(placing.own))}
         return sorted(self.names - explained)
+
+    def held_at(self, name: str) -> Path | None:
+        """Where a name this directory holds stands, at any depth."""
+        return next(self.directory.rglob(name), None) if self.directory is not None else None
+
+
+def refused_revision(placing: Placed, read: Reading) -> Revision:
+    """A revision a capture was refused, with the answer its record holds."""
+    record = refusal_name(placing.own)
+    kept = read.held_at(record)
+    handing = placing.handing
+    return Revision(handing.name, facts.phrase('{n} of {of}', n=placing.n, of=placing.of), handing.at, None,
+                    held.Standing({record: refusal_answer(kept) if kept is not None else held.nothing()}, False))
 
 
 def reading(uuid: str, title: str, handings: list[Handing], library: Path) -> Reading:
@@ -317,6 +358,7 @@ class Status:
     record explains - with the capture of each conversation over the revisions it lacks."""
     library: str = facts.named('library')
     lacking: dict[str, str] | str | None = None
+    uncapturable: dict[str, str] | None = None
     unexplained: dict[str, str] | str | None = None
     acts: facts.Acts | None = None
 
@@ -324,6 +366,7 @@ class Status:
 def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY, org: str | None = None) -> Status:
     revisions = names = held_names = handing_conversations = 0
     lacking_by_conversation: dict[str, str] = {}
+    refused_by_conversation: dict[str, str] = {}
     unexplained_by_conversation: dict[str, str] = {}
     acts: list[facts.Would] = []
     waits = False
@@ -347,6 +390,9 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
             lacking_by_conversation[read.key] = facts.phrase(
                 '{missing_files} of {files} files missing - {missing} of {revisions} revisions',
                 missing_files=missing_files, files=len(read.by_name), missing=len(lacking), revisions=sum(len(placings) for placings in read.by_name.values()))
+        if read.refused():
+            refused_by_conversation[read.key] = facts.phrase('{n} revision(s) refused - each {record} holds the answer claude.ai gave',
+                                                             n=len(read.refused()), record=REFUSAL)
         waits = waits or unaddressed(read, org)
         if (act := capture_act(read, org)) is not None:
             acts.append(act)
@@ -360,7 +406,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
         acts.append(fetch_act())
     said = facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
                         held=held_names, names=names, revisions=revisions, conversations=handing_conversations)
-    return Status(said, lacking_by_conversation or facts.phrase('none'), unexplained_by_conversation or facts.phrase('none'),
+    return Status(said, lacking_by_conversation or facts.phrase('none'), refused_by_conversation or None, unexplained_by_conversation or facts.phrase('none'),
                   facts.Acts(tuple(acts)) if acts else None)
 
 
@@ -372,6 +418,7 @@ class Conversation:
     conversation: str
     folder: str
     lacking: dict[str, Revision] | str
+    uncapturable: dict[str, Revision] | None = None
     unexplained: list[str] | None = None
     act: facts.Would | None = None
 
@@ -390,10 +437,11 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
         return Unresolved(facts.Finding(facts.phrase('{id} names {n} held conversation(s) - a prefix names exactly one', id=prefix, n=len(named))))
     title, handings = held_conversations[named[0]]
     read = reading(named[0], title, handings, library)
-    revisions = {placing.handing.uuid or facts.phrase('no uuid in the record - {name} at {at}', name=placing.handing.name, at=placing.handing.at):
-                 lacking_revision(placing, org) for placing in read.lacking()}
+    by = lambda placing: placing.handing.uuid or facts.phrase('no uuid in the record - {name} at {at}', name=placing.handing.name, at=placing.handing.at)  # noqa: E731
+    revisions = {by(placing): lacking_revision(placing, org) for placing in read.lacking()}
+    refused = {by(placing): refused_revision(placing, read) for placing in read.refused()}
     act = capture_act(read, org) or (fetch_act() if unaddressed(read, org) else None)
-    return Conversation(read.key, held.shown(read.folder), revisions or facts.phrase('none'), read.unexplained() or None, act)
+    return Conversation(read.key, held.shown(read.folder), revisions or facts.phrase('none'), refused or None, read.unexplained() or None, act)
 
 
 def main() -> int:

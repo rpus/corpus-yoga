@@ -1766,6 +1766,51 @@ def check_library_numbers_by_name(run) -> None:
         numbered == want, None if numbered == want else f'the capture would write {numbered!r}, where {want!r}', check='library.revisions_numbered_by_name')
 
 
+@check(tier='code', on=['src/main/cli/library'], says=('library.refused_is_uncapturable',))
+def check_library_refused_is_uncapturable(run) -> None:
+    """A revision whose <stem>-v<n><ext>.error.txt stands in the conversation's library directory
+    was refused when a capture asked for it, and the file holds the answer claude.ai gave: the
+    library says it under uncapturable, with that answer, and neither counts it lacking nor offers
+    a capture of it, and the .error.txt is explained (issues/1270). Over a planted capture that
+    hands x.svg and y.txt over once each, x.svg refused."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
+    assert spec is not None and spec.loader is not None
+    status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(status)
+    conversation = 'c4cccccc-0000-4000-8000-000000000004'
+    presented = lambda at, path, uuid: {'created_at': at, 'content': [{'type': 'tool_result', 'name': 'present_files', 'content': [   # noqa: E731
+        {'type': 'local_resource', 'file_path': path, 'uuid': uuid}]}]}
+    capture = {'uuid': conversation, 'name': 'fourth', 'chat_messages': [
+        presented('t1', '/mnt/user-data/outputs/x.svg', 'u1'), presented('t2', '/mnt/user-data/outputs/y.txt', 'u2')]}
+    refusal = 'answered: 404 Missing files\naddress: https://claude.ai/api/organizations/ORG/files/u1/contents\non: 2026-12-14T12:20:00Z\n'
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        (root / 'captures' / conversation).mkdir(parents=True)
+        (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
+        directory = root / 'library' / f'1-fourth-{conversation[:8]}'
+        directory.mkdir(parents=True)
+        (directory / 'x-v1.svg.error.txt').write_text(refusal)
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG')
+        asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', root / 'library', org='ORG')
+        lacking = status.lacking_of(root / 'captures', root / 'exports', root / 'library')
+    acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
+    offered = next(iter(acts.values()), None)
+    uncapturable = getattr(said, 'uncapturable', None)
+    want_status = {'c4cccccc fourth': '1 revision(s) refused - each .error.txt holds the answer claude.ai gave'}
+    revisions = getattr(asked, 'uncapturable', None)
+    standing = {uuid: revision.standing.found for uuid, revision in revisions.items()} if isinstance(revisions, dict) else revisions
+    want_standing = {'u1': {'x-v1.svg.error.txt': '404 Missing files on 2026-12-14T12:20:00Z'}}
+    still = sorted(asked.lacking) if isinstance(getattr(asked, 'lacking', None), dict) else getattr(asked, 'lacking', None)
+    whole = (uncapturable == want_status and offered == {f'{directory}/y-v1.txt': 1} and said.unexplained == status.facts.phrase('none')
+             and standing == want_standing and still == ['u2'] and lacking == {conversation: (directory, 1)})
+    run('library: a revision claude.ai refused is said under uncapturable with its answer, and neither lacking nor offered', whole,
+        None if whole else (f'the status says uncapturable {uncapturable!r}, offers {offered!r}, unexplained {said.unexplained!r}; '
+                            f'the conversation says uncapturable {standing!r}, lacking {still!r}; lacking_of reads {lacking!r}'),
+        check='library.refused_is_uncapturable')
+
+
 @check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))
 def check_graft_is_a_mapping_or_a_list(run) -> None:
     """Each spot corpus-yoga status grafts into its short report is a field its noun's status

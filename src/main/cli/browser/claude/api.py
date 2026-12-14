@@ -7,6 +7,7 @@ capture.py for a claude capture; gemini has no API and no counterpart here.
 import json
 import shutil
 import sys
+import time
 from pathlib import Path
 
 import tier  # the tiers, one home (issues/702)
@@ -100,6 +101,10 @@ def deposit(url, name, lib_dir, notes):
     print(f'  file: {name} ← {url} → {lib_rel}/')
     got = safari_fetch_asset(url, name)
     if isinstance(got, Refused):
+        from library import CLAUDE, refusal_name, refusal_text
+        lib_dir.mkdir(parents=True, exist_ok=True)
+        (lib_dir / refusal_name(name)).write_text(refusal_text(CLAUDE + url, got.status, got.message,
+                                                              time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())))
         notes.append(facts.phrase('file {name} not fetched - claude.ai answered {status} {message}',
                                   name=name, status=got.status, message=got.message or facts.phrase('nothing')))
         return False
@@ -139,7 +144,7 @@ def complete_files(conv_id, api_dir):
     lib_dir = dir_for(conv_id, dressing.get(conv_id, ''))
     names = library_names(lib_dir if lib_dir.is_dir() else None)
     lacking = [(placing.own, placing.handing.uuid) for placings in placed(handings_of(conversation, True), names).values()
-               for placing in placings if not placing.level and placing.handing.uuid is not None]
+               for placing in placings if placing.wanted and placing.handing.uuid is not None]
     fetched, asked, notes = 0, 0, []
     for url, name in handles:
         if not (lib_dir / name).exists():
