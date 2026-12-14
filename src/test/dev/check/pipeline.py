@@ -873,6 +873,41 @@ def check_published_capture(run) -> None:
         None if whole else f'it wrote {sorted(written)}, a token in {leaked}, open.json {opened}', check='browser.published_capture_keeps_no_token')
 
 
+@check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])
+def check_capture_overwrites_no_file(run) -> None:
+    """A file the browser capture fetches into the artifact library never replaces one standing at
+    its name: the deposit leaves the held file as it was and the download where it arrived, and
+    says so in a note (issues/1270). Held over the deposit alone, in process, the fetch replaced by
+    one that hands back a planted download."""
+    import contextlib
+    import importlib
+    import io
+    import tempfile
+    from pathlib import Path
+    api = importlib.import_module('claude.api')
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        library, downloads = root / 'library', root / 'downloads'
+        library.mkdir()
+        downloads.mkdir()
+        (library / 'a-v1.pdf').write_text('held')
+        (downloads / 'a-v1.pdf').write_text('fetched')
+        fetch = api.safari_fetch_asset
+        setattr(api, 'safari_fetch_asset', lambda url, name: downloads / name)
+        notes: list[str] = []
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                deposited = api.deposit('/api/organizations/ORG/files/u1/contents', 'a-v1.pdf', library, notes)
+        finally:
+            setattr(api, 'safari_fetch_asset', fetch)
+        kept = (library / 'a-v1.pdf').read_text()
+        left = (downloads / 'a-v1.pdf').is_file()
+    whole = deposited is False and kept == 'held' and left and len(notes) == 1
+    run('browser: a file the capture fetches never replaces one standing at its name in the library', whole,
+        None if whole else f'the deposit returned {deposited!r}, left the held file reading {kept!r}, the download standing: {left}, with notes {notes!r}',
+        check='browser.capture_overwrites_no_file')
+
+
 @check(tier='code', says=('capture.monotone_record',), on=['src', 'data/output/indexing'])
 def check_capture_monotone(run) -> None:
     """L4 where a browser capture BECOMES the record. Gemini has no API, so its DOM

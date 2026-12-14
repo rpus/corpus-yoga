@@ -94,13 +94,17 @@ def _library():
 
 def deposit(url, name, lib_dir, notes):
     """One file fetched in the front claude.ai page and moved into the library directory under
-    `name`; whether a regular file stands there after - a failed asset is a note, never a failed
-    capture."""
+    `name`, never over a file standing there; whether a regular file stands there after - a
+    failed asset is a note, never a failed capture."""
     lib_rel = rel(lib_dir)
     print(f'  file: {name} ← {url} → {lib_rel}/')
     got = safari_fetch_asset(url, name)
     if got is None:
         notes.append(f'file {name}: no completed download arrived — fetch by hand: {url}')
+        return False
+    if (lib_dir / name).exists():
+        notes.append(facts.phrase('file {name} not deposited - {held} stands at its name; the download stands at {download}',
+                                  name=name, held=f'{lib_rel}/{name}', download=got))
         return False
     lib_dir.mkdir(parents=True, exist_ok=True)
     shutil.move(str(got), lib_dir / name)

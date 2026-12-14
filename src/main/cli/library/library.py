@@ -175,8 +175,8 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
 
 
 def library_names(directory: Path | None) -> set[str]:
-    """The names one library directory holds, at any depth."""
-    return {p.name for p in directory.rglob('*') if p.is_file()} if directory is not None else set()
+    """The names one library directory holds at its top, where the capture writes."""
+    return {p.name for p in directory.iterdir() if p.is_file()} if directory is not None and directory.is_dir() else set()
 
 
 def revision_name(name: str, n: int) -> str:
@@ -215,17 +215,18 @@ class Placed:
 
 
 def placed(handings: list[Handing], names: set[str]) -> dict[str, list[Placed]]:
-    """Each file one conversation handed over, by its path, as its revisions placed against the
-    names its library directory holds: a revision held at its own name is level, and a bare name
-    is the one revision of a file handed over once."""
-    by_path: dict[str, list[Handing]] = {}
+    """Each file one conversation handed over, by the name it is written under, as its revisions
+    placed against the names its library directory holds: numbered across every path that handed
+    the name over, in the order they were handed over, since the library holds files by name; a
+    revision held at its own name is level, and a bare name is the one revision of a file handed
+    over once."""
+    by_name: dict[str, list[Handing]] = {}
     for handing in handings:
-        by_path.setdefault(handing.path, []).append(handing)
+        by_name.setdefault(handing.name, []).append(handing)
     out: dict[str, list[Placed]] = {}
-    for path, revisions in by_path.items():
-        name = Path(path).name
+    for name, revisions in by_name.items():
         bare = name in names
-        out[path] = [Placed(handing, n, len(revisions), revision_name(name, n), bare,
+        out[name] = [Placed(handing, n, len(revisions), revision_name(name, n), bare,
                             revision_name(name, n) in names or bare and len(revisions) == 1)
                      for n, handing in enumerate(revisions, 1)]
     return out
@@ -262,13 +263,13 @@ class Reading:
     directory: Path | None
     folder: Path
     names: frozenset[str]
-    by_path: dict[str, list[Placed]]
+    by_name: dict[str, list[Placed]]
 
     def lacking(self) -> list[Placed]:
-        return [placing for placings in self.by_path.values() for placing in placings if not placing.level]
+        return [placing for placings in self.by_name.values() for placing in placings if not placing.level]
 
     def unexplained(self) -> list[str]:
-        explained = {Path(path).name for path in self.by_path} | {placing.own for placings in self.by_path.values() for placing in placings}
+        explained = set(self.by_name) | {placing.own for placings in self.by_name.values() for placing in placings}
         return sorted(self.names - explained)
 
 
@@ -330,10 +331,10 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
         read = reading(uuid, title, handings, library)
         if read.directory is not None:
             found.add(read.directory)
-        if read.by_path:
+        if read.by_name:
             handing_conversations += 1
         missing_files = 0
-        for placings in read.by_path.values():
+        for placings in read.by_name.values():
             names += 1
             revisions += len(placings)
             if placings[0].bare or any(placing.own in read.names for placing in placings):
@@ -344,7 +345,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
         if lacking:
             lacking_by_conversation[read.key] = facts.phrase(
                 '{missing_files} of {files} files missing - {missing} of {revisions} revisions',
-                missing_files=missing_files, files=len(read.by_path), missing=len(lacking), revisions=sum(len(placings) for placings in read.by_path.values()))
+                missing_files=missing_files, files=len(read.by_name), missing=len(lacking), revisions=sum(len(placings) for placings in read.by_name.values()))
         waits = waits or unaddressed(read, org)
         if (act := capture_act(read, org)) is not None:
             acts.append(act)

@@ -1729,6 +1729,41 @@ def check_library_handed_over(run) -> None:
         check='library.names_every_file_handed_over')
 
 
+@check(tier='code', on=['src/main/cli/library'], says=('library.revisions_numbered_by_name',))
+def check_library_numbers_by_name(run) -> None:
+    """The revisions of a file handed over are numbered by the name they are written under, across
+    every path the conversation handed that name over at, in the order they were handed over - so
+    that two paths sharing a name never number the same <stem>-v<n><ext> - and a name is held only
+    at the top of the conversation's library directory, where the capture writes it (issues/1270).
+    Over a planted capture that hands README.md over at two paths, three times in all, and x.txt
+    once, with x.txt held only in a folder beneath the library directory."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
+    assert spec is not None and spec.loader is not None
+    status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(status)
+    conversation = 'c3cccccc-0000-4000-8000-000000000003'
+    presented = lambda at, path, uuid: {'created_at': at, 'content': [{'type': 'tool_result', 'name': 'present_files', 'content': [   # noqa: E731
+        {'type': 'local_resource', 'file_path': path, 'uuid': uuid}]}]}
+    capture = {'uuid': conversation, 'name': 'third', 'chat_messages': [
+        presented('t1', '/mnt/user-data/outputs/README.md', 'u1'), presented('t2', '/home/claude/README.md', 'u2'),
+        presented('t3', '/mnt/user-data/outputs/README.md', 'u3'), presented('t4', '/mnt/user-data/outputs/x.txt', 'u4')]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        (root / 'captures' / conversation).mkdir(parents=True)
+        (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
+        beneath = root / 'library' / f'1-third-{conversation[:8]}' / 'kept'
+        beneath.mkdir(parents=True)
+        (beneath / 'x.txt').write_text('beneath')
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG')
+    acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
+    numbered = next(iter(acts.values()), None)
+    want = {'README-v1.md': 1, 'README-v2.md': 1, 'README-v3.md': 1, 'x-v1.txt': 1}
+    run('library: the revisions of a name are numbered across every path that handed it over, and held only at the top of the library directory',
+        numbered == want, None if numbered == want else f'the capture would write {numbered!r}, where {want!r}', check='library.revisions_numbered_by_name')
+
+
 @check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))
 def check_graft_is_a_mapping_or_a_list(run) -> None:
     """Each spot corpus-yoga status grafts into its short report is a field its noun's status

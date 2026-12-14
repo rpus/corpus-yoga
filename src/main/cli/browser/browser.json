@@ -58,6 +58,7 @@
     "\"{name}\" - its end not compared",
     "\"{name}\" - its last turns end the rendered chat",
     "{n} revision(s) handed over not held",
+    "file {name} not deposited - {held} stands at its name; the download stands at {download}",
     "{n} revision(s) handed over not fetched - no fetch has recorded the organization that serves them; {command} records it"
   ],
   "target": "src/main/cli/browser/browser.sh",
