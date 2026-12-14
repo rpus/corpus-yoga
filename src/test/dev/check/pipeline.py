@@ -913,6 +913,42 @@ def check_capture_overwrites_no_file(run) -> None:
         check='browser.capture_overwrites_no_file')
 
 
+@check(tier='code', says=('browser.capture_takes_only_its_own_download',), on=['src/main/safari.py'])
+def check_capture_takes_only_its_own_download(run) -> None:
+    """A file the capture asks for is taken from Downloads only under its own name, or the name
+    Safari gives a second download of it - never a fresh arrival that merely begins with its stem,
+    as a late x-v1.svg does while x-v1.html is asked for, or x-v10.svg while x-v1.svg is
+    (issues/1270). Held over the fetch in process, the page answering ok, Downloads planted."""
+    import os
+    import tempfile
+    import time
+    import safari
+
+    def arrived(path: Path, text: str) -> None:
+        path.write_text(text)
+        later = time.time() + 60
+        os.utime(path, (later, later))
+
+    with tempfile.TemporaryDirectory() as scratch:
+        downloads = Path(scratch)
+        evaluate, folder = safari.safari_eval_js, safari.DOWNLOADS
+        setattr(safari, 'safari_eval_js', lambda js_code, name='safari': '{"ok": true, "status": 200}')
+        setattr(safari, 'DOWNLOADS', downloads)
+        try:
+            arrived(downloads / 'x-v1.svg', 'late')
+            arrived(downloads / 'x-v10.html', 'other')
+            stranger = safari.safari_fetch_asset('/files/u1/contents', 'x-v1.html', timeout=2)
+            arrived(downloads / 'x-v1 (1).html', 'own')
+            own = safari.safari_fetch_asset('/files/u1/contents', 'x-v1.html', timeout=2)
+        finally:
+            setattr(safari, 'safari_eval_js', evaluate)
+            setattr(safari, 'DOWNLOADS', folder)
+    taken = stranger is None and isinstance(own, Path) and own.name == 'x-v1 (1).html'
+    run('browser: the capture takes only its own download, never a fresh file sharing its stem', taken,
+        None if taken else f'asked for x-v1.html it took {stranger!r} beside x-v1.svg and x-v10.html, then {own!r} beside x-v1 (1).html',
+        check='browser.capture_takes_only_its_own_download')
+
+
 @check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.py', 'src/main/cli/browser/claude/api.py'])
 def check_capture_says_a_refusal(run) -> None:
     """A file the page is refused - claude.ai answering 404 Missing files - is said as that answer

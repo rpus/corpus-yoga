@@ -3,6 +3,7 @@ Shared Safari automation utilities for browser scripts.
 Called by capture.py and audit.py — do not invoke directly.
 """
 import json
+import re
 import shutil
 from dataclasses import dataclass
 import subprocess
@@ -153,6 +154,14 @@ def safari_fetch_api_json(uuid, timeout=DOWNLOAD_TIMEOUT):
 ASKED = '__corpus_yoga_asset'
 
 
+def own_download(arrived: str, asked: str) -> bool:
+    """Whether a file arriving in Downloads is the one asked for: its own name, or the name Safari
+    gives a second download of it, <stem>-<n><ext> or <stem> (<n>)<ext> - never another file that
+    merely begins with its stem, as x-v1.svg and x-v10.html begin with x-v1."""
+    stem, suffix = Path(asked).stem, Path(asked).suffix
+    return re.fullmatch(re.escape(stem) + r'(?:-\d+| \(\d+\))?' + re.escape(suffix), arrived) is not None
+
+
 @dataclass(frozen=True)
 class Refused:
     """The answer the page was given in place of an asset: its status and the host's own message."""
@@ -201,15 +210,10 @@ def safari_fetch_asset(url_path, filename, timeout=DOWNLOAD_TIMEOUT):
                     return Refused(int(answer.get('status') or 0), str(answer.get('message') or ''))
                 answered = True
         for f in DOWNLOADS.glob('*'):
-            # Safari may dedupe a colliding name to 'name (1).ext' - accept any
-            # fresh arrival whose stem starts with the asked-for stem. Finalized
-            # only: an in-flight arrival is a <name>.download bundle, and a
-            # bundle moved away mid-flight evaporates - Safari finalizes the
-            # file into Downloads by file reference and cleans up the bundle
-            # wherever the move put it.
-            if (f.is_file() and not f.name.endswith('.download')
-                    and f.stat().st_mtime > start
-                    and f.name.startswith(Path(filename).stem)):
+            # Finalized only: an in-flight arrival is a <name>.download bundle, and a
+            # bundle moved away mid-flight evaporates - Safari finalizes the file into
+            # Downloads by file reference and cleans up the bundle wherever the move put it.
+            if f.is_file() and f.stat().st_mtime > start and own_download(f.name, filename):
                 return f
         time.sleep(0.5)
     return None
