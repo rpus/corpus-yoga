@@ -8,8 +8,11 @@ and git-ignored: each datum directory under `cache/pipeline/` carries a `matrix.
 
 ## v1
 
-The read answer of the Claude Docs connector, as `corpus-yoga browser capture --provider claude
---artifact <uuid>` keeps it at `read.json` in each version of a Doc (issues/1276), judged so that
+Validates each staged `stage/data/input/claude/chat/exported-doc/<uuid>/<version>/read.json`, and each
+`data/input/claude/chat/exported-doc/<uuid>/<version>/read.json` once promoted: the read answer of the
+Claude Docs connector for one version of a Doc, as `corpus-yoga browser capture --provider claude
+--artifact <uuid>` keeps it, with every field named for a token and every URL's query removed
+(issues/1276), judged so that
 `corpus-yoga browser promote` takes each version into the store beside the versions held before
 it (issues/1277). Proposed in issues/1277's ledger and ruled by the maintainer in
 reading-room/claude/c47d8eb9 on 2026-12-15.

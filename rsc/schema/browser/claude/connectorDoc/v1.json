@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft-04/schema#",
   "title": "ConnectorDoc",
-  "description": "One claude.ai Doc as the Claude Docs connector's read answers it, kept as read.json in each captured version, data/input/claude/chat/exported-doc/<uuid>/<version>/ (issues/1277). The fields the capture relies on are required and typed; every other field is admitted at every level, since the connector's answer changes without notice - as the maintainer ruled for what Claude Code published, in reading-room/claude/c47d8eb9 on 2026-12-13. Surveyed over the two versions staged in reading-room on 2026-12-14.",
+  "description": "Validates each staged stage/data/input/claude/chat/exported-doc/<uuid>/<version>/read.json, and each data/input/claude/chat/exported-doc/<uuid>/<version>/read.json once promoted: the Claude Docs connector's read answer for one version of one claude.ai Doc, with every field named for a token and every URL's query removed by the capture (issues/1277). The fields the capture relies on are required and typed; every other field is admitted at every level, since the connector's answer changes without notice - as the maintainer ruled for what Claude Code published, in reading-room/claude/c47d8eb9 on 2026-12-13. Surveyed over the two versions staged in reading-room on 2026-12-14.",
   "allOf": [
     {
       "$ref": "#/definitions/ConnectorDoc"
@@ -10,7 +10,7 @@
   "definitions": {
     "ConnectorDoc": {
       "title": "ConnectorDoc",
-      "description": "One claude.ai Doc as the Claude Docs connector's read answers it, kept as read.json in each captured version, data/input/claude/chat/exported-doc/<uuid>/<version>/ (issues/1277). The fields the capture relies on are required and typed; every other field is admitted at every level, since the connector's answer changes without notice - as the maintainer ruled for what Claude Code published, in reading-room/claude/c47d8eb9 on 2026-12-13. Surveyed over the two versions staged in reading-room on 2026-12-14.",
+      "description": "Validates each staged stage/data/input/claude/chat/exported-doc/<uuid>/<version>/read.json, and each data/input/claude/chat/exported-doc/<uuid>/<version>/read.json once promoted: the Claude Docs connector's read answer for one version of one claude.ai Doc, with every field named for a token and every URL's query removed by the capture (issues/1277). The fields the capture relies on are required and typed; every other field is admitted at every level, since the connector's answer changes without notice - as the maintainer ruled for what Claude Code published, in reading-room/claude/c47d8eb9 on 2026-12-13. Surveyed over the two versions staged in reading-room on 2026-12-14.",
       "type": "object",
       "required": [
         "name",

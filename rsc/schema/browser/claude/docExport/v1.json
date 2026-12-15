@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft-04/schema#",
   "title": "DocExport",
-  "description": "What a captured Doc version's Markdown export kept of each tab, as src/main/browser/claude/doc_export.py builds it from export.json and the files the version holds (issues/1277). A tab's Markdown is not always the whole tab: the export says, in its notes, each construct it kept as text and each it dropped. A dropped widget is a drawing the capture keeps beside the Markdown, its code and its picture; any other construct dropped is a loss the capture does not make good, and is refused by name. Surveyed over the two versions staged in reading-room on 2026-12-14.",
+  "description": "Validates each stage/cache/pipeline/claude/chat/exported-doc/<uuid>/<version>/docExport.json, and each cache/pipeline/claude/chat/exported-doc/<uuid>/<version>/docExport.json once promoted, which src/main/browser/claude/doc_export.py builds from the version's export.json and the files beside it, stage/data/input/claude/chat/exported-doc/<uuid>/<version>/ when staged: what the version's Markdown export kept of each tab (issues/1277). A tab's Markdown is not always the whole tab: the export says, in its notes, each construct it kept as text and each it dropped. A dropped widget is a drawing the capture keeps beside the Markdown, its code and its picture; any other construct dropped is a loss the capture does not make good, and is refused by name. Surveyed over the two versions staged in reading-room on 2026-12-14.",
   "allOf": [
     {
       "$ref": "#/definitions/DocExport"
@@ -10,7 +10,7 @@
   "definitions": {
     "DocExport": {
       "title": "DocExport",
-      "description": "What a captured Doc version's Markdown export kept of each tab, as src/main/browser/claude/doc_export.py builds it from export.json and the files the version holds (issues/1277). A tab's Markdown is not always the whole tab: the export says, in its notes, each construct it kept as text and each it dropped. A dropped widget is a drawing the capture keeps beside the Markdown, its code and its picture; any other construct dropped is a loss the capture does not make good, and is refused by name. Surveyed over the two versions staged in reading-room on 2026-12-14.",
+      "description": "Validates each stage/cache/pipeline/claude/chat/exported-doc/<uuid>/<version>/docExport.json, and each cache/pipeline/claude/chat/exported-doc/<uuid>/<version>/docExport.json once promoted, which src/main/browser/claude/doc_export.py builds from the version's export.json and the files beside it, stage/data/input/claude/chat/exported-doc/<uuid>/<version>/ when staged: what the version's Markdown export kept of each tab (issues/1277). A tab's Markdown is not always the whole tab: the export says, in its notes, each construct it kept as text and each it dropped. A dropped widget is a drawing the capture keeps beside the Markdown, its code and its picture; any other construct dropped is a loss the capture does not make good, and is refused by name. Surveyed over the two versions staged in reading-room on 2026-12-14.",
       "type": "object",
       "required": [
         "tabs"

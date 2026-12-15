@@ -8,8 +8,11 @@ and git-ignored: each datum directory under `cache/pipeline/` carries a `matrix.
 
 ## v1
 
-What a Doc version's Markdown export kept of each tab, as `src/main/browser/claude/doc_export.py` builds it from
-the version's `export.json` and the files the version holds (issues/1277): a tab's Markdown is not
+Validates each staged `stage/cache/pipeline/claude/chat/exported-doc/<uuid>/<version>/docExport.json`, and
+each `cache/pipeline/claude/chat/exported-doc/<uuid>/<version>/docExport.json` once promoted, which
+`src/main/browser/claude/doc_export.py` builds from the version's `export.json` and the files beside it,
+`stage/data/input/claude/chat/exported-doc/<uuid>/<version>/` when staged: what the version's
+Markdown export kept of each tab (issues/1277). A tab's Markdown is not
 always the whole tab, and judging a version reads the export's notes rather than pass the
 Markdown as the whole Doc. Proposed in issues/1277's ledger and ruled by the maintainer in
 reading-room/claude/c47d8eb9 on 2026-12-15.

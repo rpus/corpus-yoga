@@ -765,10 +765,10 @@ rsc/schema/browser/claude/apiConversation/CHANGELOG.md,443,history,rsc/schema/pi
 rsc/schema/browser/claude/apiConversation/CHANGELOG.md,445,history,rsc/schema/pipeline/chat-capture/claude,N,`rsc/schema/pipeline/chat-capture/claude/`. No validation effect.
 rsc/schema/browser/claude/apiConversation/CHANGELOG.md,447,history,rsc/rpus/documenter.json,Y,documenter (`rsc/rpus/documenter.json`) beside the draft-04 meta-schema:
 rsc/schema/browser/claude/connectorDoc/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
-rsc/schema/browser/claude/connectorDoc/CHANGELOG.md,27,history,rsc/schema/export/claude/artifacts,Y,"The bulk export holds the same artifact in its artifacts family (`rsc/schema/export/claude/artifacts`),"
-rsc/schema/browser/claude/connectorDoc/CHANGELOG.md,28,history,rsc/metamodel/join.csv,Y,by an `id` equal to this answer's `artifact.slug`. `rsc/metamodel/join.csv` holds the
+rsc/schema/browser/claude/connectorDoc/CHANGELOG.md,30,history,rsc/schema/export/claude/artifacts,Y,"The bulk export holds the same artifact in its artifacts family (`rsc/schema/export/claude/artifacts`),"
+rsc/schema/browser/claude/connectorDoc/CHANGELOG.md,31,history,rsc/metamodel/join.csv,Y,by an `id` equal to this answer's `artifact.slug`. `rsc/metamodel/join.csv` holds the
 rsc/schema/browser/claude/docExport/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
-rsc/schema/browser/claude/docExport/CHANGELOG.md,11,history,src/main/browser/claude/doc_export.py,Y,"What a Doc version's Markdown export kept of each tab, as `src/main/browser/claude/doc_export.py` builds it from"
+rsc/schema/browser/claude/docExport/CHANGELOG.md,13,history,src/main/browser/claude/doc_export.py,Y,"`src/main/browser/claude/doc_export.py` builds from the version's `export.json` and the files beside it,"
 rsc/schema/browser/markdownConversation/CHANGELOG.md,6,history,src/main/markdown_projection.py,Y,"src/main/markdown_projection.py - and judges it as a family of the pipeline, with a"
 rsc/schema/browser/markdownConversation/CHANGELOG.md,9,history,rsc/schema/WORKFLOW.md,Y,always did (see `rsc/schema/WORKFLOW.md`).
 rsc/schema/browser/markdownConversation/CHANGELOG.md,40,history,rsc/schema/pipeline/chat-capture/markdownConversation,N,"- The family's address: rsc/schema/pipeline/chat-capture/markdownConversation, a family"
