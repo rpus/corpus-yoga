@@ -190,6 +190,7 @@ def write_ordering(cfg, ids, dom_root):
     Consumed by gemini/project_markdown for NN- naming."""
     if not cfg.get('ordering_capture') or not ids:
         return
+    dom_root.mkdir(parents=True, exist_ok=True)
     out = dom_root / 'ordering.txt'
     header = (
         '# gemini conversation ordering — a CAPTURE of the web-UI listing (gemini.google.com/app),\n'
@@ -657,10 +658,6 @@ def main():
     # under data/input; corpus-yoga browser promote is what reaches shared storage (issues/687)
     api_root = Path(args.api_capture or tier.STAGE_INPUT / args.provider / 'chat' / 'API-capture').resolve()
     dom_root = Path(args.dom_capture or tier.STAGE_INPUT / args.provider / 'chat' / 'DOM-capture').resolve()
-    if 'API' in mechanisms:
-        api_root.mkdir(parents=True, exist_ok=True)
-    if 'DOM' in mechanisms:
-        dom_root.mkdir(parents=True, exist_ok=True)
 
     if args.artifact:
         if args.provider != 'claude' or args.id:
