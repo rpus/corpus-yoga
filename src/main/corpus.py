@@ -126,12 +126,18 @@ class Unit:
         return self.address
 
     @property
+    def store(self) -> Path:
+        """The input of the store that selected it, relative to the input root: its address
+        less its subject, which names it within the store."""
+        return Path(*self.address.parts[:len(self.address.parts) - len(self.subject)])
+
+    @property
     def cache(self) -> Path | None:
         """The datum's address under the stage's cache, where the last run wrote its
         validation: what the rehearsal record reduces from."""
         if self.pipeline is None:
             return None
-        return tier.STAGE_CACHE / 'pipeline' / store_input(self.pipeline, self.provider) / Path(*self.subject)
+        return tier.STAGE_CACHE / 'pipeline' / self.store / Path(*self.subject)
 
 
 def pipelines() -> dict[str, dict]:
@@ -139,12 +145,14 @@ def pipelines() -> dict[str, dict]:
             for d in sorted(PIPELINE_ROOT.iterdir()) if (d / 'pipeline.json').is_file()}
 
 
-def resolve(template: str, provider: str | None, facts: dict) -> str:
-    """A declared input with <provider> and <qualifier> the provider's own."""
+def resolve(template: str, provider: str | None, store: dict) -> str:
+    """A store's input: its own where it declares one, else the declared template with
+    <provider> the provider's and <qualifier> the store's."""
     if provider is None:
         return template
-    return (template.replace('<provider>', provider)
-            .replace('<qualifier>', facts['provider'][provider].get('qualifier', '')))
+    if 'input' in store:
+        return store['input']
+    return template.replace('<provider>', provider).replace('<qualifier>', store.get('qualifier', ''))
 
 
 @dataclass(frozen=True)
@@ -171,30 +179,36 @@ class Store:
 
 
 def stores(declared: dict[str, dict] | None = None) -> list[Store]:
-    """One row per store a pipeline reads - one, or one per provider where the input carries
-    <provider>."""
+    """One row per store a pipeline reads - one, or each a provider's capture writes where the
+    input carries <provider>, the template's first."""
     out = []
     for name, facts in (declared if declared is not None else pipelines()).items():
-        forms = sorted(facts['provider'].items()) if 'provider' in facts else [(None, facts)]
+        forms = ([(provider, f) for provider, kept in sorted(facts['provider'].items()) for f in kept] if 'provider' in facts
+                 else [(None, facts)])
         for provider, f in forms:
             out.append(Store(
                 pipeline=name, provider=provider,
-                input=Path(resolve(facts['input'], provider, facts).removeprefix('data/input/')),
+                input=Path(resolve(facts['input'], provider, f).removeprefix('data/input/')),
                 globs=tuple(Glob(g, m, k, tuple(j)) for g, m, k, j in ((f['input_glob'], f['measure'], f['unit'], f['families']),
                                                                       (f['extra_input_glob'], f['extra_measure'], f['extra_unit'], f['extra_families'])) if g),
-                companion=f['companion'], record=f['record'], depth=facts['subject_depth']))
+                companion=f['companion'], record=f['record'], depth=f['subject_depth']))
     return out
 
 
 def store_input(pipeline: str, provider: str | None = None) -> Path:
-    """A store's declared input, relative to the input tree."""
+    """The declared input of a pipeline's store, the provider's first where it names one, relative to the input tree."""
     return next(s.input for s in stores() if s.pipeline == pipeline and s.provider == provider)
 
 
 def store_cache(pipeline: str, provider: str | None = None) -> Path:
-    """A store's cache root: its declared input, re-rooted under cache/pipeline (issues/1192), every unit's
-    run output beneath it at the unit's own address."""
-    return tier.cache_of(tier.DATA / 'input' / store_input(pipeline, provider))
+    """The cache root of a pipeline's store, the provider's first where it names one."""
+    return store_cache_of(store_input(pipeline, provider))
+
+
+def store_cache_of(store: Path) -> Path:
+    """A store's cache root: its input, relative to the input tree, re-rooted under cache/pipeline
+    (issues/1192), every unit's run output beneath it at the unit's own address."""
+    return tier.cache_of(tier.DATA / 'input' / store)
 
 
 def _files_under(root: Path, path: Path) -> list[Path]:
@@ -269,8 +283,9 @@ def units(root: Path) -> list[Unit]:
         for unit in select(root, store):
             out.append(unit)
             covered.update(unit.files)
+    roots = captured_roots() if root == STAGED else None
     for rel in _files_under(root, root):
-        if rel not in covered:
+        if rel not in covered and (roots is None or any(rel.is_relative_to(r) for r in roots)):
             out.append(Unit(rel, [rel], [rel], [rel], 'prefix', None, None))
     return sorted(out, key=lambda u: u.address)
 
@@ -557,58 +572,59 @@ def family_of(unit: Unit, leaf: str) -> str:
 def verdict(unit: Unit, record: dict | str | None = None, own: set[str] | None = None,
             main_digest: Callable[[str, str], tuple[str | None, str | None]] | None = None,
             judged_digest: Callable[[str, str, str, str], str | None] | None = None
-            ) -> tuple[Judgement, str, Refusal | None]:
+            ) -> tuple[Judgement, str, Refusal | None, tuple[Refusal, ...]]:
     """What the pipelines have found of the staged unit at origin/main's versions, read
     from the rehearsal record (src/main/rehearsal.py): the judgement, its words, and, where
     a family refused the unit, the refusal as data - the family, the version and the
-    reason - from which the words derive. The record, the unit's own digests and
+    reason - from which the words derive; and every family whose version origin/main does not
+    hold, where the unit is valid at each (issues/1277). The record, the unit's own digests and
     origin/main's schema digests are read where not given. A verdict is origin/main's where
     the version it was taken at and origin/main's latest admit alike - their restrictions
     equal, wherever origin/main holds the family - so a version reworded or moved in place
     keeps its verdicts."""
     if unit.pipeline is None:
-        return Judgement.NONE, facts.phrase('no pipeline selects it - promoted on its relation alone'), None
+        return Judgement.NONE, facts.phrase('no pipeline selects it - promoted on its relation alone'), None, ()
     judges = judges_of(unit)
     if not judges:
         return Judgement.NONE, facts.phrase("no family of {pipeline} validates {provider}'s - promoted on its relation alone",
-                                              pipeline=unit.pipeline, provider=unit.provider), None
+                                              pipeline=unit.pipeline, provider=unit.provider), None, ()
     record = rehearsal.read() if record is None else record
     if record is None:
-        return Judgement.UNJUDGED, facts.phrase('no rehearsal'), None
+        return Judgement.UNJUDGED, facts.phrase('no rehearsal'), None, ()
     if isinstance(record, str):
-        return Judgement.UNJUDGED, record, None
+        return Judgement.UNJUDGED, record, None, ()
     stamp = record['stamp']
     seen = record['units'].get(unit.address.as_posix())
     if seen is None:
-        return Judgement.UNSEEN, facts.phrase('unseen by rehearsal {stamp}', stamp=stamp), None
+        return Judgement.UNSEEN, facts.phrase('unseen by rehearsal {stamp}', stamp=stamp), None, ()
     own = own_digests(unit) if own is None else own
     if set(seen['digests']) != own:
-        return Judgement.CHANGED, facts.phrase('changed since rehearsal {stamp}', stamp=stamp), None
+        return Judgement.CHANGED, facts.phrase('changed since rehearsal {stamp}', stamp=stamp), None, ()
     if not seen['verdicts']:
         return Judgement.UNJUDGED, facts.phrase('seen by rehearsal {stamp}, no verdict written',
-                                                  stamp=stamp), None
+                                                  stamp=stamp), None, ()
     converted = seen.get('source') in own
     main_digest = _main_schema_digest if main_digest is None else main_digest
     judged_digest = _judged_digest if judged_digest is None else judged_digest
     words = []
-    unlicensed: Refusal | None = None   # said only once every family is read: a later family's refusal decides first
+    unlicensed: list[Refusal] = []   # said only once every family is read: a later family's refusal decides first
     for family, one in sorted(seen['verdicts'].items()):
         version = one['version']
         licence = None
         if one['datum_sha256'] not in own and not converted:
             return Judgement.CHANGED, facts.phrase('the verdict at {family} is on other bytes than this staged unit',
-                                                     family=family), None
+                                                     family=family), None, ()
         digest, main_version = main_digest(unit.pipeline, family)
         judged = judged_digest(unit.pipeline, family, version, one['schema_sha256'])
         if judged is None:
             return Judgement.UNJUDGED, facts.phrase(
                 'the verdict at {family} {version} is on a schema this checkout no longer holds - rehearse again',
-                family=family, version=version), None
+                family=family, version=version), None, ()
         if digest is None or judged != digest:
             if main_version == version:
                 return Judgement.UNJUDGED, facts.phrase(
                     'the verdict at {family} {version} is against a schema origin/main does not hold',
-                    family=family, version=version), None
+                    family=family, version=version), None, ()
             if digest is None and main_version is None:
                 # a family this checkout declares and origin/main does not hold at all (issues/965): the
                 # mint's merge licenses the promotion, as it does a version main does not hold
@@ -617,7 +633,7 @@ def verdict(unit: Unit, record: dict | str | None = None, own: set[str] | None =
             elif digest is None or version_number(version) < version_number(main_version or ''):
                 return Judgement.SUPERSEDED, facts.phrase(
                     'judged at {family} {version}; origin/main holds {main_version}',
-                    family=family, version=version, main_version=main_version), None
+                    family=family, version=version, main_version=main_version), None, ()
             else:
                 licence = facts.phrase(
                     "a version of this checkout, which origin/main does not hold ({main_version} there) - the mint's merge licenses the promotion",
@@ -628,13 +644,13 @@ def verdict(unit: Unit, record: dict | str | None = None, own: set[str] | None =
             refusal = Refusal(unit.pipeline, family, version, reason(one['reason']), one.get('path'), one.get('rule'), one.get('schema_path'),
                               one.get('holds'))
             return Judgement.INVALID, facts.phrase('invalid at {at} - {reason} - a version is owed, or the datum is ruled out (rsc/schema/WORKFLOW.md)',
-                                                     at=refusal.at, reason=refusal.reason), refusal
-        if licence is not None and unlicensed is None:
-            unlicensed = Refusal(unit.pipeline, family, version, licence)
+                                                     at=refusal.at, reason=refusal.reason), refusal, ()
+        if licence is not None:
+            unlicensed.append(Refusal(unit.pipeline, family, version, licence))
         words.append(f'{family} {version}')
-    if unlicensed is not None:
-        return Judgement.UNLICENSED, facts.phrase('valid at {at} - {reason}', at=unlicensed.at, reason=unlicensed.reason), unlicensed
-    return Judgement.VALID, facts.phrase('validates at {families} (origin/main; rehearsal {stamp})', families=', '.join(words), stamp=stamp), None
+    if unlicensed:
+        return Judgement.UNLICENSED, '; '.join(facts.phrase('valid at {at} - {reason}', at=each.at, reason=each.reason) for each in unlicensed), None, tuple(unlicensed)
+    return Judgement.VALID, facts.phrase('validates at {families} (origin/main; rehearsal {stamp})', families=', '.join(words), stamp=stamp), None, ()
 
 
 # -- promote -------------------------------------------------------------------------------
@@ -680,6 +696,7 @@ class Judged:
     judgement: Judgement
     words: str                    # the judgement's words
     refusal: Refusal | None = None   # a family's verdict against it, as data, where one refused it
+    unlicensed: tuple[Refusal, ...] = ()   # each family it is valid at a version origin/main does not hold
 
     @property
     def state(self) -> str:
@@ -712,8 +729,8 @@ def survey(selected: list[Unit] | None = None) -> list[Judged]:
             rows.append(Judged(unit, rel, facts.phrase('no {missing} staged', missing=', '.join(unit.missing)), Judgement.UNJUDGED,
                                facts.phrase(INCOMPLETE, n=len(unit.missing))))
             continue
-        ok, words, refusal = verdict(unit)
-        rows.append(Judged(unit, rel, detail, ok, words, refusal))
+        ok, words, refusal, unlicensed = verdict(unit)
+        rows.append(Judged(unit, rel, detail, ok, words, refusal, unlicensed))
     return rows
 
 
@@ -831,7 +848,7 @@ def superseded(held: Unit) -> str | None:
             rel = relation(staged)[0]
             if rel in REFUSING:
                 return None
-            judgement, words, _ = verdict(staged)
+            judgement, words, _, _ = verdict(staged)
             return words if supersedes(staged, rel, judgement) else None
     return None
 
@@ -853,7 +870,7 @@ def superseded_held(rows: list[Judged]) -> dict[str, object]:
     for row in rows:
         if row.unit.pipeline is None or not supersedes(row.unit, row.relation, row.judgement):
             continue
-        datum = store_cache(row.unit.pipeline, row.unit.provider) / Path(*row.unit.subject)
+        datum = store_cache_of(row.unit.store) / Path(*row.unit.subject)
         for (family, _item, version), (symbol, _bytes) in sorted(rows_from_records(datum, REPO / SCHEMA_ROOT / row.unit.pipeline).items()):
             if symbol == '✗':
                 path = (kind_of(row.unit), facts.phrase('fails {family} {version}, superseded by its staged copy', family=family, version=version))
@@ -994,7 +1011,7 @@ def shadow(unit: Unit) -> Path | None:
     it - what only the unit feeds, and goes with it (issues/744)."""
     if unit.pipeline is None:
         return None
-    return tier.CACHE / 'pipeline' / store_input(unit.pipeline, unit.provider) / Path(*unit.subject)
+    return tier.CACHE / 'pipeline' / unit.store / Path(*unit.subject)
 
 
 def orphaned_shadows() -> list[Path]:
@@ -1002,12 +1019,12 @@ def orphaned_shadows() -> list[Path]:
     the derivation of a unit the store no longer holds, which would pass for one (issues/744)."""
     held = [u for u in units(HELD) if u.pipeline is not None]
     shadows = {shadow(u) for u in held}
-    depths: dict[tuple, int] = {}
+    depths: dict[Path, int] = {}
     for u in held:
-        depths[(u.pipeline, u.provider)] = len(u.subject)
+        depths[u.store] = len(u.subject)
     out: list[Path] = []
-    for (pipeline, provider), depth in sorted(depths.items(), key=lambda kv: (kv[0][0], kv[0][1] or '')):
-        root = tier.CACHE / 'pipeline' / store_input(pipeline, provider)
+    for store, depth in sorted(depths.items()):
+        root = tier.CACHE / 'pipeline' / store
         if not root.is_dir():
             continue
         out += [d for d in sorted(root.glob('/'.join(['*'] * depth))) if d.is_dir() and d not in shadows]
@@ -1108,12 +1125,39 @@ def human(n: float) -> str:
 
 def orphans() -> list[Path]:
     """What sits under stage and is neither its data's input or output, its cache, its logs nor the
-    record - laid out as the checkout is (issues/1163)."""
+    record - laid out as the checkout is (issues/1163) - then what sits under its input where no
+    capture declares it writes."""
     stage = tier.STAGE
     kept = ('data', 'cache', 'logs', tier.STAGE_REHEARSAL.name)
     top = [e for e in sorted(stage.iterdir()) if e.name not in kept] if stage.is_dir() else []
     data = stage / 'data'
-    return top + ([e for e in sorted(data.iterdir()) if e not in (tier.STAGE_INPUT, tier.STAGE_OUTPUT)] if data.is_dir() else [])
+    return top + ([e for e in sorted(data.iterdir()) if e not in (tier.STAGE_INPUT, tier.STAGE_OUTPUT)] if data.is_dir() else []) + unclaimed()
+
+
+def captured_roots() -> list[Path]:
+    """Every stage root a capture declares it writes, relative to stage/data/input."""
+    return [root for noun in NOUNS for root in roots_of(noun)]
+
+
+def unclaimed() -> list[Path]:
+    """Each entry under the stage's input that no capture declares it writes, outermost: what a
+    store's rename or a retired capture left, which no promote reaches and no capture replaces,
+    so that it stands until the janitor removes it (issues/1277)."""
+    roots = captured_roots()
+    out: list[Path] = []
+
+    def walk(directory: Path) -> None:
+        for entry in sorted(directory.iterdir()):
+            rel = entry.relative_to(STAGED)
+            if entry.name == '.DS_Store' or any(rel.is_relative_to(r) for r in roots):
+                continue
+            if entry.is_dir() and any(r.is_relative_to(rel) for r in roots):
+                walk(entry)
+            else:
+                out.append(entry)
+    if STAGED.is_dir():
+        walk(STAGED)
+    return out
 
 
 def spent(remaining: list['Unit']) -> bool:
@@ -1212,9 +1256,14 @@ def stage_orphans() -> dict[str, 'Orphan']:
         at = tier.STAGE.relative_to(REPO).as_posix() if tier.STAGE.is_relative_to(REPO) else str(tier.STAGE)
         return {at: Orphan(human(size_of(tier.STAGE)), facts.phrase('no unit is staged - its input, output, cache, logs and rehearsal record serve none'),
                            facts.Would(spell.line('stage', 'clean'), {at: 1}))}
-    return {e.relative_to(REPO).as_posix(): Orphan(human(size_of(e)), facts.phrase('nothing reads it'),
-                                                    facts.Would(spell.line('stage', 'clean'), {e.relative_to(REPO).as_posix(): 1}))
+    return {named(e): Orphan(human(size_of(e)), facts.phrase('nothing reads it'),
+                             facts.Would(spell.line('stage', 'clean'), {named(e): 1}))
             for e in orphans()}
+
+
+def named(entry: Path) -> str:
+    """An entry under stage by its path in the checkout, or whole where the stage stands elsewhere."""
+    return entry.relative_to(REPO).as_posix() if entry.is_relative_to(REPO) else str(entry)
 
 
 def rehearsal_facts(record: dict, rows: list[Judged]) -> Rehearsal:
@@ -1441,10 +1490,11 @@ def unlicensed_by(rows: list[Judged]) -> dict[str, object]:
     carry it (issues/867)."""
     counts: dict[tuple[str, ...], int] = {}
     for row in rows:
-        if row.judgement is not Judgement.UNLICENSED or row.refusal is None:
+        if row.judgement is not Judgement.UNLICENSED:
             continue
-        path = (row.refusal.path, row.refusal.reason)
-        counts[path] = counts.get(path, 0) + 1
+        for each in row.unlicensed:
+            path = (each.path, each.reason)
+            counts[path] = counts.get(path, 0) + 1
     out: dict[str, object] = {}
     for path, n in sorted(counts.items()):
         nest(out, path, n)
@@ -1666,9 +1716,9 @@ def report_facts(noun: str | None) -> StageReport:
     staged: dict[str, Staged] = {}
     for row in rows:
         refusal = row.refusal
-        verdict = None if refusal is not None else (row.words or None)
+        verdict = None if refusal is not None or row.unlicensed else (row.words or None)
         invalid = {refusal.path: refusal.facts()} if refusal is not None and row.judgement is Judgement.INVALID else None
-        unlicensed = {refusal.path: refusal.reason} if refusal is not None and row.judgement is Judgement.UNLICENSED else None
+        unlicensed = {each.path: each.reason for each in row.unlicensed} if row.judgement is Judgement.UNLICENSED and row.unlicensed else None
         found = judged_as(row)
         acts = acts_on_staged([row]) if found in ('unjudged', 'incomplete') else []
         address = row.unit.address.as_posix()

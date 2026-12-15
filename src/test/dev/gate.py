@@ -77,7 +77,6 @@ class Pipeline:
     schemas:          list[str]
     input:            Path
     input_glob:       str
-    subject_depth:    int
     extra_input_glob: str
     providers:        list[str]
     diagnostic_skip:  dict[str, frozenset[str]]
@@ -100,7 +99,6 @@ def _load_pipeline(directory: Path) -> Pipeline:
         schemas          = facts['schemas'],
         input            = REPO_ROOT / facts['input'],
         input_glob       = facts.get('input_glob', ''),
-        subject_depth    = facts['subject_depth'],
         extra_input_glob = facts.get('extra_input_glob', ''),
         providers        = sorted(facts.get('provider', {})),
         diagnostic_skip  = {family: frozenset(skips) for family, skips in facts['diagnostic_skip'].items()},

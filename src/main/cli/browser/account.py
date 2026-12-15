@@ -270,7 +270,14 @@ class Uncaptured:
     claude_artifacts: Unheld | None = None
 
 
-PLACES = {'doc': Path('claude') / 'chat' / 'doc', 'published': Path('claude') / 'code' / 'published'}
+def declared_store(unit: str) -> Path:
+    """The input, under the input tree, of claude's store in the browser pipeline's declaration
+    (src/main/browser/pipeline.json) whose unit is called so - the one home of its address."""
+    stores = json.loads((REPO / 'src' / 'main' / 'browser' / 'pipeline.json').read_text())['provider']['claude']
+    return Path(next(s['input'] for s in stores if s['unit'] == unit)).relative_to('data/input')
+
+
+PLACES = {'doc': declared_store('version'), 'published': Path('claude') / 'code' / 'published'}
 
 
 def standing(item: dict, kind: str, roots: tuple[Path, Path]) -> held.Standing:
@@ -286,7 +293,7 @@ def standing(item: dict, kind: str, roots: tuple[Path, Path]) -> held.Standing:
         folder = root / PLACES[kind] / item['id']
         if kind == 'doc':
             versions = [(sum(kept['rev'] for kept in recorded['tabs'].values()), recorded.get('session') or '?', path.parent)
-                        for path in sorted(folder.glob('*/export.json')) for recorded in [json.loads(path.read_text())]]
+                        for path in sorted(folder.glob('*/exportMetadata.json')) for recorded in [json.loads(path.read_text())]]
             if versions:
                 _, session, version = max(versions, key=lambda found_version: found_version[0])
                 found[held.shown(folder)] = facts.phrase('{version}, captured by session {session}', version=version.name, session=session)

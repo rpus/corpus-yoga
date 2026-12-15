@@ -80,17 +80,18 @@ def steps_of(name: str) -> list[str]:
     return steps
 
 
-def one_or_each(by_provider: dict[str, str]):
-    """A fact every provider shares, said once; otherwise each provider's."""
-    return next(iter(by_provider.values())) if len(set(by_provider.values())) == 1 else by_provider
+def one_or_each(by_store: dict[str, str]):
+    """A fact every store shares, said once; otherwise each store's, by its input."""
+    return next(iter(by_store.values())) if len(set(by_store.values())) == 1 else by_store
 
 
 def pipeline(name: str) -> Pipeline:
     declared = json.loads((PIPELINE_ROOT / name / 'pipeline.json').read_text())
     providers = declared.get('provider')
     if providers:
-        unit = one_or_each({p: v['unit'] for p, v in providers.items()})
-        measure = one_or_each({p: v['measure'] for p, v in providers.items()})
+        stores = {s.input.as_posix(): s.globs[0] for s in corpus.stores({name: declared})}   # each store by its input, the template's and each a provider declares beyond it
+        unit = one_or_each({store: g.kind for store, g in stores.items()})
+        measure = one_or_each({store: g.measure for store, g in stores.items()})
     else:
         unit, measure = declared.get('unit'), declared.get('measure')
     return Pipeline(declared['input'], list(providers) if providers else None, unit or None, measure or None,

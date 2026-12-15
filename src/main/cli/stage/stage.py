@@ -15,7 +15,8 @@ corpus-yoga pipeline; this face counts them against the record. The janitor clea
 tier as corpus-yoga cache clean clears its own: every staged unit identical to the held
 one, a duplicate, already promoted; every unit with nothing under it or lacking a member its record lists,
 incomplete; and every entry under stage that is neither the input, the output, the cache, the
-logs nor the record, an orphan of an earlier layout. All but the input serve the staged units:
+logs nor the record, and every entry under the input where no capture declares it writes, an
+orphan of an earlier layout. All but the input serve the staged units:
 while one stays staged they are the rehearsal's to replace, and once none does the janitor
 removes stage whole (issues/1127). A unit that is unlicensed or would lose is evidence of
 another kind and is never the janitor's.
@@ -65,9 +66,11 @@ def entries() -> list[cleaner.Entry]:
     its facts and the act. The one list both faces walk - the dry run is the apply with the
     act elided, so the two cannot disagree."""
     out: list[cleaner.Entry] = []
+    unclaimed = set(corpus.unclaimed())
     for e in corpus.orphans():
-        name = e.relative_to(REPO).as_posix()
-        out.append(cleaner.Entry('orphan', name, {'orphan': facts.phrase('neither the input, the output, the cache, the logs nor the record'), 'size': corpus.human(corpus.size_of(e))},
+        words = (facts.phrase('under the input, where no capture declares it writes') if e in unclaimed
+                 else facts.phrase('neither the input, the output, the cache, the logs nor the record'))
+        out.append(cleaner.Entry('orphan', corpus.named(e), {'orphan': words, 'size': corpus.human(corpus.size_of(e))},
                                  lambda e=e: corpus.dispose(e)))
     remaining = []
     if corpus.STAGED.is_dir():

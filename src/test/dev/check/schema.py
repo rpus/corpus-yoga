@@ -366,7 +366,7 @@ def check_failing_record(run) -> None:
     validate_versions = importlib.import_module('validate_versions')
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
-        schema_dir = root / 'schema'
+        schema_dir = root / 'turnRecord'
         schema_dir.mkdir()
         (schema_dir / 'v1.json').write_text(json.dumps({'type': 'object', 'properties': {'turn': {'type': ['string', 'object']}}}))
         datum = root / 'datum.json'
@@ -378,7 +378,7 @@ def check_failing_record(run) -> None:
         lines = [line.strip() for line in said.getvalue().splitlines()]
         record = json.loads((log_dir / 'v1.verdict.json').read_text())
     beneath = {line.split(': ', 1)[0]: line.split(': ', 1)[1] for line in lines[1:] if ': ' in line}
-    ok = (bool(lines) and lines[0] == 'FAIL: datum: does not validate at latest v1' and beneath.get('path') == '/turn'
+    ok = (bool(lines) and lines[0] == 'FAIL: datum: turnRecord does not validate at latest v1' and beneath.get('path') == '/turn'
           and beneath.get('schema') == '/properties/turn' and str(beneath.get('rule', '')).startswith('type ')
           and str(beneath.get('log', '')).endswith('v1.log') and not any(mark in said.getvalue() for mark in ('\u2026', '\u2192', '\u2014'))
           and record.get('path') == '/turn' and record.get('schema_path') == '/properties/turn')
@@ -426,3 +426,30 @@ def check_failing_record(run) -> None:
     said_held = union_words == '/10/type, holding the value "data-flow-records"'
     run('validation: a union fault, which names no rule, says what the datum held', said_held,
         None if said_held else f'a status says {union_words!r}', check='validation.a_union_fault_says_what_the_datum_held')
+
+
+@check(tier='code', on=['src/main/validate_versions.py'], says=('validation.verdict_line_names_its_family',))
+def check_verdict_line_names_family(run) -> None:
+    """Each verdict line names the family it was given at, so that a datum two families judge under
+    one label says which verdict is which (issues/1277): a Doc version is judged by readResponse
+    and by exportMetadata. Held over a planted datum and two families, through the validator the
+    pipelines run."""
+    import contextlib
+    import importlib
+    import io
+    import tempfile
+    validate_versions = importlib.import_module('validate_versions')
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        datum = root / 'datum.json'
+        datum.write_text(json.dumps({'name': 'A Doc'}))
+        said = io.StringIO()
+        for family, kind in (('readResponse', 'object'), ('exportMetadata', 'array')):
+            (root / family).mkdir()
+            (root / family / 'v1.json').write_text(json.dumps({'type': kind}))
+            with contextlib.redirect_stdout(said):
+                validate_versions.validate_versions(str(datum), str(root / family), str(root / 'validation' / family), 'd0d0d0d0 / rev-1')
+    lines = [line.strip() for line in said.getvalue().splitlines() if line.strip().startswith(('d0d0d0d0', 'FAIL: d0d0d0d0'))]
+    want = ['d0d0d0d0 / rev-1: readResponse validates at v1', 'FAIL: d0d0d0d0 / rev-1: exportMetadata does not validate at latest v1']
+    run('validation: each verdict line names its family, so that one datum two families judge says which is which', lines == want,
+        None if lines == want else f'the lines were {lines}, where {want}', check='validation.verdict_line_names_its_family')

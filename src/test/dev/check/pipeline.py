@@ -150,7 +150,7 @@ def check_cache_io(run) -> None:
     # store's own input address, is the cache clean keeps and the rebuild knows.
     import corpus
     import tier
-    stored = sorted((store.pipeline, corpus.store_cache(store.pipeline, store.provider).relative_to(tier.DATA_ROOT).as_posix())
+    stored = sorted((store.pipeline, corpus.store_cache_of(store.input).relative_to(tier.DATA_ROOT).as_posix())
                     for store in corpus.stores())
     registered = sorted((r['pipeline'], r['cache_path']) for r in rows if r['pipeline'])
     run("cache_io: each store's cache is a registry row tagged with its pipeline, and each tagged row a store's cache", stored == registered,
@@ -622,9 +622,9 @@ def check_artifact_listing(run) -> None:
         said = facts.plain(read(record, held_in=roots))
     nothing = lambda place, uuid: {f'{root}/claude/{place}/{uuid}/': 'nothing' for root in roots}
     expected = {'fetched': '2026-12-13T120000Z', 'artifacts listed': 5,
-                'chat': {'doc': {doc: {'title': 'Orpheus - a Noh', 'address': 'https://claude.ai/artifact/DOC', 'standing': nothing('chat/doc', doc)},
-                                 blank: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/BLANK', 'standing': nothing('chat/doc', blank)}},
-                         'invisible doc': {invisible: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/INVISIBLE', 'standing': nothing('chat/doc', invisible)}}},
+                'chat': {'doc': {doc: {'title': 'Orpheus - a Noh', 'address': 'https://claude.ai/artifact/DOC', 'standing': nothing('chat/exported-doc', doc)},
+                                 blank: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/BLANK', 'standing': nothing('chat/exported-doc', blank)}},
+                         'invisible doc': {invisible: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/INVISIBLE', 'standing': nothing('chat/exported-doc', invisible)}}},
                 'code': {'published': {page: {'title': 'Corpus Site Dataflow', 'address': 'https://claude.ai/artifact/PAGE', 'standing': nothing('code/published', page)}}},
                 'unsorted': {odd: {'title': 'Deck', 'address': 'https://claude.ai/artifact/ODD', 'source': 'chat', 'type': 'Slides'}}}
     sorted_ = said == expected
@@ -963,7 +963,7 @@ def check_doc_capture(run) -> None:
     writes nothing, and one where any tab moved writes a version of its own (issues/1276). Each
     drawing a tab embeds, which its Markdown export drops for a placeholder, is kept beside it as
     read: its code at widget/<id>.jsx, its picture at img/<id>.png, and its caption, type and files
-    in export.json, the version named by each drawing's publish as well, rev-<a>.<b>-pub-<p>; a
+    in exportMetadata.json, the version named by each drawing's publish as well, rev-<a>.<b>-pub-<p>; a
     tab whose export dropped more drawings than its outline names fails the capture. Held over the capture, in process,
     the session replaced by one that answers a planted stream.
 
@@ -1019,13 +1019,13 @@ def check_doc_capture(run) -> None:
     argv = getattr(doc, 'argv', None)
     asked = argv(uuid) if argv is not None else []
     allowed = asked[asked.index('--allowedTools') + 1] if '--allowedTools' in asked else None
-    exported = json.loads(written.get(f'{version}/export.json', b'{}'))
+    exported = json.loads(written.get(f'{version}/exportMetadata.json', b'{}'))
     leaked = sorted(name for name, body in written.items() if b'SECRET' in body)
-    files = ('listed.json', 'read.json', 'export.json', 'tab-a.md', 'tab-b.md', 'widget/w-1.jsx', 'img/w-1.png')
+    files = ('listingEntry.json', 'readResponse.json', 'exportMetadata.json', 'tab-a.md', 'tab-b.md', 'widget/w-1.jsx', 'img/w-1.png')
     embedded = {'widget': 'w-1', 'caption': 'Stage plan', 'engine': 'widget', 'pub': 2, 'type': 'text/jsx', 'draws': 'image/svg+xml',
                 'code': 'widget/w-1.jsx', 'image': 'img/w-1.png', 'size': [4, 3]}
     dropped_said = 'the export of tab tab-a dropped 1 drawing(s) where its outline, as session sess-1 read it, names 0'
-    kept_url = json.loads(written.get(f'{version}/listed.json', b'{}')).get('thumbnail_url')
+    kept_url = json.loads(written.get(f'{version}/listingEntry.json', b'{}')).get('thumbnail_url')
     named = [said_capture if isinstance(said_capture, str) else (getattr(said_capture, 'version', None), said_capture.written)
              for said_capture in (first, again, edited)]
     whole = (set(written) == {f'{folder}/{name}' for folder in (version, moved) for name in files}
@@ -1038,7 +1038,7 @@ def check_doc_capture(run) -> None:
              and getattr(first, 'session', None) == 'sess-1' and named == [('rev-3.5-pub-2', root / version), ('rev-3.5-pub-2', None), ('rev-4.5-pub-2', root / moved)]
              and sent == [uuid, uuid] and allowed == 'mcp__claude_ai_Claude_Docs__read,mcp__claude_ai_Claude_Docs__export')
     run('browser: a Doc\'s capture writes its revision and each tab from the session\'s stream', whole,
-        None if whole else f'it wrote {sorted(written)}, a credential in {leaked}, the thumbnail kept as {kept_url!r}, export.json {exported}; the captures named and wrote {named}; a session that read no outline failed it with {unoutlined!r}, where {dropped_said!r}; sessions started for {sent}; the session allowed {allowed}',
+        None if whole else f'it wrote {sorted(written)}, a credential in {leaked}, the thumbnail kept as {kept_url!r}, exportMetadata.json {exported}; the captures named and wrote {named}; a session that read no outline failed it with {unoutlined!r}, where {dropped_said!r}; sessions started for {sent}; the session allowed {allowed}',
         check='browser.doc_capture_writes_each_tab')
     import tier
     declared = json.loads((tier.REPO / 'src' / 'main' / 'cli' / 'browser' / 'capture.json').read_text())
@@ -1077,10 +1077,10 @@ def check_doc_standing(run) -> None:
         record.write_text(json.dumps({'fetched': '2026-12-14T120000Z', 'answer': answer}))
         stage, store = root / 'stage', root / 'store'
         for name, rev, captured_by in (('rev-9', 9, 'sess-7'), ('rev-12', 12, 'sess-9')):
-            version = store / 'claude' / 'chat' / 'doc' / level / name
+            version = store / 'claude' / 'chat' / 'exported-doc' / level / name
             version.mkdir(parents=True)
-            (version / 'listed.json').write_text(json.dumps({**answer['artifacts'][1], 'updated_at': '2026-10-14T22:43:31Z'}))
-            (version / 'export.json').write_text(json.dumps({'session': captured_by, 'tabs': {'t1': {'name': 'One', 'rev': rev, 'bytes': 1, 'notes': []}}}))
+            (version / 'listingEntry.json').write_text(json.dumps({**answer['artifacts'][1], 'updated_at': '2026-10-14T22:43:31Z'}))
+            (version / 'exportMetadata.json').write_text(json.dumps({'session': captured_by, 'tabs': {'t1': {'name': 'One', 'rev': rev, 'bytes': 1, 'notes': []}}}))
         try:
             present = account.artifacts(record, held_in=(stage, store), agent='/opt/homebrew/bin/claude')
             absent = account.artifacts(record, held_in=(stage, store), agent=None)
@@ -1091,7 +1091,7 @@ def check_doc_standing(run) -> None:
         said, without = facts.plain(present), facts.plain(absent)
         acts, acts_without = json.dumps(facts.now_of(present)), json.dumps(facts.now_of(absent))
     docs = said.get('chat', {}).get('doc', {}) if isinstance(said, dict) else {}
-    folder = lambda where, uuid: f'{where}/claude/chat/doc/{uuid}/'   # noqa: E731
+    folder = lambda where, uuid: f'{where}/claude/chat/exported-doc/{uuid}/'   # noqa: E731
     standings = {uuid[:8]: (docs.get(uuid) or {}).get('standing') for uuid in (fresh, level)}
     expected = {fresh[:8]: {folder(stage, fresh): 'nothing', folder(store, fresh): 'nothing'},
                 level[:8]: {folder(stage, level): 'nothing', folder(store, level): 'rev-12, captured by session sess-9'}}
@@ -1104,6 +1104,115 @@ def check_doc_standing(run) -> None:
         None if whole else f'the standings read {standings}, where {expected}; the captures offered {offered}, the stage folder named {writes}; '
                            f'without a claude CLI the Doc says {skipped!r}, and now: offers {"a capture" if "--artifact" in acts_without else "none"}',
         check='browser.doc_standing_offers_capture')
+
+
+DOC_UUID = 'd0d0d0d0-0000-4000-8000-000000000000'
+
+
+def _plant_doc_version(version: Path, tabs: dict) -> None:
+    """A captured Doc version as src/main/cli/browser/claude/doc.py writes it: the read answer, the
+    export record, each tab's Markdown, and the drawing files named, where the tab keeps them."""
+    import json
+    version.mkdir(parents=True)
+    (version / 'readResponse.json').write_text(json.dumps({'name': 'A Doc', 'artifact': {'slug': DOC_UUID, 'bound': {'by': 'publish'}},
+                                                   'tabs': {tab: {'name': f'Tab {tab}', 'order': f'a{n}'} for n, tab in enumerate(tabs)}}))
+    exported = {}
+    for tab, (notes, kept) in tabs.items():
+        (version / f'{tab}.md').write_text('# a tab\n')
+        embeds = []
+        for widget, files in kept.items():
+            embeds.append({'widget': widget, 'caption': 'a drawing', 'engine': 'widget', 'pub': 2, 'type': 'text/jsx', 'draws': 'image/svg+xml',
+                           'code': f'widget/{widget}.jsx', 'image': f'img/{widget}.png', 'size': [10, 10]})
+            for folder, suffix in (('widget', '.jsx'), ('img', '.png')):
+                if folder in files:
+                    (version / folder).mkdir(exist_ok=True)
+                    (version / folder / f'{widget}{suffix}').write_text('x')
+        exported[tab] = {'name': f'Tab {tab}.md', 'rev': 3, 'bytes': 8, 'notes': notes, 'embeds': embeds}
+    (version / 'exportMetadata.json').write_text(json.dumps({'session': 'a0a0a0a0-0000-4000-8000-000000000000', 'tabs': exported}))
+
+
+@check(tier='code', says=('doc.each_version_is_one_unit', 'doc.promote_reaches_each_version'),
+       on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])
+def check_doc_version_unit(run) -> None:
+    """Each captured version of a claude.ai Doc, data/input/claude/chat/exported-doc/<uuid>/<version>/, is one unit
+    of a store of claude's in the browser pipeline - the pipeline of what corpus-yoga browser promote
+    deposits - held whole and judged by the two families the store names, the read answer's and the
+    export's (issues/1277); and corpus-yoga browser promote declares the store it writes it into,
+    beside the versions held before it. Held over a planted version."""
+    import json
+    import tempfile
+    import corpus
+    store = next((s for s in corpus.stores() if s.input == Path('claude', 'chat', 'exported-doc') and s.pipeline == 'browser'), None)
+    selected = None
+    if store is not None:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            _plant_doc_version(root / store.input / DOC_UUID / 'rev-3-pub-2', {'aaaaaaaa-0001': ([], {})})
+            selected = [(u.address.relative_to(store.input).as_posix(), u.kind, u.measure, u.families) for u in corpus.select(root, store)]
+    expected = [(f'{DOC_UUID}/rev-3-pub-2', 'version', 'whole', ('claude/readResponse', 'claude/exportMetadata'))]
+    run('doc: each captured version of a Doc is one unit, held whole and judged by its two families', selected == expected,
+        None if selected == expected else ('the browser pipeline declares no store of claude\'s at data/input/claude/chat/exported-doc' if store is None
+                                           else f'the store selects {selected}, where {expected}'), check='doc.each_version_is_one_unit')
+    declared = json.loads((SRC / 'main' / 'cli' / 'browser' / 'promote.json').read_text())
+    reached = 'data/input/claude/chat/exported-doc' in declared.get('w', []) and 'stage/data/input/claude/chat/exported-doc' in declared.get('r', [])
+    run('doc: corpus-yoga browser promote reads each staged Doc version and writes it into the store', reached,
+        None if reached else f'src/main/cli/browser/promote.json reads {declared.get("r")} and writes {declared.get("w")}, '
+                             'neither naming claude/chat/exported-doc', check='doc.promote_reaches_each_version')
+
+
+@check(tier='code', says=('doc.read_answer_judged', 'doc.export_metadata_judged'),
+       on=['src/main/browser/claude', 'rsc/schema/browser/claude'])
+def check_doc_files_judged(run) -> None:
+    """Each of a Doc version's two judged files is judged by the family of its name, as captured
+    (issues/1277): readResponse.json by readResponse - the Doc's name, its artifact's slug and its
+    tabs required, every other field admitted - and exportMetadata.json by exportMetadata, where a
+    construct kept as text is admitted, a dropped construct only where it is a widget, refused by
+    name otherwise, and a kind of note other than these two fails. Held over planted versions,
+    through the validator the pipeline runs."""
+    import json
+    import tempfile
+    import latest
+    from validate import fault
+    families = ('readResponse', 'exportMetadata')
+    schema = {family: latest.latest_file(REPO_ROOT / 'rsc' / 'schema' / 'browser' / 'claude' / family) for family in families}
+    absent = [f'rsc/schema/browser/claude/{family} holds no version' for family, path in schema.items() if path is None]
+    if absent:
+        run('doc: readResponse.json is judged by the readResponse family', False, '; '.join(absent), check='doc.read_answer_judged')
+        run('doc: exportMetadata.json is judged by the exportMetadata family', False, '; '.join(absent), check='doc.export_metadata_judged')
+        return
+    widget = 'd21a4df7-1167'
+    chips = [{'code': 'kept_as_text', 'what': 'date chip', 'construct': 'date', 'count': 1}]
+    dropped = lambda construct: {'code': 'dropped', 'what': 'embedded content (replaced by a text placeholder)', 'construct': construct, 'count': 1}   # noqa: E731
+    cases = {
+        'kept': ({'aaaaaaaa-0001': (chips + [dropped('widget')], {widget: ('widget', 'img')}), 'aaaaaaaa-0002': ([], {})}, None),
+        'a table dropped': ({'aaaaaaaa-0001': ([dropped('table')], {})}, 'table'),
+        'a note of another kind': ({'aaaaaaaa-0001': ([{**chips[0], 'code': 'summarized'}], {})}, 'summarized'),
+    }
+    judged: dict[str, str | None] = {}
+    read: dict[str, str | None] = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        for name, (tabs, _) in cases.items():
+            version = root / name / DOC_UUID / 'rev-3'
+            _plant_doc_version(version, tabs)
+            found = fault(str(version / 'exportMetadata.json'), str(schema['exportMetadata']))
+            judged[name] = None if found is None else f'{found["where"]}: {found["message"]}'
+        answer = json.loads((root / 'kept' / DOC_UUID / 'rev-3' / 'readResponse.json').read_text())
+        for name, body in (('whole', answer), ('more fields', {**answer, 'display': {'tabsLocation': 'left'}}),
+                           ('no tabs', {k: v for k, v in answer.items() if k != 'tabs'}),
+                           ('a tab of another shape', {**answer, 'tabs': {'tab-one': {'name': 'One', 'order': 'a0'}}})):
+            (root / 'readResponse.json').write_text(json.dumps(body))
+            found = fault(str(root / 'readResponse.json'), str(schema['readResponse']))
+            read[name] = None if found is None else found['message']
+    read_right = read['whole'] is None and read['more fields'] is None and read['no tabs'] is not None and read['a tab of another shape'] is not None
+    run('doc: readResponse.json is judged by the readResponse family', read_right,
+        None if read_right else f'the family judged {read}, where the whole answer and one with more fields pass, and one without tabs or with a tab id of another shape fails',
+        check='doc.read_answer_judged')
+    wrong = {name: said for name, said in judged.items()
+             if (cases[name][1] is None) != (said is None) or (cases[name][1] is not None and cases[name][1] not in (said or ''))}
+    run('doc: exportMetadata.json is judged by the exportMetadata family - a dropped construct other than a widget, or a note of another kind, refused by name', not wrong,
+        None if not wrong else '; '.join(f'{name}: judged {said!r}, where {"valid" if cases[name][1] is None else "refused naming " + repr(cases[name][1])}'
+                                         for name, said in wrong.items()), check='doc.export_metadata_judged')
 
 
 @check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])
