@@ -572,58 +572,59 @@ def family_of(unit: Unit, leaf: str) -> str:
 def verdict(unit: Unit, record: dict | str | None = None, own: set[str] | None = None,
             main_digest: Callable[[str, str], tuple[str | None, str | None]] | None = None,
             judged_digest: Callable[[str, str, str, str], str | None] | None = None
-            ) -> tuple[Judgement, str, Refusal | None]:
+            ) -> tuple[Judgement, str, Refusal | None, tuple[Refusal, ...]]:
     """What the pipelines have found of the staged unit at origin/main's versions, read
     from the rehearsal record (src/main/rehearsal.py): the judgement, its words, and, where
     a family refused the unit, the refusal as data - the family, the version and the
-    reason - from which the words derive. The record, the unit's own digests and
+    reason - from which the words derive; and every family whose version origin/main does not
+    hold, where the unit is valid at each (issues/1277). The record, the unit's own digests and
     origin/main's schema digests are read where not given. A verdict is origin/main's where
     the version it was taken at and origin/main's latest admit alike - their restrictions
     equal, wherever origin/main holds the family - so a version reworded or moved in place
     keeps its verdicts."""
     if unit.pipeline is None:
-        return Judgement.NONE, facts.phrase('no pipeline selects it - promoted on its relation alone'), None
+        return Judgement.NONE, facts.phrase('no pipeline selects it - promoted on its relation alone'), None, ()
     judges = judges_of(unit)
     if not judges:
         return Judgement.NONE, facts.phrase("no family of {pipeline} validates {provider}'s - promoted on its relation alone",
-                                              pipeline=unit.pipeline, provider=unit.provider), None
+                                              pipeline=unit.pipeline, provider=unit.provider), None, ()
     record = rehearsal.read() if record is None else record
     if record is None:
-        return Judgement.UNJUDGED, facts.phrase('no rehearsal'), None
+        return Judgement.UNJUDGED, facts.phrase('no rehearsal'), None, ()
     if isinstance(record, str):
-        return Judgement.UNJUDGED, record, None
+        return Judgement.UNJUDGED, record, None, ()
     stamp = record['stamp']
     seen = record['units'].get(unit.address.as_posix())
     if seen is None:
-        return Judgement.UNSEEN, facts.phrase('unseen by rehearsal {stamp}', stamp=stamp), None
+        return Judgement.UNSEEN, facts.phrase('unseen by rehearsal {stamp}', stamp=stamp), None, ()
     own = own_digests(unit) if own is None else own
     if set(seen['digests']) != own:
-        return Judgement.CHANGED, facts.phrase('changed since rehearsal {stamp}', stamp=stamp), None
+        return Judgement.CHANGED, facts.phrase('changed since rehearsal {stamp}', stamp=stamp), None, ()
     if not seen['verdicts']:
         return Judgement.UNJUDGED, facts.phrase('seen by rehearsal {stamp}, no verdict written',
-                                                  stamp=stamp), None
+                                                  stamp=stamp), None, ()
     converted = seen.get('source') in own
     main_digest = _main_schema_digest if main_digest is None else main_digest
     judged_digest = _judged_digest if judged_digest is None else judged_digest
     words = []
-    unlicensed: Refusal | None = None   # said only once every family is read: a later family's refusal decides first
+    unlicensed: list[Refusal] = []   # said only once every family is read: a later family's refusal decides first
     for family, one in sorted(seen['verdicts'].items()):
         version = one['version']
         licence = None
         if one['datum_sha256'] not in own and not converted:
             return Judgement.CHANGED, facts.phrase('the verdict at {family} is on other bytes than this staged unit',
-                                                     family=family), None
+                                                     family=family), None, ()
         digest, main_version = main_digest(unit.pipeline, family)
         judged = judged_digest(unit.pipeline, family, version, one['schema_sha256'])
         if judged is None:
             return Judgement.UNJUDGED, facts.phrase(
                 'the verdict at {family} {version} is on a schema this checkout no longer holds - rehearse again',
-                family=family, version=version), None
+                family=family, version=version), None, ()
         if digest is None or judged != digest:
             if main_version == version:
                 return Judgement.UNJUDGED, facts.phrase(
                     'the verdict at {family} {version} is against a schema origin/main does not hold',
-                    family=family, version=version), None
+                    family=family, version=version), None, ()
             if digest is None and main_version is None:
                 # a family this checkout declares and origin/main does not hold at all (issues/965): the
                 # mint's merge licenses the promotion, as it does a version main does not hold
@@ -632,7 +633,7 @@ def verdict(unit: Unit, record: dict | str | None = None, own: set[str] | None =
             elif digest is None or version_number(version) < version_number(main_version or ''):
                 return Judgement.SUPERSEDED, facts.phrase(
                     'judged at {family} {version}; origin/main holds {main_version}',
-                    family=family, version=version, main_version=main_version), None
+                    family=family, version=version, main_version=main_version), None, ()
             else:
                 licence = facts.phrase(
                     "a version of this checkout, which origin/main does not hold ({main_version} there) - the mint's merge licenses the promotion",
@@ -643,13 +644,13 @@ def verdict(unit: Unit, record: dict | str | None = None, own: set[str] | None =
             refusal = Refusal(unit.pipeline, family, version, reason(one['reason']), one.get('path'), one.get('rule'), one.get('schema_path'),
                               one.get('holds'))
             return Judgement.INVALID, facts.phrase('invalid at {at} - {reason} - a version is owed, or the datum is ruled out (rsc/schema/WORKFLOW.md)',
-                                                     at=refusal.at, reason=refusal.reason), refusal
-        if licence is not None and unlicensed is None:
-            unlicensed = Refusal(unit.pipeline, family, version, licence)
+                                                     at=refusal.at, reason=refusal.reason), refusal, ()
+        if licence is not None:
+            unlicensed.append(Refusal(unit.pipeline, family, version, licence))
         words.append(f'{family} {version}')
-    if unlicensed is not None:
-        return Judgement.UNLICENSED, facts.phrase('valid at {at} - {reason}', at=unlicensed.at, reason=unlicensed.reason), unlicensed
-    return Judgement.VALID, facts.phrase('validates at {families} (origin/main; rehearsal {stamp})', families=', '.join(words), stamp=stamp), None
+    if unlicensed:
+        return Judgement.UNLICENSED, '; '.join(facts.phrase('valid at {at} - {reason}', at=each.at, reason=each.reason) for each in unlicensed), None, tuple(unlicensed)
+    return Judgement.VALID, facts.phrase('validates at {families} (origin/main; rehearsal {stamp})', families=', '.join(words), stamp=stamp), None, ()
 
 
 # -- promote -------------------------------------------------------------------------------
@@ -695,6 +696,7 @@ class Judged:
     judgement: Judgement
     words: str                    # the judgement's words
     refusal: Refusal | None = None   # a family's verdict against it, as data, where one refused it
+    unlicensed: tuple[Refusal, ...] = ()   # each family it is valid at a version origin/main does not hold
 
     @property
     def state(self) -> str:
@@ -727,8 +729,8 @@ def survey(selected: list[Unit] | None = None) -> list[Judged]:
             rows.append(Judged(unit, rel, facts.phrase('no {missing} staged', missing=', '.join(unit.missing)), Judgement.UNJUDGED,
                                facts.phrase(INCOMPLETE, n=len(unit.missing))))
             continue
-        ok, words, refusal = verdict(unit)
-        rows.append(Judged(unit, rel, detail, ok, words, refusal))
+        ok, words, refusal, unlicensed = verdict(unit)
+        rows.append(Judged(unit, rel, detail, ok, words, refusal, unlicensed))
     return rows
 
 
@@ -846,7 +848,7 @@ def superseded(held: Unit) -> str | None:
             rel = relation(staged)[0]
             if rel in REFUSING:
                 return None
-            judgement, words, _ = verdict(staged)
+            judgement, words, _, _ = verdict(staged)
             return words if supersedes(staged, rel, judgement) else None
     return None
 
@@ -1488,10 +1490,11 @@ def unlicensed_by(rows: list[Judged]) -> dict[str, object]:
     carry it (issues/867)."""
     counts: dict[tuple[str, ...], int] = {}
     for row in rows:
-        if row.judgement is not Judgement.UNLICENSED or row.refusal is None:
+        if row.judgement is not Judgement.UNLICENSED:
             continue
-        path = (row.refusal.path, row.refusal.reason)
-        counts[path] = counts.get(path, 0) + 1
+        for each in row.unlicensed:
+            path = (each.path, each.reason)
+            counts[path] = counts.get(path, 0) + 1
     out: dict[str, object] = {}
     for path, n in sorted(counts.items()):
         nest(out, path, n)
@@ -1713,9 +1716,9 @@ def report_facts(noun: str | None) -> StageReport:
     staged: dict[str, Staged] = {}
     for row in rows:
         refusal = row.refusal
-        verdict = None if refusal is not None else (row.words or None)
+        verdict = None if refusal is not None or row.unlicensed else (row.words or None)
         invalid = {refusal.path: refusal.facts()} if refusal is not None and row.judgement is Judgement.INVALID else None
-        unlicensed = {refusal.path: refusal.reason} if refusal is not None and row.judgement is Judgement.UNLICENSED else None
+        unlicensed = {each.path: each.reason for each in row.unlicensed} if row.judgement is Judgement.UNLICENSED and row.unlicensed else None
         found = judged_as(row)
         acts = acts_on_staged([row]) if found in ('unjudged', 'incomplete') else []
         address = row.unit.address.as_posix()

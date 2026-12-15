@@ -150,6 +150,32 @@ def check_rehearsal_record(run) -> None:
         check='rehearsal.done_when_every_unit_is_judged')
 
 
+@check(tier='code', on=['src/main/corpus.py'], says=('stage.unlicensed_counts_every_family',))
+def check_unlicensed_every_family(run) -> None:
+    """A unit valid at two families that origin/main does not hold is unlicensed at each: the stage's
+    unlicensed section counts it under each family's version file, so that no family it waits on
+    goes unsaid (issues/1277). Held over a planted record, origin/main holding neither family."""
+    import corpus
+    from append_only import Relation
+    sha = lambda c: c * 64   # noqa: E731
+    families = ('claude/readResponse', 'claude/exportMetadata')
+    subject = ('d0d0d0d0-0000-4000-8000-000000000000', 'rev-1')
+    address = Path('claude', 'chat', 'exported-doc', *subject)
+    unit = corpus.Unit(address, [address], [], [], 'whole', 'browser', 'claude', subject=subject, families=families)
+    record = {'stamp': '2026-12-15T000000Z', 'units': {address.as_posix(): {'digests': [sha('a')], 'verdicts': {
+        family: {'version': 'v1', 'datum_sha256': sha('a'), 'schema_sha256': sha('c'), 'verdict': 'valid', 'reason': 'Valid!'}
+        for family in families}}}}
+    try:
+        judged = corpus.verdict(unit, record, {sha('a')}, lambda pipeline, family: (None, None),
+                                lambda pipeline, family, version, schema_sha256: schema_sha256)
+        counted = sorted(corpus.unlicensed_by([corpus.Judged(unit, Relation.ABSENT, '', *judged)]))
+    except Exception as error:   # noqa: BLE001 - the failure IS the finding
+        counted = [f'raised {type(error).__name__}: {error}']
+    want = sorted(f'browser/{family}/v1.json' for family in families)
+    run('stage: a unit unlicensed at two families is counted under each', counted == want,
+        None if counted == want else f'the unlicensed section counts it under {counted}, where {want}', check='stage.unlicensed_counts_every_family')
+
+
 @check(tier='code', on=['src/main/corpus.py', 'src/main/validate_versions.py', 'src/main/validation_audit.py'], says=(
     'stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it',
     'stage.a_refusal_at_an_unlicensed_version_is_invalid',
@@ -191,7 +217,7 @@ def check_held_item_superseded(run) -> None:
                         (tier_root / store.input / name / f'{name}.json').write_text(body)
             setattr(corpus, 'STAGED', stage_root)
             setattr(corpus, 'HELD', held_root)
-            setattr(corpus, 'verdict', lambda unit: (planted[unit.address.name][2], f'judged {planted[unit.address.name][2].value}', None))
+            setattr(corpus, 'verdict', lambda unit: (planted[unit.address.name][2], f'judged {planted[unit.address.name][2].value}', None, ()))
             for name in planted:
                 printed = io.StringIO()
                 with contextlib.redirect_stdout(printed):
