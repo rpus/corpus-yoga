@@ -24,6 +24,8 @@
 #                                                 # non-zero iff a gating step was
 #   resolve_input <path> <pipeline.json> <provider>  # <provider> and <qualifier> in a
 #                                                    # declared input path made the provider's
+#   store_input <pipeline.json> <provider> <unit>    # the input a provider's store declares
+#                                                    # as its own, by what it calls a unit
 
 # shellcheck source=src/main/tier.sh
 source "${BASH_SOURCE[0]%/*}/tier.sh"   # scratch_dir, for the dispatcher (issues/906)
@@ -239,11 +241,17 @@ dispatch_emit() {
 dispatch_done() { rm -rf "$DISPATCH_DIR"; unset DISPATCH_DIR DISPATCH_N; }
 
 # A declared input path resolved for one provider: <provider> its name, <qualifier> the
-# qualifier its row of pipeline.json's provider member declares (issues/687). The one place a
+# qualifier its first store in pipeline.json's provider member declares (issues/687). The one place a
 # runner turns the declaration's template into a store it can read.
 resolve_input() {
   local qualifier out
-  qualifier="$(jq -r --arg p "$3" '.provider[$p].qualifier // ""' "$2")"
+  qualifier="$(jq -r --arg p "$3" '.provider[$p][0].qualifier // ""' "$2")"
   out="${1//<provider>/$3}"
   echo "${out//<qualifier>/$qualifier}"
+}
+
+# The input a provider's store beyond the template's declares as its own, by what the store
+# calls its unit (pipeline.json's provider member): claude's Docs, each unit a version.
+store_input() {
+  jq -r --arg p "$2" --arg u "$3" '.provider[$p][] | select(.unit == $u) | .input' "$1"
 }

@@ -150,7 +150,7 @@ def check_cache_io(run) -> None:
     # store's own input address, is the cache clean keeps and the rebuild knows.
     import corpus
     import tier
-    stored = sorted((store.pipeline, corpus.store_cache(store.pipeline, store.provider).relative_to(tier.DATA_ROOT).as_posix())
+    stored = sorted((store.pipeline, corpus.store_cache_of(store.input).relative_to(tier.DATA_ROOT).as_posix())
                     for store in corpus.stores())
     registered = sorted((r['pipeline'], r['cache_path']) for r in rows if r['pipeline'])
     run("cache_io: each store's cache is a registry row tagged with its pipeline, and each tagged row a store's cache", stored == registered,
@@ -1104,6 +1104,125 @@ def check_doc_standing(run) -> None:
         None if whole else f'the standings read {standings}, where {expected}; the captures offered {offered}, the stage folder named {writes}; '
                            f'without a claude CLI the Doc says {skipped!r}, and now: offers {"a capture" if "--artifact" in acts_without else "none"}',
         check='browser.doc_standing_offers_capture')
+
+
+DOC_UUID = 'd0d0d0d0-0000-4000-8000-000000000000'
+
+
+def _plant_doc_version(version: Path, tabs: dict) -> None:
+    """A captured Doc version as src/main/cli/browser/claude/doc.py writes it: the read answer, the
+    export record, each tab's Markdown, and the drawing files named, where the tab keeps them."""
+    import json
+    version.mkdir(parents=True)
+    (version / 'read.json').write_text(json.dumps({'name': 'A Doc', 'artifact': {'slug': DOC_UUID, 'bound': {'by': 'publish'}},
+                                                   'tabs': {tab: {'name': f'Tab {tab}', 'order': f'a{n}'} for n, tab in enumerate(tabs)}}))
+    exported = {}
+    for tab, (notes, kept) in tabs.items():
+        (version / f'{tab}.md').write_text('# a tab\n')
+        embeds = []
+        for widget, files in kept.items():
+            embeds.append({'widget': widget, 'caption': 'a drawing', 'engine': 'widget', 'pub': 2, 'type': 'text/jsx', 'draws': 'image/svg+xml',
+                           'code': f'widget/{widget}.jsx', 'image': f'img/{widget}.png', 'size': [10, 10]})
+            for folder, suffix in (('widget', '.jsx'), ('img', '.png')):
+                if folder in files:
+                    (version / folder).mkdir(exist_ok=True)
+                    (version / folder / f'{widget}{suffix}').write_text('x')
+        exported[tab] = {'name': f'Tab {tab}.md', 'rev': 3, 'bytes': 8, 'notes': notes, 'embeds': embeds}
+    (version / 'export.json').write_text(json.dumps({'session': 'sess-1', 'tabs': exported}))
+
+
+@check(tier='code', says=('doc.each_version_is_one_unit', 'doc.promote_reaches_each_version'),
+       on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])
+def check_doc_version_unit(run) -> None:
+    """Each captured version of a claude.ai Doc, data/input/claude/chat/doc/<uuid>/<version>/, is one unit
+    of a store of claude's in the browser pipeline - the pipeline of what corpus-yoga browser promote
+    deposits - held whole and judged by the two families the store names, the read answer's and the
+    export's (issues/1277); and corpus-yoga browser promote declares the store it writes it into,
+    beside the versions held before it. Held over a planted version."""
+    import json
+    import tempfile
+    import corpus
+    store = next((s for s in corpus.stores() if s.input == Path('claude', 'chat', 'doc') and s.pipeline == 'browser'), None)
+    selected = None
+    if store is not None:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            _plant_doc_version(root / store.input / DOC_UUID / 'rev-3-pub-2', {'aaaaaaaa-0001': ([], {})})
+            selected = [(u.address.relative_to(store.input).as_posix(), u.kind, u.measure, u.families) for u in corpus.select(root, store)]
+    expected = [(f'{DOC_UUID}/rev-3-pub-2', 'version', 'whole', ('claude/connectorDoc', 'claude/docExport'))]
+    run('doc: each captured version of a Doc is one unit, held whole and judged by its two families', selected == expected,
+        None if selected == expected else ('the browser pipeline declares no store of claude\'s at data/input/claude/chat/doc' if store is None
+                                           else f'the store selects {selected}, where {expected}'), check='doc.each_version_is_one_unit')
+    declared = json.loads((SRC / 'main' / 'cli' / 'browser' / 'promote.json').read_text())
+    reached = 'data/input/claude/chat/doc' in declared.get('w', []) and 'stage/data/input/claude/chat/doc' in declared.get('r', [])
+    run('doc: corpus-yoga browser promote reads each staged Doc version and writes it into the store', reached,
+        None if reached else f'src/main/cli/browser/promote.json reads {declared.get("r")} and writes {declared.get("w")}, '
+                             'neither naming claude/chat/doc', check='doc.promote_reaches_each_version')
+
+
+@check(tier='code', says=('doc.read_answer_judged', 'doc.dropped_drawing_held_to_one_kept'),
+       on=['src/main/browser/claude', 'rsc/schema/browser/claude'])
+def check_doc_export_judged(run) -> None:
+    """A Doc version is judged by what its capture holds (issues/1277): the read answer by the
+    connectorDoc family - the Doc's name, its artifact's slug and its tabs required, every other field
+    admitted - and the export by the docExport family over the datum src/main/browser/claude/doc_export.py builds from
+    export.json and the files the version holds: a construct kept as text is admitted, a dropped
+    widget only where the version keeps its drawing's code and picture, and any other dropped
+    construct refused by name. Held over planted versions, through the validator the pipeline runs."""
+    import importlib
+    import json
+    import tempfile
+    import latest
+    from validate import fault
+    missing = ''
+    try:
+        kept = importlib.import_module('claude.doc_export')
+    except ImportError as e:
+        kept, missing = None, str(e)
+    schema = {family: latest.latest_file(REPO_ROOT / 'rsc' / 'schema' / 'browser' / 'claude' / family) for family in ('connectorDoc', 'docExport')}
+    if kept is None or None in schema.values():
+        absent = [f'rsc/schema/browser/claude/{family}' for family, path in schema.items() if path is None]
+        why = '; '.join(([f'src/main/browser/claude/doc_export.py does not import ({missing})'] if kept is None else []) + [f'{a} holds no version' for a in absent])
+        run('doc: the read answer is judged by the connectorDoc family', False, why, check='doc.read_answer_judged')
+        run('doc: each dropped drawing is held to one the version keeps, and any other dropped construct refused', False, why,
+            check='doc.dropped_drawing_held_to_one_kept')
+        return
+    widget = 'd21a4df7-1167'
+    chips = [{'code': 'kept_as_text', 'what': 'date chip', 'construct': 'date', 'count': 1}]
+    dropped = lambda construct: {'code': 'dropped', 'what': 'embedded content (replaced by a text placeholder)', 'construct': construct, 'count': 1}   # noqa: E731
+    cases = {
+        'kept': ({'aaaaaaaa-0001': (chips + [dropped('widget')], {widget: ('widget', 'img')}), 'aaaaaaaa-0002': ([], {})}, None),
+        'no picture': ({'aaaaaaaa-0001': ([dropped('widget')], {widget: ('widget',)})}, 'image'),
+        'no drawing': ({'aaaaaaaa-0001': ([dropped('widget')], {})}, 'drawing'),
+        'a table dropped': ({'aaaaaaaa-0001': ([dropped('table')], {})}, 'table'),
+    }
+    judged: dict[str, str | None] = {}
+    read: dict[str, str | None] = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        for name, (tabs, _) in cases.items():
+            version = root / name / DOC_UUID / 'rev-3'
+            _plant_doc_version(version, tabs)
+            datum = root / name / 'docExport.json'
+            datum.write_text(json.dumps(kept.kept(version)))
+            found = fault(str(datum), str(schema['docExport']))
+            judged[name] = None if found is None else f'{found["where"]}: {found["message"]}'
+        answer = json.loads((root / 'kept' / DOC_UUID / 'rev-3' / 'read.json').read_text())
+        for name, body in (('whole', answer), ('more fields', {**answer, 'display': {'tabsLocation': 'left'}}),
+                           ('no tabs', {k: v for k, v in answer.items() if k != 'tabs'}),
+                           ('a tab of another shape', {**answer, 'tabs': {'tab-one': {'name': 'One', 'order': 'a0'}}})):
+            (root / 'read.json').write_text(json.dumps(body))
+            found = fault(str(root / 'read.json'), str(schema['connectorDoc']))
+            read[name] = None if found is None else found['message']
+    read_right = read['whole'] is None and read['more fields'] is None and read['no tabs'] is not None and read['a tab of another shape'] is not None
+    run('doc: the read answer is judged by the connectorDoc family', read_right,
+        None if read_right else f'the family judged {read}, where the whole answer and one with more fields pass, and one without tabs or with a tab id of another shape fails',
+        check='doc.read_answer_judged')
+    wrong = {name: said for name, said in judged.items()
+             if (cases[name][1] is None) != (said is None) or (cases[name][1] is not None and cases[name][1] not in (said or ''))}
+    run('doc: each dropped drawing is held to one the version keeps, and any other dropped construct refused', not wrong,
+        None if not wrong else '; '.join(f'{name}: judged {said!r}, where {"valid" if cases[name][1] is None else "refused naming " + repr(cases[name][1])}'
+                                         for name, said in wrong.items()), check='doc.dropped_drawing_held_to_one_kept')
 
 
 @check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])

@@ -6,7 +6,6 @@
   "required": [
     "schemas",
     "input",
-    "subject_depth",
     "diagnostic_skip"
   ],
   "oneOf": [
@@ -21,7 +20,8 @@
         "extra_unit",
         "extra_families",
         "companion",
-        "record"
+        "record",
+        "subject_depth"
       ]
     },
     {
@@ -54,93 +54,110 @@
     "provider": {
       "type": "object",
       "minProperties": 1,
-      "description": "The providers the pipeline reads, each a row of rsc/provider/providers.csv with a mechanism directory of its name beside the declaration, and each with the globs that select its data under its own store: a provider writes a session as its harness does, a file or a directory. Present exactly when input carries <provider>; each store's cache is its input address under cache/pipeline, the provider a segment of it.",
+      "description": "The providers the pipeline reads, each a row of rsc/provider/providers.csv with a mechanism directory of its name beside the declaration, and each with its stores, every directory its capture writes, and the globs that select its data under each: a provider writes a session as its harness does, a file or a directory. Present exactly when input carries <provider>; each store's cache is its input address under cache/pipeline, the provider a segment of it.",
       "additionalProperties": {
-        "type": "object",
-        "required": [
-          "input_glob",
-          "extra_input_glob",
-          "measure",
-          "extra_measure",
-          "unit",
-          "families",
-          "extra_unit",
-          "extra_families",
-          "companion",
-          "record"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "input_glob": {
-            "type": "string",
-            "minLength": 1,
-            "description": "The glob under this provider's input that selects one datum."
-          },
-          "extra_input_glob": {
-            "type": "string",
-            "description": "A second input shape beyond input_glob, at the same subject depth. Empty when the provider has one shape."
-          },
-          "qualifier": {
-            "type": "string",
-            "minLength": 1,
-            "description": "What <qualifier> in input stands for under this provider's store - the capture directory's qualifier, API or DOM. Present exactly when input carries <qualifier>."
-          },
-          "measure": {
-            "type": "string",
-            "enum": [
-              "prefix",
-              "message-uuids",
-              "turn-extent",
-              "mirror",
-              "whole",
-              "atoms"
-            ],
-            "description": "How a unit input_glob selects is related to the held one of its address at promotion, a row of src/main/corpus.py's MEASURE (issues/687): prefix - the bytes of each selected file, each by prefix; message-uuids - the set of message uuids of <unit>/<unit>.json, by inclusion; turn-extent - (human turns, total turns) of the unit's markdown, componentwise; mirror - a mirror of a single-writer source, identical or replaced whole; whole - held whole or not at all."
-          },
-          "extra_measure": {
-            "type": "string",
-            "description": "The measure of a unit extra_input_glob selects, as measure. Empty exactly when extra_input_glob is."
-          },
-          "unit": {
-            "type": "string",
-            "minLength": 1,
-            "description": "What one thing input_glob selects is called, in the singular - the word a count of them is given under (issues/736)."
-          },
-          "families": {
-            "type": "array",
-            "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "input_glob",
+            "extra_input_glob",
+            "measure",
+            "extra_measure",
+            "unit",
+            "families",
+            "extra_unit",
+            "extra_families",
+            "companion",
+            "record",
+            "subject_depth"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "input_glob": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "The glob under this provider's input that selects one datum."
             },
-            "description": "The families, each an entry of schemas, that judge a unit input_glob selects: the validate step validates the unit's data against each, the rehearsal keys its verdicts by them, and the stage judges the unit by them - one home for the pairing of a unit kind to its judges (issues/1018). Empty where no family judges the kind, and the unit promotes on its relation alone."
-          },
-          "extra_unit": {
-            "type": "string",
-            "description": "What one thing extra_input_glob selects is called. Empty exactly when extra_input_glob is."
-          },
-          "extra_families": {
-            "type": "array",
-            "items": {
+            "extra_input_glob": {
               "type": "string",
-              "minLength": 1
+              "description": "A second input shape beyond input_glob, at the same subject depth. Empty when the provider has one shape."
             },
-            "description": "The families that judge a unit extra_input_glob selects, as families does for input_glob. Empty when extra_input_glob is, and where no family judges the kind."
+            "qualifier": {
+              "type": "string",
+              "minLength": 1,
+              "description": "What <qualifier> in input stands for under this provider's store - the capture directory's qualifier, API or DOM. Present exactly when the store is the template's and input carries <qualifier>."
+            },
+            "measure": {
+              "type": "string",
+              "enum": [
+                "prefix",
+                "message-uuids",
+                "turn-extent",
+                "mirror",
+                "whole",
+                "atoms"
+              ],
+              "description": "How a unit input_glob selects is related to the held one of its address at promotion, a row of src/main/corpus.py's MEASURE (issues/687): prefix - the bytes of each selected file, each by prefix; message-uuids - the set of message uuids of <unit>/<unit>.json, by inclusion; turn-extent - (human turns, total turns) of the unit's markdown, componentwise; mirror - a mirror of a single-writer source, identical or replaced whole; whole - held whole or not at all."
+            },
+            "extra_measure": {
+              "type": "string",
+              "description": "The measure of a unit extra_input_glob selects, as measure. Empty exactly when extra_input_glob is."
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1,
+              "description": "What one thing input_glob selects is called, in the singular - the word a count of them is given under (issues/736)."
+            },
+            "families": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "The families, each an entry of schemas, that judge a unit input_glob selects: the validate step validates the unit's data against each, the rehearsal keys its verdicts by them, and the stage judges the unit by them - one home for the pairing of a unit kind to its judges (issues/1018). Empty where no family judges the kind, and the unit promotes on its relation alone."
+            },
+            "extra_unit": {
+              "type": "string",
+              "description": "What one thing extra_input_glob selects is called. Empty exactly when extra_input_glob is."
+            },
+            "extra_families": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "The families that judge a unit extra_input_glob selects, as families does for input_glob. Empty when extra_input_glob is, and where no family judges the kind."
+            },
+            "companion": {
+              "type": "string",
+              "description": "A path beside what input_glob selects, <stem> standing for the stem of a selected file: it moves with that file and the file is the unit - claude's workspace <stem>/ beside <stem>.jsonl. Empty where a unit's files lie within it."
+            },
+            "record": {
+              "type": "string",
+              "description": "A file within each unit input_glob selects, recording what its capture was to fetch: where it stands, the unit is complete only when it holds every member the record lists, by rsc/naming/export_archive_members.csv; where it does not - a unit from before its capture kept one - the unit reads complete. It moves with the unit, as every file within it does: the bulk export's manifest.json within data-<X>/. Empty where a capture keeps no record."
+            },
+            "input": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The repo-relative directory under data/input/ this store reads, where it is not the pipeline's input made the provider's: a provider whose capture writes more than one store names each beyond the first by its own address - claude's Docs at data/input/claude/chat/doc beside its API captures. Absent where the store is the template's."
+            },
+            "subject_depth": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "How many path components under the store's cache root - its input address under cache/pipeline - name one subject: one where a unit is a conversation's directory, two where it is a version within a Doc's."
+            }
           },
-          "companion": {
-            "type": "string",
-            "description": "A path beside what input_glob selects, <stem> standing for the stem of a selected file: it moves with that file and the file is the unit - claude's workspace <stem>/ beside <stem>.jsonl. Empty where a unit's files lie within it."
-          },
-          "record": {
-            "type": "string",
-            "description": "A file within each unit input_glob selects, recording what its capture was to fetch: where it stands, the unit is complete only when it holds every member the record lists, by rsc/naming/export_archive_members.csv; where it does not - a unit from before its capture kept one - the unit reads complete. It moves with the unit, as every file within it does: the bulk export's manifest.json within data-<X>/. Empty where a capture keeps no record."
-          }
-        }
+          "description": "One store the provider's capture writes, with the globs that select its data."
+        },
+        "description": "The provider's stores, the template's first: each a directory its capture writes, with what selects its units there."
       }
     },
     "subject_depth": {
       "type": "integer",
       "minimum": 1,
-      "description": "How many path components under a store's cache root - its input address under cache/pipeline - name one subject."
+      "description": "How many path components under the store's cache root - its input address under cache/pipeline - name one subject, where the pipeline reads one store; a provider's store declares its own."
     },
     "extra_input_glob": {
       "type": "string",

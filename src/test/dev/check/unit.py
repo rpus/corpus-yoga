@@ -175,7 +175,7 @@ def check_held_item_superseded(run) -> None:
         'refused':   (conversation('m1'), conversation('m1', 'm2'), Judgement.INVALID),
         'unstaged':  (conversation('m1'), None, Judgement.VALID),
     }
-    kept = {name: getattr(corpus, name) for name in ('STAGED', 'HELD', 'verdict', 'store_cache', 'SCHEMA_ROOT')}
+    kept = {name: getattr(corpus, name) for name in ('STAGED', 'HELD', 'verdict', 'store_cache_of', 'SCHEMA_ROOT')}
     said: dict[str, str] = {}
     stated_in_status: object = None
     try:
@@ -199,7 +199,7 @@ def check_held_item_superseded(run) -> None:
                                                         str(root / 'cache' / name / 'validation' / 'apiConversation'), name)
                 said[name] = printed.getvalue()
             # the store's status states each held copy a passing staged copy supersedes, by the version it fails
-            setattr(corpus, 'store_cache', lambda pipeline, provider=None: root / 'cache')
+            setattr(corpus, 'store_cache_of', lambda store: root / 'cache')
             setattr(corpus, 'SCHEMA_ROOT', str(root / 'schema'))
             rows = [corpus.Judged(u, corpus.relation(u)[0], '', planted[u.address.name][2], '') for u in corpus.select(stage_root, store)]
             stated_in_status = corpus.superseded_held(rows)

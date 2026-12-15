@@ -29,7 +29,7 @@
     "failing stage(s) {names}"
   ],
   "explanation": {
-    "browser": "validates and renders each claude API capture and each gemini DOM capture on its own - a gemini scrape's markdown its rendering, its turn headings anchored - and its collate names and places the renderings in the corpus",
+    "browser": "validates and renders each claude API capture and each gemini DOM capture on its own - a gemini scrape's markdown its rendering, its turn headings anchored - and judges each version of each claude.ai Doc, its read answer and its export against the drawings it keeps; its collate names and places the renderings in the corpus",
     "export": "validates, extracts, atomises and renders each bulk export",
     "agent": "converts each session and validates it into cache/"
   },

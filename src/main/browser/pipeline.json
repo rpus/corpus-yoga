@@ -1,42 +1,66 @@
 {
   "schemas": [
     "claude/apiConversation",
-    "markdownConversation"
+    "markdownConversation",
+    "claude/connectorDoc",
+    "claude/docExport"
   ],
   "input": "data/input/<provider>/chat/<qualifier>-capture",
   "provider": {
-    "claude": {
-      "qualifier": "API",
-      "input_glob": "*/",
-      "extra_input_glob": "",
-      "measure": "message-uuids",
-      "extra_measure": "",
-      "unit": "capture",
-      "families": [
-        "claude/apiConversation",
-        "markdownConversation"
-      ],
-      "extra_unit": "",
-      "extra_families": [],
-      "companion": "",
-      "record": ""
-    },
-    "gemini": {
-      "qualifier": "DOM",
-      "input_glob": "*/",
-      "extra_input_glob": "ordering.txt",
-      "measure": "turn-extent",
-      "extra_measure": "mirror",
-      "unit": "capture",
-      "families": [
-        "markdownConversation"
-      ],
-      "extra_unit": "ordering",
-      "extra_families": [],
-      "companion": "",
-      "record": ""
-    }
+    "claude": [
+      {
+        "qualifier": "API",
+        "input_glob": "*/",
+        "extra_input_glob": "",
+        "measure": "message-uuids",
+        "extra_measure": "",
+        "unit": "capture",
+        "families": [
+          "claude/apiConversation",
+          "markdownConversation"
+        ],
+        "extra_unit": "",
+        "extra_families": [],
+        "companion": "",
+        "record": "",
+        "subject_depth": 1
+      },
+      {
+        "input": "data/input/claude/chat/doc",
+        "input_glob": "*/*/",
+        "extra_input_glob": "",
+        "measure": "whole",
+        "extra_measure": "",
+        "unit": "version",
+        "families": [
+          "claude/connectorDoc",
+          "claude/docExport"
+        ],
+        "extra_unit": "",
+        "extra_families": [],
+        "companion": "",
+        "record": "",
+        "subject_depth": 2
+      }
+    ],
+    "gemini": [
+      {
+        "qualifier": "DOM",
+        "input_glob": "*/",
+        "extra_input_glob": "ordering.txt",
+        "measure": "turn-extent",
+        "extra_measure": "mirror",
+        "unit": "capture",
+        "families": [
+          "markdownConversation"
+        ],
+        "extra_unit": "ordering",
+        "extra_families": [],
+        "companion": "",
+        "record": "",
+        "subject_depth": 1
+      }
+    ]
   },
-  "subject_depth": 1,
   "diagnostic_skip": {}
 }

@@ -126,12 +126,18 @@ class Unit:
         return self.address
 
     @property
+    def store(self) -> Path:
+        """The input of the store that selected it, relative to the input root: its address
+        less its subject, which names it within the store."""
+        return Path(*self.address.parts[:len(self.address.parts) - len(self.subject)])
+
+    @property
     def cache(self) -> Path | None:
         """The datum's address under the stage's cache, where the last run wrote its
         validation: what the rehearsal record reduces from."""
         if self.pipeline is None:
             return None
-        return tier.STAGE_CACHE / 'pipeline' / store_input(self.pipeline, self.provider) / Path(*self.subject)
+        return tier.STAGE_CACHE / 'pipeline' / self.store / Path(*self.subject)
 
 
 def pipelines() -> dict[str, dict]:
@@ -139,12 +145,14 @@ def pipelines() -> dict[str, dict]:
             for d in sorted(PIPELINE_ROOT.iterdir()) if (d / 'pipeline.json').is_file()}
 
 
-def resolve(template: str, provider: str | None, facts: dict) -> str:
-    """A declared input with <provider> and <qualifier> the provider's own."""
+def resolve(template: str, provider: str | None, store: dict) -> str:
+    """A store's input: its own where it declares one, else the declared template with
+    <provider> the provider's and <qualifier> the store's."""
     if provider is None:
         return template
-    return (template.replace('<provider>', provider)
-            .replace('<qualifier>', facts['provider'][provider].get('qualifier', '')))
+    if 'input' in store:
+        return store['input']
+    return template.replace('<provider>', provider).replace('<qualifier>', store.get('qualifier', ''))
 
 
 @dataclass(frozen=True)
@@ -171,30 +179,36 @@ class Store:
 
 
 def stores(declared: dict[str, dict] | None = None) -> list[Store]:
-    """One row per store a pipeline reads - one, or one per provider where the input carries
-    <provider>."""
+    """One row per store a pipeline reads - one, or each a provider's capture writes where the
+    input carries <provider>, the template's first."""
     out = []
     for name, facts in (declared if declared is not None else pipelines()).items():
-        forms = sorted(facts['provider'].items()) if 'provider' in facts else [(None, facts)]
+        forms = ([(provider, f) for provider, kept in sorted(facts['provider'].items()) for f in kept] if 'provider' in facts
+                 else [(None, facts)])
         for provider, f in forms:
             out.append(Store(
                 pipeline=name, provider=provider,
-                input=Path(resolve(facts['input'], provider, facts).removeprefix('data/input/')),
+                input=Path(resolve(facts['input'], provider, f).removeprefix('data/input/')),
                 globs=tuple(Glob(g, m, k, tuple(j)) for g, m, k, j in ((f['input_glob'], f['measure'], f['unit'], f['families']),
                                                                       (f['extra_input_glob'], f['extra_measure'], f['extra_unit'], f['extra_families'])) if g),
-                companion=f['companion'], record=f['record'], depth=facts['subject_depth']))
+                companion=f['companion'], record=f['record'], depth=f['subject_depth']))
     return out
 
 
 def store_input(pipeline: str, provider: str | None = None) -> Path:
-    """A store's declared input, relative to the input tree."""
+    """The declared input of a pipeline's store, the provider's first where it names one, relative to the input tree."""
     return next(s.input for s in stores() if s.pipeline == pipeline and s.provider == provider)
 
 
 def store_cache(pipeline: str, provider: str | None = None) -> Path:
-    """A store's cache root: its declared input, re-rooted under cache/pipeline (issues/1192), every unit's
-    run output beneath it at the unit's own address."""
-    return tier.cache_of(tier.DATA / 'input' / store_input(pipeline, provider))
+    """The cache root of a pipeline's store, the provider's first where it names one."""
+    return store_cache_of(store_input(pipeline, provider))
+
+
+def store_cache_of(store: Path) -> Path:
+    """A store's cache root: its input, relative to the input tree, re-rooted under cache/pipeline
+    (issues/1192), every unit's run output beneath it at the unit's own address."""
+    return tier.cache_of(tier.DATA / 'input' / store)
 
 
 def _files_under(root: Path, path: Path) -> list[Path]:
@@ -853,7 +867,7 @@ def superseded_held(rows: list[Judged]) -> dict[str, object]:
     for row in rows:
         if row.unit.pipeline is None or not supersedes(row.unit, row.relation, row.judgement):
             continue
-        datum = store_cache(row.unit.pipeline, row.unit.provider) / Path(*row.unit.subject)
+        datum = store_cache_of(row.unit.store) / Path(*row.unit.subject)
         for (family, _item, version), (symbol, _bytes) in sorted(rows_from_records(datum, REPO / SCHEMA_ROOT / row.unit.pipeline).items()):
             if symbol == '✗':
                 path = (kind_of(row.unit), facts.phrase('fails {family} {version}, superseded by its staged copy', family=family, version=version))
@@ -994,7 +1008,7 @@ def shadow(unit: Unit) -> Path | None:
     it - what only the unit feeds, and goes with it (issues/744)."""
     if unit.pipeline is None:
         return None
-    return tier.CACHE / 'pipeline' / store_input(unit.pipeline, unit.provider) / Path(*unit.subject)
+    return tier.CACHE / 'pipeline' / unit.store / Path(*unit.subject)
 
 
 def orphaned_shadows() -> list[Path]:
@@ -1002,12 +1016,12 @@ def orphaned_shadows() -> list[Path]:
     the derivation of a unit the store no longer holds, which would pass for one (issues/744)."""
     held = [u for u in units(HELD) if u.pipeline is not None]
     shadows = {shadow(u) for u in held}
-    depths: dict[tuple, int] = {}
+    depths: dict[Path, int] = {}
     for u in held:
-        depths[(u.pipeline, u.provider)] = len(u.subject)
+        depths[u.store] = len(u.subject)
     out: list[Path] = []
-    for (pipeline, provider), depth in sorted(depths.items(), key=lambda kv: (kv[0][0], kv[0][1] or '')):
-        root = tier.CACHE / 'pipeline' / store_input(pipeline, provider)
+    for store, depth in sorted(depths.items()):
+        root = tier.CACHE / 'pipeline' / store
         if not root.is_dir():
             continue
         out += [d for d in sorted(root.glob('/'.join(['*'] * depth))) if d.is_dir() and d not in shadows]

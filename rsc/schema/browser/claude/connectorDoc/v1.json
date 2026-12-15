@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft-04/schema#",
+  "title": "ConnectorDoc",
+  "description": "One claude.ai Doc as the Claude Docs connector's read answers it, kept as read.json in each captured version, data/input/claude/chat/doc/<uuid>/<version>/ (issues/1277). The fields the capture relies on are required and typed; every other field is admitted at every level, since the connector's answer changes without notice - as the maintainer ruled for what Claude Code published, in reading-room/claude/c47d8eb9 on 2026-12-13. Surveyed over the two versions staged in reading-room on 2026-12-14.",
+  "allOf": [
+    {
+      "$ref": "#/definitions/ConnectorDoc"
+    }
+  ],
+  "definitions": {
+    "ConnectorDoc": {
+      "title": "ConnectorDoc",
+      "description": "One claude.ai Doc as the Claude Docs connector's read answers it, kept as read.json in each captured version, data/input/claude/chat/doc/<uuid>/<version>/ (issues/1277). The fields the capture relies on are required and typed; every other field is admitted at every level, since the connector's answer changes without notice - as the maintainer ruled for what Claude Code published, in reading-room/claude/c47d8eb9 on 2026-12-13. Surveyed over the two versions staged in reading-room on 2026-12-14.",
+      "type": "object",
+      "required": [
+        "name",
+        "artifact",
+        "tabs"
+      ],
+      "properties": {
+        "name": {
+          "description": "The Doc's name, as the claude.ai interface titles it.",
+          "type": "string"
+        },
+        "artifact": {
+          "$ref": "#/definitions/Artifact"
+        },
+        "tabs": {
+          "description": "The Doc's tabs, by id. The capture names each tab's Markdown <id>.md and records its revision under the same id in export.json, so an id of another shape fails here before it names a file.",
+          "type": "object",
+          "minProperties": 1,
+          "patternProperties": {
+            "^[0-9a-f]{8}-[0-9a-f]{4}$": {
+              "$ref": "#/definitions/Tab"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "Artifact": {
+      "title": "Artifact",
+      "description": "The artifact the Doc is published as. Both answers surveyed also carry ws, org, bound and creator, admitted untyped. The bulk export's artifacts family (rsc/schema/export/claude/artifacts) holds the same artifact by its id.",
+      "type": "object",
+      "required": [
+        "slug"
+      ],
+      "properties": {
+        "slug": {
+          "description": "The artifact's uuid, the one the artifact listing names it by. A reading: in both versions surveyed it is the uuid the version's folder is named by; a slug that differed from the folder's uuid would contradict it.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      }
+    },
+    "Tab": {
+      "title": "Tab",
+      "description": "One tab of the Doc.",
+      "type": "object",
+      "required": [
+        "name",
+        "order"
+      ],
+      "properties": {
+        "name": {
+          "description": "The tab's name, as the interface shows it.",
+          "type": "string"
+        },
+        "order": {
+          "description": "The tab's place among the Doc's tabs. A reading: a fractional index, compared as a string - a0 before a1 in the Noh Doc, V the one tab of the Cayley-Dickson Doc; a Doc whose tabs the interface shows out of this order would contradict it.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

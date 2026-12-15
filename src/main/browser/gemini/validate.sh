@@ -54,9 +54,9 @@ validate_corpus() {
     total=$((total + 1))
     out="$(cat "$DISPATCH_DIR/$i.out")"
     rc="$(cat "$DISPATCH_DIR/$i.rc" 2>/dev/null || echo 1)"
-    # An all-current capture reports exactly one "… current — skipped" line;
-    # fold those into the corpus summary and let everything else through.
-    if [[ $rc -eq 0 && "$out" != *$'\n'* && "$out" == *'version(s) current - skipped' ]]; then
+    # an all-current capture says so on every line it reports, one per family: fold those
+    # into the corpus summary and let everything else through
+    if [[ $rc -eq 0 && -n "$out" && "$(printf '%s\n' "$out" | grep -vc '(current - skipped)$' || true)" -eq 0 ]]; then
       current=$((current + 1))
     else
       [[ -n "$out" ]] && printf '%s\n' "$out"

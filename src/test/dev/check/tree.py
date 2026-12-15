@@ -75,14 +75,17 @@ def check_pipeline_declarations(run) -> None:
         # The name states the input (issues/1047, superseding issues/667's <channel>-<act>): the
         # pipeline is named for the noun whose promote deposits what it reads, so its declared
         # input, <provider> one it serves and <qualifier> any name, matches exactly the
-        # directories `corpus-yoga <name> promote` declares it writes, and covers every provider.
-        declared = json.loads(decl.read_text()).get('input', '')
+        # directories `corpus-yoga <name> promote` declares it writes, and covers every provider; a
+        # provider's store beyond the template's states its own input, and promote writes it too.
+        facts = json.loads(decl.read_text())
+        declared = facts.get('input', '')
+        own = {store['input'] for stores in facts.get('provider', {}).values() for store in stores if 'input' in store}
         served = PIPELINES[name].providers
         promote = SRC / 'main' / 'cli' / name / 'promote.json'
         written = json.loads(promote.read_text()).get('w', []) if promote.is_file() else []
         pattern = re.escape(declared).replace(re.escape('<provider>'), '(' + '|'.join(map(re.escape, served)) + ')').replace(re.escape('<qualifier>'), '[^/]+')
-        matched = [w for w in written if re.fullmatch(pattern, w)]
-        stated = (bool(written) and len(matched) == len(written)
+        matched = [w for w in written if re.fullmatch(pattern, w) or w in own]
+        stated = (bool(written) and len(matched) == len(written) and own <= set(written)
                   and all(any(w.split('/')[2] == p for w in written) for p in served))
         run(f'pipeline: {name}: name states its input', stated,
             None if stated else

@@ -42,8 +42,9 @@ def main():
     schema_parent_dir = RSC_SCHEMA / args.pipeline
 
     facts = json.loads((REPO_ROOT / 'src' / 'main' / args.pipeline / 'pipeline.json').read_text())
-    roots = [source.cache_root for source in sources(args.pipeline, facts)]
-    dirs = [(root, d) for root in roots for d in datum_dirs(root, pipeline.subject_depth)]
+    stores = [(source.cache_root, source.store.depth) for source in sources(args.pipeline, facts)]
+    roots = [root for root, _depth in stores]
+    dirs = [(root, d) for root, depth in stores for d in datum_dirs(root, depth)]
     if not dirs:
         sys.exit(f'no validated data under {", ".join(str(r.relative_to(REPO_ROOT)) if r.is_relative_to(REPO_ROOT) else str(r) for r in roots)} — '
                  f'→ run: corpus-yoga pipeline run {args.pipeline}')

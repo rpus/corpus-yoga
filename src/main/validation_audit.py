@@ -92,7 +92,7 @@ def owed_units(store: corpus.Store, root: Path | None = None, cache_root: Path |
     output stands, `changed since its output` where the output records a digest the input no
     longer has. An incomplete unit is passed over (issues/996)."""
     root = tier.DATA / 'input' if root is None else root
-    cache_root = corpus.store_cache(store.pipeline, store.provider) if cache_root is None else cache_root
+    cache_root = corpus.store_cache_of(store.input) if cache_root is None else cache_root
     out: dict[str, str] = {}
     for unit in corpus.select(root, store):
         if unit.missing or (store.depth == 1 and not (root / unit.path).is_dir()):
@@ -183,11 +183,13 @@ class Source:
 
 
 def sources(name: str, facts: dict) -> list[Source]:
-    """Each store a pipeline reads: one, or one per provider where the declared input
-    carries <provider> (issues/635) - each store's cache at its own input address under
+    """Each store a pipeline reads: one, or each a provider's capture writes where the declared
+    input carries <provider> (issues/635) - each store's cache at its own input address under
     cache/pipeline (issues/1192). The stores are src/main/corpus.py's rows over the same declaration (issues/687)."""
-    return [Source(name if s.provider is None else f'{name}/{s.provider}', s, tier.cache_of(tier.DATA / 'input' / s.input))
-            for s in corpus.stores({name: facts})]
+    stores = corpus.stores({name: facts})
+    alone = {s.provider for s in stores if sum(t.provider == s.provider for t in stores) == 1}   # a provider of one store is named by the provider alone
+    return [Source(name if s.provider is None else f'{name}/{s.provider}' if s.provider in alone else f'{name}/{s.input.as_posix()}',
+                   s, corpus.store_cache_of(s.input)) for s in stores]
 
 
 def audit(name: str, facts: dict) -> int:

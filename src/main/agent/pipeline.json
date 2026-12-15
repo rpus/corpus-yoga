@@ -6,38 +6,43 @@
   ],
   "input": "data/input/<provider>/code/machine-transport",
   "provider": {
-    "claude": {
-      "input_glob": "*/*/*.jsonl",
-      "extra_input_glob": "",
-      "measure": "prefix",
-      "extra_measure": "",
-      "unit": "session",
-      "families": [
-        "claude/session",
-        "sessionConversation"
-      ],
-      "extra_unit": "",
-      "extra_families": [],
-      "companion": "<stem>/",
-      "record": ""
-    },
-    "gemini": {
-      "input_glob": "*/*/*/.system_generated/logs/transcript*.jsonl",
-      "extra_input_glob": "",
-      "measure": "prefix",
-      "extra_measure": "",
-      "unit": "session",
-      "families": [
-        "gemini/session",
-        "sessionConversation"
-      ],
-      "extra_unit": "",
-      "extra_families": [],
-      "companion": "",
-      "record": ""
-    }
+    "claude": [
+      {
+        "input_glob": "*/*/*.jsonl",
+        "extra_input_glob": "",
+        "measure": "prefix",
+        "extra_measure": "",
+        "unit": "session",
+        "families": [
+          "claude/session",
+          "sessionConversation"
+        ],
+        "extra_unit": "",
+        "extra_families": [],
+        "companion": "<stem>/",
+        "record": "",
+        "subject_depth": 3
+      }
+    ],
+    "gemini": [
+      {
+        "input_glob": "*/*/*/.system_generated/logs/transcript*.jsonl",
+        "extra_input_glob": "",
+        "measure": "prefix",
+        "extra_measure": "",
+        "unit": "session",
+        "families": [
+          "gemini/session",
+          "sessionConversation"
+        ],
+        "extra_unit": "",
+        "extra_families": [],
+        "companion": "",
+        "record": "",
+        "subject_depth": 3
+      }
+    ]
   },
-  "subject_depth": 3,
   "diagnostic_skip": {
     "claude/session": [
       "composition.base_schemas_closed"
