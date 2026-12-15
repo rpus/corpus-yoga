@@ -82,7 +82,11 @@
     "file {path!r} cannot stand within the page's copy",
     "file {path} is listed but not held",
     "placed - {written} of {count} files written",
-    "placed already - {count} files"
+    "placed already - {count} files",
+    "not asked - {why}",
+    "claude.ai serves it - the capture takes it once corpus-yoga browser fetch lists it",
+    "claude.ai answered {status} {message}",
+    "no answer within the wait"
   ],
   "target": "src/main/cli/browser/browser.sh",
   "calculus": "capture",

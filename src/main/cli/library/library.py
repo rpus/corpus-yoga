@@ -56,6 +56,7 @@ import tier  # the tiers, one home (issues/702)
 
 REPO = tier.REPO
 LIBRARY = tier.DATA / 'output' / 'artifacts' / 'claude' / 'chat' / 'downloaded'
+CODE_LIBRARY = LIBRARY.parent.parent / 'code' / 'downloaded'
 # The pre-issues/421 address. data/output/ is durable and shared, so the store moves
 # ONCE by hand; the machinery meets an unmigrated machine with a stated note,
 # never a silently empty library.
@@ -489,6 +490,7 @@ class Status:
     lacking: dict[str, str] | str | None = None
     uncapturable: dict[str, str] | None = None
     unexplained: dict[str, str] | str | None = None
+    published: dict[str, str] | None = None
     acts: facts.Acts | None = None
 
 
@@ -534,10 +536,14 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
             unexplained_by_conversation[directory.name] = facts.phrase('{n} held - no record holds its conversation', n=len(unheld))
     if waits:
         acts.append(fetch_act())
+    import publish
+    owing, dressed, page_root = publish.here()
+    published, page_acts = publish.standing(owing, dressed, page_root)
+    acts += page_acts
     said = facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
                         held=held_names, names=names, revisions=revisions, conversations=handing_conversations)
     return Status(said, lacking_by_conversation or facts.phrase('none'), refused_by_conversation or None, unexplained_by_conversation or facts.phrase('none'),
-                  facts.Acts(tuple(acts)) if acts else None)
+                  published or None, facts.Acts(tuple(acts)) if acts else None)
 
 
 @dataclass

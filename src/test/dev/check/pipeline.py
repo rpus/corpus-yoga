@@ -1715,3 +1715,147 @@ def check_page_placed(run) -> None:
     again = found.get('untouched') is True and all('already' in each for each in (found.get('again') or {'': ''}).values())
     run('page: a second collate over the same store changes nothing', again,
         None if again else f'found {found}, where the second placing writes no file', check='page.placing_again_changes_nothing')
+
+
+def _session_record(calls: list[tuple[str, str, dict, str | list | None]]) -> str:
+    """A Claude Code session's record, compact as the harness writes it: each call a tool use at
+    its time, followed by its result where one is given."""
+    import json
+    lines = []
+    for at, name, given, result in calls:
+        use = f'toolu_{len(lines)}'
+        lines.append(json.dumps({'type': 'assistant', 'timestamp': at, 'message': {'role': 'assistant', 'content': [
+            {'type': 'tool_use', 'id': use, 'name': name, 'input': given}]}}, separators=(',', ':')))
+        if result is not None:
+            lines.append(json.dumps({'type': 'user', 'timestamp': at, 'message': {'role': 'user', 'content': [
+                {'type': 'tool_result', 'tool_use_id': use, 'content': result}]}}, separators=(',', ':')))
+    return '\n'.join(lines) + '\n'
+
+
+GONE_PAGE, HELD_PAGE, LISTED_PAGE = '088fe0a6-0000-4000-8000-000000000000', 'cd7245ba-0000-4000-8000-000000000000', '3329fd9e-0000-4000-8000-000000000000'
+PUBLISHING, SECOND = 'a6f25723-0000-4000-8000-000000000000', 'be12fa7c-0000-4000-8000-000000000000'
+
+
+def _plant_publishing(root: Path) -> None:
+    """Two held sessions, the first held twice: the first writes a page and publishes it, has a
+    command rewrite it and publishes it again; the second writes a page, reads it, and publishes it
+    twice as one page the store holds at its second version, then publishes a page the listing
+    holds and the store does not."""
+    first = _session_record([
+        ('2026-07-07T14:44:55Z', 'Write', {'file_path': '/s/yoga-landing.html', 'content': '<p>first</p>'}, 'File created'),
+        ('2026-07-07T14:45:03Z', 'Artifact', {'action': 'publish', 'file_path': '/s/yoga-landing.html'},
+         f'Published /s/yoga-landing.html at https://claude.ai/code/artifact/{GONE_PAGE}\n\nLive subscription: arming'),
+        ('2026-07-07T14:54:41Z', 'Bash', {'command': "python3 -c \"open('/s/yoga-landing.html','w').write('<p>second</p>')\""}, ''),
+        ('2026-07-07T14:56:00Z', 'Artifact', {'action': 'publish', 'file_path': '/s/yoga-landing.html'},
+         f'Published /s/yoga-landing.html at https://claude.ai/code/artifact/{GONE_PAGE}')])
+    second = _session_record([
+        ('2026-09-02T14:10:00Z', 'Write', {'file_path': '/s/bread.html', 'content': '<p>bread</p>'}, 'File created'),
+        ('2026-09-02T14:10:30Z', 'Read', {'file_path': '/s/bread.html'}, '<p>bread</p>'),
+        ('2026-09-02T14:11:27Z', 'Artifact', {'action': 'publish', 'file_path': '/s/bread.html'},
+         [{'type': 'text', 'text': f'Published /s/bread.html at https://claude.ai/code/artifact/{HELD_PAGE}'}]),
+        ('2026-09-06T17:17:02Z', 'Artifact', {'action': 'publish', 'file_path': '/s/bread.html'},
+         f'Published /s/bread.html at https://claude.ai/artifact/SNReHbUa6PKYga4MVMkfg8'),
+        ('2026-09-15T21:25:00Z', 'Write', {'file_path': '/s/flow.html', 'content': '<p>flow</p>'}, 'File created'),
+        ('2026-09-15T21:25:10Z', 'Artifact', {'action': 'publish', 'file_path': '/s/flow.html'},
+         f'Published /s/flow.html at https://claude.ai/artifact/7KSbGR4YkUrfoGGF7XhB9j (Version 1)')])
+    for project in ('a-project', 'its-old-name'):
+        (root / 'sessions' / 'a-room' / project).mkdir(parents=True)
+        (root / 'sessions' / 'a-room' / project / f'{PUBLISHING}.jsonl').write_text(first)
+    (root / 'sessions' / 'a-room' / 'a-project' / f'{SECOND}.jsonl').write_text(second)
+    _plant_page_version(root / 'store' / HELD_PAGE / PAGE_LIVE, viewerPath='/artifact/SNReHbUa6PKYga4MVMkfg8')
+
+
+@check(tier='code', says=('page.publish_rebuilt_from_its_last_write', 'page.owed_is_what_claude_no_longer_serves'),
+       on=['src/main/cli/library/publish.py'])
+def check_page_publishes_read(run) -> None:
+    """Each publish a held session records is read once, however many times the session is held,
+    numbered as the n-th publish of its file in the session, and rebuilt as the session's last Write
+    of the file before it where no other call between names the file - a Read changing nothing; and
+    what claude.ai no longer serves is every publish of a page neither the store nor the listing
+    holds, and each publish of a held page whose version the store lacks, matched to its history
+    oldest first (issues/1286). Held over planted sessions and a planted store."""
+    import tempfile
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        _plant_publishing(root)
+        try:
+            import publish
+            made = publish.publishes(root / 'sessions')
+            found['read'] = [(made_one.session[:8], made_one.own, made_one.rebuilt) for made_one in made]
+            owing = publish.owed(made, root / 'store', {LISTED_PAGE: '7KSbGR4YkUrfoGGF7XhB9j', HELD_PAGE: 'SNReHbUa6PKYga4MVMkfg8'})
+            found['owed'] = [(owe.publish.own, owe.page[:8], owe.version) for owe in owing]
+        except Exception as error:   # noqa: BLE001 - the failure IS the finding
+            found['raised'] = f'{type(error).__name__}: {error}'
+    want_read = [('a6f25723', 'yoga-landing-v1.html', '<p>first</p>'), ('a6f25723', 'yoga-landing-v2.html', None),
+                 ('be12fa7c', 'bread-v1.html', '<p>bread</p>'), ('be12fa7c', 'bread-v2.html', '<p>bread</p>'), ('be12fa7c', 'flow-v1.html', '<p>flow</p>')]
+    read = found.get('read') == want_read
+    run('page: each publish is read once, numbered by its file, and rebuilt from the last Write where nothing else names the file', read,
+        None if read else f'found {found}, where {want_read}', check='page.publish_rebuilt_from_its_last_write')
+    want_owed = [('yoga-landing-v1.html', '088fe0a6', None), ('yoga-landing-v2.html', '088fe0a6', None), ('bread-v1.html', 'cd7245ba', '1788358289-7a10')]
+    owed = found.get('owed') == want_owed
+    run('page: what claude.ai no longer serves is each gone page and each earlier version the store lacks', owed,
+        None if owed else f'found {found}, where {want_owed}', check='page.owed_is_what_claude_no_longer_serves')
+
+
+@check(tier='code', says=('page.refusal_recorded_as_a_chat_file', 'page.rebuilt_beside_its_refusal', 'page.status_offers_capture_then_rebuild'),
+       on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])
+def check_page_refusal_rebuilt(run) -> None:
+    """A capture asks claude.ai after each version it no longer serves and records each refusal in
+    the publishing session's library folder at uncapturable/<stem>-v<n><ext>.txt, as a chat's
+    capture records a refused file, asking nothing a record already answers; the rebuild writes
+    beside each refusal the version the session's record rebuilds, at rebuilt/<stem>-v<n><ext>;
+    and the library's status offers the capture of each page, then the rebuild (issues/1286). Held
+    over planted sessions, a planted store, claude.ai's answers stubbed."""
+    import tempfile
+    found: dict = {}
+    asked: list = []
+
+    def ask_page(address: str):
+        asked.append(address)
+        return (200, '', f'open {address}') if address == HELD_PAGE else (404, 'Not found', f'open {address}')
+
+    def ask_version(page: str, version: str):
+        asked.append(version)
+        return 403, 'Forbidden', f'content {version}'
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        _plant_publishing(root)
+        library = root / 'library'
+        dressing = {PUBLISHING: '04-review_cloned_repository', SECOND: '16-review_pull_request_changes'}
+        try:
+            import publish
+            owing = publish.owed(publish.publishes(root / 'sessions'), root / 'store', {LISTED_PAGE: '7KSbGR4YkUrfoGGF7XhB9j', HELD_PAGE: 'SNReHbUa6PKYga4MVMkfg8'})
+            _lines, before = publish.standing(owing, dressing, library)
+            found['offered first'] = sorted(act.line for act in before)
+            publish.ask(owing, ask_page, ask_version, dressing, library, '2026-12-15T21:00:00Z')
+            publish.ask(owing, ask_page, ask_version, dressing, library, '2026-12-15T21:05:00Z')
+            found['asked'] = asked
+            _lines, between = publish.standing(owing, dressing, library)
+            found['offered then'] = sorted(act.line for act in between)
+            found['rebuilt'] = sorted(p.relative_to(library).as_posix() for p in publish.rebuild(owing, dressing, library))
+            found['again'] = publish.rebuild(owing, dressing, library)
+            lines, after = publish.standing(owing, dressing, library)
+            found['said'], found['offered last'] = lines, [act.line for act in after]
+            found['held'] = {p.relative_to(library).as_posix(): p.read_text() for p in library.rglob('*') if p.is_file()}
+        except Exception as error:   # noqa: BLE001 - the failure IS the finding
+            found['raised'] = f'{type(error).__name__}: {error}'
+    held = found.get('held') or {}
+    yoga, bread = '04-review_cloned_repository-a6f25723', '16-review_pull_request_changes-be12fa7c'
+    notes = {f'{yoga}/uncapturable/yoga-landing-v1.html.txt': '404 Not found', f'{yoga}/uncapturable/yoga-landing-v2.html.txt': '404 Not found',
+             f'{bread}/uncapturable/bread-v1.html.txt': '403 Forbidden'}
+    recorded = (found.get('asked') == [GONE_PAGE, HELD_PAGE, '1788358289-7a10']
+                and all(name in held and f'answered: {answer}' in held[name] for name, answer in notes.items()))
+    run('page: a capture records each refusal in the session\'s folder, as a chat\'s refused file, asking once', recorded,
+        None if recorded else f'found {found}, where the notes {notes}', check='page.refusal_recorded_as_a_chat_file')
+    want_rebuilt = [f'{yoga}/rebuilt/yoga-landing-v1.html', f'{bread}/rebuilt/bread-v1.html']
+    rebuilt = (found.get('rebuilt') == want_rebuilt and found.get('again') == [] and held.get(f'{yoga}/rebuilt/yoga-landing-v1.html') == '<p>first</p>'
+               and f'{yoga}/rebuilt/yoga-landing-v2.html' not in held)
+    run('page: the rebuild writes beside each refusal what the session rebuilds, once', rebuilt,
+        None if rebuilt else f'found {found}, where {want_rebuilt}', check='page.rebuilt_beside_its_refusal')
+    capture = f'corpus-yoga browser capture --provider claude --artifact'
+    offered = (found.get('offered first') == sorted([f'{capture} {GONE_PAGE}', f'{capture} {HELD_PAGE}'])
+               and found.get('offered then') == ['corpus-yoga browser rebuild'] and found.get('offered last') == []
+               and (found.get('said') or {}).get(yoga) == '2 of 2 published version(s) claude.ai no longer serves asked after - 1 rebuilt')
+    run('page: the library status offers each page\'s capture, then the rebuild, then nothing', offered,
+        None if offered else f'found {found}', check='page.status_offers_capture_then_rebuild')

@@ -47,7 +47,13 @@ lacks: each upload, and each revision of each file Claude handed over, at its ow
 `uncapturable/<stem>-v<n><ext>.txt`. `corpus-yoga library` says each conversation lacking a file in
 one line, and offers the capture that fetches what it lacks and `corpus-yoga browser rebuild`,
 which writes each refused revision the conversation's held record rebuilds at
-`rebuilt/<stem>-v<n><ext>`; with `--id`, one conversation's lacking revisions. The tiers are a declared contract (`src/main/tier.py`):
+`rebuilt/<stem>-v<n><ext>`; with `--id`, one conversation's lacking revisions. A page a held
+Claude Code session published that claude.ai no longer serves - a page the account no longer
+holds, or an earlier version of one the store holds - is held the same way, in the session's
+folder under `data/output/artifacts/claude/code/downloaded/`: the n-th publish of a file in
+the session at `<stem>-v<n><ext>`, claude.ai's answer to the capture at
+`uncapturable/<stem>-v<n><ext>.txt`, and the version the session's record rebuilds at
+`rebuilt/<stem>-v<n><ext>`. The tiers are a declared contract (`src/main/tier.py`):
 every script reads its data, cache, logs and tmp under one root, the checkout's, or the stage,
 `stage/`, laid out as the checkout is, when `CORPUS_YOGA_REHEARSAL` names a rehearsal's stamp, and
 `corpus-yoga pipeline run --stage-rehearsal` is the checkout's own code run under that name, its input

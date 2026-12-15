@@ -586,6 +586,27 @@ def capture_pages(uuids: list[str]) -> bool:
     return failed_any
 
 
+def capture_owed(page: str | None) -> bool:
+    """Ask claude.ai after each version a held Claude Code session published that it no longer
+    serves - of one page, or of every page - recording each refusal in the session's library
+    folder (issues/1286); whether any could not be asked."""
+    import publish
+    owing, dressed, root = publish.here()
+    owing = [owe for owe in owing if page is None or owe.page == page]
+    if not owing:
+        return False
+    from claude import page as pages
+    try:
+        pages.open_page()
+    except RuntimeError as failed:
+        emit('FAIL: ' + facts.phrase('not asked - {why}', why=str(failed)))
+        return True
+    asked = publish.ask(owing, pages.ask_page, pages.ask_version, dressed, root, time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
+    for line in facts.lines(facts.plain(asked) or {}):
+        emit(line)
+    return asked.unasked is not None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--provider', choices=sorted(PROVIDERS),
@@ -665,17 +686,20 @@ def main():
         if args.provider != 'claude' or args.id:
             ap.error('--artifact names an artifact of the claude.ai listing: it takes --provider claude, and no --id')
         listed = artifacts_listed()
-        full = resolve_id(args.artifact, list(listed))
+        import publish
+        named = sorted(set(listed) | {owe.page for owe in publish.here()[0]})
+        full = resolve_id(args.artifact, named)
         if full is None:
             emit('FAIL: ' + facts.phrase('{id} names {n} artifact(s) a capture takes - a prefix names exactly one',
-                                         id=args.artifact, n=sum(1 for i in listed if i.startswith(args.artifact))))
+                                         id=args.artifact, n=sum(1 for i in named if i.startswith(args.artifact))))
             raise SystemExit(1)
-        if listed[full][0] == 'doc':
+        if full in listed and listed[full][0] == 'doc':
             failed = capture_artifacts({full: listed[full]})
         else:
             prev_tab = safari_open_work_tab()
             try:
-                failed = capture_artifacts({full: listed[full]})
+                failed = capture_artifacts({full: listed[full]}) if full in listed else False
+                failed = capture_owed(full) or failed
             finally:
                 safari_close_work_tab(prev_tab)
     elif args.id:
@@ -720,6 +744,7 @@ def main():
                                  navigate=True, mechanisms=mechanisms)
             if args.provider == 'claude' and 'API' in mechanisms:
                 failed = capture_artifacts(artifacts_swept()) or failed
+                failed = capture_owed(None) or failed
         finally:
             safari_close_work_tab(prev_tab)
     footer()

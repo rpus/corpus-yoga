@@ -27,7 +27,6 @@ Usage:
 """
 import argparse
 import json
-import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -36,9 +35,9 @@ import account
 import facts
 import library
 import tier
+from publish import publishers, sessions_root
 
 _LEADING = json.JSONDecoder()
-_PUBLISHED = re.compile(r'Published .* at https://claude\.ai/(?:code/)?artifact/([A-Za-z0-9-]+)')
 
 
 def store_of(unit: str) -> Path:
@@ -50,12 +49,6 @@ def library_of(unit: str) -> Path:
     """The library root of that store's artifacts: its address under data/input, under
     data/output/artifacts."""
     return tier.DATA / 'output' / 'artifacts' / account.declared_store(unit)
-
-
-def sessions_root() -> Path:
-    """claude's Claude Code session store, as the agent pipeline declares it."""
-    declared = json.loads((tier.REPO / 'src' / 'main' / 'agent' / 'pipeline.json').read_text())['input']
-    return tier.REPO / declared.replace('<provider>', 'claude')
 
 
 def minted(conversation: dict) -> set[str]:
@@ -94,46 +87,6 @@ def minters(captures: Path, exports: Path) -> dict[str, set[str]]:
     for export in sorted(exports.glob('*/conversations.json')) if exports.is_dir() else []:
         for conversation in json.loads(export.read_text()):
             read(conversation)
-    return out
-
-
-def published(lines) -> set[str]:
-    """The addresses a session's record says it published at: the page uuid or the slug each
-    Artifact tool result names after `Published <file> at`."""
-    artifact_uses: set[str] = set()
-    out: set[str] = set()
-    for line in lines:
-        if '"Artifact"' not in line and 'Published ' not in line:
-            continue
-        try:
-            entry = json.loads(line)
-        except ValueError:
-            continue
-        message = entry.get('message') if isinstance(entry, dict) else None
-        content = message.get('content') if isinstance(message, dict) else None
-        for block in content if isinstance(content, list) else []:
-            if not isinstance(block, dict):
-                continue
-            if block.get('type') == 'tool_use' and block.get('name') == 'Artifact' and isinstance(block.get('id'), str):
-                artifact_uses.add(block['id'])
-            elif block.get('type') == 'tool_result' and block.get('tool_use_id') in artifact_uses:
-                said = block.get('content')
-                texts = [said] if isinstance(said, str) else [item.get('text') for item in said or [] if isinstance(item, dict)]
-                for text in texts:
-                    found = _PUBLISHED.match(text) if isinstance(text, str) else None
-                    if found:
-                        out.add(found.group(1))
-    return out
-
-
-def publishers(sessions: Path) -> dict[str, set[str]]:
-    """Each address's publishing sessions, by the page uuid or slug the address names, over every
-    held Claude Code session record (<machine>/<project>/<session uuid>.jsonl)."""
-    out: dict[str, set[str]] = {}
-    for record in sorted(sessions.glob('*/*/*.jsonl')) if sessions.is_dir() else []:
-        with record.open(encoding='utf-8', errors='replace') as lines:
-            for address in published(lines):
-                out.setdefault(address, set()).add(record.stem)
     return out
 
 
