@@ -3,6 +3,7 @@
   "standing": true,
   "phrase": [
     "captured {done} of {total}, {failed} failed, in {seconds}s",
+    "{n} published version(s) claude.ai no longer serves asked after - {recorded} refused, {served} served, {unasked} not asked",
     "{n} file(s) not fetched in {conversations} conversation(s) - the notes name each",
     "apiConversation JSON fetch failed - the FAIL line above carries the remedy",
     "no markdown - the in-browser scrape log is in the progress file, logs/browser/capture/<stamp>.<provider>.progress",

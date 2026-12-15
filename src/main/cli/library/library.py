@@ -494,7 +494,11 @@ class Status:
     acts: facts.Acts | None = None
 
 
-def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY, org: str | None = None) -> Status:
+def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY, org: str | None = None,
+                 pages: tuple[list, dict[str, str], Path] | None = None) -> Status:
+    """The library's status over the records and library given; `pages` is what publish.here
+    reads - the versions owed, the dressing and the root they stand under - read from the room
+    where none is given."""
     revisions = names = held_names = handing_conversations = 0
     lacking_by_conversation: dict[str, str] = {}
     refused_by_conversation: dict[str, str] = {}
@@ -537,7 +541,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     if waits:
         acts.append(fetch_act())
     import publish
-    owing, dressed, page_root = publish.here()
+    owing, dressed, page_root = pages if pages is not None else publish.here()
     published, page_acts = publish.standing(owing, dressed, page_root)
     acts += page_acts
     said = facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',

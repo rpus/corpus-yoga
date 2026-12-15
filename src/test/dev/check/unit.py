@@ -1765,8 +1765,8 @@ def check_library_handed_over(run) -> None:
         (library / '9-gone-dddddddd').mkdir()
         (library / '9-gone-dddddddd' / 'x.txt').write_text('unheld')
         try:
-            said = status.status_facts(root / 'captures', root / 'exports', library, org='ORG')
-            unorganized = status.status_facts(root / 'captures', root / 'exports', library, org=None)
+            said = status.status_facts(root / 'captures', root / 'exports', library, org='ORG', pages=([], {}, root / 'code'))
+            unorganized = status.status_facts(root / 'captures', root / 'exports', library, org=None, pages=([], {}, root / 'code'))
             asked = {key: status.conversation_facts(prefix, root / 'captures', root / 'exports', library, org)
                      for key, prefix, org in (('first', first[:6], 'ORG'), ('second', second, 'ORG'), ('unorganized', first[:6], None))}
         except (TypeError, AttributeError) as e:
@@ -1843,7 +1843,7 @@ def check_library_numbers_by_name(run) -> None:
         beneath = root / 'library' / f'1-third-{conversation[:8]}' / 'kept'
         beneath.mkdir(parents=True)
         (beneath / 'x.txt').write_text('beneath')
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG')
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'))
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     numbered = next(iter(acts.values()), None)
     held_dir = beneath.parent
@@ -1882,7 +1882,7 @@ def check_library_refused_is_uncapturable(run) -> None:
         (directory / 'uncapturable' / 'x-v1.svg.txt').write_text(refusal)
         record = (directory / 'uncapturable' / 'x-v1.svg.txt').relative_to(directory).as_posix()
         rebuilt = (directory / 'rebuilt' / 'x-v1.svg').relative_to(directory).as_posix()
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG')
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'))
         asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', root / 'library', org='ORG')
         lacking = status.lacking_of(root / 'captures', root / 'exports', root / 'library')
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
@@ -1983,12 +1983,12 @@ def check_library_rebuilt_holds_what_uncapturable_cannot(run) -> None:
                 (directory / 'uncapturable' / f'{own}.txt').write_text(refusal)
             (directory / 'kept').mkdir()
             (directory / 'kept' / 'draft.tex').write_text('a\nc\n')
-            before = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG')
+            before = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'))
             offered = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(before).get('MAY', {}).items()}
             made = status.rebuild_all(root / 'captures', root / 'exports', root / 'library')
             written = sorted(str(path.relative_to(directory)) for path in made)
             again = status.rebuild_all(root / 'captures', root / 'exports', root / 'library')
-            after = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG')
+            after = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'))
             asked = status.conversation_facts('c5cc', root / 'captures', root / 'exports', root / 'library', org='ORG')
             text = (directory / 'rebuilt' / 'x-v1.tex').read_text() if (directory / 'rebuilt' / 'x-v1.tex').is_file() else None
     except (AttributeError, TypeError, KeyError) as missing:

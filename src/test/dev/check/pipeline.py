@@ -1517,6 +1517,35 @@ def check_capture_ends_counting_files_not_fetched(run) -> None:
         None if counted else f'the last line reads {last!r}', check='browser.capture_ends_counting_files_not_fetched')
 
 
+@check(tier='code', says=('browser.capture_ends_counting_versions_asked',), on=['src/main/cli/browser/capture.py'])
+def check_capture_ends_counting_versions_asked(run) -> None:
+    """A capture's last line counts the published versions claude.ai no longer serves that it
+    asked after, by what claude.ai answered, so a run that only asked never ends reading
+    `captured 0 of 0`, as each of the five page captures did in reading-room on 2026-12-15 (issues/1286).
+    Held over the footer in process, the run's tally planted as the capture of "Corpus Site
+    Dataflow" left it: its live version held, five earlier versions refused."""
+    import contextlib
+    import importlib
+    capture = importlib.import_module('capture')
+    planted = {'t0': None, 'total': 1, 'done': 1, 'failed': [], 'at': '', 'log': None, 'not_fetched': [], 'asked': {'recorded': 5}}
+    kept, term = dict(capture.RUN), capture.TERM
+    said = io.StringIO()
+    capture.RUN.clear()
+    capture.RUN.update(planted)
+    setattr(capture, 'TERM', said)
+    try:
+        with contextlib.redirect_stdout(said):
+            capture.footer()
+    finally:
+        capture.RUN.clear()
+        capture.RUN.update(kept)
+        setattr(capture, 'TERM', term)
+    last = said.getvalue().strip().splitlines()[0] if said.getvalue().strip() else ''
+    counted = '5 published version(s) claude.ai no longer serves asked after - 5 refused, 0 served, 0 not asked' in last
+    run("browser: a capture's last line counts the published versions it asked after", counted,
+        None if counted else f'the last line reads {last!r}', check='browser.capture_ends_counting_versions_asked')
+
+
 @check(tier='code', says=('browser.capture_takes_only_its_own_download',), on=['src/main/safari.py'])
 def check_capture_takes_only_its_own_download(run) -> None:
     """A file the capture asks for is taken from Downloads only under its own name, or the name
