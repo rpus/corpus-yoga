@@ -443,6 +443,33 @@ def check_status_offers_collate(run) -> None:
         why is None, why, check='pipeline.status_offers_collate_where_one_is_owed')
 
 
+@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.status_offers_collate_for_a_judged_doc',))
+def check_status_offers_collate_for_doc(run) -> None:
+    """A Doc version the run has judged owes the collate that places it in the library (issues/1283),
+    though the run renders nothing for it: in a scratch copy of the checkout holding one Doc version
+    alone, its run brings the collate's offer, and its collate clears it."""
+    import tempfile
+    rows = ''.join(f'pipeline\t{name}\n' for name in ('agent', 'browser', 'export'))
+    collate = 'corpus-yoga pipeline collate'
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        _plant_doc_version(room / 'data' / 'input' / 'claude' / 'chat' / 'exported-doc' / DOC_UUID / 'rev-3', {'aaaaaaaa-0001': ([], {})})
+        status = [str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'pipeline' / 'status.py')]
+        browser = str(room / 'src' / 'main' / 'browser' / 'run.sh')
+
+        def offers() -> str:
+            return subprocess.run(status, input=rows, cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300).stdout
+
+        subprocess.run([browser], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+        judged = offers()
+        subprocess.run([browser, '--collate'], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+        collated = offers()
+    why = ('after the run judged the Doc version, the status offers no collate' if collate not in judged else
+           'after the collate, the status offers the collate again' if collate in collated else None)
+    run('pipeline: the status offers the collate after a run judges a Doc version, and not after its collate',
+        why is None, why, check='pipeline.status_offers_collate_for_a_judged_doc')
+
+
 @check(tier='code', on=['src/main/browser', 'src/main/validation_audit.py', 'src/main/project_markdown.py'], says=('pipeline.collate_refuses_a_rendering_older_than_its_input',))
 def check_collate_refuses_stale(run) -> None:
     """The collate places only what the run made of the inputs as they stand (issues/1183): in a scratch copy
