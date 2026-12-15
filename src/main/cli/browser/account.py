@@ -235,8 +235,8 @@ class Chat:
 
 @dataclass
 class Code:
-    """What Claude Code published, each by its id."""
-    published: dict[str, Artifact] | str | None
+    """The pages Claude Code published, each by its id."""
+    page: dict[str, Artifact] | str | None
 
 
 @dataclass
@@ -277,7 +277,7 @@ def declared_store(unit: str) -> Path:
     return Path(next(s['input'] for s in stores if s['unit'] == unit)).relative_to('data/input')
 
 
-PLACES = {'doc': declared_store('version'), 'published': Path('claude') / 'code' / 'published'}
+PLACES = {'doc': declared_store('version'), 'page': declared_store('live')}
 
 
 def standing(item: dict, kind: str, roots: tuple[Path, Path]) -> held.Standing:
@@ -301,7 +301,7 @@ def standing(item: dict, kind: str, roots: tuple[Path, Path]) -> held.Standing:
             else:
                 found[held.shown(folder)] = held.nothing()
             continue
-        updates = [(json.loads(opened.read_text()).get('updated_at') or '', opened.parent) for opened in sorted(folder.glob('*/open.json'))]
+        updates = [(json.loads(opened.read_text()).get('updated_at') or '', opened.parent) for opened in sorted(folder.glob('*/openResponse.json'))]
         if not updates:
             found[held.shown(folder)] = held.nothing()
             continue
@@ -347,7 +347,7 @@ def artifacts(record: Path, held_in: tuple[Path, Path] | None = None, agent: str
         if (source, type_) == ('chat', 'Docs'):
             (invisible_doc if item.get('empty') is True else doc)[item['id']] = offered(item, 'doc', roots, title, address, agent)
         elif (source, type_) == ('code', None):
-            code[item['id']] = offered(item, 'published', roots, title, address, agent)
+            code[item['id']] = offered(item, 'page', roots, title, address, agent)
         else:
             unsorted[item['id']] = Unsorted(title, address, source, type_)
     return Artifacts(kept['fetched'], len(listed), Chat(doc or 'none', invisible_doc or 'none'), Code(code or 'none'), unsorted or None)
@@ -362,12 +362,12 @@ def unlevel(group: dict[str, Artifact] | str | None) -> dict[str, Artifact] | No
 
 
 def unheld(reading: Artifacts | Unfetched) -> Unheld | None:
-    """The reading's Docs and published artifacts nothing held brings level; None where every
+    """The reading's Docs and pages nothing held brings level; None where every
     one is level or nothing was fetched."""
     if not isinstance(reading, Artifacts):
         return None
-    doc, invisible_doc, published = unlevel(reading.chat.doc), unlevel(reading.chat.invisible_doc), unlevel(reading.code.published)
-    found = Unheld(Chat(doc, invisible_doc) if doc or invisible_doc else None, Code(published) if published else None)
+    doc, invisible_doc, page = unlevel(reading.chat.doc), unlevel(reading.chat.invisible_doc), unlevel(reading.code.page)
+    found = Unheld(Chat(doc, invisible_doc) if doc or invisible_doc else None, Code(page) if page else None)
     return found if found.chat or found.code else None
 
 

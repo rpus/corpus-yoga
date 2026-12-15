@@ -490,7 +490,7 @@ def capture_all(provider, ids, api_root, dom_root, navigate=True, mechanisms=())
 
 
 # the artifacts a capture takes, by the source and type the listing declares (issues/1262)
-CAPTURED = {('code', None): 'published', ('chat', 'Docs'): 'doc'}
+CAPTURED = {('code', None): 'page', ('chat', 'Docs'): 'doc'}
 
 
 def artifacts_listed() -> dict[str, tuple[str, dict]]:
@@ -518,17 +518,17 @@ def artifacts_swept() -> dict[str, tuple[str, dict]]:
     reading = account.artifacts(record)
     if not isinstance(reading, account.Artifacts):
         return {}
-    published = reading.code.published if isinstance(reading.code.published, dict) else {}
+    pages = reading.code.page if isinstance(reading.code.page, dict) else {}
     docs = {uuid: artifact for group in (reading.chat.doc, reading.chat.invisible_doc) if isinstance(group, dict) for uuid, artifact in group.items()}
-    swept = {uuid for uuid, artifact in published.items() if artifact.act is not None} | {uuid for uuid, artifact in docs.items() if artifact.capture is None}
+    swept = {uuid for uuid, artifact in pages.items() if artifact.act is not None} | {uuid for uuid, artifact in docs.items() if artifact.capture is None}
     return {uuid: found for uuid, found in listed.items() if uuid in swept}
 
 
 def capture_artifacts(chosen: dict[str, tuple[str, dict]]) -> bool:
     """Each chosen artifact into the stage, by its kind; whether any failed."""
-    published = [uuid for uuid, (kind, _) in chosen.items() if kind == 'published']
+    pages = [uuid for uuid, (kind, _) in chosen.items() if kind == 'page']
     docs = {uuid: item for uuid, (kind, item) in chosen.items() if kind == 'doc'}
-    return capture_published(published) | capture_docs(docs)
+    return capture_pages(pages) | capture_docs(docs)
 
 
 def capture_docs(docs: dict[str, dict]) -> bool:
@@ -558,15 +558,16 @@ def capture_docs(docs: dict[str, dict]) -> bool:
     return failed_any
 
 
-def capture_published(uuids: list[str]) -> bool:
-    """Each artifact's live version into the stage, in the work tab; whether any failed."""
+def capture_pages(uuids: list[str]) -> bool:
+    """Each page's live version into the stage, in the work tab; whether any failed."""
     if not uuids:
         return False
-    from claude import published
-    root = tier.STAGE_INPUT / 'claude' / 'code' / 'published'
+    from claude import page
+    import account
+    root = tier.STAGE_INPUT / account.PLACES['page']
     RUN['total'] += len(uuids)
     try:
-        published.open_page()
+        page.open_page()
     except RuntimeError as failed:
         for uuid in uuids:
             RUN['failed'].append((uuid, str(failed)))
@@ -575,7 +576,7 @@ def capture_published(uuids: list[str]) -> bool:
     failed_any = False
     for uuid in uuids:
         try:
-            out = published.capture(uuid, root)
+            out = page.capture(uuid, root)
             RUN['done'] += 1
             emit(facts.phrase('captured {id} {live} at {path}', id=uuid, live=out.name, path=rel(out)))
         except (RuntimeError, KeyError, ValueError) as failed:

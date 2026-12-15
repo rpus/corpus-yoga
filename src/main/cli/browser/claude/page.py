@@ -1,7 +1,8 @@
 """
-published.py - what Claude Code published on claude.ai, captured one version at a time into
-stage/data/input/claude/code/published/<uuid>/<live>/ (issues/1264): the open request's answer,
-every field named for a token removed, as open.json, and beside it every file the answer lists,
+page.py - each page Claude Code published on claude.ai, captured one version at a time into
+stage/data/input/claude/code/published-page/<uuid>/<live>/ (issues/1264, issues/1265): the open
+request's answer, every field named for a token removed, as openResponse.json, and beside it every
+file the answer lists,
 fetched from the content host. Called by capture.py for a claude capture.
 
 The open request answers 404 without the headers the artifacts page sends on its own frame
@@ -77,11 +78,11 @@ def stripped(node):
 
 
 def write_version(root: Path, uuid: str, answer: dict, files: dict[str, bytes]) -> Path:
-    """One captured version at <root>/<uuid>/<live>/: the answer without its tokens as open.json,
+    """One captured version at <root>/<uuid>/<live>/: the answer without its tokens as openResponse.json,
     and each file the answer lists at its own path beneath."""
     out = root / uuid / answer['live']
     out.mkdir(parents=True, exist_ok=True)
-    (out / 'open.json').write_text(json.dumps(stripped(answer), indent=1, ensure_ascii=False) + '\n')
+    (out / 'openResponse.json').write_text(json.dumps(stripped(answer), indent=1, ensure_ascii=False) + '\n')
     for path, body in files.items():
         target = (out / path).resolve()
         if out.resolve() not in target.parents:
