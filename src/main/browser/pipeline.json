@@ -3,7 +3,8 @@
     "claude/apiConversation",
     "markdownConversation",
     "claude/readResponse",
-    "claude/exportMetadata"
+    "claude/exportMetadata",
+    "claude/openResponse"
   ],
   "input": "data/input/<provider>/chat/<qualifier>-capture",
   "provider": {
@@ -35,6 +36,22 @@
         "families": [
           "claude/readResponse",
           "claude/exportMetadata"
+        ],
+        "extra_unit": "",
+        "extra_families": [],
+        "companion": "",
+        "record": "",
+        "subject_depth": 2
+      },
+      {
+        "input": "data/input/claude/code/published-page",
+        "input_glob": "*/*/",
+        "extra_input_glob": "",
+        "measure": "whole",
+        "extra_measure": "",
+        "unit": "live",
+        "families": [
+          "claude/openResponse"
         ],
         "extra_unit": "",
         "extra_families": [],

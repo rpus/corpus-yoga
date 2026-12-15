@@ -612,7 +612,7 @@ def check_artifact_listing(run) -> None:
     sorted first by the source the listing declares, then by what the artifact is, as the folders
     the captures write read (issues/1262): under chat the Docs and the invisible Docs - those the
     account marks empty, which the artifacts page leaves out of its own answer and so never
-    shows - under code what Claude Code published; an artifact of no such source and type is
+    shows - under code each page Claude Code published; an artifact of no such source and type is
     said unsorted with both, never put in a group by default. Each is said by its id with its
     title, a title's colon written as the printer writes borrowed words, and the address that
     opens it - the listing's open_url, without its query, the one way to reach an invisible Doc;
@@ -652,7 +652,7 @@ def check_artifact_listing(run) -> None:
                 'chat': {'doc': {doc: {'title': 'Orpheus - a Noh', 'address': 'https://claude.ai/artifact/DOC', 'standing': nothing('chat/exported-doc', doc)},
                                  blank: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/BLANK', 'standing': nothing('chat/exported-doc', blank)}},
                          'invisible doc': {invisible: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/INVISIBLE', 'standing': nothing('chat/exported-doc', invisible)}}},
-                'code': {'published': {page: {'title': 'Corpus Site Dataflow', 'address': 'https://claude.ai/artifact/PAGE', 'standing': nothing('code/published', page)}}},
+                'code': {'page': {page: {'title': 'Corpus Site Dataflow', 'address': 'https://claude.ai/artifact/PAGE', 'standing': nothing('code/published-page', page)}}},
                 'unsorted': {odd: {'title': 'Deck', 'address': 'https://claude.ai/artifact/ODD', 'source': 'chat', 'type': 'Slides'}}}
     sorted_ = said == expected
     run('browser: the artifact listing is said by source, then by what each artifact is', sorted_,
@@ -749,9 +749,9 @@ def check_uncaptured_chat(run) -> None:
         check='browser.chat_standing_names_each_folder')
 
 
-@check(tier='code', says=('browser.published_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.json'])
-def check_published_standing(run) -> None:
-    """Bare `corpus-yoga browser` says, beside each artifact Claude Code published, its standing
+@check(tier='code', says=('browser.page_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.json'])
+def check_page_standing(run) -> None:
+    """Bare `corpus-yoga browser` says, beside each page Claude Code published, its standing
     against the versions held in the stage and the store (issues/1264),
     a mapping from each folder read, the stage's and the store's, by its path, to what was found
     there - nothing, or the latest version held there with its updated_at (issues/1267) - beside the
@@ -778,20 +778,20 @@ def check_published_standing(run) -> None:
         record.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'answer': answer}))
         stage, store = root / 'stage', root / 'store'
         for where, uuid, live, updated in ((store, moved, '1-aaaa', '2026-12-01T00:00:00Z'), (stage, level, '2-bbbb', '2026-09-06T17:17:04Z')):
-            version = where / 'claude' / 'code' / 'published' / uuid / live
+            version = where / 'claude' / 'code' / 'published-page' / uuid / live
             version.mkdir(parents=True)
-            (version / 'open.json').write_text(json.dumps({'live': live, 'updated_at': updated}))
+            (version / 'openResponse.json').write_text(json.dumps({'live': live, 'updated_at': updated}))
         try:
             reading = account.artifacts(record, held_in=(stage, store))
         except TypeError as e:
-            run('browser: each published artifact is said with its standing, and its capture offered', False,
-                f'src/main/cli/browser/account.py reads no held version of a published artifact ({e})', check='browser.published_standing_offers_capture')
+            run('browser: each page is said with its standing, and its capture offered', False,
+                f'src/main/cli/browser/account.py reads no held version of a page ({e})', check='browser.page_standing_offers_capture')
             return
         said = facts.plain(reading)
         acts = json.dumps(facts.now_of(reading))
-    published = said.get('code', {}).get('published', {}) if isinstance(said, dict) else {}
+    published = said.get('code', {}).get('page', {}) if isinstance(said, dict) else {}
     standings = {uuid[:8]: (published.get(uuid) or {}).get('standing') for uuid in (fresh, moved, level)}
-    folder = lambda root, uuid: f'{root}/claude/code/published/{uuid}/'   # noqa: E731
+    folder = lambda root, uuid: f'{root}/claude/code/published-page/{uuid}/'   # noqa: E731
     expected = {fresh[:8]: {folder(stage, fresh): 'nothing', folder(store, fresh): 'nothing'},
                 moved[:8]: {folder(stage, moved): 'nothing', folder(store, moved): '1-aaaa, updated 2026-12-01T00:00:00Z'},
                 level[:8]: {folder(stage, level): '2-bbbb, updated 2026-09-06T17:17:04Z', folder(store, level): 'nothing'}}
@@ -801,16 +801,16 @@ def check_published_standing(run) -> None:
     writes = {uuid[:8]: (f'"{folder(stage, uuid)}": 1' in acts, f'"{uuid}": 1' in acts) for uuid in (fresh, moved)}
     held = (standings == expected and updated == listed and offered == {fresh[:8]: True, moved[:8]: True, level[:8]: False}
             and writes == {fresh[:8]: (True, False), moved[:8]: (True, False)})
-    run('browser: each published artifact is said with its standing, and its capture offered', held,
+    run('browser: each page is said with its standing, and its capture offered', held,
         None if held else f'the standings read {standings}, where {expected}; the listing\'s updates {updated}, where {listed}; the captures offered {offered}, each naming the stage folder it writes and not its id: {writes}',
-        check='browser.published_standing_offers_capture')
+        check='browser.page_standing_offers_capture')
 
 
 @check(tier='code', says=('browser.uncaptured_listed',), on=['src/main/cli/browser/account.py', 'src/main/cli/status/status.sh'])
 def check_uncaptured_listed(run) -> None:
     """Bare `corpus-yoga status` lists, under corpus-yoga browser, every chat and every artifact of
     the listings nothing held brings level that a capture brings level - each chat no capture held
-    brings level, each published artifact not stored or staged at the listing's update - in the
+    brings level, each page not stored or staged at the listing's update - in the
     listing's own hierarchy, each with its title, address and standing as bare corpus-yoga browser
     says them: the spot status.sh grafts (issues/1264, issues/1267) - each Doc no revision held at
     the listing's update included (issues/1276). An artifact no group sorts, which no capture
@@ -841,9 +841,9 @@ def check_uncaptured_listed(run) -> None:
         record.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'answer': answer}))
         stage, store = root / 'stage', root / 'store'
         for where, uuid, live, updated in ((store, moved, '1-aaaa', '2026-12-01T00:00:00Z'), (stage, level, '2-bbbb', '2026-09-06T17:17:04Z')):
-            version = where / 'claude' / 'code' / 'published' / uuid / live
+            version = where / 'claude' / 'code' / 'published-page' / uuid / live
             version.mkdir(parents=True)
-            (version / 'open.json').write_text(json.dumps({'live': live, 'updated_at': updated}))
+            (version / 'openResponse.json').write_text(json.dumps({'live': live, 'updated_at': updated}))
         reading = account.artifacts(record, held_in=(stage, store))
         chats = root / 'chats.json'
         chats.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'updated': {fresh: '2026-12-13T10:00:00Z'}, 'title': {fresh: 'Fresh'}}))
@@ -861,21 +861,21 @@ def check_uncaptured_listed(run) -> None:
         offers = json.dumps(facts.now_of(reading)).count(f'--artifact {fresh}') + json.dumps(facts.now_of(view)).count(f'--artifact {fresh}')
     grafts = (tier.REPO / 'src' / 'main' / 'cli' / 'status' / 'status.sh').read_text()
     grafted = 'graft browser "/uncaptured" standing' in grafts and 'graft library "/lacking"' not in grafts
-    published = whole.get('code', {}).get('published', {}) if isinstance(whole, dict) else {}
+    published = whole.get('code', {}).get('page', {}) if isinstance(whole, dict) else {}
     docs = whole.get('chat', {}).get('doc', {}) if isinstance(whole, dict) else {}
     expected = {'claude chats': {fresh: chat},
                 'claude artifacts': {'chat': {'doc': {doc: docs.get(doc)}},
-                                     'code': {'published': {fresh: published.get(fresh), moved: published.get(moved)}}}}
+                                     'code': {'page': {fresh: published.get(fresh), moved: published.get(moved)}}}}
     held = listed == expected and grafted and None not in (published.get(fresh), published.get(moved), docs.get(doc), chat) and offers == 1 and offers_chat == 0
     run('browser: bare status lists every artifact nothing held brings level, in the listing\'s hierarchy, as the listing says it', held,
         None if held else f'the uncaptured spot reads {listed}, where {expected}; status.sh grafts it, and no library lacking: {grafted}; the capture of {fresh[:8]} is offered {offers} time(s), where once; the chat\'s capture {offers_chat} time(s) within the spot, where none',
         check='browser.uncaptured_listed')
 
 
-@check(tier='code', says=('browser.published_capture_keeps_no_token',), on=['src/main/cli/browser/claude'])
-def check_published_capture(run) -> None:
-    """A captured version of what Claude Code published is written at <uuid>/<live>/ as the open
-    request's answer, as open.json, with every field named for a token removed at any depth, and
+@check(tier='code', says=('browser.page_capture_keeps_no_token',), on=['src/main/cli/browser/claude'])
+def check_page_capture(run) -> None:
+    """A captured version of a page Claude Code published is written at <uuid>/<live>/ as the open
+    request's answer, as openResponse.json, with every field named for a token removed at any depth, and
     the files the answer lists beside it - so that no token the answer carried is written to any
     file (issues/1264). Held over the writer alone, in process, over a planted answer."""
     import importlib
@@ -883,13 +883,13 @@ def check_published_capture(run) -> None:
     import tempfile
     from pathlib import Path
     try:
-        published = importlib.import_module('claude.published')
+        published = importlib.import_module('claude.page')
     except ImportError:
         published = None
     write = getattr(published, 'write_version', None)
     if write is None:
-        run('browser: a captured published version holds its answer and files, and no token', False,
-            'src/main/cli/browser/claude/published.py writes no captured version', check='browser.published_capture_keeps_no_token')
+        run('browser: a captured page version holds its answer and files, and no token', False,
+            'src/main/cli/browser/claude/page.py writes no captured version', check='browser.page_capture_keeps_no_token')
         return
     uuid, live = 'cd7245ba-5182-4c7b-b803-fd1806d4a32d', '1788715024-77cd'
     secrets = ('ASSET-SECRET-0123456789', 'SYNC-SECRET-9876543210', 'NESTED-SECRET-5555')
@@ -901,11 +901,11 @@ def check_published_capture(run) -> None:
         out = write(root, uuid, answer, {'index.html': b'<title>Reason, not the knead</title>'})
         written = {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob('*') if p.is_file()}
     leaked = sorted(name for name, body in written.items() if any(secret.encode() in body for secret in secrets))
-    opened = json.loads(written.get(f'{uuid}/{live}/open.json', b'{}'))
-    whole = (not leaked and set(written) == {f'{uuid}/{live}/open.json', f'{uuid}/{live}/index.html'}
+    opened = json.loads(written.get(f'{uuid}/{live}/openResponse.json', b'{}'))
+    whole = (not leaked and set(written) == {f'{uuid}/{live}/openResponse.json', f'{uuid}/{live}/index.html'}
              and opened.get('live') == live and opened.get('perm') == {'role': 'owner'} and out == root / uuid / live)
-    run('browser: a captured published version holds its answer and files, and no token', whole,
-        None if whole else f'it wrote {sorted(written)}, a token in {leaked}, open.json {opened}', check='browser.published_capture_keeps_no_token')
+    run('browser: a captured page version holds its answer and files, and no token', whole,
+        None if whole else f'it wrote {sorted(written)}, a token in {leaked}, openResponse.json {opened}', check='browser.page_capture_keeps_no_token')
 
 
 PLANTED_DRAWING = "export default () => <svg viewBox='0 0 4 3'><text data-claude-text-id='t'>Stage</text></svg>;"
@@ -1242,15 +1242,24 @@ def check_doc_files_judged(run) -> None:
                                          for name, said in wrong.items()), check='doc.export_metadata_judged')
 
 
+def _place_artifact():
+    """The collate's placing step as a module - src/main/browser/claude/place_artifact.py"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('place_artifact', SRC / 'main' / 'browser' / 'claude' / 'place_artifact.py')
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 @check(tier='code', says=('doc.placed_in_its_minting_chat', 'doc.unminted_placed_nowhere', 'doc.placing_again_changes_nothing'),
-       on=['src/main/browser/claude/place_doc.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])
+       on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])
 def check_doc_placed(run) -> None:
     """The browser pipeline's collate copies each held Doc version into the library folder of the
     chat that minted it, making the folder where none stands, each tab under its name and each
     drawing's files beside it, the version's records left in the store; a Doc no held chat mints
     is placed nowhere, and said; and a second collate changes nothing (issues/1283). Held over a
     planted store, a planted minting chat and an empty library, through the step the collate runs."""
-    import importlib.util
     import json
     import os
     import tempfile
@@ -1261,7 +1270,7 @@ def check_doc_placed(run) -> None:
         {'type': 'tool_result', 'name': 'mcp__Claude_Docs__batch', 'content': [{'type': 'text', 'text': batch}]}]}]}
     plan = subprocess.run([str(SRC / 'main' / 'browser' / 'run.sh'), '--plan', '--collate'], capture_output=True, text=True,
                           env={**os.environ, 'CORPUS_YOGA_ROOT': str(REPO_ROOT)}).stdout
-    stepped = 'place_doc --input' in plan
+    stepped = 'place_doc --unit version --input' in plan
     found: dict = {}
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
@@ -1271,15 +1280,13 @@ def check_doc_placed(run) -> None:
         (captures / chat).mkdir(parents=True)
         (captures / chat / f'{chat}.json').write_text(json.dumps(conversation))
         try:
-            spec = importlib.util.spec_from_file_location('place_doc', SRC / 'main' / 'browser' / 'claude' / 'place_doc.py')
-            assert spec is not None and spec.loader is not None
-            place_doc = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(place_doc)
-            minting = place_doc.minters(captures, root / 'exports')
-            first = place_doc.place(store, minting, {chat: '007-a_chat'}, library)
+            place_artifact = _place_artifact()
+            kind = place_artifact.KINDS['version']
+            minting = place_artifact.minters(captures, root / 'exports')
+            first = place_artifact.place(store, kind, minting, {chat: '007-a_chat'}, library)
             held = sorted(p.relative_to(library).as_posix() for p in library.rglob('*') if p.is_file())
             stamps = {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}
-            second = place_doc.place(store, minting, {chat: '007-a_chat'}, library)
+            second = place_artifact.place(store, kind, minting, {chat: '007-a_chat'}, library)
             found = {'held': held, 'unplaced': first.unplaced, 'again': second.placed,
                      'untouched': stamps == {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}}
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
@@ -1297,6 +1304,99 @@ def check_doc_placed(run) -> None:
     again = found.get('untouched') is True and all('already' in each for each in (found.get('again') or {'': ''}).values())
     run('doc: a second collate over the same store changes nothing', again,
         None if again else f'found {found}, where the second placing writes no file', check='doc.placing_again_changes_nothing')
+
+
+PAGE_UUID, PAGE_LIVE = 'cd7245ba-0000-4000-8000-000000000000', '1788715024-77cd'
+
+
+def _plant_page_version(version: Path, **fields) -> None:
+    """A captured page version as src/main/cli/browser/claude/page.py writes it: the open request's
+    answer, its tokens removed, and the one file it lists."""
+    import json
+    version.mkdir(parents=True)
+    answer = {'ver': PAGE_LIVE, 'live': PAGE_LIVE, 'history': [PAGE_LIVE, '1788358289-7a10'], 'files': [{'path': 'index.html', 'contentType': 'text/html'}],
+              'title': 'Reason, not the knead', 'created_at': '2026-09-02T14:11:29Z', 'updated_at': '2026-09-06T17:17:04Z',
+              'kind': 'authed', 'liveEntry': 'publish', 'serverNow': 1797000000, 'flags': {'tabs': True}, **fields}
+    (version / 'openResponse.json').write_text(json.dumps({k: v for k, v in answer.items() if v is not None}))
+    (version / 'index.html').write_text('<title>Reason, not the knead</title>')
+
+
+@check(tier='code', says=('page.each_version_is_one_unit', 'page.promote_reaches_each_version'),
+       on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])
+def check_page_version_unit(run) -> None:
+    """Each captured version of a page Claude Code published, data/input/claude/code/published-page/<uuid>/<live>/,
+    is one unit of a store of claude's in the browser pipeline, held whole and judged by the openResponse
+    family (issues/1265); and corpus-yoga browser promote declares the store it writes it into, beside
+    the versions held before it. Held over a planted version."""
+    import json
+    import tempfile
+    import corpus
+    store = next((s for s in corpus.stores() if s.input == Path('claude', 'code', 'published-page') and s.pipeline == 'browser'), None)
+    selected = None
+    if store is not None:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            _plant_page_version(root / store.input / PAGE_UUID / PAGE_LIVE)
+            selected = [(u.address.relative_to(store.input).as_posix(), u.kind, u.measure, u.families) for u in corpus.select(root, store)]
+    expected = [(f'{PAGE_UUID}/{PAGE_LIVE}', 'live', 'whole', ('claude/openResponse',))]
+    run('page: each captured version of a page is one unit, held whole and judged by openResponse', selected == expected,
+        None if selected == expected else ('the browser pipeline declares no store of claude\'s at data/input/claude/code/published-page' if store is None
+                                           else f'the store selects {selected}, where {expected}'), check='page.each_version_is_one_unit')
+    declared = json.loads((SRC / 'main' / 'cli' / 'browser' / 'promote.json').read_text())
+    reached = 'data/input/claude/code/published-page' in declared.get('w', []) and 'stage/data/input/claude/code/published-page' in declared.get('r', [])
+    run('page: corpus-yoga browser promote reads each staged page version and writes it into the store', reached,
+        None if reached else f'src/main/cli/browser/promote.json reads {declared.get("r")} and writes {declared.get("w")}, '
+                             'neither naming claude/code/published-page', check='page.promote_reaches_each_version')
+
+
+@check(tier='code', says=('page.open_response_judged',), on=['src/main/browser/claude', 'rsc/schema/browser/claude'])
+def check_page_open_response_judged(run) -> None:
+    """A page version's openResponse.json is judged by the openResponse family (issues/1265): the
+    fields the capture relies on required, a field named for a token refused by name at any depth,
+    and every other field admitted. Held over planted versions, through the validator the pipeline runs."""
+    import tempfile
+    import latest
+    from validate import fault
+    schema = latest.latest_file(REPO_ROOT / 'rsc' / 'schema' / 'browser' / 'claude' / 'openResponse')
+    if schema is None:
+        run('page: openResponse.json is judged by the openResponse family - a token-named field refused by name at any depth',
+            False, 'rsc/schema/browser/claude/openResponse holds no version', check='page.open_response_judged')
+        return
+    cases = {'whole': ({}, None), 'more fields': ({'display': {'width': 3}}, None), 'no live': ({'live': None}, 'live'),
+             'a token': ({'assetToken': 'x'}, 'assetToken'), 'a nested token': ({'flags': {'perm': [{'shareToken': 'y'}]}}, 'shareToken')}
+    judged: dict[str, str | None] = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        for name, (fields, _) in cases.items():
+            version = Path(scratch) / name / PAGE_UUID / PAGE_LIVE
+            _plant_page_version(version, **fields)
+            found = fault(str(version / 'openResponse.json'), str(schema))
+            judged[name] = None if found is None else f'{found["where"]}: {found["message"]}'
+    wrong = {name: said for name, said in judged.items()
+             if (cases[name][1] is None) != (said is None) or (cases[name][1] is not None and cases[name][1] not in (said or ''))}
+    run('page: openResponse.json is judged by the openResponse family - a token-named field refused by name at any depth', not wrong,
+        None if not wrong else '; '.join(f'{name}: judged {said!r}, where {"valid" if cases[name][1] is None else "refused naming " + repr(cases[name][1])}'
+                                         for name, said in wrong.items()), check='page.open_response_judged')
+
+
+@check(tier='code', says=('library.folder_named_as_its_channel_file',), on=['src/main/cli/library/library.py', 'src/main/markdown_projection.py'])
+def check_library_folder_named_as_file(run) -> None:
+    """A conversation's library folder is dressed with the name of its markdown file in its own
+    channel - a chat's 001-a_chat, a Claude Code session's 01-a_session - never with its place
+    among every channel, so that a session's folder reads as its file does and no chat captured
+    renumbers it (issues/1265). Held over a planted corpus of one chat and one session."""
+    import tempfile
+    import library
+    chat, session = 'a0a0a0a0-0000-4000-8000-000000000000', 'b0b0b0b0-0000-4000-8000-000000000000'
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        for channel, name, uuid in (('chat', '001-a_chat', chat), ('code', '01-a_session', session)):
+            folder = root / 'claude' / channel / 'conversations'
+            folder.mkdir(parents=True)
+            (folder / f'{name}.md').write_text(f'---\nuuid: {uuid}\n---\n\n# {name}\n')
+        dressed = library.dressing(root)
+    want = {chat: '001-a_chat', session: '01-a_session'}
+    run("library: a conversation's folder is dressed with its markdown file's name in its own channel", dressed == want,
+        None if dressed == want else f'dressed {dressed}, where {want}', check='library.folder_named_as_its_channel_file')
 
 
 @check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])
@@ -1551,3 +1651,67 @@ def check_turn_count_one_home(run) -> None:
             and said.get('human') == 2 and said.get('assistant') == 1)
     run('markdown: the projection writes its turn counts by role, and the page reads them from there', home,
         None if home else f'the frontmatter reads {head.splitlines()[1:]!r} and the page declares {said!r}', check='markdown.turn_count_in_frontmatter')
+
+
+@check(tier='code', says=('page.placed_in_its_publishing_session', 'page.unpublished_placed_nowhere', 'page.placing_again_changes_nothing'),
+       on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])
+def check_page_placed(run) -> None:
+    """The browser pipeline's collate copies each held page version into the library folder of the
+    Claude Code session one of whose Artifact results says it published the page, at either of the
+    page's addresses - its uuid under claude.ai/code/artifact/, or the slug its viewerPath names under
+    claude.ai/artifact/ - each file the answer lists at its path, the answer left in the store; a page
+    no held session published is placed nowhere, and said, a Published line in another tool's result
+    not counting; and a second collate changes nothing (issues/1265). Held over a planted store, a
+    planted session record and an empty library, through the step the collate runs."""
+    import json
+    import os
+    import tempfile
+    session = 'be12fa7c-0000-4000-8000-000000000000'
+    slugged, slug, stray = 'a3329fd9-0000-4000-8000-000000000000', '7KSbGR4YkUrfoGGF7XhB9j', 'e0e0e0e0-0000-4000-8000-000000000000'
+
+    def use(id_: str, name: str) -> str:
+        return json.dumps({'type': 'assistant', 'message': {'role': 'assistant', 'content': [{'type': 'tool_use', 'id': id_, 'name': name, 'input': {'action': 'publish'}}]}})
+
+    def result(id_: str, content) -> str:
+        return json.dumps({'type': 'user', 'message': {'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': id_, 'content': content}]}})
+    record = '\n'.join([
+        use('toolu_1', 'Artifact'), result('toolu_1', f'Published /tmp/bread.html at https://claude.ai/code/artifact/{PAGE_UUID}\n\nLive subscription: arming'),
+        use('toolu_2', 'Artifact'), result('toolu_2', [{'type': 'text', 'text': f'Published /tmp/flow.html at https://claude.ai/artifact/{slug} (Version 2)'}]),
+        use('toolu_3', 'Bash'), result('toolu_3', f'Published /tmp/other.html at https://claude.ai/code/artifact/{stray}')]) + '\n'
+    plan = subprocess.run([str(SRC / 'main' / 'browser' / 'run.sh'), '--plan', '--collate'], capture_output=True, text=True,
+                          env={**os.environ, 'CORPUS_YOGA_ROOT': str(REPO_ROOT)}).stdout
+    stepped = 'place_page --unit live --input' in plan
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        store, sessions, library = root / 'store', root / 'sessions', root / 'library'
+        _plant_page_version(store / PAGE_UUID / PAGE_LIVE, viewerPath='/artifact/SNReHbUa6PKYga4MVMkfg8')
+        _plant_page_version(store / slugged / PAGE_LIVE, viewerPath=f'/artifact/{slug}')
+        _plant_page_version(store / stray / PAGE_LIVE)
+        (sessions / 'a-room' / 'a-project').mkdir(parents=True)
+        (sessions / 'a-room' / 'a-project' / f'{session}.jsonl').write_text(record)
+        try:
+            place_artifact = _place_artifact()
+            kind = place_artifact.KINDS['live']
+            publishing = place_artifact.publishers(sessions)
+            first = place_artifact.place(store, kind, publishing, {session: '16-a_session'}, library)
+            held = sorted(p.relative_to(library).as_posix() for p in library.rglob('*') if p.is_file())
+            stamps = {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}
+            second = place_artifact.place(store, kind, publishing, {session: '16-a_session'}, library)
+            found = {'held': held, 'unplaced': first.unplaced, 'again': second.placed,
+                     'untouched': stamps == {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}}
+        except Exception as error:   # noqa: BLE001 - the failure IS the finding
+            found = {'raised': f'{type(error).__name__}: {error}'}
+    folder = f'16-a_session-{session[:8]}'
+    want = sorted([f'{folder}/{PAGE_UUID}/{PAGE_LIVE}/index.html', f'{folder}/{slugged}/{PAGE_LIVE}/index.html'])
+    placed = stepped and found.get('held') == want
+    run("page: the collate copies each held page version into the library folder of the session that published it, at either address", placed,
+        None if placed else ('the browser collate runs no place_page step' if not stepped else f'found {found}, where the library holds {want}'),
+        check='page.placed_in_its_publishing_session')
+    unplaced = found.get('unplaced') or {}
+    said = list(unplaced) == [f'{stray} / {PAGE_LIVE}'] and 'placed nowhere' in next(iter(unplaced.values()), '')
+    run('page: a page no held session published is placed nowhere, and said', said,
+        None if said else f'found {found}, where {stray} / {PAGE_LIVE} is said placed nowhere', check='page.unpublished_placed_nowhere')
+    again = found.get('untouched') is True and all('already' in each for each in (found.get('again') or {'': ''}).values())
+    run('page: a second collate over the same store changes nothing', again,
+        None if again else f'found {found}, where the second placing writes no file', check='page.placing_again_changes_nothing')

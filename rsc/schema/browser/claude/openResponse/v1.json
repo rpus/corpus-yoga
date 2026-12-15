@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft-04/schema#",
+  "title": "OpenResponse",
+  "description": "Validates each staged stage/data/input/claude/code/published-page/<uuid>/<live>/openResponse.json, and each data/input/claude/code/published-page/<uuid>/<live>/openResponse.json once promoted: claude.ai's answer to the request that opens one page Claude Code published, at its live version, as the capture keeps it (issues/1265). The fields the capture relies on are required and typed; a field named for a token is refused at every depth, since the capture removes each; every other field is admitted, since the answer's feature flags change without notice - as the maintainer ruled in reading-room/claude/c47d8eb9 on 2026-12-13. Surveyed over the two versions held in reading-room on 2026-12-15.",
+  "allOf": [
+    {
+      "$ref": "#/definitions/OpenResponse"
+    }
+  ],
+  "definitions": {
+    "OpenResponse": {
+      "title": "OpenResponse",
+      "description": "Validates each staged stage/data/input/claude/code/published-page/<uuid>/<live>/openResponse.json, and each data/input/claude/code/published-page/<uuid>/<live>/openResponse.json once promoted: claude.ai's answer to the request that opens one page Claude Code published, at its live version, as the capture keeps it (issues/1265). The fields the capture relies on are required and typed; a field named for a token is refused at every depth, since the capture removes each; every other field is admitted, since the answer's feature flags change without notice - as the maintainer ruled in reading-room/claude/c47d8eb9 on 2026-12-13. Surveyed over the two versions held in reading-room on 2026-12-15.",
+      "type": "object",
+      "required": [
+        "ver",
+        "live",
+        "history",
+        "files",
+        "title",
+        "created_at",
+        "updated_at",
+        "kind",
+        "liveEntry"
+      ],
+      "properties": {
+        "ver": {
+          "description": "The version the answer is of. In both versions surveyed it equals live, the version the content host serves.",
+          "type": "string",
+          "pattern": "^[0-9]+-[0-9a-f]{4}$"
+        },
+        "live": {
+          "description": "The version the content host serves, which names the captured version's folder. A reading: a Unix time in seconds, a hyphen and four hex digits; a version of another shape would contradict it.",
+          "type": "string",
+          "pattern": "^[0-9]+-[0-9a-f]{4}$"
+        },
+        "history": {
+          "description": "The page's versions, newest first, the live one among them. Only the live version is served, so the capture keeps each version from its first capture on.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]+-[0-9a-f]{4}$"
+          }
+        },
+        "files": {
+          "description": "The files the page is made of, each fetched by the capture into the version's folder at its own path.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/File"
+          }
+        },
+        "title": {
+          "description": "The page's title, as the artifact listing names it.",
+          "type": "string"
+        },
+        "created_at": {
+          "description": "When the page was first published.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+        },
+        "updated_at": {
+          "description": "When the page last changed: the listing's updated_at, which the capture's standing compares with the held version's.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+        },
+        "kind": {
+          "description": "The kind of page. Both versions surveyed carry authed; other values are admitted, since the set is the server's.",
+          "type": "string"
+        },
+        "liveEntry": {
+          "description": "How the live version came to be live. Both versions surveyed carry publish; other values are admitted, since the set is the server's.",
+          "type": "string"
+        }
+      },
+      "patternProperties": {
+        "[Tt][Oo][Kk][Ee][Nn]": {
+          "$ref": "#/definitions/TokenField"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/Admitted"
+      }
+    },
+    "File": {
+      "title": "File",
+      "description": "One file of the page.",
+      "type": "object",
+      "required": [
+        "path",
+        "contentType"
+      ],
+      "properties": {
+        "path": {
+          "description": "The file's path within the page, where the capture writes it within the version's folder.",
+          "type": "string"
+        },
+        "contentType": {
+          "description": "The file's media type, as the answer names it.",
+          "type": "string"
+        }
+      },
+      "patternProperties": {
+        "[Tt][Oo][Kk][Ee][Nn]": {
+          "$ref": "#/definitions/TokenField"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/Admitted"
+      }
+    },
+    "TokenField": {
+      "title": "TokenField",
+      "description": "A field named for a token, which no captured answer holds: the capture removes each at every depth, so one here means a token reached a file.",
+      "not": {}
+    },
+    "Admitted": {
+      "title": "Admitted",
+      "description": "A field the capture does not rely on, admitted whatever it holds, but for a field named for a token at any depth within it: an object's fields and an array's items are held alike, a scalar passes.",
+      "patternProperties": {
+        "[Tt][Oo][Kk][Ee][Nn]": {
+          "$ref": "#/definitions/TokenField"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/Admitted"
+      },
+      "items": {
+        "$ref": "#/definitions/Admitted"
+      }
+    }
+  }
+}

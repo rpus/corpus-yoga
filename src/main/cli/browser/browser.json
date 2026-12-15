@@ -77,6 +77,10 @@
     "tab {tab} is named {name!r}, which cannot stand as one file of its own",
     "no held chat mints it - placed nowhere",
     "{count} held chats mint it ({chats}) - placed nowhere",
+    "no held session published it - placed nowhere",
+    "{count} held sessions published it ({sessions}) - placed nowhere",
+    "file {path!r} cannot stand within the page's copy",
+    "file {path} is listed but not held",
     "placed - {written} of {count} files written",
     "placed already - {count} files"
   ],
