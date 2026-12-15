@@ -271,25 +271,38 @@ class Uncaptured:
 
 
 PLACES = {'doc': Path('claude') / 'chat' / 'doc', 'published': Path('claude') / 'code' / 'published'}
-# the file of each held version that carries the updated_at it was captured at
-UPDATED_IN = {'doc': 'listed.json', 'published': 'open.json'}
 
 
 def standing(item: dict, kind: str, roots: tuple[Path, Path]) -> held.Standing:
-    """What each folder an artifact's capture is held in holds of it - the latest version there by
-    its updated_at - and whether the latest held is the listing's update."""
+    """What each folder an artifact's capture is held in holds of it, and whether what is held
+    brings it level: of what Claude Code published, the latest version there by its updated_at,
+    level where the latest held is the listing's update; of a Doc, whose edits the listing's update
+    does not follow, the latest version there by its tabs' revisions with the session that
+    captured it - a record of a capture, never a claim that the Doc is as captured - level where
+    any is held."""
     found: dict[str, str] = {}
     held_at: list[str] = []
     for root in roots:
         folder = root / PLACES[kind] / item['id']
-        versions = [(json.loads(opened.read_text()).get('updated_at') or '', opened.parent)
-                    for opened in sorted(folder.glob(f'*/{UPDATED_IN[kind]}'))]
-        if not versions:
+        if kind == 'doc':
+            versions = [(sum(kept['rev'] for kept in recorded['tabs'].values()), recorded.get('session') or '?', path.parent)
+                        for path in sorted(folder.glob('*/export.json')) for recorded in [json.loads(path.read_text())]]
+            if versions:
+                _, session, version = max(versions, key=lambda found_version: found_version[0])
+                found[held.shown(folder)] = facts.phrase('{version}, captured by session {session}', version=version.name, session=session)
+                held_at.append(version.name)
+            else:
+                found[held.shown(folder)] = held.nothing()
+            continue
+        updates = [(json.loads(opened.read_text()).get('updated_at') or '', opened.parent) for opened in sorted(folder.glob('*/open.json'))]
+        if not updates:
             found[held.shown(folder)] = held.nothing()
             continue
-        at, version = max(versions, key=lambda found_version: found_version[0])
+        at, version = max(updates, key=lambda found_version: found_version[0])
         found[held.shown(folder)] = facts.phrase('{version}, updated {held}', version=version.name, held=at)
         held_at.append(at)
+    if kind == 'doc':
+        return held.Standing(found, bool(held_at))
     return held.Standing(found, bool(held_at) and max(held_at) == (item.get('updated_at') or ''))
 
 

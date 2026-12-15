@@ -505,9 +505,10 @@ def artifacts_listed() -> dict[str, tuple[str, dict]]:
     return {item['id']: (CAPTURED[key], item) for item in listed if (key := (item.get('source'), item.get('type_title'))) in CAPTURED}
 
 
-def artifacts_unlevel() -> dict[str, tuple[str, dict]]:
-    """Each artifact a capture takes whose listed update no held version has, where its capture
-    can run here (issues/1264, issues/1276)."""
+def artifacts_swept() -> dict[str, tuple[str, dict]]:
+    """What the sweep captures of the artifacts, where its capture can run here: what Claude Code
+    published whose listed update no held version has (issues/1264), and every Doc, since the
+    listing's update does not follow a Doc's edits (issues/1276)."""
     import account
     record = account.artifact_record()
     listed = artifacts_listed()
@@ -516,9 +517,10 @@ def artifacts_unlevel() -> dict[str, tuple[str, dict]]:
     reading = account.artifacts(record)
     if not isinstance(reading, account.Artifacts):
         return {}
-    groups = (reading.code.published, reading.chat.doc, reading.chat.invisible_doc)
-    offered = {uuid for group in groups if isinstance(group, dict) for uuid, artifact in group.items() if artifact.act is not None}
-    return {uuid: found for uuid, found in listed.items() if uuid in offered}
+    published = reading.code.published if isinstance(reading.code.published, dict) else {}
+    docs = {uuid: artifact for group in (reading.chat.doc, reading.chat.invisible_doc) if isinstance(group, dict) for uuid, artifact in group.items()}
+    swept = {uuid for uuid, artifact in published.items() if artifact.act is not None} | {uuid for uuid, artifact in docs.items() if artifact.capture is None}
+    return {uuid: found for uuid, found in listed.items() if uuid in swept}
 
 
 def capture_artifacts(chosen: dict[str, tuple[str, dict]]) -> bool:
@@ -542,11 +544,11 @@ def capture_docs(docs: dict[str, dict]) -> bool:
             got = doc.capture(uuid, item, root, (tier.DATA / 'input' / 'claude' / 'chat' / 'doc',))
             RUN['done'] += 1
             if got.written is None:
-                emit(facts.phrase('captured {id} rev-{rev} - a version held has it, so nothing written; session {session}',
-                                  id=uuid, rev=got.rev, session=got.session))
+                emit(facts.phrase('captured {id} {version} - a version held has every tab at that revision, so nothing written; session {session}',
+                                  id=uuid, version=got.version, session=got.session))
             else:
-                emit(facts.phrase('captured {id} rev-{rev} at {path}; session {session}',
-                                  id=uuid, rev=got.rev, path=rel(got.written), session=got.session))
+                emit(facts.phrase('captured {id} {version} at {path}; session {session}',
+                                  id=uuid, version=got.version, path=rel(got.written), session=got.session))
         except (OSError, RuntimeError, KeyError, ValueError, subprocess.TimeoutExpired) as failed:
             failed_any = True
             RUN['failed'].append((uuid, str(failed)))
@@ -718,7 +720,7 @@ def main():
             failed = capture_all(args.provider, ids, api_root, dom_root,
                                  navigate=True, mechanisms=mechanisms)
             if args.provider == 'claude' and 'API' in mechanisms:
-                failed = capture_artifacts(artifacts_unlevel()) or failed
+                failed = capture_artifacts(artifacts_swept()) or failed
         finally:
             safari_close_work_tab(prev_tab)
     footer()
