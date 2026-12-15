@@ -37,6 +37,7 @@
     "incomplete - missing {missing}",
     "none - from before its capture kept one",
     "neither the input, the output, the cache, the logs nor the record",
+    "under the input, where no capture declares it writes",
     "identical to the held unit",
     "missing {missing}",
     "no unit is staged - its input, output, cache, logs and rehearsal record serve none",

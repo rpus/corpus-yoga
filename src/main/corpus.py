@@ -283,8 +283,9 @@ def units(root: Path) -> list[Unit]:
         for unit in select(root, store):
             out.append(unit)
             covered.update(unit.files)
+    roots = captured_roots() if root == STAGED else None
     for rel in _files_under(root, root):
-        if rel not in covered:
+        if rel not in covered and (roots is None or any(rel.is_relative_to(r) for r in roots)):
             out.append(Unit(rel, [rel], [rel], [rel], 'prefix', None, None))
     return sorted(out, key=lambda u: u.address)
 
@@ -1122,12 +1123,39 @@ def human(n: float) -> str:
 
 def orphans() -> list[Path]:
     """What sits under stage and is neither its data's input or output, its cache, its logs nor the
-    record - laid out as the checkout is (issues/1163)."""
+    record - laid out as the checkout is (issues/1163) - then what sits under its input where no
+    capture declares it writes."""
     stage = tier.STAGE
     kept = ('data', 'cache', 'logs', tier.STAGE_REHEARSAL.name)
     top = [e for e in sorted(stage.iterdir()) if e.name not in kept] if stage.is_dir() else []
     data = stage / 'data'
-    return top + ([e for e in sorted(data.iterdir()) if e not in (tier.STAGE_INPUT, tier.STAGE_OUTPUT)] if data.is_dir() else [])
+    return top + ([e for e in sorted(data.iterdir()) if e not in (tier.STAGE_INPUT, tier.STAGE_OUTPUT)] if data.is_dir() else []) + unclaimed()
+
+
+def captured_roots() -> list[Path]:
+    """Every stage root a capture declares it writes, relative to stage/data/input."""
+    return [root for noun in NOUNS for root in roots_of(noun)]
+
+
+def unclaimed() -> list[Path]:
+    """Each entry under the stage's input that no capture declares it writes, outermost: what a
+    store's rename or a retired capture left, which no promote reaches and no capture replaces,
+    so that it stands until the janitor removes it (issues/1277)."""
+    roots = captured_roots()
+    out: list[Path] = []
+
+    def walk(directory: Path) -> None:
+        for entry in sorted(directory.iterdir()):
+            rel = entry.relative_to(STAGED)
+            if entry.name == '.DS_Store' or any(rel.is_relative_to(r) for r in roots):
+                continue
+            if entry.is_dir() and any(r.is_relative_to(rel) for r in roots):
+                walk(entry)
+            else:
+                out.append(entry)
+    if STAGED.is_dir():
+        walk(STAGED)
+    return out
 
 
 def spent(remaining: list['Unit']) -> bool:
@@ -1226,9 +1254,14 @@ def stage_orphans() -> dict[str, 'Orphan']:
         at = tier.STAGE.relative_to(REPO).as_posix() if tier.STAGE.is_relative_to(REPO) else str(tier.STAGE)
         return {at: Orphan(human(size_of(tier.STAGE)), facts.phrase('no unit is staged - its input, output, cache, logs and rehearsal record serve none'),
                            facts.Would(spell.line('stage', 'clean'), {at: 1}))}
-    return {e.relative_to(REPO).as_posix(): Orphan(human(size_of(e)), facts.phrase('nothing reads it'),
-                                                    facts.Would(spell.line('stage', 'clean'), {e.relative_to(REPO).as_posix(): 1}))
+    return {named(e): Orphan(human(size_of(e)), facts.phrase('nothing reads it'),
+                             facts.Would(spell.line('stage', 'clean'), {named(e): 1}))
             for e in orphans()}
+
+
+def named(entry: Path) -> str:
+    """An entry under stage by its path in the checkout, or whole where the stage stands elsewhere."""
+    return entry.relative_to(REPO).as_posix() if entry.is_relative_to(REPO) else str(entry)
 
 
 def rehearsal_facts(record: dict, rows: list[Judged]) -> Rehearsal:

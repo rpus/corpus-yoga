@@ -1,4 +1,4 @@
-run.py: code+schema 2102/2102
+run.py: code+schema 2103/2103
 
 
 check_reply_without_text: |
@@ -520,6 +520,9 @@ check_unit_cache_migration: |
 
 check_spent_stage: |
   ✓ stage.clean_leaves_no_spent_stage
+
+check_unclaimed_staged_entry: |
+  ✓ stage.unclaimed_entry_is_an_orphan
 
 check_library_handed_over: |
   ✓ library.names_every_file_handed_over  (3/3)
@@ -1138,79 +1141,84 @@ stages:
     failures: 0
     tier: code
     line: "521"
+  check_unclaimed_staged_entry:
+    passes: 1
+    failures: 0
+    tier: code
+    line: "524"
   check_library_handed_over:
     passes: 3
     failures: 0
     tier: code
-    line: "524"
+    line: "527"
   check_library_numbers_by_name:
     passes: 1
     failures: 0
     tier: code
-    line: "527"
+    line: "530"
   check_library_refused_is_uncapturable:
     passes: 1
     failures: 0
     tier: code
-    line: "530"
+    line: "533"
   check_library_rebuilds_from_the_record:
     passes: 1
     failures: 0
     tier: code
-    line: "533"
+    line: "536"
   check_library_rebuilt_holds_what_uncapturable_cannot:
     passes: 1
     failures: 0
     tier: code
-    line: "536"
+    line: "539"
   check_graft_is_a_mapping_or_a_list:
     passes: 5
     failures: 0
     tier: code
-    line: "539"
+    line: "542"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "542"
+    line: "545"
   check_reference:
     passes: 21
     failures: 0
     tier: schema
-    line: "545"
+    line: "548"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "551"
+    line: "554"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "557"
+    line: "560"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "560"
+    line: "563"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "565"
+    line: "568"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "568"
+    line: "571"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "582"
+    line: "585"
 
-checks[code+schema]: 331 types, 2102/2102 invocations passing
-checks[code]: 272 types, 1265/1265 invocations passing
+checks[code+schema]: 332 types, 2103/2103 invocations passing
+checks[code]: 273 types, 1266/1266 invocations passing
 checks[schema]: 59 types, 837/837 invocations passing
 
-dev gate: PASS - code+schema 2102/2102 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2103/2103 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate

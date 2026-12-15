@@ -1602,7 +1602,9 @@ def check_spent_stage(run) -> None:
                 (stage / 'data' / 'output' / 'projected.md').write_text('a projection of a promoted unit\n')
                 (stage / 'rehearsal.json').write_text('{}\n')
                 if case == 'held':
-                    (stage / 'data' / 'input' / 'awaiting-promotion.txt').write_text('a staged unit\n')
+                    claimed = stage / 'data' / 'input' / corpus.roots_of('forge')[0]
+                    claimed.mkdir(parents=True)
+                    (claimed / 'awaiting-promotion.txt').write_text('a staged unit\n')
                 store = Path(tmp) / case / 'store'
                 store.mkdir()
                 for name, path in (('STAGE', stage), ('STAGE_INPUT', stage / 'data' / 'input'), ('STAGE_OUTPUT', stage / 'data' / 'output'),
@@ -1626,6 +1628,64 @@ def check_spent_stage(run) -> None:
     want = {'spent': (['spent stage'], ['stage'], False), 'held': ([], [], True)}
     run('stage: once no unit is staged, the janitor removes stage/ whole and the status names it; while one is, neither does',
         said == want, None if said == want else f'(kinds, named, stage left) were {said!r}', check='stage.clean_leaves_no_spent_stage')
+
+
+@check(tier='code', says=('stage.unclaimed_entry_is_an_orphan',), on=['src/main/corpus.py', 'src/main/cli', 'src/main/cleaner.py'])
+def check_unclaimed_staged_entry(run) -> None:
+    """An entry under the stage's input that no capture declares it writes is an orphan: the status
+    names it, outermost, and the janitor removes it, while a unit under a capture's root stays staged
+    (issues/1277). A store renamed leaves its staged data at an address nothing writes or promotes;
+    counted as staged units, it would stand for ever. Held over a planted stage, the tier's paths
+    pointed at it, never the room's."""
+    import importlib
+    import importlib.util
+    import sys
+    import tempfile
+    tier = importlib.import_module('tier')
+    corpus = importlib.import_module('corpus')
+    spec = importlib.util.spec_from_file_location('stage_janitor', SRC / 'main' / 'cli' / 'stage' / 'stage.py')
+    assert spec is not None and spec.loader is not None
+    janitor = importlib.util.module_from_spec(spec)
+    sys.modules['stage_janitor'] = janitor
+    spec.loader.exec_module(janitor)
+    names = ('STAGE', 'STAGE_INPUT', 'STAGE_OUTPUT', 'STAGE_CACHE', 'STAGE_REHEARSAL')
+    kept_tier = {name: getattr(tier, name) for name in names}
+    kept_corpus = {name: getattr(corpus, name) for name in ('STAGED', 'HELD')}
+    claimed = corpus.roots_of('forge')[0] / '2026-01-01T000000Z' / 'issues.json'
+    unclaimed = (Path('claude') / 'chat' / 'doc' / 'd0d0d0d0-0000-4000-8000-000000000000' / 'rev-1' / 'read.json', Path('stray.txt'))
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp) / 'stage'
+            store = Path(tmp) / 'store'
+            store.mkdir()
+            for rel in (claimed, *unclaimed):
+                (stage / 'data' / 'input' / rel).parent.mkdir(parents=True, exist_ok=True)
+                (stage / 'data' / 'input' / rel).write_text('{}\n')
+            for name, path in (('STAGE', stage), ('STAGE_INPUT', stage / 'data' / 'input'), ('STAGE_OUTPUT', stage / 'data' / 'output'),
+                               ('STAGE_CACHE', stage / 'cache'), ('STAGE_REHEARSAL', stage / 'rehearsal.json')):
+                setattr(tier, name, path)
+            setattr(corpus, 'STAGED', stage / 'data' / 'input')
+            setattr(corpus, 'HELD', store)
+            def under_input(name: str) -> str:
+                return Path(name).relative_to(stage / 'data' / 'input').as_posix() if Path(name).is_absolute() else name
+            try:
+                entries = janitor.entries()
+                named = sorted(under_input(k) for k in corpus.stage_orphans())
+                staged = sorted(u.address.as_posix() for u in corpus.units(corpus.STAGED))
+                for entry in entries:
+                    entry.act()
+                left = sorted(f.relative_to(stage / 'data' / 'input').as_posix() for f in (stage / 'data' / 'input').rglob('*') if f.is_file())
+                said: object = ([e.kind for e in entries], named, staged, left)
+            except Exception as error:   # noqa: BLE001 - the failure IS the finding
+                said = f'raised {type(error).__name__}: {error}'
+    finally:
+        for name, value in kept_tier.items():
+            setattr(tier, name, value)
+        for name, value in kept_corpus.items():
+            setattr(corpus, name, value)
+    want = (['orphan', 'orphan'], ['claude/chat/doc', 'stray.txt'], [claimed.as_posix()], [claimed.as_posix()])
+    run('stage: an entry under the stage\'s input that no capture declares it writes is an orphan - named outermost, removed by the janitor - and a unit under a capture\'s root stays staged',
+        said == want, None if said == want else f'(kinds, orphans named, units staged, files left after the clean) were {said!r}', check='stage.unclaimed_entry_is_an_orphan')
 
 
 @check(tier='code', on=['src/main/cli/library', 'src/main/held.py'], says=(
