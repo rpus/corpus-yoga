@@ -23,15 +23,15 @@
           "minProperties": 1,
           "patternProperties": {
             "^[0-9a-f]{8}-[0-9a-f]{4}$": {
-              "$ref": "#/definitions/Tab"
+              "$ref": "#/definitions/ExportedTab"
             }
           },
           "additionalProperties": false
         }
       }
     },
-    "Tab": {
-      "title": "Tab",
+    "ExportedTab": {
+      "title": "ExportedTab",
       "description": "One tab's export.",
       "type": "object",
       "required": [
