@@ -10,7 +10,7 @@
 #   corpus-yoga browser capture --all                        # every provider, every mechanism it has
 #   corpus-yoga browser capture --provider gemini            # one provider (--mechanism API|DOM restricts too)
 #   corpus-yoga browser capture --provider claude --id <id>  # one conversation
-#   corpus-yoga browser capture --provider claude --artifact <id>  # one artifact Claude Code published
+#   corpus-yoga browser capture --provider claude --artifact <id>  # one artifact Claude Code published, or one Doc
 #   corpus-yoga browser promote --all | --provider <p> [--id <id>]   # what capture staged, into data/input
 #   corpus-yoga browser rebuild                              # each revision claude.ai refused a capture
 #                                                            # that the held record rebuilds, into the library
@@ -65,7 +65,7 @@ main() {
         esac ;;
       --artifact)
         case "${2-}" in
-          ''|--*) echo "error: --artifact takes the id of an artifact Claude Code published (got: ${2-})" >&2; exit 1 ;;
+          ''|--*) echo "error: --artifact takes the id of what Claude Code published, or of a Doc (got: ${2-})" >&2; exit 1 ;;
           *) artifact="$2"; shift 2 ;;
         esac ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
@@ -87,7 +87,7 @@ main() {
     exit 1
   fi
   if [[ -n "$artifact" && ( "$provider" != "claude" || -n "$id" ) ]]; then
-    echo "error: --artifact names what Claude Code published on claude.ai - pass --provider claude with it, and no --id" >&2
+    echo "error: --artifact names an artifact of the claude.ai listing - pass --provider claude with it, and no --id" >&2
     exit 1
   fi
 

@@ -25,7 +25,7 @@
       "name": "--artifact",
       "type": "<uuid-prefix>",
       "cardinality": "",
-      "help": "capture ONE artifact Claude Code published, by its full id or a prefix naming exactly one of the artifact listing corpus-yoga browser fetch keeps - its live version, filed at stage/data/input/claude/code/published/<uuid>/<live>/ beside any held before; requires --provider claude"
+      "help": "capture ONE artifact Claude Code published, or ONE Doc, by its full id or a prefix naming exactly one of the artifact listing corpus-yoga browser fetch keeps - the published artifact's live version, filed at stage/data/input/claude/code/published/<uuid>/<live>/, or the Doc as it stands, exported by a claude CLI session and filed at stage/data/input/claude/chat/doc/<uuid>/rev-<a>.<b>/, named by each tab's revision in the tabs' order, where no version held has every tab at that revision, each beside any held before; requires --provider claude"
     },
     {
       "name": "--all",
@@ -55,12 +55,20 @@
       "does": [
         "for claude, sends from inside the artifacts page, with the settings of the page's own listing request, the open request of each artifact Claude Code published that it captures (/api/frame/<uuid>), then fetches there each file the answer lists from <uuid>.frame.claudeusercontent.com, the answer's asset token kept in the page"
       ]
+    },
+    "doc-export": {
+      "runs": "env -u ANTHROPIC_API_KEY claude -p",
+      "refused": "fails",
+      "does": [
+        "for claude, starts a session of the claude CLI, without ANTHROPIC_API_KEY so that it signs in to claude.ai, whose login alone carries the Docs connector, allowed the connector's read and export alone, which reads each Doc it captures and exports every tab as Markdown; the capture reads both answers from the session's output stream, and the session writes nothing"
+      ]
     }
   },
   "w": [
     "stage/data/input/claude/chat/API-capture",
     "stage/data/input/gemini/chat/DOM-capture",
     "stage/data/input/claude/code/published",
+    "stage/data/input/claude/chat/doc",
     "data/output/artifacts/claude/chat/downloaded"
   ],
   "r": [
