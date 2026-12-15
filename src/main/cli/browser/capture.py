@@ -576,9 +576,12 @@ def capture_pages(uuids: list[str]) -> bool:
     failed_any = False
     for uuid in uuids:
         try:
-            out = page.capture(uuid, root)
+            got = page.capture(uuid, root, (tier.DATA / 'input' / account.PLACES['page'],))
             RUN['done'] += 1
-            emit(facts.phrase('captured {id} {live} at {path}', id=uuid, live=out.name, path=rel(out)))
+            if got.written is None:
+                emit(facts.phrase('captured {id} {live} - a version held is that version, so nothing written', id=uuid, live=got.version))
+            else:
+                emit(facts.phrase('captured {id} {live} at {path}', id=uuid, live=got.version, path=rel(got.written)))
         except (RuntimeError, KeyError, ValueError) as failed:
             failed_any = True
             RUN['failed'].append((uuid, str(failed)))

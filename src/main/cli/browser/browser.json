@@ -62,6 +62,7 @@
     "the session {session} exported no tab {tabs}",
     "the session exited {code} - {why}",
     "captured {id} {live} at {path}",
+    "captured {id} {live} - a version held is that version, so nothing written",
     "{id} not captured - {why}",
     "no artifact listing kept - {fetch} keeps one",
     "updated {held}",

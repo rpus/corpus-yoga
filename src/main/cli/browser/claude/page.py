@@ -3,7 +3,10 @@ page.py - each page Claude Code published on claude.ai, captured one version at 
 stage/data/input/claude/code/published-page/<uuid>/<live>/ (issues/1264, issues/1265): the open
 request's answer, every field named for a token removed, as openResponse.json, and beside it every
 file the answer lists,
-fetched from the content host. Called by capture.py for a claude capture.
+fetched from the content host - unless the stage or the store already holds that version, which
+is then neither fetched nor written, as a Doc's held revision is not: the answer carries the
+server's clock, so a second copy would differ from the first. Called by capture.py for a claude
+capture.
 
 The open request answers 404 without the headers the artifacts page sends on its own frame
 requests, so it is sent from inside the page with the settings of the page's own listing request,
@@ -22,6 +25,7 @@ import base64
 import json
 import re
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import facts
@@ -147,20 +151,30 @@ def open_page() -> None:
         raise RuntimeError(facts.phrase('the artifacts page sent no listing request'))
 
 
-def capture(uuid: str, root: Path) -> Path:
-    """One artifact's live version, captured at <root>/<uuid>/<live>/, in a work tab open_page
-    has readied."""
+@dataclass(frozen=True)
+class Captured:
+    """One page's capture: its live version, and the folder written - None where a version
+    held under the stage or the store already is that version."""
+    version: str
+    written: Path | None
+
+
+def capture(uuid: str, root: Path, held_in: tuple[Path, ...]) -> Captured:
+    """One artifact's live version, captured at <root>/<uuid>/<live>/ where no version held under
+    `held_in` or `root` is that version, in a work tab open_page has readied."""
     safari_eval_js(OPEN_JS % {'uuid': uuid}, 'artifact-open')
     said = _awaited('window.__opened || ""', 'artifact-open')
     if not said or said == 'pending' or said.startswith('ERROR'):
         raise RuntimeError(facts.phrase('the open request failed ({why})', why=said or 'timeout'))
     answer = json.loads(said)
+    if any((held / uuid / answer['live'] / 'openResponse.json').is_file() for held in (root,) + held_in):
+        return Captured(answer['live'], None)
     safari_eval_js(FILES_JS % {'uuid': uuid}, 'artifact-open')
     fetched = _awaited('window.__files || ""', 'artifact-open', tries=120)
     if not fetched or fetched == 'pending' or fetched.startswith('ERROR'):
         raise RuntimeError(facts.phrase('the content host failed ({why})', why=fetched.removeprefix('ERROR: ') or 'timeout'))
     files = {path: base64.b64decode(body) for path, body in json.loads(fetched).items()}
-    return write_version(root, uuid, answer, files)
+    return Captured(answer['live'], write_version(root, uuid, answer, files))
 
 
 def _answer(said: str) -> tuple[int, str]:

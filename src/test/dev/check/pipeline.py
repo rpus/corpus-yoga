@@ -908,6 +908,61 @@ def check_page_capture(run) -> None:
         None if whole else f'it wrote {sorted(written)}, a token in {leaked}, openResponse.json {opened}', check='browser.page_capture_keeps_no_token')
 
 
+@check(tier='code', says=('browser.page_capture_writes_nothing_held',), on=['src/main/cli/browser/claude'])
+def check_page_capture_held(run) -> None:
+    """A page's live version that a held version already is - in the store, or staged - is
+    neither fetched nor written, as a Doc's held revision is not: claude.ai's answer carries the
+    server's clock, so a second copy of one version would differ from the first and stand staged
+    as neither held already nor promotable, as Dataflow's and Reason's did in reading-room on
+    2026-12-15. Held over the capture in process, over a planted answer and content host."""
+    import base64
+    import importlib
+    import inspect
+    import json
+    import tempfile
+    from pathlib import Path
+    published = importlib.import_module('claude.page')
+    uuid, live = '3329fd9e-1d5c-4d4e-9a55-0b0c1f1e2d3a', '1789589626-0fb4'
+    answer = {'ver': live, 'live': live, 'history': [live], 'title': 'Site dataflow', 'serverNow': 1797365130, 'files': [{'path': 'index.html'}]}
+    fetched: list[str] = []
+
+    def evaluate(js_code, name='safari'):
+        if js_code.startswith('window.__opened'):
+            return json.dumps(answer)
+        if js_code.startswith('window.__files'):
+            return json.dumps({'index.html': base64.b64encode(b'<title>Site dataflow</title>').decode()})
+        if '.frame.claudeusercontent.com/_f/' in js_code:
+            fetched.append(uuid)
+        return ''
+
+    takes_held = 'held_in' in inspect.signature(published.capture).parameters
+
+    def attempt(uuid, root, held_in):
+        try:
+            got = published.capture(uuid, root, held_in) if takes_held else published.capture(uuid, root)
+            return (getattr(got, 'version', None), getattr(got, 'written', got))
+        except Exception as e:   # a capture that raises is said, so the check fails legibly
+            return str(e) or type(e).__name__
+
+    kept = published.safari_eval_js
+    setattr(published, 'safari_eval_js', evaluate)
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            store, stage, fresh = (Path(scratch) / name for name in ('store', 'stage', 'fresh'))
+            (store / uuid / live).mkdir(parents=True)
+            (store / uuid / live / 'openResponse.json').write_text(json.dumps({**answer, 'serverNow': 1797100304}) + '\n')
+            in_store = attempt(uuid, stage, (store,))
+            first, again = attempt(uuid, fresh, (store / 'elsewhere',)), attempt(uuid, fresh, (store / 'elsewhere',))
+            staged = sorted(p.relative_to(Path(scratch)).as_posix() for root in (stage, fresh) for p in root.rglob('*') if p.is_file())
+    finally:
+        setattr(published, 'safari_eval_js', kept)
+    expected = [(live, None), (live, fresh / uuid / live), (live, None)]
+    whole = [in_store, first, again] == expected and fetched == [uuid] and staged == [f'fresh/{uuid}/{live}/index.html', f'fresh/{uuid}/{live}/openResponse.json']
+    run('browser: a page\'s live version already held is neither fetched nor written', whole,
+        None if whole else f'the captures named and wrote {[in_store, first, again]}, where {expected}; the content host was asked {len(fetched)} time(s), where once; staged {staged}',
+        check='browser.page_capture_writes_nothing_held')
+
+
 PLANTED_DRAWING = "export default () => <svg viewBox='0 0 4 3'><text data-claude-text-id='t'>Stage</text></svg>;"
 PLANTED_PICTURE = b'\x89PNG\r\n\x1a\nplanted'
 DROPPED = [{'code': 'dropped', 'what': 'embedded content (replaced by a text placeholder)', 'construct': 'widget', 'count': 1}]
