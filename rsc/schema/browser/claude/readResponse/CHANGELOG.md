@@ -1,4 +1,4 @@
-# connectorDoc schema changelog
+# readResponse schema changelog
 
 The validation matrix (which local datum validates against which version) is machine-local
 and git-ignored: each datum directory under `cache/pipeline/` carries a `matrix.md` beside its
@@ -8,8 +8,8 @@ and git-ignored: each datum directory under `cache/pipeline/` carries a `matrix.
 
 ## v1
 
-Validates each staged `stage/data/input/claude/chat/exported-doc/<uuid>/<version>/read.json`, and each
-`data/input/claude/chat/exported-doc/<uuid>/<version>/read.json` once promoted: the read answer of the
+Validates each staged `stage/data/input/claude/chat/exported-doc/<uuid>/<version>/readResponse.json`, and each
+`data/input/claude/chat/exported-doc/<uuid>/<version>/readResponse.json` once promoted: the read answer of the
 Claude Docs connector for one version of a Doc, as `corpus-yoga browser capture --provider claude
 --artifact <uuid>` keeps it, with every field named for a token and every URL's query removed
 (issues/1276), judged so that

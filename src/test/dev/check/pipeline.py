@@ -963,7 +963,7 @@ def check_doc_capture(run) -> None:
     writes nothing, and one where any tab moved writes a version of its own (issues/1276). Each
     drawing a tab embeds, which its Markdown export drops for a placeholder, is kept beside it as
     read: its code at widget/<id>.jsx, its picture at img/<id>.png, and its caption, type and files
-    in export.json, the version named by each drawing's publish as well, rev-<a>.<b>-pub-<p>; a
+    in exportMetadata.json, the version named by each drawing's publish as well, rev-<a>.<b>-pub-<p>; a
     tab whose export dropped more drawings than its outline names fails the capture. Held over the capture, in process,
     the session replaced by one that answers a planted stream.
 
@@ -1019,13 +1019,13 @@ def check_doc_capture(run) -> None:
     argv = getattr(doc, 'argv', None)
     asked = argv(uuid) if argv is not None else []
     allowed = asked[asked.index('--allowedTools') + 1] if '--allowedTools' in asked else None
-    exported = json.loads(written.get(f'{version}/export.json', b'{}'))
+    exported = json.loads(written.get(f'{version}/exportMetadata.json', b'{}'))
     leaked = sorted(name for name, body in written.items() if b'SECRET' in body)
-    files = ('listed.json', 'read.json', 'export.json', 'tab-a.md', 'tab-b.md', 'widget/w-1.jsx', 'img/w-1.png')
+    files = ('listingEntry.json', 'readResponse.json', 'exportMetadata.json', 'tab-a.md', 'tab-b.md', 'widget/w-1.jsx', 'img/w-1.png')
     embedded = {'widget': 'w-1', 'caption': 'Stage plan', 'engine': 'widget', 'pub': 2, 'type': 'text/jsx', 'draws': 'image/svg+xml',
                 'code': 'widget/w-1.jsx', 'image': 'img/w-1.png', 'size': [4, 3]}
     dropped_said = 'the export of tab tab-a dropped 1 drawing(s) where its outline, as session sess-1 read it, names 0'
-    kept_url = json.loads(written.get(f'{version}/listed.json', b'{}')).get('thumbnail_url')
+    kept_url = json.loads(written.get(f'{version}/listingEntry.json', b'{}')).get('thumbnail_url')
     named = [said_capture if isinstance(said_capture, str) else (getattr(said_capture, 'version', None), said_capture.written)
              for said_capture in (first, again, edited)]
     whole = (set(written) == {f'{folder}/{name}' for folder in (version, moved) for name in files}
@@ -1038,7 +1038,7 @@ def check_doc_capture(run) -> None:
              and getattr(first, 'session', None) == 'sess-1' and named == [('rev-3.5-pub-2', root / version), ('rev-3.5-pub-2', None), ('rev-4.5-pub-2', root / moved)]
              and sent == [uuid, uuid] and allowed == 'mcp__claude_ai_Claude_Docs__read,mcp__claude_ai_Claude_Docs__export')
     run('browser: a Doc\'s capture writes its revision and each tab from the session\'s stream', whole,
-        None if whole else f'it wrote {sorted(written)}, a credential in {leaked}, the thumbnail kept as {kept_url!r}, export.json {exported}; the captures named and wrote {named}; a session that read no outline failed it with {unoutlined!r}, where {dropped_said!r}; sessions started for {sent}; the session allowed {allowed}',
+        None if whole else f'it wrote {sorted(written)}, a credential in {leaked}, the thumbnail kept as {kept_url!r}, exportMetadata.json {exported}; the captures named and wrote {named}; a session that read no outline failed it with {unoutlined!r}, where {dropped_said!r}; sessions started for {sent}; the session allowed {allowed}',
         check='browser.doc_capture_writes_each_tab')
     import tier
     declared = json.loads((tier.REPO / 'src' / 'main' / 'cli' / 'browser' / 'capture.json').read_text())
@@ -1079,8 +1079,8 @@ def check_doc_standing(run) -> None:
         for name, rev, captured_by in (('rev-9', 9, 'sess-7'), ('rev-12', 12, 'sess-9')):
             version = store / 'claude' / 'chat' / 'exported-doc' / level / name
             version.mkdir(parents=True)
-            (version / 'listed.json').write_text(json.dumps({**answer['artifacts'][1], 'updated_at': '2026-10-14T22:43:31Z'}))
-            (version / 'export.json').write_text(json.dumps({'session': captured_by, 'tabs': {'t1': {'name': 'One', 'rev': rev, 'bytes': 1, 'notes': []}}}))
+            (version / 'listingEntry.json').write_text(json.dumps({**answer['artifacts'][1], 'updated_at': '2026-10-14T22:43:31Z'}))
+            (version / 'exportMetadata.json').write_text(json.dumps({'session': captured_by, 'tabs': {'t1': {'name': 'One', 'rev': rev, 'bytes': 1, 'notes': []}}}))
         try:
             present = account.artifacts(record, held_in=(stage, store), agent='/opt/homebrew/bin/claude')
             absent = account.artifacts(record, held_in=(stage, store), agent=None)
@@ -1114,7 +1114,7 @@ def _plant_doc_version(version: Path, tabs: dict) -> None:
     export record, each tab's Markdown, and the drawing files named, where the tab keeps them."""
     import json
     version.mkdir(parents=True)
-    (version / 'read.json').write_text(json.dumps({'name': 'A Doc', 'artifact': {'slug': DOC_UUID, 'bound': {'by': 'publish'}},
+    (version / 'readResponse.json').write_text(json.dumps({'name': 'A Doc', 'artifact': {'slug': DOC_UUID, 'bound': {'by': 'publish'}},
                                                    'tabs': {tab: {'name': f'Tab {tab}', 'order': f'a{n}'} for n, tab in enumerate(tabs)}}))
     exported = {}
     for tab, (notes, kept) in tabs.items():
@@ -1128,7 +1128,7 @@ def _plant_doc_version(version: Path, tabs: dict) -> None:
                     (version / folder).mkdir(exist_ok=True)
                     (version / folder / f'{widget}{suffix}').write_text('x')
         exported[tab] = {'name': f'Tab {tab}.md', 'rev': 3, 'bytes': 8, 'notes': notes, 'embeds': embeds}
-    (version / 'export.json').write_text(json.dumps({'session': 'sess-1', 'tabs': exported}))
+    (version / 'exportMetadata.json').write_text(json.dumps({'session': 'a0a0a0a0-0000-4000-8000-000000000000', 'tabs': exported}))
 
 
 @check(tier='code', says=('doc.each_version_is_one_unit', 'doc.promote_reaches_each_version'),
@@ -1149,7 +1149,7 @@ def check_doc_version_unit(run) -> None:
             root = Path(scratch)
             _plant_doc_version(root / store.input / DOC_UUID / 'rev-3-pub-2', {'aaaaaaaa-0001': ([], {})})
             selected = [(u.address.relative_to(store.input).as_posix(), u.kind, u.measure, u.families) for u in corpus.select(root, store)]
-    expected = [(f'{DOC_UUID}/rev-3-pub-2', 'version', 'whole', ('claude/connectorDoc', 'claude/docExport'))]
+    expected = [(f'{DOC_UUID}/rev-3-pub-2', 'version', 'whole', ('claude/readResponse', 'claude/exportMetadata'))]
     run('doc: each captured version of a Doc is one unit, held whole and judged by its two families', selected == expected,
         None if selected == expected else ('the browser pipeline declares no store of claude\'s at data/input/claude/chat/exported-doc' if store is None
                                            else f'the store selects {selected}, where {expected}'), check='doc.each_version_is_one_unit')
@@ -1160,41 +1160,33 @@ def check_doc_version_unit(run) -> None:
                              'neither naming claude/chat/exported-doc', check='doc.promote_reaches_each_version')
 
 
-@check(tier='code', says=('doc.read_answer_judged', 'doc.dropped_drawing_held_to_one_kept'),
+@check(tier='code', says=('doc.read_answer_judged', 'doc.export_metadata_judged'),
        on=['src/main/browser/claude', 'rsc/schema/browser/claude'])
-def check_doc_export_judged(run) -> None:
-    """A Doc version is judged by what its capture holds (issues/1277): the read answer by the
-    connectorDoc family - the Doc's name, its artifact's slug and its tabs required, every other field
-    admitted - and the export by the docExport family over the datum src/main/browser/claude/doc_export.py builds from
-    export.json and the files the version holds: a construct kept as text is admitted, a dropped
-    widget only where the version keeps its drawing's code and picture, and any other dropped
-    construct refused by name. Held over planted versions, through the validator the pipeline runs."""
-    import importlib
+def check_doc_files_judged(run) -> None:
+    """Each of a Doc version's two judged files is judged by the family of its name, as captured
+    (issues/1277): readResponse.json by readResponse - the Doc's name, its artifact's slug and its
+    tabs required, every other field admitted - and exportMetadata.json by exportMetadata, where a
+    construct kept as text is admitted, a dropped construct only where it is a widget, refused by
+    name otherwise, and a kind of note other than these two fails. Held over planted versions,
+    through the validator the pipeline runs."""
     import json
     import tempfile
     import latest
     from validate import fault
-    missing = ''
-    try:
-        kept = importlib.import_module('claude.doc_export')
-    except ImportError as e:
-        kept, missing = None, str(e)
-    schema = {family: latest.latest_file(REPO_ROOT / 'rsc' / 'schema' / 'browser' / 'claude' / family) for family in ('connectorDoc', 'docExport')}
-    if kept is None or None in schema.values():
-        absent = [f'rsc/schema/browser/claude/{family}' for family, path in schema.items() if path is None]
-        why = '; '.join(([f'src/main/browser/claude/doc_export.py does not import ({missing})'] if kept is None else []) + [f'{a} holds no version' for a in absent])
-        run('doc: the read answer is judged by the connectorDoc family', False, why, check='doc.read_answer_judged')
-        run('doc: each dropped drawing is held to one the version keeps, and any other dropped construct refused', False, why,
-            check='doc.dropped_drawing_held_to_one_kept')
+    families = ('readResponse', 'exportMetadata')
+    schema = {family: latest.latest_file(REPO_ROOT / 'rsc' / 'schema' / 'browser' / 'claude' / family) for family in families}
+    absent = [f'rsc/schema/browser/claude/{family} holds no version' for family, path in schema.items() if path is None]
+    if absent:
+        run('doc: readResponse.json is judged by the readResponse family', False, '; '.join(absent), check='doc.read_answer_judged')
+        run('doc: exportMetadata.json is judged by the exportMetadata family', False, '; '.join(absent), check='doc.export_metadata_judged')
         return
     widget = 'd21a4df7-1167'
     chips = [{'code': 'kept_as_text', 'what': 'date chip', 'construct': 'date', 'count': 1}]
     dropped = lambda construct: {'code': 'dropped', 'what': 'embedded content (replaced by a text placeholder)', 'construct': construct, 'count': 1}   # noqa: E731
     cases = {
         'kept': ({'aaaaaaaa-0001': (chips + [dropped('widget')], {widget: ('widget', 'img')}), 'aaaaaaaa-0002': ([], {})}, None),
-        'no picture': ({'aaaaaaaa-0001': ([dropped('widget')], {widget: ('widget',)})}, 'image'),
-        'no drawing': ({'aaaaaaaa-0001': ([dropped('widget')], {})}, 'drawing'),
         'a table dropped': ({'aaaaaaaa-0001': ([dropped('table')], {})}, 'table'),
+        'a note of another kind': ({'aaaaaaaa-0001': ([{**chips[0], 'code': 'summarized'}], {})}, 'summarized'),
     }
     judged: dict[str, str | None] = {}
     read: dict[str, str | None] = {}
@@ -1203,26 +1195,24 @@ def check_doc_export_judged(run) -> None:
         for name, (tabs, _) in cases.items():
             version = root / name / DOC_UUID / 'rev-3'
             _plant_doc_version(version, tabs)
-            datum = root / name / 'docExport.json'
-            datum.write_text(json.dumps(kept.kept(version)))
-            found = fault(str(datum), str(schema['docExport']))
+            found = fault(str(version / 'exportMetadata.json'), str(schema['exportMetadata']))
             judged[name] = None if found is None else f'{found["where"]}: {found["message"]}'
-        answer = json.loads((root / 'kept' / DOC_UUID / 'rev-3' / 'read.json').read_text())
+        answer = json.loads((root / 'kept' / DOC_UUID / 'rev-3' / 'readResponse.json').read_text())
         for name, body in (('whole', answer), ('more fields', {**answer, 'display': {'tabsLocation': 'left'}}),
                            ('no tabs', {k: v for k, v in answer.items() if k != 'tabs'}),
                            ('a tab of another shape', {**answer, 'tabs': {'tab-one': {'name': 'One', 'order': 'a0'}}})):
-            (root / 'read.json').write_text(json.dumps(body))
-            found = fault(str(root / 'read.json'), str(schema['connectorDoc']))
+            (root / 'readResponse.json').write_text(json.dumps(body))
+            found = fault(str(root / 'readResponse.json'), str(schema['readResponse']))
             read[name] = None if found is None else found['message']
     read_right = read['whole'] is None and read['more fields'] is None and read['no tabs'] is not None and read['a tab of another shape'] is not None
-    run('doc: the read answer is judged by the connectorDoc family', read_right,
+    run('doc: readResponse.json is judged by the readResponse family', read_right,
         None if read_right else f'the family judged {read}, where the whole answer and one with more fields pass, and one without tabs or with a tab id of another shape fails',
         check='doc.read_answer_judged')
     wrong = {name: said for name, said in judged.items()
              if (cases[name][1] is None) != (said is None) or (cases[name][1] is not None and cases[name][1] not in (said or ''))}
-    run('doc: each dropped drawing is held to one the version keeps, and any other dropped construct refused', not wrong,
+    run('doc: exportMetadata.json is judged by the exportMetadata family - a dropped construct other than a widget, or a note of another kind, refused by name', not wrong,
         None if not wrong else '; '.join(f'{name}: judged {said!r}, where {"valid" if cases[name][1] is None else "refused naming " + repr(cases[name][1])}'
-                                         for name, said in wrong.items()), check='doc.dropped_drawing_held_to_one_kept')
+                                         for name, said in wrong.items()), check='doc.export_metadata_judged')
 
 
 @check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])

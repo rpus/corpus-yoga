@@ -293,7 +293,7 @@ def standing(item: dict, kind: str, roots: tuple[Path, Path]) -> held.Standing:
         folder = root / PLACES[kind] / item['id']
         if kind == 'doc':
             versions = [(sum(kept['rev'] for kept in recorded['tabs'].values()), recorded.get('session') or '?', path.parent)
-                        for path in sorted(folder.glob('*/export.json')) for recorded in [json.loads(path.read_text())]]
+                        for path in sorted(folder.glob('*/exportMetadata.json')) for recorded in [json.loads(path.read_text())]]
             if versions:
                 _, session, version = max(versions, key=lambda found_version: found_version[0])
                 found[held.shown(folder)] = facts.phrase('{version}, captured by session {session}', version=version.name, session=session)

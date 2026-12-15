@@ -119,9 +119,9 @@ check_doc_version_unit: |
   ✓ doc.each_version_is_one_unit
   ✓ doc.promote_reaches_each_version
 
-check_doc_export_judged: |
+check_doc_files_judged: |
   ✓ doc.read_answer_judged
-  ✓ doc.dropped_drawing_held_to_one_kept
+  ✓ doc.export_metadata_judged
 
 check_capture_overwrites_no_file: |
   ✓ browser.capture_overwrites_no_file
@@ -751,7 +751,7 @@ stages:
     failures: 0
     tier: code
     line: "118"
-  check_doc_export_judged:
+  check_doc_files_judged:
     passes: 2
     failures: 0
     tier: code

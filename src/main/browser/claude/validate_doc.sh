@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Validate each captured version of a claude.ai Doc against the browser pipeline's two Doc families
-# (issues/1277): read.json, the connector's read answer, as captured, against connectorDoc; and
-# the datum src/main/browser/claude/doc_export.py builds from export.json and the files the version holds,
-# against docExport.
+# (issues/1277), each over the version's file of its name: readResponse.json, the connector's read
+# answer as the capture keeps it, against readResponse; and exportMetadata.json, the capture's record
+# of the export, against exportMetadata.
 #
 # Usage:
 #   src/main/browser/claude/validate_doc.sh --version <path/to/uuid/version-directory>
@@ -26,11 +26,11 @@ validate_version() {
   local label; label="$(basename "$(dirname "$version_dir")") / $(basename "$version_dir")"
   local out_dir; out_dir="$(cache_of "$version_dir")"
   local rc=0
-  "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validate_versions.py" \
-    "$version_dir/read.json" "$SCHEMA_ROOT/connectorDoc" "$out_dir/validation/connectorDoc" "$label" || rc=$?
-  "$REPO_DIR/src/run_python_script.sh" "$SCRIPT_DIR/doc_export.py" "$version_dir" "$out_dir/docExport.json" || rc=$?
-  "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validate_versions.py" \
-    "$out_dir/docExport.json" "$SCHEMA_ROOT/docExport" "$out_dir/validation/docExport" "$label" || rc=$?
+  local family
+  for family in readResponse exportMetadata; do
+    "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validate_versions.py" \
+      "$version_dir/$family.json" "$SCHEMA_ROOT/$family" "$out_dir/validation/$family" "$label" || rc=$?
+  done
   return $rc
 }
 

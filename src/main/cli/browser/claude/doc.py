@@ -14,7 +14,7 @@ A tab's Markdown export drops each drawing the tab embeds - a widget, a module w
 export draws SVG - for a placeholder line. So the session also reads each tab's outline, which
 names each embed, and each drawing's code and screenshot: the code is kept at widget/<id>.jsx and
 the picture at img/<id>.png, each as read, beside the Markdown, which is kept as exported, and
-export.json names each drawing's caption, type and files. A drawing's publish counts its own
+exportMetadata.json names each drawing's caption, type and files. A drawing's publish counts its own
 edits, so a version with drawings is named by each publish as well, rev-<a>.<b>-pub-<p>.
 """
 import base64
@@ -210,7 +210,7 @@ def held(roots: tuple[Path, ...], uuid: str) -> list[dict]:
     identities = []
     for root in roots:
         for version in sorted((root / uuid).glob('rev-*')):
-            recorded = version / 'export.json'
+            recorded = version / 'exportMetadata.json'
             if not recorded.is_file():
                 continue
             tabs = json.loads(recorded.read_text())['tabs']
@@ -232,10 +232,10 @@ def stripped(node):
 
 
 def write_version(root: Path, uuid: str, listed: dict, got: Exported) -> Path:
-    """One captured version at <root>/<uuid>/<version>/: the listing's entry as listed.json, the
-    read answer as read.json, each stripped, what each tab's export said of it and each drawing it
-    embeds as export.json, each tab's Markdown as <tab>.md, and each drawing's code and picture as
-    widget/<id>.jsx and img/<id>.png."""
+    """One captured version at <root>/<uuid>/<version>/: the listing's entry as listingEntry.json,
+    the read answer as readResponse.json, each stripped, what each tab's export said of it and each
+    drawing it embeds as exportMetadata.json, each tab's Markdown as <tab>.md, and each drawing's
+    code and picture as widget/<id>.jsx and img/<id>.png."""
     out = root / uuid / got.version
     out.mkdir(parents=True, exist_ok=True)
     embedded = {tab: [{'widget': drawing, 'caption': kept.caption, 'engine': 'widget', 'pub': kept.pub, 'type': 'text/jsx',
@@ -247,9 +247,9 @@ def write_version(root: Path, uuid: str, listed: dict, got: Exported) -> Path:
             (out / 'img').mkdir(exist_ok=True)
             (out / 'widget' / f'{drawing}.jsx').write_bytes(kept.code.encode())
             (out / 'img' / f'{drawing}.png').write_bytes(kept.picture)
-    (out / 'listed.json').write_text(json.dumps(stripped(listed), indent=1, ensure_ascii=False) + '\n')
-    (out / 'read.json').write_text(json.dumps(stripped(got.read), indent=1, ensure_ascii=False) + '\n')
-    (out / 'export.json').write_text(json.dumps({'session': got.session, 'tabs': {
+    (out / 'listingEntry.json').write_text(json.dumps(stripped(listed), indent=1, ensure_ascii=False) + '\n')
+    (out / 'readResponse.json').write_text(json.dumps(stripped(got.read), indent=1, ensure_ascii=False) + '\n')
+    (out / 'exportMetadata.json').write_text(json.dumps({'session': got.session, 'tabs': {
         tab: {'name': kept.name, 'rev': kept.rev, 'bytes': len(kept.text), 'notes': kept.notes, 'embeds': embedded[tab]}
         for tab, kept in sorted(got.tabs.items())}},
         indent=1, ensure_ascii=False) + '\n')

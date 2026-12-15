@@ -764,11 +764,10 @@ rsc/schema/browser/claude/apiConversation/CHANGELOG.md,383,history,rsc/model/mod
 rsc/schema/browser/claude/apiConversation/CHANGELOG.md,443,history,rsc/schema/pipeline/chat-export/claude/conversations,N,"2026-09-16 (issues/632), `rsc/schema/pipeline/chat-export/claude/conversations/`, the layout"
 rsc/schema/browser/claude/apiConversation/CHANGELOG.md,445,history,rsc/schema/pipeline/chat-capture/claude,N,`rsc/schema/pipeline/chat-capture/claude/`. No validation effect.
 rsc/schema/browser/claude/apiConversation/CHANGELOG.md,447,history,rsc/rpus/documenter.json,Y,documenter (`rsc/rpus/documenter.json`) beside the draft-04 meta-schema:
-rsc/schema/browser/claude/connectorDoc/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
-rsc/schema/browser/claude/connectorDoc/CHANGELOG.md,30,history,rsc/schema/export/claude/artifacts,Y,"The bulk export holds the same artifact in its artifacts family (`rsc/schema/export/claude/artifacts`),"
-rsc/schema/browser/claude/connectorDoc/CHANGELOG.md,31,history,rsc/metamodel/join.csv,Y,by an `id` equal to this answer's `artifact.slug`. `rsc/metamodel/join.csv` holds the
-rsc/schema/browser/claude/docExport/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
-rsc/schema/browser/claude/docExport/CHANGELOG.md,13,history,src/main/browser/claude/doc_export.py,Y,"`src/main/browser/claude/doc_export.py` builds from the version's `export.json` and the files beside it,"
+rsc/schema/browser/claude/exportMetadata/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
+rsc/schema/browser/claude/readResponse/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
+rsc/schema/browser/claude/readResponse/CHANGELOG.md,30,history,rsc/schema/export/claude/artifacts,Y,"The bulk export holds the same artifact in its artifacts family (`rsc/schema/export/claude/artifacts`),"
+rsc/schema/browser/claude/readResponse/CHANGELOG.md,31,history,rsc/metamodel/join.csv,Y,by an `id` equal to this answer's `artifact.slug`. `rsc/metamodel/join.csv` holds the
 rsc/schema/browser/markdownConversation/CHANGELOG.md,6,history,src/main/markdown_projection.py,Y,"src/main/markdown_projection.py - and judges it as a family of the pipeline, with a"
 rsc/schema/browser/markdownConversation/CHANGELOG.md,9,history,rsc/schema/WORKFLOW.md,Y,always did (see `rsc/schema/WORKFLOW.md`).
 rsc/schema/browser/markdownConversation/CHANGELOG.md,40,history,rsc/schema/pipeline/chat-capture/markdownConversation,N,"- The family's address: rsc/schema/pipeline/chat-capture/markdownConversation, a family"
@@ -911,9 +910,6 @@ src/main/browser/audit.py,4,comment,src/main/cli/browser/account.py,Y,(src/main/
 src/main/browser/audit.py,13,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/browser/audit.py
 src/main/browser/audit.py,13,comment,src/main/browser/audit.py,Y,src/run_python_script.sh src/main/browser/audit.py
 src/main/browser/audit.py,16,comment,src/main/tier.py,Y,"data/output/markdown - the checkout's, or the stage's in a rehearsal (src/main/tier.py)."
-src/main/browser/claude/doc_export.py,10,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/browser/claude/doc_export.py <version-directory> <docExport.json>
-src/main/browser/claude/doc_export.py,10,comment,src/main/browser/claude/doc_export.py,Y,src/run_python_script.sh src/main/browser/claude/doc_export.py <version-directory> <docExport.json>
-src/main/browser/claude/doc_export.py,48,comment,src/main/corpus.py,Y,The digest of the version's files as the stage reads a directory unit's (src/main/corpus.py
 src/main/browser/claude/render.py,7,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/browser/claude/render.py --api-capture <API-capture-root>
 src/main/browser/claude/render.py,7,comment,src/main/browser/claude/render.py,Y,src/run_python_script.sh src/main/browser/claude/render.py --api-capture <API-capture-root>
 src/main/browser/claude/render.py,8,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/browser/claude/render.py --capture <API-capture-root>/<uuid>
@@ -922,12 +918,10 @@ src/main/browser/claude/validate.sh,5,comment,src/main/browser/claude/validate.s
 src/main/browser/claude/validate.sh,6,comment,src/main/browser/claude/validate.sh,Y,#   src/main/browser/claude/validate.sh --api-capture <path/to/API-capture-root>
 src/main/browser/claude/validate.sh,16,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/browser/claude/validate.sh,20,comment,src/main/steps.sh,Y,# shellcheck source=src/main/steps.sh
-src/main/browser/claude/validate_doc.sh,4,comment,src/main/browser/claude/doc_export.py,Y,"# the datum src/main/browser/claude/doc_export.py builds from export.json and the files the version holds,"
 src/main/browser/claude/validate_doc.sh,8,comment,src/main/browser/claude/validate_doc.sh,Y,#   src/main/browser/claude/validate_doc.sh --version <path/to/uuid/version-directory>
 src/main/browser/claude/validate_doc.sh,9,comment,src/main/browser/claude/validate_doc.sh,Y,#   src/main/browser/claude/validate_doc.sh --input <path/to/doc-root>
 src/main/browser/claude/validate_doc.sh,18,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/browser/claude/validate_doc.sh,21,comment,src/main/steps.sh,Y,# shellcheck source=src/main/steps.sh
-src/main/browser/claude/validate_doc.sh,31,call,src/main/browser/claude/doc_export.py,Y,"""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/doc_export.py"" ""$version_dir"" ""$out_dir/docExport.json"" || rc=$?"
 src/main/browser/gemini/project_markdown.py,2,comment,src/main/project_markdown.py,Y,project_markdown.py - place gemini's rendered scrapes in the presentation tree (the gemini counterpart of src/main/proje
 src/main/browser/gemini/project_markdown.py,5,comment,src/main/browser/gemini/render.py,Y,(src/main/browser/gemini/render.py); this names and places the renderings. Anchors ride
 src/main/browser/gemini/project_markdown.py,19,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/browser/gemini/project_markdown.py     [--dom-capture data/input/gemini/chat/DOM-captu
@@ -1454,7 +1448,6 @@ src/test/dev/check/pipeline.py,102,comment,rsc/cache_io.csv,Y,"The declared cach
 src/test/dev/check/pipeline.py,162,comment,src/main/export/accumulate.py,Y,The shared accumulate operation (src/main/export/accumulate.py) obeys
 src/test/dev/check/pipeline.py,163,comment,rsc/CALCULUS.md,Y,the contract rsc/CALCULUS.md states: deposit iff
 src/test/dev/check/pipeline.py,1113,comment,src/main/cli/browser/claude/doc.py,Y,"A captured Doc version as src/main/cli/browser/claude/doc.py writes it: the read answer, the"
-src/test/dev/check/pipeline.py,1168,comment,src/main/browser/claude/doc_export.py,Y,admitted - and the export by the docExport family over the datum src/main/browser/claude/doc_export.py builds from
 src/test/dev/check/pipeline.py,19,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/browser', 'src/main/export', 'src/main/agent'], says=("
 src/test/dev/check/pipeline.py,19,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/browser', 'src/main/export', 'src/main/agent'], says=("
 src/test/dev/check/pipeline.py,19,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/browser', 'src/main/export', 'src/main/agent'], says=("
@@ -1509,31 +1502,30 @@ src/test/dev/check/pipeline.py,1053,path_str,src/main/cli/browser/capture.json,Y
 src/test/dev/check/pipeline.py,1135,path_str,src/main/browser/pipeline.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
 src/test/dev/check/pipeline.py,1135,path_str,src/main/corpus.py,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
 src/test/dev/check/pipeline.py,1135,path_str,src/main/cli/browser/promote.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
+src/test/dev/check/pipeline.py,1178,path_str,rsc/schema/browser/claude,Y,"absent = [f'rsc/schema/browser/claude/{family} holds no version' for family, path in schema.items() if path is None]"
 src/test/dev/check/pipeline.py,1164,path_str,src/main/browser/claude,Y,"on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
 src/test/dev/check/pipeline.py,1164,path_str,rsc/schema/browser/claude,Y,"on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
-src/test/dev/check/pipeline.py,1228,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])"
-src/test/dev/check/pipeline.py,1263,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('browser.capture_ends_counting_files_not_fetched',), on=['src/main/cli/browser/capture.py'])"
-src/test/dev/check/pipeline.py,1291,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_takes_only_its_own_download',), on=['src/main/safari.py'])"
-src/test/dev/check/pipeline.py,1327,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
-src/test/dev/check/pipeline.py,1327,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/page_declaration.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/compare_sources.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/frontier.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/present_corpus.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/rekey_chats.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/corpus_shape.sh,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1442,path_str,src/main/compare_pages.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1218,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])"
+src/test/dev/check/pipeline.py,1253,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('browser.capture_ends_counting_files_not_fetched',), on=['src/main/cli/browser/capture.py'])"
+src/test/dev/check/pipeline.py,1281,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_takes_only_its_own_download',), on=['src/main/safari.py'])"
+src/test/dev/check/pipeline.py,1317,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
+src/test/dev/check/pipeline.py,1317,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/page_declaration.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/compare_sources.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/frontier.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/present_corpus.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/rekey_chats.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/corpus_shape.sh,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1432,path_str,src/main/compare_pages.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
 src/test/dev/check/pipeline.py,1159,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
-src/test/dev/check/pipeline.py,1184,path_str,rsc/schema/browser/claude,Y,"absent = [f'rsc/schema/browser/claude/{family}' for family, path in schema.items() if path is None]"
 src/test/dev/check/pipeline.py,687,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py reads no stage beside the store, or no file the library lacks ({e})', check='browser.c"
 src/test/dev/check/pipeline.py,761,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py reads no held version of a published artifact ({e})', check='browser.published_standin"
 src/test/dev/check/pipeline.py,1089,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py offers no Doc a capture ({e})', check='browser.doc_standing_offers_capture')"
-src/test/dev/check/pipeline.py,1185,path_str,src/main/browser/claude/doc_export.py,Y,why = '; '.join(([f'src/main/browser/claude/doc_export.py does not import ({missing})'] if kept is None else []) + [f'{a
 src/test/dev/check/room.py,650,comment,rsc/provider/providers.csv,Y,"The provider registry (rsc/provider/providers.csv) parses, and every"
 src/test/dev/check/room.py,688,comment,rsc/test/prepare-commit-msg-hook.sh,Y,rsc/test/prepare-commit-msg-hook.sh - and no code; every commit is made in a `git worktree add` of it
 src/test/dev/check/room.py,696,comment,src/main/stamp_signature.sh,Y,"branch based on main before src/main/stamp_signature.sh - is refused, the hook naming the rebase onto"
@@ -1949,10 +1941,10 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,rsc/schema/agent/sessionConversation/v2.json,Y,
 ,,,rsc/schema/browser/claude/apiConversation/CHANGELOG.md,Y,
 ,,,rsc/schema/browser/claude/apiConversation/v20.json,Y,
-,,,rsc/schema/browser/claude/connectorDoc/CHANGELOG.md,Y,
-,,,rsc/schema/browser/claude/connectorDoc/v1.json,Y,
-,,,rsc/schema/browser/claude/docExport/CHANGELOG.md,Y,
-,,,rsc/schema/browser/claude/docExport/v1.json,Y,
+,,,rsc/schema/browser/claude/exportMetadata/CHANGELOG.md,Y,
+,,,rsc/schema/browser/claude/exportMetadata/v1.json,Y,
+,,,rsc/schema/browser/claude/readResponse/CHANGELOG.md,Y,
+,,,rsc/schema/browser/claude/readResponse/v1.json,Y,
 ,,,rsc/schema/browser/markdownConversation/CHANGELOG.md,Y,
 ,,,rsc/schema/browser/markdownConversation/v5.json,Y,
 ,,,rsc/schema/export/claude/artifacts/CHANGELOG.md,Y,

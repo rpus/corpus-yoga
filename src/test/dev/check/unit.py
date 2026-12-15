@@ -1652,7 +1652,7 @@ def check_unclaimed_staged_entry(run) -> None:
     kept_tier = {name: getattr(tier, name) for name in names}
     kept_corpus = {name: getattr(corpus, name) for name in ('STAGED', 'HELD')}
     claimed = corpus.roots_of('forge')[0] / '2026-01-01T000000Z' / 'issues.json'
-    unclaimed = (Path('claude') / 'chat' / 'doc' / 'd0d0d0d0-0000-4000-8000-000000000000' / 'rev-1' / 'read.json', Path('stray.txt'))
+    unclaimed = (Path('claude') / 'chat' / 'doc' / 'd0d0d0d0-0000-4000-8000-000000000000' / 'rev-1' / 'readResponse.json', Path('stray.txt'))
     try:
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp) / 'stage'

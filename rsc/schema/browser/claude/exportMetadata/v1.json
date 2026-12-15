@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft-04/schema#",
+  "title": "ExportMetadata",
+  "description": "Validates each staged stage/data/input/claude/chat/exported-doc/<uuid>/<version>/exportMetadata.json, and each data/input/claude/chat/exported-doc/<uuid>/<version>/exportMetadata.json once promoted: the capture's record of one version's export - the session that exported it and, for each tab, the Markdown file's name, the tab's revision and size, the export's notes on what it kept as text and what it dropped, and each drawing the tab embeds, which the capture keeps beside the Markdown (issues/1277). The capture writes this file itself from the connector's export answers; the Markdown is each <tab>.md beside it. A tab's Markdown is not always the whole tab, so a kind of note other than kept as text or dropped fails, and so does any dropped construct but a widget, by name. Surveyed over the two versions staged in reading-room on 2026-12-14.",
+  "allOf": [
+    {
+      "$ref": "#/definitions/ExportMetadata"
+    }
+  ],
+  "definitions": {
+    "ExportMetadata": {
+      "title": "ExportMetadata",
+      "description": "Validates each staged stage/data/input/claude/chat/exported-doc/<uuid>/<version>/exportMetadata.json, and each data/input/claude/chat/exported-doc/<uuid>/<version>/exportMetadata.json once promoted: the capture's record of one version's export - the session that exported it and, for each tab, the Markdown file's name, the tab's revision and size, the export's notes on what it kept as text and what it dropped, and each drawing the tab embeds, which the capture keeps beside the Markdown (issues/1277). The capture writes this file itself from the connector's export answers; the Markdown is each <tab>.md beside it. A tab's Markdown is not always the whole tab, so a kind of note other than kept as text or dropped fails, and so does any dropped construct but a widget, by name. Surveyed over the two versions staged in reading-room on 2026-12-14.",
+      "type": "object",
+      "required": [
+        "session",
+        "tabs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "session": {
+          "description": "The claude -p session that read and exported the Doc, by its id.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tabs": {
+          "description": "Each tab the session exported, by the tab's id - the id readResponse.json names it by, and the name of its Markdown, <id>.md.",
+          "type": "object",
+          "minProperties": 1,
+          "patternProperties": {
+            "^[0-9a-f]{8}-[0-9a-f]{4}$": {
+              "$ref": "#/definitions/ExportedTab"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "ExportedTab": {
+      "title": "ExportedTab",
+      "description": "One tab's export, as the capture records it.",
+      "type": "object",
+      "required": [
+        "name",
+        "rev",
+        "bytes",
+        "notes",
+        "embeds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The Markdown file's name as the export gives it: the Doc's title and the tab's, ending .md.",
+          "type": "string",
+          "pattern": "\\.md$"
+        },
+        "rev": {
+          "description": "The tab's revision as the export read it - 34 and 7 for the Noh Doc's two tabs, 12 for the Cayley-Dickson Doc's one.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "bytes": {
+          "description": "The size of the tab's Markdown in bytes, as the export says it and the capture checked it on decoding.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "notes": {
+          "description": "The export's notes on the tab, one for each kind of construct it kept as text or dropped.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Note"
+          }
+        },
+        "embeds": {
+          "description": "Each drawing the tab embeds, which its Markdown export drops for a placeholder line, kept beside the Markdown as the session read it. The capture fails a tab whose export dropped more drawings than its outline names, and one whose drawing's code or picture the session did not read, so each drawing here has both files.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Embed"
+          }
+        }
+      }
+    },
+    "Note": {
+      "title": "Note",
+      "description": "One note of the export on the tab: what it did with a construct (the code), what it calls the construct, the construct, and how many it met. A note of another kind fails here, so that no construct the export lost passes unsaid.",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/definitions/HasCodeDiscriminatorProperty"
+        }
+      ],
+      "oneOf": [
+        {
+          "$ref": "#/definitions/KeptAsTextNote"
+        },
+        {
+          "$ref": "#/definitions/DroppedNote"
+        }
+      ]
+    },
+    "Embed": {
+      "title": "Embed",
+      "description": "One drawing a tab embeds, and the files the capture keeps it in.",
+      "type": "object",
+      "required": [
+        "widget",
+        "caption",
+        "engine",
+        "pub",
+        "type",
+        "draws",
+        "code",
+        "image",
+        "size"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "widget": {
+          "description": "The drawing's node id, as the Doc's outline names it.",
+          "type": "string"
+        },
+        "caption": {
+          "description": "The caption the outline gives the drawing.",
+          "type": "string"
+        },
+        "engine": {
+          "description": "The engine the connector read the drawing with.",
+          "type": "string",
+          "enum": [
+            "widget"
+          ]
+        },
+        "pub": {
+          "description": "The drawing's publish, which counts its own edits and names the version as well, rev-<a>.<b>-pub-<p>.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "type": {
+          "description": "The media type of the drawing's code.",
+          "type": "string",
+          "enum": [
+            "text/jsx"
+          ]
+        },
+        "draws": {
+          "description": "The media type of what the code draws.",
+          "type": "string",
+          "enum": [
+            "image/svg+xml"
+          ]
+        },
+        "code": {
+          "description": "The drawing's code as the version keeps it, widget/<id>.jsx.",
+          "type": "string",
+          "pattern": "^widget/[^/]+\\.jsx$"
+        },
+        "image": {
+          "description": "The drawing's picture as the version keeps it, img/<id>.png.",
+          "type": "string",
+          "pattern": "^img/[^/]+\\.png$"
+        },
+        "size": {
+          "description": "The picture's width and height in pixels.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "HasCodeDiscriminatorProperty": {
+      "title": "HasCodeDiscriminatorProperty",
+      "description": "Abstract base asserting that a note's code is required and typed as a string, whichever kind of note it is.",
+      "type": "object",
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        }
+      }
+    },
+    "KeptAsTextNote": {
+      "title": "KeptAsTextNote",
+      "description": "A construct the export kept as text - a date, a mention and a ref chip in the versions surveyed. Its text is in the Markdown, so any construct is admitted.",
+      "type": "object",
+      "required": [
+        "code",
+        "what",
+        "construct",
+        "count"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "(discriminator)",
+          "type": "string",
+          "enum": [
+            "kept_as_text"
+          ]
+        },
+        "what": {
+          "description": "What the export calls the construct.",
+          "type": "string"
+        },
+        "construct": {
+          "description": "The construct kept as text.",
+          "type": "string"
+        },
+        "count": {
+          "description": "How many of the construct the export met in the tab.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "DroppedNote": {
+      "title": "DroppedNote",
+      "description": "A construct the export dropped, each replaced by a placeholder line - one embedded widget in the Noh Doc's Tab 1. Only a widget is kept beside the export, as a drawing; any other dropped construct is lost from the version, and fails here by name.",
+      "type": "object",
+      "required": [
+        "code",
+        "what",
+        "construct",
+        "count"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "description": "(discriminator)",
+          "type": "string",
+          "enum": [
+            "dropped"
+          ]
+        },
+        "what": {
+          "description": "What the export calls the construct.",
+          "type": "string"
+        },
+        "construct": {
+          "description": "The construct dropped: a widget alone. A pattern, not an enum, so that the note's code alone selects its kind and a dropped construct of another kind is refused by its name.",
+          "type": "string",
+          "pattern": "^widget$"
+        },
+        "count": {
+          "description": "How many of the construct the export dropped from the tab.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}
