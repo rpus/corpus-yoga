@@ -1,5 +1,5 @@
 {
-  "help": "the steps that read the whole corpus, after corpus-yoga pipeline run - every pipeline's or the one named - the markdown, each conversation named for its place among them all; each export batch read against the live captures and the paid indexing captures; the memories and summaries deposits; the agent cache against the stores and the agent corpus; then the audit of the validation outputs and the room's statuses",
+  "help": "the steps that read the whole corpus, after corpus-yoga pipeline run - every pipeline's or the one named - the markdown, each conversation named for its place among them all; each claude.ai Doc version in the artifact library, in the folder of the chat that minted it; each export batch read against the live captures and the paid indexing captures; the memories and summaries deposits; the agent cache against the stores and the agent corpus; then the audit of the validation outputs and the room's statuses",
   "would": "would collate",
   "modality": "MAY",
   "args": [
@@ -44,6 +44,7 @@
     "cache/pipeline/claude/chat/bulk-export",
     "cache/pipeline/claude/code/machine-transport",
     "cache/pipeline/gemini/code/machine-transport",
+    "data/output/artifacts/claude/chat/exported-doc",
     "data/output/markdown/claude",
     "data/output/markdown/gemini",
     "data/output/memories"

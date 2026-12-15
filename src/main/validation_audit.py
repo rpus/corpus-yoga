@@ -123,17 +123,27 @@ def owed_by_selection(name: str, facts: dict) -> dict[str, int]:
 COLLATED = 'collated.json'   # at a store's cache root: each unit's token as the last collate read it (issues/1188)
 
 
+VERDICT_KEYS = ('version', 'datum_sha256', 'schema_sha256', 'verdict')   # never `at`: a token derives from content, not a clock
+
+
 def _token(cache_dir: Path) -> str | None:
-    """A unit's run output as the collate reads it - its facts and its renderings - as one digest;
-    None where the run has rendered nothing for it."""
+    """A unit's run output as the collate reads it, as one digest: its facts and its renderings
+    where the run renders it; where it renders nothing - a Doc version, which the collate places
+    whole (issues/1283) - its verdicts, each family's version, datum, schema and verdict; None
+    where the run has written neither."""
     import hashlib
-    files = [cache_dir / FACTS, cache_dir / RENDERED, *sorted((cache_dir / RENDERINGS).glob('*.md'))]
-    held = [f for f in files if f.is_file()]
-    if not (cache_dir / FACTS).is_file():
-        return None
     digest = hashlib.sha256()
-    for f in held:
-        digest.update(f.relative_to(cache_dir).as_posix().encode() + b'\0' + f.read_bytes() + b'\0')
+    if (cache_dir / FACTS).is_file():
+        files = [cache_dir / FACTS, cache_dir / RENDERED, *sorted((cache_dir / RENDERINGS).glob('*.md'))]
+        for f in (f for f in files if f.is_file()):
+            digest.update(f.relative_to(cache_dir).as_posix().encode() + b'\0' + f.read_bytes() + b'\0')
+        return digest.hexdigest()
+    verdicts = sorted((cache_dir / 'validation').glob('*/*.verdict.json'))
+    if not verdicts:
+        return None
+    for f in verdicts:
+        said = json.loads(f.read_text())
+        digest.update(f.relative_to(cache_dir).as_posix().encode() + b'\0' + json.dumps([said.get(k) for k in VERDICT_KEYS]).encode() + b'\0')
     return digest.hexdigest()
 
 

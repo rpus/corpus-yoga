@@ -2,7 +2,7 @@
 # Validate and render every provider's browser captures - claude's API captures, gemini's DOM
 # captures - each on its own, and judge each version of each claude.ai Doc claude's capture keeps;
 # with --collate, place the renderings in the markdown corpus, whose names are each
-# conversation's place among them all.
+# conversation's place among them all, and each Doc version in its minting chat's library folder.
 #
 # Usage:
 #   src/main/browser/run.sh
@@ -88,8 +88,8 @@ run_corpus() {
 }
 
 collate_corpus() {
-  local root="${1%/}" dom_root="${2%/}" has_api has_dom
-  held "$root" "$dom_root"
+  local root="${1%/}" dom_root="${2%/}" doc_root="${3%/}" has_api has_dom has_doc
+  held "$root" "$dom_root" "$doc_root"
   # current: nothing is placed older than its input - every unit's run output was made from
   # the input as it stands, or the collate stops here, naming what the run is owed (issues/1183)
   reduce step current "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validation_audit.py" --owed browser
@@ -101,6 +101,10 @@ collate_corpus() {
   # (data/output/markdown/{claude,gemini}); a slug collision gets the conversation id prefixed.
   reduce step_if "$has_dom" "where gemini's DOM captures stand" gemini_project_markdown "$REPO_DIR/src/run_python_script.sh" \
     "$SCRIPT_DIR/gemini/project_markdown.py" --dom-capture "$dom_root"
+  # place_doc: each Doc version copied into the library folder of the chat that minted it, named
+  # from the projections just placed (issues/1283)
+  reduce step_if "$has_doc" "where claude's Doc versions stand" place_doc "$REPO_DIR/src/run_python_script.sh" \
+    "$SCRIPT_DIR/claude/place_doc.py" --input "$doc_root"
   # audit: capture-health report against the fresh projections — findings
   # inform, never gate: severity attaches to the RECORD, and the record was already
   # schema-validated by the run
@@ -112,7 +116,7 @@ collate_corpus() {
 print_plan() {
   if [[ "$collate" == "1" ]]; then
     echo "browser steps — collate mode (--collate):"
-    collate_corpus '<captures-root>' '<scrapes-root>'
+    collate_corpus '<captures-root>' '<scrapes-root>' '<docs-root>'
     return
   fi
   echo "browser steps — corpus mode (default):"
@@ -147,7 +151,7 @@ main() {
       echo "no captures in $api_root (populate via: corpus-yoga browser capture --provider claude)"
     fi
     if [[ "$collate" == "1" ]]; then
-      collate_corpus "$root" "$dom_root"
+      collate_corpus "$root" "$dom_root" "$doc_root"
     else
       run_corpus "$root" "$dom_root" "$doc_root"
     fi
