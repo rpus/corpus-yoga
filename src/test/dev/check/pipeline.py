@@ -622,9 +622,9 @@ def check_artifact_listing(run) -> None:
         said = facts.plain(read(record, held_in=roots))
     nothing = lambda place, uuid: {f'{root}/claude/{place}/{uuid}/': 'nothing' for root in roots}
     expected = {'fetched': '2026-12-13T120000Z', 'artifacts listed': 5,
-                'chat': {'doc': {doc: {'title': 'Orpheus - a Noh', 'address': 'https://claude.ai/artifact/DOC', 'standing': nothing('chat/doc', doc)},
-                                 blank: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/BLANK', 'standing': nothing('chat/doc', blank)}},
-                         'invisible doc': {invisible: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/INVISIBLE', 'standing': nothing('chat/doc', invisible)}}},
+                'chat': {'doc': {doc: {'title': 'Orpheus - a Noh', 'address': 'https://claude.ai/artifact/DOC', 'standing': nothing('chat/exported-doc', doc)},
+                                 blank: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/BLANK', 'standing': nothing('chat/exported-doc', blank)}},
+                         'invisible doc': {invisible: {'title': 'Untitled', 'address': 'https://claude.ai/artifact/INVISIBLE', 'standing': nothing('chat/exported-doc', invisible)}}},
                 'code': {'published': {page: {'title': 'Corpus Site Dataflow', 'address': 'https://claude.ai/artifact/PAGE', 'standing': nothing('code/published', page)}}},
                 'unsorted': {odd: {'title': 'Deck', 'address': 'https://claude.ai/artifact/ODD', 'source': 'chat', 'type': 'Slides'}}}
     sorted_ = said == expected
@@ -1077,7 +1077,7 @@ def check_doc_standing(run) -> None:
         record.write_text(json.dumps({'fetched': '2026-12-14T120000Z', 'answer': answer}))
         stage, store = root / 'stage', root / 'store'
         for name, rev, captured_by in (('rev-9', 9, 'sess-7'), ('rev-12', 12, 'sess-9')):
-            version = store / 'claude' / 'chat' / 'doc' / level / name
+            version = store / 'claude' / 'chat' / 'exported-doc' / level / name
             version.mkdir(parents=True)
             (version / 'listed.json').write_text(json.dumps({**answer['artifacts'][1], 'updated_at': '2026-10-14T22:43:31Z'}))
             (version / 'export.json').write_text(json.dumps({'session': captured_by, 'tabs': {'t1': {'name': 'One', 'rev': rev, 'bytes': 1, 'notes': []}}}))
@@ -1091,7 +1091,7 @@ def check_doc_standing(run) -> None:
         said, without = facts.plain(present), facts.plain(absent)
         acts, acts_without = json.dumps(facts.now_of(present)), json.dumps(facts.now_of(absent))
     docs = said.get('chat', {}).get('doc', {}) if isinstance(said, dict) else {}
-    folder = lambda where, uuid: f'{where}/claude/chat/doc/{uuid}/'   # noqa: E731
+    folder = lambda where, uuid: f'{where}/claude/chat/exported-doc/{uuid}/'   # noqa: E731
     standings = {uuid[:8]: (docs.get(uuid) or {}).get('standing') for uuid in (fresh, level)}
     expected = {fresh[:8]: {folder(stage, fresh): 'nothing', folder(store, fresh): 'nothing'},
                 level[:8]: {folder(stage, level): 'nothing', folder(store, level): 'rev-12, captured by session sess-9'}}
@@ -1134,7 +1134,7 @@ def _plant_doc_version(version: Path, tabs: dict) -> None:
 @check(tier='code', says=('doc.each_version_is_one_unit', 'doc.promote_reaches_each_version'),
        on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])
 def check_doc_version_unit(run) -> None:
-    """Each captured version of a claude.ai Doc, data/input/claude/chat/doc/<uuid>/<version>/, is one unit
+    """Each captured version of a claude.ai Doc, data/input/claude/chat/exported-doc/<uuid>/<version>/, is one unit
     of a store of claude's in the browser pipeline - the pipeline of what corpus-yoga browser promote
     deposits - held whole and judged by the two families the store names, the read answer's and the
     export's (issues/1277); and corpus-yoga browser promote declares the store it writes it into,
@@ -1142,7 +1142,7 @@ def check_doc_version_unit(run) -> None:
     import json
     import tempfile
     import corpus
-    store = next((s for s in corpus.stores() if s.input == Path('claude', 'chat', 'doc') and s.pipeline == 'browser'), None)
+    store = next((s for s in corpus.stores() if s.input == Path('claude', 'chat', 'exported-doc') and s.pipeline == 'browser'), None)
     selected = None
     if store is not None:
         with tempfile.TemporaryDirectory() as scratch:
@@ -1151,13 +1151,13 @@ def check_doc_version_unit(run) -> None:
             selected = [(u.address.relative_to(store.input).as_posix(), u.kind, u.measure, u.families) for u in corpus.select(root, store)]
     expected = [(f'{DOC_UUID}/rev-3-pub-2', 'version', 'whole', ('claude/connectorDoc', 'claude/docExport'))]
     run('doc: each captured version of a Doc is one unit, held whole and judged by its two families', selected == expected,
-        None if selected == expected else ('the browser pipeline declares no store of claude\'s at data/input/claude/chat/doc' if store is None
+        None if selected == expected else ('the browser pipeline declares no store of claude\'s at data/input/claude/chat/exported-doc' if store is None
                                            else f'the store selects {selected}, where {expected}'), check='doc.each_version_is_one_unit')
     declared = json.loads((SRC / 'main' / 'cli' / 'browser' / 'promote.json').read_text())
-    reached = 'data/input/claude/chat/doc' in declared.get('w', []) and 'stage/data/input/claude/chat/doc' in declared.get('r', [])
+    reached = 'data/input/claude/chat/exported-doc' in declared.get('w', []) and 'stage/data/input/claude/chat/exported-doc' in declared.get('r', [])
     run('doc: corpus-yoga browser promote reads each staged Doc version and writes it into the store', reached,
         None if reached else f'src/main/cli/browser/promote.json reads {declared.get("r")} and writes {declared.get("w")}, '
-                             'neither naming claude/chat/doc', check='doc.promote_reaches_each_version')
+                             'neither naming claude/chat/exported-doc', check='doc.promote_reaches_each_version')
 
 
 @check(tier='code', says=('doc.read_answer_judged', 'doc.dropped_drawing_held_to_one_kept'),

@@ -25,7 +25,7 @@
       "name": "--artifact",
       "type": "<uuid-prefix>",
       "cardinality": "",
-      "help": "capture ONE artifact Claude Code published, or ONE Doc, by its full id or a prefix naming exactly one of the artifact listing corpus-yoga browser fetch keeps - the published artifact's live version, filed at stage/data/input/claude/code/published/<uuid>/<live>/, or the Doc as it stands, exported by a claude CLI session and filed at stage/data/input/claude/chat/doc/<uuid>/rev-<a>.<b>/, named by each tab's revision in the tabs' order, where no version held has every tab at that revision, each beside any held before; requires --provider claude"
+      "help": "capture ONE artifact Claude Code published, or ONE Doc, by its full id or a prefix naming exactly one of the artifact listing corpus-yoga browser fetch keeps - the published artifact's live version, filed at stage/data/input/claude/code/published/<uuid>/<live>/, or the Doc as it stands, exported by a claude CLI session and filed at stage/data/input/claude/chat/exported-doc/<uuid>/rev-<a>.<b>/, named by each tab's revision in the tabs' order, where no version held has every tab at that revision, each beside any held before; requires --provider claude"
     },
     {
       "name": "--all",
@@ -68,7 +68,7 @@
     "stage/data/input/claude/chat/API-capture",
     "stage/data/input/gemini/chat/DOM-capture",
     "stage/data/input/claude/code/published",
-    "stage/data/input/claude/chat/doc",
+    "stage/data/input/claude/chat/exported-doc",
     "data/output/artifacts/claude/chat/downloaded"
   ],
   "r": [

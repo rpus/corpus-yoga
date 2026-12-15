@@ -270,7 +270,7 @@ class Uncaptured:
     claude_artifacts: Unheld | None = None
 
 
-PLACES = {'doc': Path('claude') / 'chat' / 'doc', 'published': Path('claude') / 'code' / 'published'}
+PLACES = {'doc': Path('claude') / 'chat' / 'exported-doc', 'published': Path('claude') / 'code' / 'published'}
 
 
 def standing(item: dict, kind: str, roots: tuple[Path, Path]) -> held.Standing:

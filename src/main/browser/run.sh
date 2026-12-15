@@ -8,7 +8,7 @@
 #   src/main/browser/run.sh
 #   src/main/browser/run.sh --input 'data/input/<provider>/chat/<qualifier>-capture'
 #   src/main/browser/run.sh --item  data/input/claude/chat/API-capture/<uuid>
-#   src/main/browser/run.sh --item  data/input/claude/chat/doc/<uuid>/<version>
+#   src/main/browser/run.sh --item  data/input/claude/chat/exported-doc/<uuid>/<version>
 #   src/main/browser/run.sh --collate [--input <root>]
 #   src/main/browser/run.sh --plan   # print the ordered step list; run nothing
 #

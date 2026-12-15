@@ -141,7 +141,7 @@
             "input": {
               "type": "string",
               "minLength": 1,
-              "description": "The repo-relative directory under data/input/ this store reads, where it is not the pipeline's input made the provider's: a provider whose capture writes more than one store names each beyond the first by its own address - claude's Docs at data/input/claude/chat/doc beside its API captures. Absent where the store is the template's."
+              "description": "The repo-relative directory under data/input/ this store reads, where it is not the pipeline's input made the provider's: a provider whose capture writes more than one store names each beyond the first by its own address - claude's Docs at data/input/claude/chat/exported-doc beside its API captures. Absent where the store is the template's."
             },
             "subject_depth": {
               "type": "integer",

@@ -25,16 +25,16 @@
   "r": [
     "stage/data/input/claude/chat/API-capture",
     "stage/data/input/gemini/chat/DOM-capture",
-    "stage/data/input/claude/chat/doc",
+    "stage/data/input/claude/chat/exported-doc",
     "data/input/claude/chat/API-capture",
     "data/input/gemini/chat/DOM-capture",
-    "data/input/claude/chat/doc",
+    "data/input/claude/chat/exported-doc",
     "stage/rehearsal.json"
   ],
   "w": [
     "data/input/claude/chat/API-capture",
     "data/input/gemini/chat/DOM-capture",
-    "data/input/claude/chat/doc"
+    "data/input/claude/chat/exported-doc"
   ],
   "x": [
     "git"

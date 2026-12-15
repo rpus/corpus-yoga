@@ -74,7 +74,7 @@ forward, at what the store already holds, and the store's inward.
 
 Inputs are typed `data/input/<provider>/<channel>/<capture>/` — providers `claude`,
 `gemini` have channels `chat`, `code` and captures `bulk-export`, `API-capture`,
-`DOM-capture`, `machine-transport`, and claude's chat has `doc`, every captured version of
+`DOM-capture`, `machine-transport`, and claude's chat has `exported-doc`, every captured version of
 each claude.ai Doc, which the browser pipeline judges beside the API captures; `github` has
 `forge` and `gh-CLI`. The readable corpus is
 `data/output/markdown/<provider>/<channel>/`, and the pipelines never read

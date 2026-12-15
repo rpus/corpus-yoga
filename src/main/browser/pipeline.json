@@ -26,7 +26,7 @@
         "subject_depth": 1
       },
       {
-        "input": "data/input/claude/chat/doc",
+        "input": "data/input/claude/chat/exported-doc",
         "input_glob": "*/*/",
         "extra_input_glob": "",
         "measure": "whole",

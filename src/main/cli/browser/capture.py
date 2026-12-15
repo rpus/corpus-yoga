@@ -537,12 +537,12 @@ def capture_docs(docs: dict[str, dict]) -> bool:
     if not docs:
         return False
     from claude import doc
-    root = tier.STAGE_INPUT / 'claude' / 'chat' / 'doc'
+    root = tier.STAGE_INPUT / 'claude' / 'chat' / 'exported-doc'
     RUN['total'] += len(docs)
     failed_any = False
     for uuid, item in docs.items():
         try:
-            got = doc.capture(uuid, item, root, (tier.DATA / 'input' / 'claude' / 'chat' / 'doc',))
+            got = doc.capture(uuid, item, root, (tier.DATA / 'input' / 'claude' / 'chat' / 'exported-doc',))
             RUN['done'] += 1
             if got.written is None:
                 emit(facts.phrase('captured {id} {version} - a version held has every tab at that revision, so nothing written; session {session}',

@@ -119,7 +119,7 @@ rsc/audit/prompt.md,17,doc,rsc/test,Y,"- sibling-shape: every family of parallel
 rsc/audit/prompt.md,20,doc,.github/ISSUE_TEMPLATE.md,Y,"4. File NEW findings only — a finding already covered by an open sub-issue is not refiled. For EACH new finding, perform"
 rsc/cache_io.csv,2,path_str,src/test/dev/run.py,Y,"cache/pipeline/claude/chat/API-capture,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each claude API capt"
 rsc/cache_io.csv,3,path_str,src/test/dev/run.py,Y,"cache/pipeline/gemini/chat/DOM-capture,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each gemini DOM capt"
-rsc/cache_io.csv,4,path_str,src/test/dev/run.py,Y,"cache/pipeline/claude/chat/doc,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each claude.ai Doc version's"
+rsc/cache_io.csv,4,path_str,src/test/dev/run.py,Y,"cache/pipeline/claude/chat/exported-doc,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each claude.ai Doc "
 rsc/cache_io.csv,12,path_str,src/test/dev/run.py,Y,"cache/test,,corpus-yoga test run,src/test/dev/run.py,per-section replay cache (subject stat-hash + recorded contribution"
 rsc/layout.csv,3,path_str,src,Y,"src/,committed,the code,as long as git holds it - clone again"
 rsc/layout.csv,5,path_str,rsc,Y,"rsc/,committed,the declarations, registries and expectations the code reads,as long as git holds it - clone again"
@@ -945,7 +945,7 @@ src/main/browser/lean.py,29,comment,src/main/rehearsal.py,Y,"# family's verdict 
 src/main/browser/run.sh,8,comment,src/main/browser/run.sh,Y,#   src/main/browser/run.sh
 src/main/browser/run.sh,9,comment,src/main/browser/run.sh,Y,#   src/main/browser/run.sh --input 'data/input/<provider>/chat/<qualifier>-capture'
 src/main/browser/run.sh,10,comment,src/main/browser/run.sh,Y,#   src/main/browser/run.sh --item  data/input/claude/chat/API-capture/<uuid>
-src/main/browser/run.sh,11,comment,src/main/browser/run.sh,Y,#   src/main/browser/run.sh --item  data/input/claude/chat/doc/<uuid>/<version>
+src/main/browser/run.sh,11,comment,src/main/browser/run.sh,Y,#   src/main/browser/run.sh --item  data/input/claude/chat/exported-doc/<uuid>/<version>
 src/main/browser/run.sh,12,comment,src/main/browser/run.sh,Y,#   src/main/browser/run.sh --collate [--input <root>]
 src/main/browser/run.sh,13,comment,src/main/browser/run.sh,Y,#   src/main/browser/run.sh --plan   # print the ordered step list; run nothing
 src/main/browser/run.sh,16,comment,src/main/steps.sh,Y,# prints exactly the lists that execute (see src/main/steps.sh).

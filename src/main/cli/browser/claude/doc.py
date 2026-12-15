@@ -1,6 +1,6 @@
 """
 doc.py - a claude.ai Doc's text, captured one revision at a time into
-stage/data/input/claude/chat/doc/<uuid>/rev-<a>.<b>/ (issues/1276). Called by capture.py for a claude
+stage/data/input/claude/chat/exported-doc/<uuid>/rev-<a>.<b>/ (issues/1276). Called by capture.py for a claude
 capture.
 
 The content host serves a Doc's editor, not its text; the Claude Docs connector reads a Doc and
