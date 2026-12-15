@@ -1828,6 +1828,7 @@ def check_page_refusal_rebuilt(run) -> None:
             owing = publish.owed(publish.publishes(root / 'sessions'), root / 'store', {LISTED_PAGE: '7KSbGR4YkUrfoGGF7XhB9j', HELD_PAGE: 'SNReHbUa6PKYga4MVMkfg8'})
             _lines, before = publish.standing(owing, dressing, library)
             found['offered first'] = sorted(act.line for act in before)
+            found['first names'] = sorted(Path(name).relative_to(library).as_posix() for act in before for name in act.acts_on)
             publish.ask(owing, ask_page, ask_version, dressing, library, '2026-12-15T21:00:00Z')
             publish.ask(owing, ask_page, ask_version, dressing, library, '2026-12-15T21:05:00Z')
             found['asked'] = asked
@@ -1854,8 +1855,10 @@ def check_page_refusal_rebuilt(run) -> None:
     run('page: the rebuild writes beside each refusal what the session rebuilds, once', rebuilt,
         None if rebuilt else f'found {found}, where {want_rebuilt}', check='page.rebuilt_beside_its_refusal')
     capture = f'corpus-yoga browser capture --provider claude --artifact'
+    names = sorted(f'{yoga}/yoga-landing-v{n}.html' for n in (1, 2)) + [f'{bread}/bread-v1.html']
     offered = (found.get('offered first') == sorted([f'{capture} {GONE_PAGE}', f'{capture} {HELD_PAGE}'])
+               and found.get('first names') == sorted(names)
                and found.get('offered then') == ['corpus-yoga browser rebuild'] and found.get('offered last') == []
                and (found.get('said') or {}).get(yoga) == '2 of 2 published version(s) claude.ai no longer serves asked after - 1 rebuilt')
-    run('page: the library status offers each page\'s capture, then the rebuild, then nothing', offered,
+    run('page: the library status offers each page\'s capture over the names its versions would be held under, then the rebuild, then nothing', offered,
         None if offered else f'found {found}', check='page.status_offers_capture_then_rebuild')

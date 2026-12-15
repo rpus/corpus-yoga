@@ -298,8 +298,10 @@ def rebuild(owing: list[Owed], dressing: dict[str, str], root: Path) -> list[Pat
 
 def standing(owing: list[Owed], dressing: dict[str, str], root: Path) -> tuple[dict[str, str], list[facts.Would]]:
     """Each publishing session's versions claude.ai no longer serves, in one line - how many are
-    asked after, and how many rebuilt - with the capture that asks after each page's unasked ones
-    and the rebuild that writes what the records rebuild, over the paths each writes."""
+    asked after, and how many rebuilt - with the capture that asks after each page's unasked ones,
+    over the names each version would be held under were it served, as a chat's capture is offered
+    over its files' names - uncapturable/ and rebuilt/ hold what is not; and the rebuild that
+    writes what the records rebuild, over the paths it writes."""
     lines: dict[str, str] = {}
     asks: dict[str, dict[str, int]] = {}
     rebuilds: dict[str, int] = {}
@@ -318,7 +320,7 @@ def standing(owing: list[Owed], dressing: dict[str, str], root: Path) -> tuple[d
                 elif owe.publish.rebuilt is not None:
                     rebuilds[held.shown(rebuilding, folder=False)] = 1
             else:
-                asks.setdefault(owe.page, {})[held.shown(refusal, folder=False)] = 1
+                asks.setdefault(owe.page, {})[held.shown(directory / owe.publish.own, folder=False)] = 1
         lines[directory.name] = facts.phrase('{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt',
                                              asked=asked, owed=len(owes), rebuilt=rebuilt)
     lines = dict(sorted(lines.items()))
