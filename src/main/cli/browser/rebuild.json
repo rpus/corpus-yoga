@@ -1,13 +1,19 @@
 {
-  "help": "write each revision a capture was refused that the conversation's held record rebuilds - every tool call Claude made in it replayed in the order made, checked against each view it holds - at rebuilt/<stem>-v<n><ext> in the conversation's library directory, never over a file standing there; the refusal stays in uncapturable/",
+  "help": "write each revision a capture was refused that the conversation's held record rebuilds - every tool call Claude made in it replayed in the order made, checked against each view it holds - at rebuilt/<stem>-v<n><ext> in the conversation's library directory, never over a file standing there; the refusal stays in uncapturable/; and each page version claude.ai no longer serves whose refusal a capture recorded and whose Claude Code session's record rebuilds it - the session's last Write of the file before the publish, no other call naming the file between - at rebuilt/<stem>-v<n><ext> in the session's folder under data/output/artifacts/claude/code/downloaded",
   "would": "would rebuild",
   "modality": "MAY",
   "args": [],
   "r": [
     "data/input/claude/chat",
-    "data/output/artifacts/claude/chat/downloaded"
+    "data/output/artifacts/claude/chat/downloaded",
+    "data/input/claude/code/machine-transport",
+    "data/input/claude/code/published-page",
+    "fetch/claude/artifact/listing.json",
+    "data/output/artifacts/claude/code/downloaded",
+    "data/output/markdown"
   ],
   "w": [
-    "data/output/artifacts/claude/chat/downloaded"
+    "data/output/artifacts/claude/chat/downloaded",
+    "data/output/artifacts/claude/code/downloaded"
   ]
 }

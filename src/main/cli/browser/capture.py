@@ -103,7 +103,7 @@ def rel(path):
 
 # The run's own tally, written by capture_all and read by the footer — including
 # the interrupted footer, which must say how far the run got (issues/415).
-RUN = {'t0': None, 'total': 0, 'done': 0, 'failed': [], 'at': '', 'log': None, 'not_fetched': []}
+RUN = {'t0': None, 'total': 0, 'done': 0, 'failed': [], 'at': '', 'log': None, 'not_fetched': [], 'asked': {}}
 
 
 def anchor(provider, mechanisms, conv_id, artifact=None):
@@ -123,15 +123,19 @@ def anchor(provider, mechanisms, conv_id, artifact=None):
 
 def footer(interrupted=False):
     """The run's last words, on both channels: captured N of M, the failures by
-    id with their reasons, the files not fetched, wall-clock. A ctrl-C is a verdict, not an eraser."""
+    id with their reasons, the files not fetched, the published versions asked after, wall-clock.
+    A ctrl-C is a verdict, not an eraser."""
     dt = time.time() - RUN['t0'] if RUN['t0'] else 0
     verdict = 'INTERRUPTED (ctrl-C)' if interrupted else 'done'
     at = f' at {RUN["at"]}' if interrupted and RUN['at'] else ''
     missed = RUN.get('not_fetched') or []
     files = ('; ' + facts.phrase('{n} file(s) not fetched in {conversations} conversation(s) - the notes name each',
                                  n=sum(n for _, n in missed), conversations=len(missed))) if missed else ''
+    asked = RUN.get('asked') or {}
+    versions = ('; ' + facts.phrase('{n} published version(s) claude.ai no longer serves asked after - {recorded} refused, {served} served, {unasked} not asked',
+                                     n=sum(asked.values()), recorded=asked.get('recorded', 0), served=asked.get('served', 0), unasked=asked.get('unasked', 0))) if sum(asked.values()) else ''
     emit(f'--- {verdict}{at} - ' + facts.phrase('captured {done} of {total}, {failed} failed, in {seconds}s',
-                                                 done=RUN['done'], total=RUN['total'], failed=len(RUN['failed']), seconds=f'{dt:.0f}') + files + ' ---')
+                                                 done=RUN['done'], total=RUN['total'], failed=len(RUN['failed']), seconds=f'{dt:.0f}') + files + versions + ' ---')
     for cid, why in RUN['failed']:
         emit(f'    {cid}: {why}')
 SETTLE_PAUSE   = 2
@@ -576,14 +580,40 @@ def capture_pages(uuids: list[str]) -> bool:
     failed_any = False
     for uuid in uuids:
         try:
-            out = page.capture(uuid, root)
+            got = page.capture(uuid, root, (tier.DATA / 'input' / account.PLACES['page'],))
             RUN['done'] += 1
-            emit(facts.phrase('captured {id} {live} at {path}', id=uuid, live=out.name, path=rel(out)))
+            if got.written is None:
+                emit(facts.phrase('captured {id} {live} - a version held is that version, so nothing written', id=uuid, live=got.version))
+            else:
+                emit(facts.phrase('captured {id} {live} at {path}', id=uuid, live=got.version, path=rel(got.written)))
         except (RuntimeError, KeyError, ValueError) as failed:
             failed_any = True
             RUN['failed'].append((uuid, str(failed)))
             emit('FAIL: ' + facts.phrase('{id} not captured - {why}', id=uuid, why=str(failed)))
     return failed_any
+
+
+def capture_owed(page: str | None) -> bool:
+    """Ask claude.ai after each version a held Claude Code session published that it no longer
+    serves - of one page, or of every page - recording each refusal in the session's library
+    folder (issues/1286); whether any could not be asked."""
+    import publish
+    owing, dressed, root = publish.here()
+    owing = [owe for owe in owing if page is None or owe.page == page]
+    if not owing:
+        return False
+    from claude import page as pages
+    try:
+        pages.open_page()
+    except RuntimeError as failed:
+        emit('FAIL: ' + facts.phrase('not asked - {why}', why=str(failed)))
+        return True
+    asked = publish.ask(owing, pages.ask_page, pages.ask_version, dressed, root, time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
+    for outcome in ('recorded', 'served', 'unasked'):
+        RUN['asked'][outcome] = RUN['asked'].get(outcome, 0) + len(getattr(asked, outcome) or {})
+    for line in facts.lines(facts.plain(asked) or {}):
+        emit(line)
+    return asked.unasked is not None
 
 
 def main():
@@ -665,17 +695,20 @@ def main():
         if args.provider != 'claude' or args.id:
             ap.error('--artifact names an artifact of the claude.ai listing: it takes --provider claude, and no --id')
         listed = artifacts_listed()
-        full = resolve_id(args.artifact, list(listed))
+        import publish
+        named = sorted(set(listed) | {owe.page for owe in publish.here()[0]})
+        full = resolve_id(args.artifact, named)
         if full is None:
             emit('FAIL: ' + facts.phrase('{id} names {n} artifact(s) a capture takes - a prefix names exactly one',
-                                         id=args.artifact, n=sum(1 for i in listed if i.startswith(args.artifact))))
+                                         id=args.artifact, n=sum(1 for i in named if i.startswith(args.artifact))))
             raise SystemExit(1)
-        if listed[full][0] == 'doc':
+        if full in listed and listed[full][0] == 'doc':
             failed = capture_artifacts({full: listed[full]})
         else:
             prev_tab = safari_open_work_tab()
             try:
-                failed = capture_artifacts({full: listed[full]})
+                failed = capture_artifacts({full: listed[full]}) if full in listed else False
+                failed = capture_owed(full) or failed
             finally:
                 safari_close_work_tab(prev_tab)
     elif args.id:
@@ -720,6 +753,7 @@ def main():
                                  navigate=True, mechanisms=mechanisms)
             if args.provider == 'claude' and 'API' in mechanisms:
                 failed = capture_artifacts(artifacts_swept()) or failed
+                failed = capture_owed(None) or failed
         finally:
             safari_close_work_tab(prev_tab)
     footer()

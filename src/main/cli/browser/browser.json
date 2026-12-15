@@ -3,6 +3,7 @@
   "standing": true,
   "phrase": [
     "captured {done} of {total}, {failed} failed, in {seconds}s",
+    "{n} published version(s) claude.ai no longer serves asked after - {recorded} refused, {served} served, {unasked} not asked",
     "{n} file(s) not fetched in {conversations} conversation(s) - the notes name each",
     "apiConversation JSON fetch failed - the FAIL line above carries the remedy",
     "no markdown - the in-browser scrape log is in the progress file, logs/browser/capture/<stamp>.<provider>.progress",
@@ -62,6 +63,7 @@
     "the session {session} exported no tab {tabs}",
     "the session exited {code} - {why}",
     "captured {id} {live} at {path}",
+    "captured {id} {live} - a version held is that version, so nothing written",
     "{id} not captured - {why}",
     "no artifact listing kept - {fetch} keeps one",
     "updated {held}",
@@ -82,7 +84,11 @@
     "file {path!r} cannot stand within the page's copy",
     "file {path} is listed but not held",
     "placed - {written} of {count} files written",
-    "placed already - {count} files"
+    "placed already - {count} files",
+    "not asked - {why}",
+    "claude.ai serves it - the capture takes it once corpus-yoga browser fetch lists it",
+    "claude.ai answered {status} {message}",
+    "no answer within the wait"
   ],
   "target": "src/main/cli/browser/browser.sh",
   "calculus": "capture",

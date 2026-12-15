@@ -69,7 +69,8 @@
     "stage/data/input/gemini/chat/DOM-capture",
     "stage/data/input/claude/code/published-page",
     "stage/data/input/claude/chat/exported-doc",
-    "data/output/artifacts/claude/chat/downloaded"
+    "data/output/artifacts/claude/chat/downloaded",
+    "data/output/artifacts/claude/code/downloaded"
   ],
   "r": [
     "data/input/claude/chat",
@@ -78,6 +79,8 @@
     "fetch/claude/artifact",
     "fetch/claude/chat/listing.json",
     "data/output/markdown",
-    "machine-name.txt"
+    "machine-name.txt",
+    "data/input/claude/code/machine-transport",
+    "data/output/artifacts/claude/code/downloaded"
   ]
 }

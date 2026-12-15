@@ -166,7 +166,8 @@ def main() -> int:
     """corpus-yoga browser rebuild: each refused revision the held record rebuilds, written."""
     verb_parser('browser', 'rebuild').parse_args()
     import library
-    made = library.rebuild_all()
+    import publish
+    made = library.rebuild_all() + publish.rebuild(*publish.here())
     facts.report(None, facts.act('browser', 'rebuild') + ': DONE - ' + facts.phrase(
         'rebuilt {n} revision(s) in {conversations} conversation(s)', n=len(made), conversations=len({path.parent.parent for path in made})))
     return 0
