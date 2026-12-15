@@ -124,6 +124,15 @@ def dir_for(uuid: str, dressing: str, root: Path = LIBRARY) -> Path:
     return canonical
 
 
+def dressing(markdown: Path) -> dict[str, str]:
+    """Each conversation's dressing, "<ordinal>-<slug>", by its uuid: its place in the markdown
+    corpus under `markdown`, where the collate names it; {} where no corpus stands."""
+    if not markdown.is_dir():
+        return {}
+    from markdown_projection import corpus_index
+    return {cid: f'{n:03d}-{stem.rsplit("/", 1)[-1].split("-", 1)[-1]}' for n, stem, _title, cid in corpus_index(str(markdown))}
+
+
 HELD = tier.DATA / 'input' / 'claude' / 'chat'
 CAPTURES = HELD / 'API-capture'
 EXPORTS = HELD / 'bulk-export'

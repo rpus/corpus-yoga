@@ -81,15 +81,9 @@ def _library():
     corpus dressing map, imported lazily so gemini sweeps never touch it."""
     global _LIBRARY
     if _LIBRARY is None:
-        from library import dir_for, migration_note  # one authority (issues/421)
-        from markdown_projection import corpus_index
+        from library import dir_for, dressing, migration_note  # one authority (issues/421)
         migration_note()
-        dressing = {}
-        md_root = tier.DATA / 'output' / 'markdown'
-        if md_root.is_dir():
-            dressing = {cid: f'{n:03d}-{stem.rsplit("/", 1)[-1].split("-", 1)[-1]}'
-                        for n, stem, _title, cid in corpus_index(str(md_root))}
-        _LIBRARY = (dir_for, dressing)
+        _LIBRARY = (dir_for, dressing(tier.DATA / 'output' / 'markdown'))
     return _LIBRARY
 
 

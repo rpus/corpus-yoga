@@ -73,7 +73,12 @@
     "file {name} not deposited - {held} stands at its name; the download stands at {download}",
     "file {name} not fetched - claude.ai answered {status} {message}",
     "{n} file(s) not fetched - the notes name each",
-    "{n} revision(s) handed over not fetched - no fetch has recorded the organization that serves them; {command} records it"
+    "{n} revision(s) handed over not fetched - no fetch has recorded the organization that serves them; {command} records it",
+    "tab {tab} is named {name!r}, which cannot stand as one file of its own",
+    "no held chat mints it - placed nowhere",
+    "{count} held chats mint it ({chats}) - placed nowhere",
+    "placed - {written} of {count} files written",
+    "placed already - {count} files"
   ],
   "target": "src/main/cli/browser/browser.sh",
   "calculus": "capture",

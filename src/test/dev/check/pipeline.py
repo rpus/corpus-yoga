@@ -1215,6 +1215,63 @@ def check_doc_files_judged(run) -> None:
                                          for name, said in wrong.items()), check='doc.export_metadata_judged')
 
 
+@check(tier='code', says=('doc.placed_in_its_minting_chat', 'doc.unminted_placed_nowhere', 'doc.placing_again_changes_nothing'),
+       on=['src/main/browser/claude/place_doc.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])
+def check_doc_placed(run) -> None:
+    """The browser pipeline's collate copies each held Doc version into the library folder of the
+    chat that minted it, making the folder where none stands, each tab under its name and each
+    drawing's files beside it, the version's records left in the store; a Doc no held chat mints
+    is placed nowhere, and said; and a second collate changes nothing (issues/1283). Held over a
+    planted store, a planted minting chat and an empty library, through the step the collate runs."""
+    import importlib.util
+    import json
+    import os
+    import tempfile
+    chat, stray = 'c0c0c0c0-0000-4000-8000-000000000000', 'e0e0e0e0-0000-4000-8000-000000000000'
+    widget = 'd21a4df7-1167'
+    batch = json.dumps({'verdict': 'allow', 'created': {'verdict': 'allow', 'minted': DOC_UUID, 'bound': True}}) + '\n\nThe doc\'s viewer is open.'
+    conversation = {'uuid': chat, 'name': 'a chat', 'chat_messages': [{'content': [
+        {'type': 'tool_result', 'name': 'mcp__Claude_Docs__batch', 'content': [{'type': 'text', 'text': batch}]}]}]}
+    plan = subprocess.run([str(SRC / 'main' / 'browser' / 'run.sh'), '--plan', '--collate'], capture_output=True, text=True,
+                          env={**os.environ, 'CORPUS_YOGA_ROOT': str(REPO_ROOT)}).stdout
+    stepped = 'place_doc --input' in plan
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        store, captures, library = root / 'store', root / 'captures', root / 'library'
+        _plant_doc_version(store / DOC_UUID / 'rev-3', {'aaaaaaaa-0001': ([], {widget: ('widget', 'img')}), 'aaaaaaaa-0002': ([], {})})
+        _plant_doc_version(store / stray / 'rev-1', {'aaaaaaaa-0001': ([], {})})
+        (captures / chat).mkdir(parents=True)
+        (captures / chat / f'{chat}.json').write_text(json.dumps(conversation))
+        try:
+            spec = importlib.util.spec_from_file_location('place_doc', SRC / 'main' / 'browser' / 'claude' / 'place_doc.py')
+            assert spec is not None and spec.loader is not None
+            place_doc = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(place_doc)
+            minting = place_doc.minters(captures, root / 'exports')
+            first = place_doc.place(store, minting, {chat: '007-a_chat'}, library)
+            held = sorted(p.relative_to(library).as_posix() for p in library.rglob('*') if p.is_file())
+            stamps = {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}
+            second = place_doc.place(store, minting, {chat: '007-a_chat'}, library)
+            found = {'held': held, 'unplaced': first.unplaced, 'again': second.placed,
+                     'untouched': stamps == {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}}
+        except Exception as error:   # noqa: BLE001 - the failure IS the finding
+            found = {'raised': f'{type(error).__name__}: {error}'}
+    folder = f'007-a_chat-{chat[:8]}/{DOC_UUID}/rev-3'
+    want = sorted([f'{folder}/Tab aaaaaaaa-0001.md', f'{folder}/Tab aaaaaaaa-0002.md', f'{folder}/widget/{widget}.jsx', f'{folder}/img/{widget}.png'])
+    placed = stepped and found.get('held') == want
+    run("doc: the collate copies each held Doc version into the library folder of the chat that minted it, each tab under its name", placed,
+        None if placed else ('the browser collate runs no place_doc step' if not stepped else f'found {found}, where the library holds {want}'),
+        check='doc.placed_in_its_minting_chat')
+    unplaced = found.get('unplaced') or {}
+    said = list(unplaced) == [f'{stray} / rev-1'] and 'placed nowhere' in next(iter(unplaced.values()), '')
+    run('doc: a Doc no held chat mints is placed nowhere, and said', said,
+        None if said else f'found {found}, where {stray} / rev-1 is said placed nowhere', check='doc.unminted_placed_nowhere')
+    again = found.get('untouched') is True and all('already' in each for each in (found.get('again') or {'': ''}).values())
+    run('doc: a second collate over the same store changes nothing', again,
+        None if again else f'found {found}, where the second placing writes no file', check='doc.placing_again_changes_nothing')
+
+
 @check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])
 def check_capture_overwrites_no_file(run) -> None:
     """A file the browser capture fetches into the artifact library never replaces one standing at
