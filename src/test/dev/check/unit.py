@@ -1815,6 +1815,57 @@ def check_library_handed_over(run) -> None:
         check='library.names_every_file_handed_over')
 
 
+@check(tier='code', on=['src/main/cli/library'], says=('library.record_names_explain',))
+def check_library_record_names_explain(run) -> None:
+    """A held file is explained when its conversation's record names it - a file the person
+    attached, by a message's files or attachments entry; a file Claude wrote, by a tool call the
+    replay follows to its path; a file Claude handed over, as before - and the library calls
+    unexplained only a file no record names (issues/1296). Over a planted store and library: a
+    conversation's API capture attaches IMG_1.jpeg and notes.txt, writes patch.py by a
+    heredoc and paper.py by create_file, and hands nothing over; a second conversation, held in the
+    export alone, attaches scan.png; the first's library directory holds all four and a stray file
+    in a folder of its own, the second's holds scan.png."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
+    assert spec is not None and spec.loader is not None
+    status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(status)
+    first, second = 'c3cccccc-0000-4000-8000-000000000003', 'c4dddddd-0000-4000-8000-000000000004'
+    use = lambda ident, name, given: {'type': 'tool_use', 'id': ident, 'name': name, 'input': given}   # noqa: E731
+    result = lambda ident: {'type': 'tool_result', 'tool_use_id': ident, 'content': [{'type': 'text', 'text': 'done'}]}   # noqa: E731
+    capture = {'uuid': first, 'name': 'third', 'chat_messages': [
+        {'created_at': 't1', 'sender': 'human', 'content': [], 'files': [{'file_kind': 'image', 'file_name': 'IMG_1.jpeg'}],
+         'attachments': [{'file_name': 'notes.txt', 'extracted_content': 'notes'}]},
+        {'created_at': 't2', 'sender': 'assistant', 'content': [
+            use('a', 'bash_tool', {'command': "cat > /home/claude/patch.py << 'EOF'\nprint(1)\nEOF"}), result('a'),
+            use('b', 'create_file', {'path': '/mnt/user-data/outputs/paper.py', 'file_text': 'print(2)\n'}), result('b')]}]}
+    export = [{'uuid': second, 'name': 'fourth', 'chat_messages': [
+        {'created_at': 't3', 'sender': 'human', 'content': [], 'files': [{'file_name': 'scan.png'}]}]}]
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        library = root / 'library'
+        (root / 'captures' / first).mkdir(parents=True)
+        (root / 'captures' / first / f'{first}.json').write_text(json.dumps(capture))
+        (root / 'exports' / 'batch').mkdir(parents=True)
+        (root / 'exports' / 'batch' / 'conversations.json').write_text(json.dumps(export))
+        for directory, names in ((library / f'1-third-{first[:8]}', ('IMG_1.jpeg', 'notes.txt', 'patch.py', 'paper.py', 'mine/stray.pdf')),
+                                 (library / f'2-fourth-{second[:8]}', ('scan.png',))):
+            for name in names:
+                (directory / name).parent.mkdir(parents=True, exist_ok=True)
+                (directory / name).write_text(name)
+        said = status.status_facts(root / 'captures', root / 'exports', library, org='ORG', pages=([], {}, root / 'code'), store=root / 'store')
+        asked = status.conversation_facts(first[:6], root / 'captures', root / 'exports', library, 'ORG', store=root / 'store')
+    phrase = status.facts.phrase
+    want = {'c3cccccc third': phrase('{n} held, which no record explains', n=1)}
+    got = status.facts.plain(said).get('unexplained')
+    named = getattr(asked, 'unexplained', None)
+    whole = got == want and named == ['mine/stray.pdf']
+    run('library: a file the record names - attached by the person, or written by Claude - is explained, and only a file no record names is unexplained', whole,
+        None if whole else f'the status says unexplained {got!r}, where {want!r}; asked after the conversation, {named!r}, where {["mine/stray.pdf"]!r}',
+        check='library.record_names_explain')
+
+
 @check(tier='code', on=['src/main/cli/library'], says=('library.revisions_numbered_by_name',))
 def check_library_numbers_by_name(run) -> None:
     """The revisions of a file handed over are numbered by the name they are written under, across

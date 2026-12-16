@@ -121,6 +121,18 @@ def viewed(sandbox: Sandbox, path: str, result: str) -> None:
 
 def rebuilt(conversation: dict) -> dict[str, Rebuilt]:
     """Each file the conversation's record hands over, by the file's uuid, as the replay rebuilds it."""
+    return replay(conversation)[1]
+
+
+def written(conversation: dict) -> frozenset[str]:
+    """Each path a call the conversation's record holds writes, as the sandbox resolves it."""
+    sandbox = replay(conversation)[0]
+    return frozenset(sandbox.text) | frozenset(sandbox.unknown)
+
+
+def replay(conversation: dict) -> tuple[Sandbox, dict[str, Rebuilt]]:
+    """Every call the conversation's record holds, replayed in the order it was made: the sandbox it
+    leaves, and each file handed over, by the file's uuid, as its path held when it was."""
     calls: dict[str, dict] = {}
     events: list[tuple[str, int, dict]] = []
     for message in conversation.get('chat_messages') or []:
@@ -159,7 +171,7 @@ def rebuilt(conversation: dict) -> dict[str, Rebuilt]:
         for path, uuid in handed(block):
             if uuid:
                 out[uuid] = sandbox.at(absolute(path))
-    return out
+    return sandbox, out
 
 
 def main() -> int:
