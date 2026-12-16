@@ -17,7 +17,7 @@
 #   corpus-yoga status --show-all   # the full report, what is satisfied included
 #
 # A row is keyed by what it is about, its value what stands; the commands that act on it stand beside it.
-# corpus-yoga pipeline run and collate write only data/input/, cache/, data/output/, logs/ and the venv.
+# corpus-yoga pipeline run and collate write only under data/input/, cache/, data/output/ and logs/ - never the venv
 
 set -euo pipefail
 REPO_ROOT="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every run it starts}"
@@ -32,6 +32,8 @@ source "$REPO_ROOT/src/main/cli/parse_argv.sh"
 source "$REPO_ROOT/src/main/report.sh"   # effect - what an act reports after its lines (issues/876)
 # shellcheck source=src/main/enact.sh
 source "$REPO_ROOT/src/main/enact.sh"   # the faces a send runs through
+# shellcheck source=src/main/requirement.sh
+source "$REPO_ROOT/src/main/requirement.sh"   # what the venv holds of src/requirements.txt
 
 SHOW_ALL=0
 SATISFY=0
@@ -122,57 +124,41 @@ count_glob_dirs() {
   echo "$n"
 }
 
+# Every program a declaration runs, rsc/machine/tool.csv's rows: each the machine provides is
+# found by which and said once, under tools, with what its version command answers - macOS
+# stands a stub at /usr/bin/java whatever is installed, and the stub says itself there - and,
+# where which finds none, with its remedy as the row's act (issues/1293).
 check_tools() {
   sec "tools"
-  if command -v jq &>/dev/null; then
-    ok jq "$(jq --version 2>/dev/null)"
-  else
-    bad "jq / installed" "$(phrase 'no - no pipeline runs without it')" "brew install jq" "$(phrase 'installs it')"
-  fi
+  local program provided missing version remedy without path answer
+  while IFS=, read -r program provided missing version remedy without; do
+    [[ "$program" != program && ( "$provided" == machine || "$provided" == macos ) ]] || continue
+    if path="$(which "$program" 2>/dev/null)"; then
+      answer=""
+      # shellcheck disable=SC2086   # the declared command and its flags, as the table names them
+      [[ -z "$version" ]] || answer="$(grep -m1 '[0-9]' < <($version 2>&1) || true)"
+      answer="${answer//: / }"   # a value holds no key of its own
+      if [[ -n "$answer" ]]; then ok "$program / installed" "$(phrase '{version} at {path}' version="$answer" path="$path")"
+      else ok "$program / installed" "$(phrase 'at {path}' path="$path")"; fi
+    elif [[ "$missing" == bad ]]; then
+      bad "$program / installed" "$(phrase 'no - {without}' without="$without")" "$remedy" "$(phrase 'installs it')"
+    elif [[ "$missing" == todo ]]; then
+      todo "$program / installed" "$(phrase 'no - {without}' without="$without")" "$remedy" "$(phrase 'installs it')"
+    else
+      info "$program / installed" "$(phrase 'no - {without}' without="$without")"
+    fi
+  done < "$REPO_ROOT/rsc/machine/tool.csv"
   if command -v python3 &>/dev/null; then
     ok python3 "$(phrase "{version} - it mints the venv; everything else runs the venv's python (issues/478)" version="$(python3 --version 2>&1)")"
   else
     bad "python3 / installed" "$(phrase 'no - nothing runs without it, the CLI included')" "brew install python" "$(phrase 'installs it')"
   fi
-  # Informational, never a ✗: absent, the gate skips its type check and still gates
-  # deterministically. pyright is Pylance's own engine and reads the same
-  # pyrightconfig.json the editor does — one declaration, three readers. It is a python
-  # package, so the venv this repo builds carries it; shellcheck below is not, which is
-  # why one arrives with `corpus-yoga pipeline run` and the other needs brew.
-  # Where the GATE looks, in the same order: $CORPUS_YOGA_VENV/bin first, then PATH. Asking
-  # `command -v` alone reported "not found" on any shell without the venv activated —
-  # while the venv held it and corpus-yoga test run used it — so the report contradicted both
-  # the gate and its own requirements line a few rows below.
-  local pyright_bin=""
-  if [[ -x "$CORPUS_YOGA_VENV/bin/pyright" ]]; then
-    pyright_bin="$CORPUS_YOGA_VENV/bin/pyright"
-  elif command -v pyright &>/dev/null; then
-    pyright_bin="$(command -v pyright)"
-  fi
-  if [[ -n "$pyright_bin" ]]; then
-    ok pyright "$("$pyright_bin" --version 2>/dev/null | head -1 | awk '{print $2}')"
-  else
-    todo "pyright / installed" "$(phrase 'no - corpus-yoga test run skips its type check; it is in src/requirements.txt')" "$(satisfy_line)" "$(phrase 'installs the requirements')"
-  fi
-  # Informational, never a ✗: the gate skips its shellcheck pass when the tool is absent,
-  # so a clone without it still gates deterministically — it simply lints nothing, and
-  # this is the one place that says so.
-  if command -v shellcheck &>/dev/null; then
-    ok shellcheck "$(shellcheck --version | awk '/^version:/ {print $2}')"
-  else
-    todo "shellcheck / installed" "$(phrase 'no - corpus-yoga test run skips its shell lint')" "brew install shellcheck" "$(phrase 'installs it')"
-  fi
-  # Informational, never a ✗: the gate's mcp.reproducible check (corpus-yoga mcp reproduce)
-  # runs upstream's generator in a node container, and skips when no docker daemon
-  # answers - a clone without one still gates deterministically. Two states short of
-  # ready, told apart because their remedies differ: no docker at all, or docker
-  # installed with its daemon not running.
-  if command -v docker &>/dev/null; then
-    # the daemon is asked over the socket the CLI's context names, never through docker
-    # itself: a status is a read, and the CLI with its plugins may start what it reports on.
-    local docker_client docker_sock docker_answer docker_version docker_platform
-    docker_client="$(docker --version 2>/dev/null | sed -n 's/^Docker version \([^,]*\).*/\1/p')"
-    ok "docker / installed" "$(phrase 'yes - client {version}' version="${docker_client:-unread}")"
+  # The gate's mcp.reproducible check (corpus-yoga mcp reproduce) runs upstream's generator in
+  # a node container, and skips when no docker daemon answers. The daemon is asked over the
+  # socket the CLI's context names, never through docker itself: a status is a read, and the
+  # CLI with its plugins may start what it reports on.
+  if which docker &>/dev/null; then
+    local docker_sock docker_answer docker_version docker_platform
     docker_sock="$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null)"; docker_sock="${docker_sock#unix://}"
     docker_answer=""
     if [[ -S "$docker_sock" ]] && command -v curl &>/dev/null && command -v python3 &>/dev/null; then
@@ -189,20 +175,6 @@ print(d.get("Version", ""), d.get("Platform", {}).get("Name", ""), sep="\t")' 2>
     else
       todo "docker / daemon" "$(phrase 'not running - corpus-yoga test run skips mcp.reproducible and corpus-yoga mcp reproduce refuses')" "open -a Docker" "$(phrase 'starts Docker Desktop')"
     fi
-  else
-    todo "docker / installed" "$(phrase 'no - corpus-yoga test run skips mcp.reproducible and corpus-yoga mcp reproduce refuses')" "brew install --cask docker" "$(phrase 'installs it')"
-  fi
-  # The generated parsers are the grammar noun's to say (issues/777): its status is grafted
-  # after the tools. Here, the tool that generates them: antlr4 (antlr4-tools, a python
-  # package the venv carries) running the tool jar on the machine's java.
-  if [[ -x "$CORPUS_YOGA_VENV/bin/antlr4" ]]; then
-    if command -v java &>/dev/null; then
-      ok "antlr4 and java" "$(phrase "antlr4-tools, java {version}" version="$(java -version 2>&1 | head -1 | sed -E 's/^[^"]*"([^"]*)".*/\1/')")"
-    else
-      todo "java / installed" "$(phrase 'no - antlr4 has no runtime to run its tool on; corpus-yoga grammar generate refuses and corpus-yoga test run cannot hold the parsers current')" "brew install openjdk" "$(phrase 'installs it')"
-    fi
-  else
-    todo "antlr4 / installed" "$(phrase 'no - corpus-yoga grammar generate refuses and corpus-yoga test run cannot hold the parsers current; it is in src/requirements.txt')" "$(satisfy_line)" "$(phrase 'installs the requirements')"
   fi
   ok bash "$(phrase "{version} (3.2+ suffices)" version="$BASH_VERSION")"
 }
@@ -232,59 +204,35 @@ print(paths.cafile or paths.capath or "", ssl.create_default_context().cert_stor
   fi
 }
 
-# check_dependencies <header> <manifest> <extract> <probe> <subject> <remediation>
-#   One reporter for every pinned-dependency manifest. Both manifests hold one item
-#   per non-comment/blank line by construction, so the read/count/report is shared;
-#   only what varies is passed in — <extract> (a function: `<extract> <line>` echoes
-#   the item id) and <probe> (a function: `<probe> <item> <line>` exits 0 and echoes a
-#   version token if satisfied, else non-zero), plus the <subject>/<remediation>
-#   wording. Each manifest supplies a <name>_extract / <name>_probe pair; the test
-#   can't be a mere regex because it differs — a distribution-metadata lookup vs a
-#   file existence check. Absence is only ever an informational –, never a ✗.
-check_dependencies() {
-  local header="$1" manifest="$2" extract="$3" probe="$4" subject="$5" remediation="$6"
-  sec "$header"
+# The venv's hold of src/requirements.txt: each distribution it names, read from the venv's
+# metadata (src/main/requirement.sh). A missing one is the reader's act, offered under now: -
+# the satisfy that installs the file, the one act that does (issues/1293).
+check_requirements() {
+  local manifest="$REPO_ROOT/src/requirements.txt"
+  sec "python requirements"
   if [[ ! -f "$manifest" ]]; then
     info manifest "$(phrase "not found (unexpected) - nothing can say what this machine is missing")"
     return
   fi
-  local detail="" seen="|" missing="" total=0 got=0 line item tok
+  local detail="" seen="|" missing="" total=0 got=0 line name token
   while IFS= read -r line; do
-    line="${line%%#*}"                            # drop comment
-    [[ "$line" =~ ^[[:space:]]*$ ]] && continue   # skip blank
-    item="$("$extract" "$line")"
+    line="${line%%#*}"
+    [[ "$line" =~ ^[[:space:]]*$ ]] && continue
+    name="$(requirement_name "$line")"
     total=$((total + 1))
-    if tok="$("$probe" "$item" "$line")"; then
+    if token="$(requirement_version "$name")"; then
       got=$((got + 1))
-      # de-duplicate version tokens (18 render assets collapse to 2 pinned packages)
-      if [[ -n "$tok" ]]; then
-        case "$seen" in *"|$tok|"*) ;; *) seen="$seen$tok|"; detail+="${detail:+, }$tok" ;; esac
-      fi
+      case "$seen" in *"|$token|"*) ;; *) seen="$seen$token|"; detail+="${detail:+, }$token" ;; esac
     else
-      missing+="${missing:+ }$item"
+      missing+="${missing:+ }$name"
     fi
   done < "$manifest"
   if [[ "$got" -eq "$total" ]]; then
-    ok "$subject" "$(phrase "{got}/{total} ({detail})" got="$got" total="$total" detail="$detail")"
+    ok "requirements installed" "$(phrase "{got}/{total} ({detail})" got="$got" total="$total" detail="$detail")"
   else
-    info "$subject" "$(phrase "{got}/{total} - {remediation}; missing {missing}" got="$got" total="$total" remediation="$remediation" missing="$missing")"
+    todo "requirements installed" "$(phrase '{got}/{total} - missing {missing}' got="$got" total="$total" missing="$missing")" "$(satisfy_line)" "$(phrase 'installs the requirements')"
   fi
 }
-
-# The parts that differ per manifest — a matched <name>_extract / <name>_probe pair.
-# extract: line → item id. probe: item present? → echo a version token, else non-zero.
-
-# Python requirements: name is the first field minus version specifiers/extras;
-# presence and version come from the installed distribution's metadata.
-req_extract() { printf '%s' "$1" | sed -E 's/^[[:space:]]+//; s/[[:space:]].*//; s/[<>=!~;[].*//'; }
-req_probe() {
-  local v
-  v="$("$CORPUS_YOGA_VENV/bin/python" -c "import importlib.metadata as m; print(m.version('$1'))" 2>/dev/null)" || return 1
-  printf '%s %s' "$1" "$v"
-}
-
-# Render libraries: item is the dest path (first field); presence is the cached file,
-# and the pinned version comes from the line's /npm/<pkg>@<ver>/ URL.
 
 check_optional_modes() {
   sec "optional modes"
@@ -308,12 +256,6 @@ check_optional_modes() {
     ok "indexing capture" "possible"
   else
     info "indexing capture" "$(phrase "unavailable - ANTHROPIC_API_KEY is not set")"
-  fi
-  local claude_cli
-  if claude_cli="$(command -v claude)"; then
-    ok "doc capture" "$(phrase "possible - {version} at {path}" version="$(claude --version 2>/dev/null | head -1)" path="$claude_cli")"
-  else
-    info "doc capture" "$(phrase "unavailable - no claude CLI on the path; the README's prerequisites name it")"
   fi
 }
 
@@ -378,11 +320,7 @@ check_git_identity() {
   # ext/mnt/site ruling — report where the value cannot be known), unlike the venv
   # two lines below, whose contents ARE the repo's declaration.
   sec "git"
-  if ! command -v git &>/dev/null; then
-    todo "git / installed" "$(phrase 'no - nothing here works without it')" "brew install git" "$(phrase 'installs it')"
-    return
-  fi
-  ok "git / installed" "$(git --version | awk '{print $3}')"
+  which git &>/dev/null || return 0   # tools says git is missing, with its remedy
   local n e
   n="$(git -C "$REPO_ROOT" config user.name 2>/dev/null || true)"
   e="$(git -C "$REPO_ROOT" config user.email 2>/dev/null || true)"
@@ -536,12 +474,7 @@ report() {
   check_machine
   check_tools
   check_venv
-  check_dependencies \
-    "python requirements" \
-    "$REPO_ROOT/src/requirements.txt" \
-    req_extract req_probe \
-    "requirements installed" \
-    "$(phrase "corpus-yoga status satisfy, or automatically on the next corpus-yoga pipeline run")"
+  check_requirements
   check_optional_modes
   check_git_identity
   check_pipeline_inputs

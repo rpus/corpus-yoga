@@ -40,6 +40,8 @@ source "$REPO_ROOT/src/main/report.sh"   # effect - what an act reports after it
 source "$REPO_ROOT/src/main/enact.sh"   # the faces a send runs through
 # shellcheck source=src/main/provider.sh
 source "$REPO_ROOT/src/main/provider.sh"   # provider_signature - the log header's triad (issues/704)
+# shellcheck source=src/main/requirement.sh
+source "$REPO_ROOT/src/main/requirement.sh"   # what the venv holds of src/requirements.txt
 : "${CORPUS_YOGA_VENV:=$HOME/venvs/general}"
 
 # The pipelines: the directories under src/main holding a pipeline.json. Membership is
@@ -149,19 +151,15 @@ require_venv() {
   fi
 }
 
-install_deps() {
-  # shellcheck source=/dev/null
-  source "$CORPUS_YOGA_VENV/bin/activate"
-  # pip reaches PyPI on every run (the upgrade check alone is a send), so refusal skips
-  # it with a note and the run proceeds on the venv as-is — a fresh venv then fails at
-  # its first import, visibly, with this line just above it in the log (issues/29).
-  if ! send_cleared pip-upgrade 2>/dev/null; then
-    phrase "CORPUS_YOGA_NO_SEND=1 refuses the send pip install - the venv serves as-is"
-    return 0
+require_requirements() {
+  # One installer (issues/1293): status satisfy installs src/requirements.txt; this run
+  # requires it, as it requires the venv, and names the install rather than performing one.
+  local missing
+  missing="$(requirements_missing "$REPO_ROOT/src/requirements.txt")"
+  if [[ -n "$missing" ]]; then
+    echo "error: $(phrase "the venv at {venv} lacks {missing} - ./corpus-yoga status satisfy installs src/requirements.txt" venv="$CORPUS_YOGA_VENV" missing="$missing")" >&2
+    exit 1
   fi
-  phrase "checking for pip upgrade"
-  send labour pip-upgrade
-  send labour requirements "$REPO_ROOT/src/requirements.txt"
 }
 
 run_pipeline() {
@@ -371,7 +369,7 @@ print_plan() {
   # a conditional annotation — appending --plan to any parametrised call
   # previews exactly that call.
   echo "corpus-yoga pipeline $verb${only:+ $only} - $(phrase "the ordered plan (conditional steps annotated; nothing executed)"):"
-  echo "  tooling: $(phrase "require jq; require the venv at {venv} (./corpus-yoga status satisfy mints it); pip install src/requirements.txt" venv="\$CORPUS_YOGA_VENV")"
+  echo "  tooling: $(phrase "require jq; require the venv at {venv} holding src/requirements.txt (./corpus-yoga status satisfy mints it and installs them)" venv="\$CORPUS_YOGA_VENV")"
   [[ -n "$collating" ]] || ( plan=1; step test "$REPO_ROOT/src/main/cli/test/test.sh" run )
   if should_run browser; then
     "$REPO_ROOT/src/main/browser/run.sh" --plan ${collating:+--collate} | sed 's/^/  /'
@@ -416,8 +414,8 @@ main() {
 
 
   # the tooling is a section like the stages (issues/755): its lines beneath its key
-  section_open tooling "$(phrase "require jq; require the venv at {venv} (./corpus-yoga status satisfy mints it); pip install src/requirements.txt" venv="$CORPUS_YOGA_VENV")"
-  ( require_cmd jq "$(phrase "brew install jq installs it")"; require_venv; install_deps ) 2>&1 | indented
+  section_open tooling "$(phrase "require jq; require the venv at {venv} holding src/requirements.txt (./corpus-yoga status satisfy mints it and installs them)" venv="$CORPUS_YOGA_VENV")"
+  ( require_cmd jq "$(phrase "brew install jq installs it")"; require_venv; require_requirements ) 2>&1 | indented
   local tooling_rc=${PIPESTATUS[0]}
   (( tooling_rc == 0 )) || exit "$tooling_rc"
   echo ""
