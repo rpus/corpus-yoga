@@ -24,6 +24,43 @@ import tier
 import offer as cli_offer
 
 
+@check(tier='code', on=['src/main/cli/status'], says=('status.doc_capture_says_the_claude_cli',))
+def check_status_doc_capture(run) -> None:
+    """The full status says, under optional modes, whether a Doc's capture can run: possible with
+    the claude CLI's version and where it stands, where the path holds one; unavailable, naming
+    the README's prerequisites, where it holds none (issues/1291). Held over two runs of the full
+    report, the path planted - a stand-in claude first, then every command the path holds but
+    claude."""
+    import tempfile
+    import yaml
+    said = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        standing, without = Path(scratch) / 'standing', Path(scratch) / 'without'
+        standing.mkdir()
+        without.mkdir()
+        stand_in = standing / 'claude'
+        stand_in.write_text('#!/bin/sh\necho "9.9.9 (Claude Code)"\n')
+        stand_in.chmod(0o755)
+        for folder in os.environ.get('PATH', '').split(os.pathsep):
+            for command in sorted(Path(folder).iterdir()) if folder and Path(folder).is_dir() else []:
+                if command.name != 'claude' and not (without / command.name).exists():
+                    (without / command.name).symlink_to(command)
+        for case, path in (('standing', f'{standing}{os.pathsep}{os.environ.get("PATH", "")}'), ('without', str(without))):
+            env = {**os.environ, 'CORPUS_YOGA_NO_SEND': '1', 'PATH': path}
+            report = subprocess.run([str(REPO_ROOT / 'corpus-yoga'), 'status', '--show-all'], capture_output=True, text=True,
+                                    env=env, cwd=REPO_ROOT, timeout=300).stdout
+            try:
+                loaded = yaml.safe_load(report)
+            except yaml.YAMLError:
+                loaded = None
+            said[case] = ((loaded or {}).get('optional modes') or {}).get('doc capture') if isinstance(loaded, dict) else None
+    want = {'standing': f'possible - 9.9.9 (Claude Code) at {stand_in}',
+            'without': "unavailable - no claude CLI on the path; the README's prerequisites name it"}
+    whole = said == want
+    run('status: optional modes say whether a Doc\'s capture can run, by the claude CLI on the path', whole,
+        None if whole else f'it says {said}, where {want}', check='status.doc_capture_says_the_claude_cli')
+
+
 @check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/metamodel/metamodel.py', 'src/main/browser/audit.py'], says=(
     'cli.bare_suggests_and_runs_nothing',
     'cli.no_send_flag',

@@ -30,6 +30,8 @@
     "corpus-yoga status satisfy, or automatically on the next corpus-yoga pipeline run",
     "not verifiable read-only",
     "unavailable - ANTHROPIC_API_KEY is not set",
+    "possible - {version} at {path}",
+    "unavailable - no claude CLI on the path; the README's prerequisites name it",
     "exported, and no code reads it - {name} is the name",
     "exported, and corpus-yoga no longer reads it - CORPUS_YOGA_VENV names the venv; the default stands",
     "{legacy} - the binding moved to {binding} (2026-07-17)",
@@ -84,7 +86,8 @@
     "optional modes": {
       "browser capture": "possible on macOS with osascript, Safari logged in to claude.ai and gemini.google.com; unavailable elsewhere, the other pipelines unaffected",
       "Safari's Allow JavaScript from Apple Events": "capture needs it on; disabled, capture fails fast naming it - Safari's Settings, Advanced, Show features for web developers, then Settings, Developer; on some Safari versions it cannot be read without changing it, and the row says so",
-      "indexing capture": "possible with ANTHROPIC_API_KEY set; only the paid concept and category capture needs it"
+      "indexing capture": "possible with ANTHROPIC_API_KEY set; only the paid concept and category capture needs it",
+      "doc capture": "possible with the claude CLI (Claude Code) on the path, signed in to the claude.ai account whose Docs corpus-yoga browser capture takes, with the claude.ai Claude Docs connector; only a Doc's capture needs it"
     },
     "now": "the room's standing, folded once from the standing each noun says under its own now key - every noun whose declaration says standing, each read once, together - what the room's state allows the reader to do now, by command, its verb and the things it acts on with how many; a noun that could not be read, or whose standing is a sentence other than none, stands under its command; corpus-yoga status says it last, and the launcher's reply after every act says the same fold (issues/949)"
   },
