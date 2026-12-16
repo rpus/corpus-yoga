@@ -28,22 +28,6 @@
       "help": "the run aimed at the stage, whole and never a part of it - every pipeline over everything staged, with CORPUS_YOGA_REHEARSAL=<stamp>, which the tier contract (src/main/tier.py) resolves to the stage as the root, laid out as the checkout is - its input stage/data/input, its stage/data/output, stage/cache and stage/logs made afresh for each run, its stage/tmp gone when the run ends; then the record, stage/rehearsal.json, one file written whole after the run (src/main/rehearsal.py) - the stamp, the commit, the Signature, the run's exit, the digest of every whole staged unit as the run began, an incomplete one passed over, and each unit's verdicts with the validator's output where one is refused - which every promote reads. Its verdict is the record's - DONE once every unit it saw is judged, whatever the judgement - where the run's is NOT DONE wherever a datum is invalid; the tests are the checkout's, and do not run"
     }
   ],
-  "sends": {
-    "pip-upgrade": {
-      "runs": "pip install --upgrade pip",
-      "refused": "degrades",
-      "does": [
-        "reaches PyPI on every run to check for an upgrade - refused, skipped with a note"
-      ]
-    },
-    "requirements": {
-      "runs": "pip install -q -r",
-      "refused": "degrades",
-      "does": [
-        "reaches PyPI when the venv lacks packages - refused, skipped, so a fresh venv then fails at first import, visibly"
-      ]
-    }
-  },
   "r": [
     "data/input",
     "stage/data/input",

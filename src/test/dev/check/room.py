@@ -24,13 +24,137 @@ import tier
 import offer as cli_offer
 
 
-@check(tier='code', on=['src/main/cli/status'], says=('status.doc_capture_says_the_claude_cli',))
-def check_status_doc_capture(run) -> None:
-    """The full status says, under optional modes, whether a Doc's capture can run: possible with
-    the claude CLI's version and where it stands, where the path holds one; unavailable, naming
-    the README's prerequisites, where it holds none (issues/1291). Held over two runs of the full
-    report, the path planted - a stand-in claude first, then every command the path holds but
-    claude."""
+def _venv_lacking(folder: Path, name: str) -> Path:
+    """A stand-in venv whose python is this one, but for the metadata of one distribution, which
+    it says the venv lacks."""
+    (folder / 'bin').mkdir(parents=True)
+    (folder / 'bin' / 'activate').write_text('')
+    python = folder / 'bin' / 'python'
+    python.write_text(f"#!/bin/bash\ncase \"$*\" in *\"m.version('{name}')\"*) exit 1 ;; esac\nexec {sys.executable} \"$@\"\n")
+    python.chmod(0o755)
+    return folder
+
+
+@check(tier='code', on=['src/main/cli/status', 'src/main/cli/pipeline', 'src/main/requirement.sh'],
+       says=('status.missing_requirement_offers_satisfy', 'status.prerequisite_said_once', 'pipeline.missing_requirement_refused_unasked'))
+def check_missing_requirement(run) -> None:
+    """Where the venv lacks a requirement, bare status offers corpus-yoga status satisfy under now:
+    MUST: for it, said once - pyright and antlr4-tools by the requirements row alone - and offers
+    it for java and for the claude CLI, each by its own row, where which finds none; and corpus-yoga pipeline run refuses, naming
+    the satisfy, before it runs anything - neither asking PyPI nor changing the venv
+    (issues/1293). Held over a stand-in venv lacking jsonschema, pyright's and antlr4's programs,
+    with a path holding every command but java and claude, the run's one item named so that, past its
+    tooling, it fails at once."""
+    import tempfile
+    import yaml
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        venv = _venv_lacking(Path(scratch) / 'venv', 'jsonschema')
+        env = {**os.environ, 'CORPUS_YOGA_NO_SEND': '1', 'CORPUS_YOGA_VENV': str(venv)}
+        without = Path(scratch) / 'without'
+        without.mkdir()
+        for folder in os.environ.get('PATH', '').split(os.pathsep):
+            for command in sorted(Path(folder).iterdir()) if folder and Path(folder).is_dir() else []:
+                if command.name not in ('java', 'claude') and not (without / command.name).exists():
+                    (without / command.name).symlink_to(command)
+        report = subprocess.run([str(REPO_ROOT / 'corpus-yoga'), 'status'], capture_output=True, text=True,
+                                env={**env, 'PATH': str(without)}, cwd=REPO_ROOT, timeout=300).stdout
+        try:
+            loaded = yaml.safe_load(report)
+        except yaml.YAMLError:
+            loaded = None
+        loaded = loaded if isinstance(loaded, dict) else {}
+        found['row'] = (loaded.get('python requirements') or {}).get('requirements installed')
+        satisfying = (((loaded.get('now') or {}).get('MUST') or {}).get('corpus-yoga status satisfy') or {}).get('would satisfy')
+        found['satisfies'] = sorted(satisfying) if isinstance(satisfying, dict) else []
+        found['tools'] = sorted(loaded.get('tools') or {})
+        ran = subprocess.run([str(REPO_ROOT / 'corpus-yoga'), 'pipeline', 'run', 'export', 'no-such-item'], capture_output=True, text=True,
+                             env=env, cwd=REPO_ROOT, timeout=300)
+        found['exit'], found['said'] = ran.returncode, ran.stdout + ran.stderr
+        found['venv'] = sorted(p.relative_to(venv).as_posix() for p in venv.rglob('*'))
+    offered = 'jsonschema' in str(found.get('row')) and 'requirements installed' in found.get('satisfies', [])
+    run('status: a requirement the venv lacks is offered under now: MUST: as corpus-yoga status satisfy', offered,
+        None if offered else f"it says {found.get('row')!r}, and corpus-yoga status satisfy under now: MUST: would satisfy {found.get('satisfies')}",
+        check='status.missing_requirement_offers_satisfy')
+    once = found.get('tools') == ['claude', 'java'] and found.get('satisfies') == ['claude', 'java', 'requirements installed']
+    run('status: each missing prerequisite is said once - a requirement by the requirements row alone, java and the claude CLI each by its own row', once,
+        None if once else f"tools: says {found.get('tools')}, and corpus-yoga status satisfy would satisfy {found.get('satisfies')}",
+        check='status.prerequisite_said_once')
+    said = found.get('said', '')
+    refused = (found.get('exit') != 0 and re.search(r'lacks (\S+ )*jsonschema( \S+)* - \./corpus-yoga status satisfy installs src/requirements\.txt', said) is not None
+               and 'pip install' not in said
+               and found.get('venv') == ['bin', 'bin/activate', 'bin/python'])
+    run('pipeline: a run whose venv lacks a requirement refuses, naming corpus-yoga status satisfy, and installs nothing', refused,
+        None if refused else f"it exits {found.get('exit')}, the venv holding {found.get('venv')}, and opens {said[:1500]!r}",
+        check='pipeline.missing_requirement_refused_unasked')
+
+
+def _programs_declared() -> dict[str, list[str]]:
+    """Each program a declaration under src/main runs - the first word of each entry of its x and
+    of each send's runs, past env and its -u, where that word is a bare command name - with the
+    declarations that run it."""
+    out: dict[str, list[str]] = {}
+    for path in sorted((SRC / 'main').rglob('*.json')):
+        try:
+            declared = json.loads(path.read_text())
+        except ValueError:
+            continue
+        if not isinstance(declared, dict):
+            continue
+        given = declared.get('sends')
+        sends: dict = given if isinstance(given, dict) else {}
+        named = [entry for entry in declared.get('x') or [] if isinstance(entry, str)]
+        named += [send['runs'] for send in sends.values() if isinstance(send, dict) and isinstance(send.get('runs'), str)]
+        for entry in named:
+            words = entry.split()
+            while words and words[0] == 'env':
+                words = words[1:]
+                while words and words[0].startswith('-'):
+                    words = words[2:] if words[0] == '-u' else words[1:]
+            if words and re.fullmatch(r'[a-z][a-z0-9-]*', words[0]):
+                out.setdefault(words[0], []).append(path.relative_to(REPO_ROOT).as_posix())
+    return out
+
+
+@check(tier='code', on=['src/main', 'rsc/machine/tool.csv'],
+       says=('tool.each_program_has_a_row', 'tool.each_row_is_run', 'tool.row_is_well_formed'))
+def check_tool_table(run) -> None:
+    """rsc/machine/tool.csv holds a row for every program a declaration runs, and only for those:
+    who provides it, and, for one the machine or macOS provides, what is lost without it and the
+    command a reader types to install it (issues/1293)."""
+    held = REPO_ROOT / 'rsc' / 'machine' / 'tool.csv'
+    table = list(csv.DictReader(held.open(newline=''))) if held.is_file() else []
+    rows = {row['program']: row for row in table}
+    declared = _programs_declared()
+    unlisted = {program: sorted(set(paths)) for program, paths in sorted(declared.items()) if program not in rows}
+    run('tool: every program a declaration runs has a row in rsc/machine/tool.csv', not unlisted,
+        None if not unlisted else f'no row for {unlisted}', check='tool.each_program_has_a_row')
+    unrun = sorted(program for program in rows if program not in declared)
+    run('tool: every row of rsc/machine/tool.csv is a program a declaration runs', not unrun,
+        None if not unrun else f'no declaration runs {unrun}', check='tool.each_row_is_run')
+    malformed = []
+    for row in table:
+        provided = row['provided']
+        if provided not in ('machine', 'macos', 'venv', 'repository', 'act'):
+            malformed.append(f"{row['program']}: provided by {provided!r}")
+        elif provided in ('machine', 'macos'):
+            if row['missing'] not in ('bad', 'todo', 'info') or not row['without']:
+                malformed.append(f"{row['program']}: missing {row['missing']!r}, without {row['without']!r}")
+            elif (row['missing'] != 'info') != row['remedy'].startswith('brew install '):
+                malformed.append(f"{row['program']}: a row offering an act names brew install, and only it - {row['remedy']!r}")
+        elif any(row[column] for column in ('missing', 'version', 'remedy', 'without')):
+            malformed.append(f"{row['program']}: provided by {provided}, it is said nowhere, so holds nothing more")
+    run('tool: each row says who provides the program, and what a missing one loses and how to install it', not malformed,
+        None if not malformed else '; '.join(malformed), check='tool.row_is_well_formed')
+
+
+@check(tier='code', on=['src/main/cli/status'], says=('status.claude_cli_said_as_a_tool',))
+def check_status_claude_cli(run) -> None:
+    """The full status says, under tools, the claude CLI that corpus-yoga browser capture starts
+    to take each claude.ai Doc: its version and where which finds it, where the path holds one;
+    where it holds none, that a Doc cannot be taken, brew install --cask claude-code its remedy
+    (issues/1291, issues/1293). Held over two runs of the full report, the path planted - a
+    stand-in claude first, then every command the path holds but claude."""
     import tempfile
     import yaml
     said = {}
@@ -53,12 +177,12 @@ def check_status_doc_capture(run) -> None:
                 loaded = yaml.safe_load(report)
             except yaml.YAMLError:
                 loaded = None
-            said[case] = ((loaded or {}).get('optional modes') or {}).get('doc capture') if isinstance(loaded, dict) else None
-    want = {'standing': f'possible - 9.9.9 (Claude Code) at {stand_in}',
-            'without': "unavailable - no claude CLI on the path; the README's prerequisites name it"}
+            said[case] = ((loaded or {}).get('tools') or {}).get('claude') if isinstance(loaded, dict) else None
+    want = {'standing': {'installed': f'9.9.9 (Claude Code) at {stand_in}'},
+            'without': {'installed': 'no - corpus-yoga browser capture cannot take a claude.ai Doc'}}
     whole = said == want
-    run('status: optional modes say whether a Doc\'s capture can run, by the claude CLI on the path', whole,
-        None if whole else f'it says {said}, where {want}', check='status.doc_capture_says_the_claude_cli')
+    run('status: tools say the claude CLI, by which, and that a Doc cannot be taken without it', whole,
+        None if whole else f'it says {said}, where {want}', check='status.claude_cli_said_as_a_tool')
 
 
 @check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/metamodel/metamodel.py', 'src/main/browser/audit.py'], says=(

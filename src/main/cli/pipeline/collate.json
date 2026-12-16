@@ -16,22 +16,6 @@
       "help": "print the ordered step plan; run nothing"
     }
   ],
-  "sends": {
-    "pip-upgrade": {
-      "runs": "pip install --upgrade pip",
-      "refused": "degrades",
-      "does": [
-        "reaches PyPI on every run to check for an upgrade - refused, skipped with a note"
-      ]
-    },
-    "requirements": {
-      "runs": "pip install -q -r",
-      "refused": "degrades",
-      "does": [
-        "reaches PyPI when the venv lacks packages - refused, skipped, so a fresh venv then fails at first import, visibly"
-      ]
-    }
-  },
   "r": [
     "data/input",
     "data/output/indexing",

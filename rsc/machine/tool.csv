@@ -1,0 +1,20 @@
+program,provided,missing,version,remedy,without
+jq,machine,bad,jq --version,brew install jq,no pipeline runs without it
+git,machine,todo,git --version,brew install git,nothing here works without it
+gh,machine,todo,gh --version,brew install gh,corpus-yoga forge cannot reach GitHub
+java,machine,todo,java -version,brew install openjdk,corpus-yoga grammar generate refuses and corpus-yoga test run cannot hold the parsers current
+claude,machine,todo,claude --version,brew install --cask claude-code,corpus-yoga browser capture cannot take a claude.ai Doc
+docker,machine,todo,docker --version,brew install --cask docker,corpus-yoga test run skips mcp.reproducible and corpus-yoga mcp reproduce refuses
+shellcheck,machine,todo,shellcheck --version,brew install shellcheck,corpus-yoga test run skips its shell lint
+brew,machine,info,brew --version,,corpus-yoga status satisfy cannot install a tool - https://brew.sh installs Homebrew
+curl,macos,info,curl --version,,corpus-yoga indexing capture cannot send
+osascript,macos,info,,,corpus-yoga browser capture cannot drive Safari
+open,macos,info,,,corpus-yoga status satisfy cannot start Docker Desktop
+pkill,macos,info,,,corpus-yoga server stop cannot stop the server
+rm,macos,info,,,corpus-yoga status satisfy cannot remove a stale mount
+pip,venv,,,,
+pyright,venv,,,,
+antlr4,venv,,,,
+corpus-yoga,repository,,,,
+write,act,,,,
+remove,act,,,,

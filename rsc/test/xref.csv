@@ -67,10 +67,11 @@ README.md,120,doc,src/main/cli/forge/forge.csv,Y,"- the forge's merge settings (
 README.md,121,doc,src/test/dev/check,Y,"- the checks: `src/test/dev/check/`, run by `src/test/dev/run.py` (`corpus-yoga test run`); cross-references: `corpus-yo"
 README.md,121,doc,src/test/dev/run.py,Y,"- the checks: `src/test/dev/check/`, run by `src/test/dev/run.py` (`corpus-yoga test run`); cross-references: `corpus-yo"
 README.md,129,doc,src/main/cli/browser/capture.command,Y,(or the macOS Shortcut: `open -a Terminal src/main/cli/browser/capture.command`
-README.md,143,doc,src/requirements.txt,Y,"shared venv (`~/venvs/general`, override via `CORPUS_YOGA_VENV=`) and installs `src/requirements.txt` -"
-README.md,161,doc,CONTRIBUTING.md,Y,settings: `./CONTRIBUTING.md`. The reader of this file holds the other gate already:
-README.md,168,doc,rsc/site,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
-README.md,168,doc,rsc/site/README.md,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
+README.md,142,doc,rsc/machine/tool.csv,Y,"Python 3, and the programs `rsc/machine/tool.csv` lists - every program a verb's declaration runs, `jq`, `git`, `gh`, `j"
+README.md,143,doc,src/requirements.txt,Y,"shared venv (`~/venvs/general`, override via `CORPUS_YOGA_VENV=`) and installs `src/requirements.txt`,"
+README.md,163,doc,CONTRIBUTING.md,Y,settings: `./CONTRIBUTING.md`. The reader of this file holds the other gate already:
+README.md,170,doc,rsc/site,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
+README.md,170,doc,rsc/site/README.md,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
 pyrightconfig.json,7,path_str,src/main,Y,"""src/main"","
 pyrightconfig.json,8,path_str,src/main/browser,Y,"""src/main/browser"","
 pyrightconfig.json,9,path_str,src/main/export,Y,"""src/main/export"","
@@ -1108,7 +1109,7 @@ src/main/cli/migration/migration.json,21,path_str,rsc/migration,Y,"""rsc/migrati
 src/main/cli/migration/migration.py,4,comment,rsc/migration/step.sh,Y,"rsc/migration/step.sh, and this noun says them and takes them."
 src/main/cli/parse_argv.sh,23,comment,src/import_roots.sh,Y,# shellcheck source=src/import_roots.sh
 src/main/cli/pipeline/audit.json,14,path_str,rsc/schema,Y,"""rsc/schema"""
-src/main/cli/pipeline/pipeline.json,36,path_str,src/main/cli/pipeline/pipeline.sh,Y,"""target"": ""src/main/cli/pipeline/pipeline.sh"","
+src/main/cli/pipeline/pipeline.json,35,path_str,src/main/cli/pipeline/pipeline.sh,Y,"""target"": ""src/main/cli/pipeline/pipeline.sh"","
 src/main/cli/pipeline/pipeline.sh,2,comment,src/main/cli/pipeline/pipeline.sh,Y,"# src/main/cli/pipeline/pipeline.sh (corpus-yoga pipeline) — the pipelines, and the run over data/input/ that never"
 src/main/cli/pipeline/pipeline.sh,22,comment,src/main/pipeline.schema.json,Y,"# (schemas, input root, globs), typed by src/main/pipeline.schema.json."
 src/main/cli/pipeline/pipeline.sh,29,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
@@ -1118,8 +1119,10 @@ src/main/cli/pipeline/pipeline.sh,35,comment,src/main/cli/parse_argv.sh,Y,# shel
 src/main/cli/pipeline/pipeline.sh,37,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
 src/main/cli/pipeline/pipeline.sh,39,comment,src/main/enact.sh,Y,# shellcheck source=src/main/enact.sh
 src/main/cli/pipeline/pipeline.sh,41,comment,src/main/provider.sh,Y,# shellcheck source=src/main/provider.sh
-src/main/cli/pipeline/pipeline.sh,337,comment,rsc/CALCULUS.md,Y,# Membership: L9 - Currency (rsc/CALCULUS.md). The index and the corpus page are built
-src/main/cli/pipeline/pipeline.sh,365,comment,src/main/steps.sh,Y,# (each prints exactly the step list it executes — see src/main/steps.sh);
+src/main/cli/pipeline/pipeline.sh,43,comment,src/main/requirement.sh,Y,# shellcheck source=src/main/requirement.sh
+src/main/cli/pipeline/pipeline.sh,155,comment,src/requirements.txt,Y,# One installer (issues/1293): status satisfy installs src/requirements.txt; this run
+src/main/cli/pipeline/pipeline.sh,335,comment,rsc/CALCULUS.md,Y,# Membership: L9 - Currency (rsc/CALCULUS.md). The index and the corpus page are built
+src/main/cli/pipeline/pipeline.sh,363,comment,src/main/steps.sh,Y,# (each prints exactly the step list it executes — see src/main/steps.sh);
 src/main/cli/pipeline/rehearse.sh,18,comment,src/main/tier.py,Y,"# tier contract (src/main/tier.py) resolves to the stage as the root, laid out as the checkout is"
 src/main/cli/pipeline/rehearse.sh,23,comment,src/main/rehearsal.py,Y,"# record is what a reader reads (src/main/rehearsal.py): before the run, the digest of every"
 src/main/cli/pipeline/rehearse.sh,31,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
@@ -1169,24 +1172,28 @@ src/main/cli/status/satisfy.json,38,path_str,src/requirements.txt,Y,"""src/requi
 src/main/cli/status/satisfy.json,39,path_str,src/main/cli/server/serve_assets.txt,Y,"""src/main/cli/server/serve_assets.txt"","
 src/main/cli/status/satisfy.json,40,path_str,rsc/rpus/grammar,Y,"""rsc/rpus/grammar"","
 src/main/cli/status/satisfy.json,42,path_str,rsc/provider,Y,"""rsc/provider"""
-src/main/cli/status/status.json,94,path_str,src/main/cli/status/status.sh,Y,"""target"": ""src/main/cli/status/status.sh"","
-src/main/cli/status/status.json,106,path_str,rsc/machine,Y,"""rsc/machine"","
-src/main/cli/status/status.json,107,path_str,rsc/test,Y,"""rsc/test"","
-src/main/cli/status/status.json,113,path_str,src/requirements.txt,Y,"""src/requirements.txt"","
-src/main/cli/status/status.json,114,path_str,src/main/cli/server/serve_assets.txt,Y,"""src/main/cli/server/serve_assets.txt"","
-src/main/cli/status/status.json,115,path_str,rsc/rpus/grammar,Y,"""rsc/rpus/grammar"","
-src/main/cli/status/status.json,117,path_str,rsc/provider,Y,"""rsc/provider"","
+src/main/cli/status/status.json,84,path_str,src/main/cli/status/status.sh,Y,"""target"": ""src/main/cli/status/status.sh"","
+src/main/cli/status/status.json,96,path_str,rsc/machine,Y,"""rsc/machine"","
+src/main/cli/status/status.json,97,path_str,rsc/test,Y,"""rsc/test"","
+src/main/cli/status/status.json,103,path_str,src/requirements.txt,Y,"""src/requirements.txt"","
+src/main/cli/status/status.json,104,path_str,src/main/cli/server/serve_assets.txt,Y,"""src/main/cli/server/serve_assets.txt"","
+src/main/cli/status/status.json,105,path_str,rsc/rpus/grammar,Y,"""rsc/rpus/grammar"","
+src/main/cli/status/status.json,107,path_str,rsc/provider,Y,"""rsc/provider"","
 src/main/cli/status/status.sh,2,comment,src/main/cli/status/status.sh,Y,"# src/main/cli/status/status.sh — what this machine has, and what it still needs."
 src/main/cli/status/status.sh,24,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/cli/status/status.sh,27,comment,src/main/send.sh,Y,# shellcheck source=src/main/send.sh
 src/main/cli/status/status.sh,29,comment,src/main/cli/parse_argv.sh,Y,# shellcheck source=src/main/cli/parse_argv.sh
 src/main/cli/status/status.sh,31,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
 src/main/cli/status/status.sh,33,comment,src/main/enact.sh,Y,# shellcheck source=src/main/enact.sh
-src/main/cli/status/status.sh,104,comment,src/import_roots.sh,Y,# shellcheck source=src/import_roots.sh
-src/main/cli/status/status.sh,334,comment,rsc/machine/README.md,Y,"# The binding names this machine (rsc/machine/README.md): rooted, gitignored,"
-src/main/cli/status/status.sh,405,comment,src/main/corpus.py,Y,# counts it (src/main/corpus.py held): one count of one store (issues/771).
-src/main/cli/status/status.sh,420,comment,rsc/provider/providers.csv,Y,# Per declared provider (rsc/provider/providers.csv): the agent store this
-src/main/cli/status/status.sh,427,comment,src/main/cli/agent/transport.py,Y,# verb serves the provider - a harness adapter present (src/main/cli/agent/transport.py):
+src/main/cli/status/status.sh,35,comment,src/main/requirement.sh,Y,# shellcheck source=src/main/requirement.sh
+src/main/cli/status/status.sh,106,comment,src/import_roots.sh,Y,# shellcheck source=src/import_roots.sh
+src/main/cli/status/status.sh,127,comment,rsc/machine/tool.csv,Y,"# Every program a declaration runs, rsc/machine/tool.csv's rows: each the machine provides is"
+src/main/cli/status/status.sh,207,comment,src/requirements.txt,Y,"# The venv's hold of src/requirements.txt: each distribution it names, read from the venv's"
+src/main/cli/status/status.sh,208,comment,src/main/requirement.sh,Y,"# metadata (src/main/requirement.sh). A missing one is the reader's act, offered under now: -"
+src/main/cli/status/status.sh,276,comment,rsc/machine/README.md,Y,"# The binding names this machine (rsc/machine/README.md): rooted, gitignored,"
+src/main/cli/status/status.sh,343,comment,src/main/corpus.py,Y,# counts it (src/main/corpus.py held): one count of one store (issues/771).
+src/main/cli/status/status.sh,358,comment,rsc/provider/providers.csv,Y,# Per declared provider (rsc/provider/providers.csv): the agent store this
+src/main/cli/status/status.sh,365,comment,src/main/cli/agent/transport.py,Y,# verb serves the provider - a harness adapter present (src/main/cli/agent/transport.py):
 src/main/cli/store/clean.json,11,path_str,rsc/provider/providers.csv,Y,"""rsc/provider/providers.csv"","
 src/main/cli/store/clean.json,12,path_str,rsc/naming/export_archive_members.csv,Y,"""rsc/naming/export_archive_members.csv"","
 src/main/cli/store/clean.json,13,path_str,rsc/cache_io.csv,Y,"""rsc/cache_io.csv"""
@@ -1381,6 +1388,7 @@ src/main/reply.py,16,comment,src/run_python_script.sh,Y,src/run_python_script.sh
 src/main/reply.py,16,comment,src/main/reply.py,Y,src/run_python_script.sh src/main/reply.py <act> <effect-file> <exit-code>
 src/main/report.sh,4,comment,src/main/reply.py,Y,"# status read after the act and the effect (src/main/reply.py); where no launcher asked - an inner invocation, a step of"
 src/main/report.sh,5,comment,src/main/facts.py,Y,"# verb - the effect line is printed as the last line. Through src/main/facts.py, so that"
+src/main/requirement.sh,2,comment,src/requirements.txt,Y,"# requirement.sh — what the venv holds of src/requirements.txt, read from each installed"
 src/main/schema_fragment.py,6,comment,src/run_python_script.sh,Y,"src/run_python_script.sh src/main/schema_fragment.py ""#/definitions/MessageFile"" rsc/schema/export/claude/conversations/"
 src/main/schema_fragment.py,6,comment,src/main/schema_fragment.py,Y,"src/run_python_script.sh src/main/schema_fragment.py ""#/definitions/MessageFile"" rsc/schema/export/claude/conversations/"
 src/main/schema_occurrences.py,7,comment,src/run_python_script.sh,Y,"src/run_python_script.sh src/main/schema_occurrences.py ""#/definitions/MessageFile"" \"
@@ -1562,53 +1570,59 @@ src/test/dev/check/pipeline.py,1403,path_str,src/main/cli/browser/promote.json,Y
 src/test/dev/check/pipeline.py,714,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py reads no stage beside the store, or no file the library lacks ({e})', check='browser.c"
 src/test/dev/check/pipeline.py,788,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py reads no held version of a page ({e})', check='browser.page_standing_offers_capture')"
 src/test/dev/check/pipeline.py,1171,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py offers no Doc a capture ({e})', check='browser.doc_standing_offers_capture')"
-src/test/dev/check/room.py,687,comment,rsc/provider/providers.csv,Y,"The provider registry (rsc/provider/providers.csv) parses, and every"
-src/test/dev/check/room.py,725,comment,rsc/test/prepare-commit-msg-hook.sh,Y,rsc/test/prepare-commit-msg-hook.sh - and no code; every commit is made in a `git worktree add` of it
-src/test/dev/check/room.py,733,comment,src/main/stamp_signature.sh,Y,"branch based on main before src/main/stamp_signature.sh - is refused, the hook naming the rebase onto"
-src/test/dev/check/room.py,815,comment,rsc/test/run.log,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
-src/test/dev/check/room.py,815,comment,rsc/test/xref.csv,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
-src/test/dev/check/room.py,841,comment,src/test/dev/run.sh,Y,"(issues/1230): the forge is started with the root of the checkout it runs in, and src/test/dev/run.sh"
-src/test/dev/check/room.py,704,path_str,src/main/cli/browser,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
-src/test/dev/check/room.py,704,path_str,src/main/browser,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
-src/test/dev/check/room.py,704,path_str,src/main/cli/agent,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
-src/test/dev/check/room.py,821,path_str,rsc/test/run.log,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
-src/test/dev/check/room.py,821,path_str,rsc/test/xref.csv,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
-src/test/dev/check/room.py,821,path_str,rsc/test/xref_expected_score,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
-src/test/dev/check/room.py,822,path_str,rsc/test/pre-commit-hook.sh,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,822,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,822,path_str,src/main/corpus.py,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,826,path_str,rsc/test/pre-commit-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,826,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,826,path_str,src/main/corpus.py,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,27,path_str,src/main/cli/status,Y,"@check(tier='code', on=['src/main/cli/status'], says=('status.doc_capture_says_the_claude_cli',))"
-src/test/dev/check/room.py,64,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
-src/test/dev/check/room.py,64,path_str,src/main/standing.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
-src/test/dev/check/room.py,64,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
-src/test/dev/check/room.py,64,path_str,src/main/metamodel/metamodel.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
-src/test/dev/check/room.py,64,path_str,src/main/browser/audit.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
-src/test/dev/check/room.py,543,path_str,src/main/facts.py,Y,"'src/main/facts.py prints and does not read: a reader of a status needs a YAML library', check='facts.reads_back_what_it"
-src/test/dev/check/room.py,512,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/facts.py'], says=("
-src/test/dev/check/room.py,655,path_str,src/main/provider.py,Y,"'src/main/provider.py writes the Signature and reads none: nothing joins a message to its session',"
-src/test/dev/check/room.py,643,path_str,src/main/provider.py,Y,"@check(tier='code', on=['src/main/provider.py', 'src/main/cli/agent/drafters.py'], says=("
-src/test/dev/check/room.py,643,path_str,src/main/cli/agent/drafters.py,Y,"@check(tier='code', on=['src/main/provider.py', 'src/main/cli/agent/drafters.py'], says=("
-src/test/dev/check/room.py,685,path_str,rsc/provider,Y,"@check(tier='code', says=('provider.names_declared', 'provider.registry_parses'), on=['rsc/provider', 'src'])"
-src/test/dev/check/room.py,720,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
-src/test/dev/check/room.py,720,path_str,src/main/stamp_signature.sh,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
-src/test/dev/check/room.py,720,path_str,src/main/provider.sh,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
-src/test/dev/check/room.py,720,path_str,src/main/provider.py,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
-src/test/dev/check/room.py,812,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh'])"
-src/test/dev/check/room.py,833,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=("
-src/test/dev/check/room.py,833,path_str,src/test/dev/run.sh,Y,"@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=("
-src/test/dev/check/room.py,904,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
-src/test/dev/check/room.py,904,path_str,src/test,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
-src/test/dev/check/room.py,302,path_str,src/main/standing.py,Y,None if same else 'src/main/standing.py has no failing(said)' if gather is None
-src/test/dev/check/room.py,528,path_str,src/main,Y,"'src/main has no printer of facts: every status prints prose of its own', check='facts.lines_are_yaml')"
-src/test/dev/check/room.py,702,path_str,rsc/provider/providers.csv,Y,"None if declared else 'rsc/provider/providers.csv declares no provider', check='provider.registry_parses')"
-src/test/dev/check/room.py,862,path_str,src/main/cli/forge/rebase.json,Y,tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}
-src/test/dev/check/room.py,927,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
-src/test/dev/check/room.py,952,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
-src/test/dev/check/room.py,1083,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
-src/test/dev/check/room.py,1113,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
+src/test/dev/check/room.py,122,comment,rsc/machine/tool.csv,Y,"rsc/machine/tool.csv holds a row for every program a declaration runs, and only for those:"
+src/test/dev/check/room.py,811,comment,rsc/provider/providers.csv,Y,"The provider registry (rsc/provider/providers.csv) parses, and every"
+src/test/dev/check/room.py,849,comment,rsc/test/prepare-commit-msg-hook.sh,Y,rsc/test/prepare-commit-msg-hook.sh - and no code; every commit is made in a `git worktree add` of it
+src/test/dev/check/room.py,857,comment,src/main/stamp_signature.sh,Y,"branch based on main before src/main/stamp_signature.sh - is refused, the hook naming the rebase onto"
+src/test/dev/check/room.py,939,comment,rsc/test/run.log,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
+src/test/dev/check/room.py,939,comment,rsc/test/xref.csv,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
+src/test/dev/check/room.py,965,comment,src/test/dev/run.sh,Y,"(issues/1230): the forge is started with the root of the checkout it runs in, and src/test/dev/run.sh"
+src/test/dev/check/room.py,828,path_str,src/main/cli/browser,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
+src/test/dev/check/room.py,828,path_str,src/main/browser,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
+src/test/dev/check/room.py,828,path_str,src/main/cli/agent,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
+src/test/dev/check/room.py,945,path_str,rsc/test/run.log,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
+src/test/dev/check/room.py,945,path_str,rsc/test/xref.csv,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
+src/test/dev/check/room.py,945,path_str,rsc/test/xref_expected_score,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
+src/test/dev/check/room.py,946,path_str,rsc/test/pre-commit-hook.sh,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,946,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,946,path_str,src/main/corpus.py,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,950,path_str,rsc/test/pre-commit-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,950,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,950,path_str,src/main/corpus.py,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,38,path_str,src/main/cli/status,Y,"@check(tier='code', on=['src/main/cli/status', 'src/main/cli/pipeline', 'src/main/requirement.sh'],"
+src/test/dev/check/room.py,38,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/status', 'src/main/cli/pipeline', 'src/main/requirement.sh'],"
+src/test/dev/check/room.py,38,path_str,src/main/requirement.sh,Y,"@check(tier='code', on=['src/main/cli/status', 'src/main/cli/pipeline', 'src/main/requirement.sh'],"
+src/test/dev/check/room.py,119,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'rsc/machine/tool.csv'],"
+src/test/dev/check/room.py,119,path_str,rsc/machine/tool.csv,Y,"@check(tier='code', on=['src/main', 'rsc/machine/tool.csv'],"
+src/test/dev/check/room.py,151,path_str,src/main/cli/status,Y,"@check(tier='code', on=['src/main/cli/status'], says=('status.claude_cli_said_as_a_tool',))"
+src/test/dev/check/room.py,188,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
+src/test/dev/check/room.py,188,path_str,src/main/standing.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
+src/test/dev/check/room.py,188,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
+src/test/dev/check/room.py,188,path_str,src/main/metamodel/metamodel.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
+src/test/dev/check/room.py,188,path_str,src/main/browser/audit.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/met"
+src/test/dev/check/room.py,667,path_str,src/main/facts.py,Y,"'src/main/facts.py prints and does not read: a reader of a status needs a YAML library', check='facts.reads_back_what_it"
+src/test/dev/check/room.py,636,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/facts.py'], says=("
+src/test/dev/check/room.py,779,path_str,src/main/provider.py,Y,"'src/main/provider.py writes the Signature and reads none: nothing joins a message to its session',"
+src/test/dev/check/room.py,767,path_str,src/main/provider.py,Y,"@check(tier='code', on=['src/main/provider.py', 'src/main/cli/agent/drafters.py'], says=("
+src/test/dev/check/room.py,767,path_str,src/main/cli/agent/drafters.py,Y,"@check(tier='code', on=['src/main/provider.py', 'src/main/cli/agent/drafters.py'], says=("
+src/test/dev/check/room.py,809,path_str,rsc/provider,Y,"@check(tier='code', says=('provider.names_declared', 'provider.registry_parses'), on=['rsc/provider', 'src'])"
+src/test/dev/check/room.py,844,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
+src/test/dev/check/room.py,844,path_str,src/main/stamp_signature.sh,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
+src/test/dev/check/room.py,844,path_str,src/main/provider.sh,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
+src/test/dev/check/room.py,844,path_str,src/main/provider.py,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
+src/test/dev/check/room.py,936,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh'])"
+src/test/dev/check/room.py,957,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=("
+src/test/dev/check/room.py,957,path_str,src/test/dev/run.sh,Y,"@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=("
+src/test/dev/check/room.py,1028,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
+src/test/dev/check/room.py,1028,path_str,src/test,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
+src/test/dev/check/room.py,426,path_str,src/main/standing.py,Y,None if same else 'src/main/standing.py has no failing(said)' if gather is None
+src/test/dev/check/room.py,652,path_str,src/main,Y,"'src/main has no printer of facts: every status prints prose of its own', check='facts.lines_are_yaml')"
+src/test/dev/check/room.py,826,path_str,rsc/provider/providers.csv,Y,"None if declared else 'rsc/provider/providers.csv declares no provider', check='provider.registry_parses')"
+src/test/dev/check/room.py,986,path_str,src/main/cli/forge/rebase.json,Y,tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}
+src/test/dev/check/room.py,1051,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
+src/test/dev/check/room.py,1076,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
+src/test/dev/check/room.py,1207,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
+src/test/dev/check/room.py,1237,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
 src/test/dev/check/schema.py,30,comment,rsc/provider/providers.csv,Y,segment that is a row of rsc/provider/providers.csv or a lineage the reference holds under
 src/test/dev/check/schema.py,61,comment,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"(rsc/rpus/grammar/JSONSchema/draft04.g4), annotation or restriction - $ref, a JSON"
 src/test/dev/check/schema.py,105,comment,rsc/reference/JSONSchema/draft-04/schema.json,Y,"(rsc/reference/JSONSchema/draft-04/schema.json), the dialect every one of them"
