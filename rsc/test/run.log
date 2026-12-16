@@ -1,4 +1,4 @@
-run.py: code+schema 2176/2176
+run.py: code+schema 2177/2177
 
 
 check_reply_without_text: |
@@ -604,6 +604,9 @@ check_library_refused_is_uncapturable: |
 
 check_library_rebuilds_from_the_record: |
   ✓ library.rebuilds_from_the_record
+
+check_library_rebuild_follows_copies: |
+  ✓ library.rebuild_follows_copies
 
 check_library_rebuilt_holds_what_uncapturable_cannot: |
   ✓ library.rebuilt_holds_what_uncapturable_cannot
@@ -1325,59 +1328,64 @@ stages:
     failures: 0
     tier: code
     line: "605"
-  check_library_rebuilt_holds_what_uncapturable_cannot:
+  check_library_rebuild_follows_copies:
     passes: 1
     failures: 0
     tier: code
     line: "608"
+  check_library_rebuilt_holds_what_uncapturable_cannot:
+    passes: 1
+    failures: 0
+    tier: code
+    line: "611"
   check_graft_is_a_mapping_or_a_list:
     passes: 5
     failures: 0
     tier: code
-    line: "611"
+    line: "614"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "614"
+    line: "617"
   check_reference:
     passes: 21
     failures: 0
     tier: schema
-    line: "617"
+    line: "620"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "623"
+    line: "626"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "629"
+    line: "632"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "632"
+    line: "635"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "637"
+    line: "640"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "640"
+    line: "643"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "654"
+    line: "657"
 
-checks[code+schema]: 365 types, 2176/2176 invocations passing
-checks[code]: 306 types, 1305/1305 invocations passing
+checks[code+schema]: 366 types, 2177/2177 invocations passing
+checks[code]: 307 types, 1306/1306 invocations passing
 checks[schema]: 59 types, 871/871 invocations passing
 
-dev gate: PASS - code+schema 2176/2176 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2177/2177 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate

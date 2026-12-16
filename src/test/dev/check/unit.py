@@ -2019,6 +2019,44 @@ def check_library_rebuilds_from_the_record(run) -> None:
         None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuilds_from_the_record')
 
 
+@check(tier='code', on=['src/main/cli/library'], says=('library.rebuild_follows_copies',))
+def check_library_rebuild_follows_copies(run) -> None:
+    """The replay follows every copy the record makes: present_files copies each file it is given
+    to the path its result hands over, and cp copies a directory by -r, each file a wildcard
+    matches in its directory, and several sources into a directory (issues/1296). Over a planted
+    record: a.md written in a folder of Claude's home and handed over by present_files from there,
+    flat into its outputs; X.swift and Y.swift written in an App folder, copied by cp -r, Y.swift
+    rewritten and copied again by a wildcard; p.txt and q.txt copied into the outputs by one cp."""
+    def use(at, name, uid, **inp):
+        return {'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at}
+
+    def done(uid, handed=()):
+        return {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False,
+                'content': [{'type': 'text', 'text': 'ok'}] + [{'type': 'local_resource', 'file_path': path, 'uuid': file} for path, file in handed]}
+
+    home, out = '/home/claude', '/mnt/user-data/outputs'
+    heredoc = lambda path, text: f"cat > {path} << 'EOF'\n{text}\nEOF"   # noqa: E731
+    record = {'uuid': 'c6cccccc-0000-4000-8000-000000000006', 'name': 'sixth', 'chat_messages': [
+        {'uuid': 'a1', 'parent_message_uuid': None, 'sender': 'assistant', 'created_at': 't01', 'content': [
+            use('t01', 'create_file', 'c1', path=f'{home}/tree/docs/a.md', file_text='alpha\n'), done('c1'),
+            use('t02', 'present_files', 'p1', filepaths=[f'{home}/tree/docs/a.md']), done('p1', [(f'{out}/a.md', 'ua')]),
+            use('t03', 'bash_tool', 'b1', command=heredoc(f'{home}/App/X.swift', 'x') + '\n' + heredoc(f'{home}/App/Y.swift', 'y')), done('b1'),
+            use('t04', 'bash_tool', 'b2', command=f'cp -r {home}/App {out}/App'), done('b2'),
+            use('t05', 'present_files', 'p2', filepaths=[f'{out}/App/X.swift']), done('p2', [(f'{out}/App/X.swift', 'ux')]),
+            use('t06', 'bash_tool', 'b3', command=heredoc(f'{home}/App/Y.swift', 'y2') + f'\ncp {home}/App/*.swift {out}/App/'), done('b3'),
+            use('t07', 'present_files', 'p3', filepaths=[f'{out}/App/Y.swift']), done('p3', [(f'{out}/App/Y.swift', 'uy')]),
+            use('t08', 'bash_tool', 'b4', command=heredoc(f'{home}/p.txt', 'p') + '\n' + heredoc(f'{home}/q.txt', 'q') + f'\ncp {home}/p.txt {home}/q.txt {out}/'), done('b4'),
+            use('t09', 'present_files', 'p4', filepaths=[f'{out}/q.txt']), done('p4', [(f'{out}/q.txt', 'uq')])]}]}
+    try:
+        import rebuild
+        got = {uuid: (made.text, made.why) for uuid, made in rebuild.rebuilt(record).items()}
+    except (ImportError, AttributeError, TypeError) as missing:
+        got = {'error': repr(missing)}
+    want = {'ua': ('alpha\n', None), 'ux': ('x\n', None), 'uy': ('y2\n', None), 'uq': ('q\n', None)}
+    run('library: the replay follows present_files\' copy, cp -r, a wildcard and several sources', got == want,
+        None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuild_follows_copies')
+
+
 @check(tier='code', on=['src/main/cli/library'], says=('library.rebuilt_holds_what_uncapturable_cannot',))
 def check_library_rebuilt_holds_what_uncapturable_cannot(run) -> None:
     """A refused revision the record rebuilds is lacking, and corpus-yoga browser rebuild is offered
