@@ -23,6 +23,7 @@ from declared_parser import verb_parser
 import facts
 
 HOME = '/home/claude'
+OUTPUTS = '/mnt/user-data/outputs'
 HEREDOC = re.compile(r"""cat\s*>\s*(\S+)\s*<<-?\s*['"]?(\w+)['"]?\n(.*?)\n\2(?:\n|$)""", re.S)
 COPY = re.compile(r'(?:^|[;&|]\s*|\s)(cp|mv)\s+(?:-\w+\s+)*(\S+)\s+(\S+)\s*$')
 WRITES = re.compile(r'(?:>>?\s*|sed\s+-i\S*\s+(?:\S+\s+)*?|tee\s+(?:-a\s+)?)(\S+)')

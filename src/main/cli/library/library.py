@@ -15,15 +15,18 @@ over n times is n revisions, each with its own uuid, in the order the record han
 
 Where a file stands in a conversation's library directory says how it came to be held
 (issues/1273). The n-th revision of a name fetched is held at <stem>-v<n><ext> at the top, where
-the browser capture writes it from the account's organization's files request (issues/1247); a
-copy the person saved stands at the top or in a folder of the person's own, and a bare name is
-that revision where the name was handed over once, and held, which revision unknown, where more
-than once. A revision rebuilt from the held record (rebuild.py) stands at rebuilt/<stem>-v<n><ext>
-and is held, rebuilt. The answer claude.ai gave a capture refused a revision stands at
-uncapturable/<stem>-v<n><ext>.txt, and is no copy of it. A file any other name holds whose bytes are
-a rebuilt revision is that revision, identified. A file the person attached, named by a message's
-files or attachments entry, and a file at a path a call Claude made writes, are held by name at any
-depth too; a file no record names is unexplained. Nothing here fetches: the capture of each
+the browser capture writes it from the account's organization's files request (issues/1247); the
+bare name, at the top or at its path's place, is that revision where the name was handed over once,
+and held, which revision unknown, where more than once. A path's place is where the record puts a
+file Claude wrote: a path under its outputs at the same relative path, one under its home in
+working/, where export run's heredoc extraction copies it. A revision rebuilt from the held record
+(rebuild.py) stands at rebuilt/<stem>-v<n><ext> and is held, rebuilt. The answer claude.ai gave a
+capture refused a revision stands at uncapturable/<stem>-v<n><ext>.txt, and is no copy of it. A file
+anywhere else whose bytes are a rebuilt revision is that revision, identified. A file the person
+attached, named by a message's files or attachments entry, stands at the top under its name, and a
+file a call Claude made writes at its path's place. A file standing anywhere else is unexplained,
+whatever its name: a copy the person saved into a folder of their own holds nothing the record can
+vouch for. Nothing here fetches: the capture of each
 conversation lacking a revision is offered under now:, and corpus-yoga browser rebuild, which writes
 each refused revision the record rebuilds. The browser commands write the library, and so does
 export run's heredoc extraction, which copies in each file Claude wrote by a heredoc that the
@@ -50,7 +53,7 @@ rsc/naming/library_dir_vintages.csv.
 import json
 import sys
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from declared_parser import command_parser
 import facts
 import held
@@ -178,34 +181,49 @@ def handings_of(conversation: dict, deliveries: bool) -> list[Handing]:
     return out
 
 
-def named_by(conversation: dict) -> frozenset[str]:
-    """The name of each file one conversation's record names besides those handed over: each file
-    the person attached, by a message's files or attachments entry, and each path a call Claude
-    made writes."""
+WORKING = 'working'
+
+
+def place(path: str) -> str | None:
+    """Where in a conversation's library directory a file Claude wrote at `path` stands: a path
+    under its outputs at the same relative path, one under its home in working/; None for any
+    other path, or one that climbs out."""
+    for root, folder in ((rebuild.OUTPUTS, None), (rebuild.HOME, WORKING)):
+        if path.startswith(root + '/'):
+            within = PurePosixPath(path[len(root) + 1:])
+            if within.parts and '..' not in within.parts:
+                return str(within if folder is None else PurePosixPath(folder) / within)
+    return None
+
+
+def places_of(conversation: dict) -> frozenset[str]:
+    """Where in its library directory one conversation's record puts each file besides those handed
+    over: each file the person attached, by a message's files or attachments entry, at the top
+    under its name; each file a call Claude made writes, at its path's place."""
     attached = {entry['file_name'] for message in conversation.get('chat_messages') or []
                 for entry in (message.get('files') or []) + (message.get('attachments') or [])
-                if isinstance(entry, dict) and entry.get('file_name')}
-    return frozenset(attached) | frozenset(Path(path).name for path in rebuild.written(conversation))
+                if isinstance(entry, dict) and entry.get('file_name') and '/' not in entry['file_name']}
+    return frozenset(attached) | frozenset(filter(None, (place(path) for path in rebuild.written(conversation))))
 
 
 @dataclass(frozen=True)
 class Chat:
-    """One held conversation as its records name it: its name, each file handed over, and the
-    name of each other file its records name."""
+    """One held conversation as its records name it: its name, each file handed over, and where
+    in its library directory its records put each other file."""
     title: str
     handings: list[Handing]
-    named: frozenset[str] = frozenset()
+    places: frozenset[str] = frozenset()
 
 
 def conversations(captures: Path, exports: Path) -> dict[str, Chat]:
     """Each held conversation, by uuid: its handings the API capture's where one is held, since it
-    alone writes SendUserFile's deliveries, joined by file uuid with every held export's; the files
-    it names, every held record's."""
+    alone writes SendUserFile's deliveries, joined by file uuid with every held export's; the places
+    it puts other files at, every held record's."""
     out: dict[str, Chat] = {}
     for record in sorted(captures.glob('*/*.json')) if captures.is_dir() else []:
         conversation = json.loads(record.read_text())
         if isinstance(conversation, dict) and conversation.get('uuid'):
-            out[conversation['uuid']] = Chat(conversation.get('name') or '', handings_of(conversation, True), named_by(conversation))
+            out[conversation['uuid']] = Chat(conversation.get('name') or '', handings_of(conversation, True), places_of(conversation))
     for export in sorted(exports.glob('*/conversations.json')) if exports.is_dir() else []:
         for conversation in json.loads(export.read_text()):
             uuid = conversation.get('uuid')
@@ -214,7 +232,7 @@ def conversations(captures: Path, exports: Path) -> dict[str, Chat]:
             chat = out.get(uuid, Chat(conversation.get('name') or '', []))
             known = {h.uuid for h in chat.handings if h.uuid}
             handings = chat.handings + [h for h in handings_of(conversation, False) if h.uuid not in known or h.uuid is None and not known]
-            out[uuid] = Chat(chat.title, handings, chat.named | named_by(conversation))
+            out[uuid] = Chat(chat.title, handings, chat.places | places_of(conversation))
     return out
 
 
@@ -226,9 +244,8 @@ REFUSAL = '.txt'
 @dataclass(frozen=True)
 class Shelf:
     """What one library directory holds, by where it stands: each file by its path within the
-    directory; the names held fetched or saved, at any depth outside rebuilt/ and uncapturable/ - a
-    copy downloaded by hand may stand in a folder of its own, and the capture, which writes at the
-    top, never writes over a name standing there; the names rebuilt; and the names refused."""
+    directory; the names held at the top, where the capture writes and never over a name standing
+    there; the names rebuilt; and the names refused."""
     files: dict[str, Path] = field(default_factory=dict)
     names: frozenset[str] = frozenset()
     rebuilt: frozenset[str] = frozenset()
@@ -242,7 +259,7 @@ def shelf(directory: Path | None) -> Shelf:
     files = {p.relative_to(directory).as_posix(): p for p in sorted(directory.rglob('*')) if p.is_file()}
     folder = lambda within: within.split('/', 1)[0] if '/' in within else None  # noqa: E731
     return Shelf(files,
-                 frozenset(p.name for within, p in files.items() if folder(within) not in (REBUILT, UNCAPTURABLE)),
+                 frozenset(within for within in files if folder(within) is None),
                  frozenset(within.split('/', 1)[1] for within in files if folder(within) == REBUILT),
                  frozenset(within.split('/', 1)[1].removesuffix(REFUSAL) for within in files
                            if folder(within) == UNCAPTURABLE and within.endswith(REFUSAL)))
@@ -329,9 +346,10 @@ class Placed:
 
 def identified(store: Shelf, by_name: dict[str, list[Placed]]) -> dict[str, Placed | None]:
     """Each file the directory holds outside rebuilt/ and uncapturable/ whose bytes are a revision
-    the record rebuilds, by its path within the directory, with that revision - but for the bare
-    name of a file handed over once, which is that revision by name; and each bare name of a file
-    handed over more than once, with None where its bytes are none of them."""
+    the record rebuilds, by its path within the directory, with that revision - but for the
+    revision's own name or, for a file handed over once, its bare name, each at the top, which is
+    that revision by where it stands; and each file standing where the record puts a file handed
+    over more than once, with None where its bytes are none of them."""
     texts: dict[bytes, Placed] = {}
     for placings in by_name.values():
         for placing in placings:
@@ -343,9 +361,10 @@ def identified(store: Shelf, by_name: dict[str, list[Placed]]) -> dict[str, Plac
         if within.split('/', 1)[0] in (REBUILT, UNCAPTURABLE) and '/' in within:
             continue
         found = texts.get(path.read_bytes()) if path.stat().st_size in sizes else None
-        if found is not None and found.own != path.name and not (found.of == 1 and path.name == found.handing.name):
+        if found is not None and found.own != within and not (found.of == 1 and within == found.handing.name):
             out[within] = found
-        elif found is None and len(by_name.get(path.name, [])) > 1 and any(p.rebuildable for p in by_name[path.name]):
+        elif found is None and len(by_name.get(path.name, [])) > 1 and any(p.rebuildable for p in by_name[path.name]) \
+                and within in {path.name} | {place(p.handing.path) for p in by_name[path.name]}:
             out[within] = None
     return out
 
@@ -363,7 +382,7 @@ def placed(handings: list[Handing], store: Shelf, rebuilds: dict[str, rebuild.Re
         by_name.setdefault(handing.name, []).append(handing)
     first: dict[str, list[Placed]] = {}
     for name, revisions in by_name.items():
-        bare = name in store.names
+        bare = name in store.names or any(place(handing.path) in store.files for handing in revisions)
         first[name] = [Placed(handing, n, len(revisions), revision_name(name, n), bare,
                               revision_name(name, n) in store.names or revision_name(name, n) in store.rebuilt or bare and len(revisions) == 1,
                               revision_name(name, n) in store.refused, rebuilds.get(handing.uuid) if handing.uuid else None)
@@ -402,8 +421,8 @@ def lacking_revision(placing: Placed, org: str | None, read: 'Reading | None' = 
 class Reading:
     """One held conversation against its library directory: the directory, or the pattern that
     finds it where none is, what it holds, each file handed over, its revisions placed, and the
-    paths within the directory the earlier revisions of a Doc it minted stand at, and the name of
-    each other file its records name."""
+    paths within the directory the earlier revisions of a Doc it minted stand at, and where its
+    records put each other file."""
     uuid: str
     key: str
     directory: Path | None
@@ -411,7 +430,7 @@ class Reading:
     store: Shelf
     by_name: dict[str, list[Placed]]
     kept: frozenset[str] = frozenset()
-    named: frozenset[str] = frozenset()
+    places: frozenset[str] = frozenset()
 
     def placings(self) -> list[Placed]:
         return [placing for placings in self.by_name.values() for placing in placings]
@@ -436,11 +455,10 @@ class Reading:
 
     def unexplained(self) -> list[str]:
         """Each file the directory holds, by its path within it, that no record explains."""
-        names = set(self.by_name) | {placing.own for placing in self.placings()} | self.named
-        records = {name for placing in self.placings() for name in (refusal_name(placing.own), rebuilt_name(placing.own))}
+        put = {within for placing in self.placings()
+               for within in (placing.own, placing.handing.name, refusal_name(placing.own), rebuilt_name(placing.own), place(placing.handing.path))}
         known = {within for within, found in self.identified().items() if found is not None}
-        return [within for within, path in self.store.files.items()
-                if within not in records and within not in known and within not in self.kept and (within.split('/', 1)[0] in (REBUILT, UNCAPTURABLE) or path.name not in names)]
+        return [within for within in self.store.files if within not in put | known | self.kept | self.places]
 
     def at(self, within: str) -> Path:
         return (self.directory or self.folder) / within
@@ -471,7 +489,7 @@ def reading(uuid: str, chat: Chat, library: Path, captures: Path = CAPTURES, kep
     record = record_of(uuid, captures) if chat.handings else None
     rebuilds = rebuild.rebuilt(record) if record is not None else {}
     return Reading(uuid, f'{uuid[:8]} {chat.title}'.rstrip(), directory, directory or library / f'*-{uuid[:8]}', store,
-                   placed(chat.handings, store, rebuilds), kept, chat.named)
+                   placed(chat.handings, store, rebuilds), kept, chat.places)
 
 
 def lacking_of(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY) -> dict[str, tuple[Path, int]]:

@@ -1817,14 +1817,16 @@ def check_library_handed_over(run) -> None:
 
 @check(tier='code', on=['src/main/cli/library'], says=('library.record_names_explain',))
 def check_library_record_names_explain(run) -> None:
-    """A held file is explained when its conversation's record names it - a file the person
-    attached, by a message's files or attachments entry; a file Claude wrote, by a tool call the
-    replay follows to its path; a file Claude handed over, as before - and the library calls
-    unexplained only a file no record names (issues/1296). Over a planted store and library: a
-    conversation's API capture attaches IMG_1.jpeg and notes.txt, writes patch.py by a
-    heredoc and paper.py by create_file, and hands nothing over; a second conversation, held in the
-    export alone, attaches scan.png; the first's library directory holds all four and a stray file
-    in a folder of its own, the second's holds scan.png."""
+    """A held file is explained where its conversation's record puts it - a file the person
+    attached, by a message's files or attachments entry, at the top of the library directory under
+    its name; a file Claude wrote, by a tool call the replay follows to its path, at that path's
+    place, a path under Claude's outputs at the same relative path and one under its home in
+    working/ - and nowhere else by its name alone (issues/1296). Over a planted store and library: a
+    conversation's API capture attaches IMG_1.jpeg and notes.txt, writes draft.tex in Claude's home
+    by a heredoc, paper.tex in its outputs and scratch.tex in its home by create_file, and hands
+    nothing over; a second conversation, held in the export alone, attaches scan.png. The first's
+    library directory holds each where the record puts it, but scratch.tex, held at the top, and a
+    copy of IMG_1.jpeg and a stray file in a folder of their own; the second's holds scan.png."""
     import importlib.util
     import tempfile
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
@@ -1838,10 +1840,13 @@ def check_library_record_names_explain(run) -> None:
         {'created_at': 't1', 'sender': 'human', 'content': [], 'files': [{'file_kind': 'image', 'file_name': 'IMG_1.jpeg'}],
          'attachments': [{'file_name': 'notes.txt', 'extracted_content': 'notes'}]},
         {'created_at': 't2', 'sender': 'assistant', 'content': [
-            use('a', 'bash_tool', {'command': "cat > /home/claude/patch.py << 'EOF'\nprint(1)\nEOF"}), result('a'),
-            use('b', 'create_file', {'path': '/mnt/user-data/outputs/paper.py', 'file_text': 'print(2)\n'}), result('b')]}]}
+            use('a', 'bash_tool', {'command': "cat > /home/claude/draft.tex << 'EOF'\nx\nEOF"}), result('a'),
+            use('b', 'create_file', {'path': '/mnt/user-data/outputs/paper.tex', 'file_text': 'y\n'}), result('b'),
+            use('c', 'create_file', {'path': '/home/claude/scratch.tex', 'file_text': 'z\n'}), result('c')]}]}
     export = [{'uuid': second, 'name': 'fourth', 'chat_messages': [
         {'created_at': 't3', 'sender': 'human', 'content': [], 'files': [{'file_name': 'scan.png'}]}]}]
+    home = 'working'
+    held = ('IMG_1.jpeg', 'notes.txt', f'{home}/draft.tex', 'paper.tex', 'scratch.tex', 'mine/IMG_1.jpeg', 'mine/stray.pdf')
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch).resolve()
         library = root / 'library'
@@ -1849,32 +1854,33 @@ def check_library_record_names_explain(run) -> None:
         (root / 'captures' / first / f'{first}.json').write_text(json.dumps(capture))
         (root / 'exports' / 'batch').mkdir(parents=True)
         (root / 'exports' / 'batch' / 'conversations.json').write_text(json.dumps(export))
-        for directory, names in ((library / f'1-third-{first[:8]}', ('IMG_1.jpeg', 'notes.txt', 'patch.py', 'paper.py', 'mine/stray.pdf')),
-                                 (library / f'2-fourth-{second[:8]}', ('scan.png',))):
+        for directory, names in ((library / f'1-third-{first[:8]}', held), (library / f'2-fourth-{second[:8]}', ('scan.png',))):
             for name in names:
                 (directory / name).parent.mkdir(parents=True, exist_ok=True)
                 (directory / name).write_text(name)
         said = status.status_facts(root / 'captures', root / 'exports', library, org='ORG', pages=([], {}, root / 'code'), store=root / 'store')
         asked = status.conversation_facts(first[:6], root / 'captures', root / 'exports', library, 'ORG', store=root / 'store')
     phrase = status.facts.phrase
-    want = {'c3cccccc third': phrase('{n} held, which no record explains', n=1)}
+    want = {'c3cccccc third': phrase('{n} held, which no record explains', n=3)}
+    want_named = ['mine/IMG_1.jpeg', 'mine/stray.pdf', 'scratch.tex']
     got = status.facts.plain(said).get('unexplained')
-    named = getattr(asked, 'unexplained', None)
-    whole = got == want and named == ['mine/stray.pdf']
-    run('library: a file the record names - attached by the person, or written by Claude - is explained, and only a file no record names is unexplained', whole,
-        None if whole else f'the status says unexplained {got!r}, where {want!r}; asked after the conversation, {named!r}, where {["mine/stray.pdf"]!r}',
+    named = sorted(getattr(asked, 'unexplained', None) or [])
+    whole = got == want and named == want_named
+    run('library: a file is explained where the record puts it - attached by the person, or written by Claude - and nowhere else by its name alone', whole,
+        None if whole else f'the status says unexplained {got!r}, where {want!r}; asked after the conversation, {named!r}, where {want_named!r}',
         check='library.record_names_explain')
 
 
-@check(tier='code', on=['src/main/cli/library'], says=('library.revisions_numbered_by_name',))
+@check(tier='code', on=['src/main/cli/library'], says=('library.revisions_numbered_by_name', 'library.held_where_the_record_puts_it'))
 def check_library_numbers_by_name(run) -> None:
     """The revisions of a file handed over are numbered by the name they are written under, across
     every path the conversation handed that name over at, in the order they were handed over - so
-    that two paths sharing a name never number the same <stem>-v<n><ext> - and a name is held at
-    any depth of the conversation's library directory, where a copy downloaded by hand may stand
-    in a folder of its own (issues/1270). Over a planted capture that hands README.md over at two
-    paths, three times in all, and x.txt once, with x.txt held only in a folder beneath the library
-    directory."""
+    that two paths sharing a name never number the same <stem>-v<n><ext> (issues/1270) - and a file
+    handed over is held where the record puts it: at the top of the library directory, or at its
+    path's place, a path under Claude's outputs at the same relative path; a copy by its name in a
+    folder of its own holds nothing and is unexplained (issues/1296). Over a planted capture that
+    hands README.md over at two paths, three times in all, x.tex once and docs/y.tex once, with
+    x.tex held only in a folder of its own and y.tex at its path's place."""
     import importlib.util
     import tempfile
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
@@ -1886,21 +1892,28 @@ def check_library_numbers_by_name(run) -> None:
         {'type': 'local_resource', 'file_path': path, 'uuid': uuid}]}]}
     capture = {'uuid': conversation, 'name': 'third', 'chat_messages': [
         presented('t1', '/mnt/user-data/outputs/README.md', 'u1'), presented('t2', '/home/claude/README.md', 'u2'),
-        presented('t3', '/mnt/user-data/outputs/README.md', 'u3'), presented('t4', '/mnt/user-data/outputs/x.txt', 'u4')]}
+        presented('t3', '/mnt/user-data/outputs/README.md', 'u3'), presented('t4', '/mnt/user-data/outputs/x.tex', 'u4'),
+        presented('t5', '/mnt/user-data/outputs/docs/y.tex', 'u5')]}
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch).resolve()
         (root / 'captures' / conversation).mkdir(parents=True)
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
-        beneath = root / 'library' / f'1-third-{conversation[:8]}' / 'kept'
-        beneath.mkdir(parents=True)
-        (beneath / 'x.txt').write_text('beneath')
+        held_dir = root / 'library' / f'1-third-{conversation[:8]}'
+        for within in ('kept/x.tex', 'docs/y.tex'):
+            (held_dir / within).parent.mkdir(parents=True, exist_ok=True)
+            (held_dir / within).write_text(within)
         said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'))
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     numbered = next(iter(acts.values()), None)
-    held_dir = beneath.parent
-    want = {f'{held_dir}/{name}': 1 for name in ('README-v1.md', 'README-v2.md', 'README-v3.md')}
-    run('library: the revisions of a name are numbered across every path that handed it over, and a name is held at any depth of the library directory',
+    want = {f'{held_dir}/{name}': 1 for name in ('README-v1.md', 'README-v2.md', 'README-v3.md', 'x-v1.tex')}
+    run('library: the revisions of a name are numbered across every path that handed it over',
         numbered == want, None if numbered == want else f'the capture would write {numbered!r}, where {want!r}', check='library.revisions_numbered_by_name')
+    unexplained = status.facts.plain(said).get('unexplained')
+    want_unexplained = {'c3cccccc third': status.facts.phrase('{n} held, which no record explains', n=1)}
+    where = numbered == want and unexplained == want_unexplained
+    run('library: a file handed over is held where the record puts it, and a copy by its name in a folder of its own holds nothing and is unexplained',
+        where, None if where else f'the capture would write {numbered!r}, where {want!r}; unexplained {unexplained!r}, where {want_unexplained!r}',
+        check='library.held_where_the_record_puts_it')
 
 
 @check(tier='code', on=['src/main/cli/library'], says=('library.refused_is_uncapturable',))

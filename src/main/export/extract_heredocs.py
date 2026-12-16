@@ -33,12 +33,13 @@ from typing import Optional
 import tier  # the tiers, one home (issues/702)
 import corpus
 from markdown_projection import ordered
-from library import assert_uuid8_unique, dir_for, LIBRARY
+from library import assert_uuid8_unique, dir_for, LIBRARY, WORKING
+from rebuild import HOME, OUTPUTS
 
 REPO = tier.REPO
 
-OUTPUTS_PREFIX = '/mnt/user-data/outputs/'
-WORKING_PREFIX = '/home/claude/'
+OUTPUTS_PREFIX = OUTPUTS + '/'
+WORKING_PREFIX = HOME + '/'
 
 HEREDOC_RE = re.compile(
     r"cat\s*>\s*(\S+)\s*<<\s*'(\w+)'\n(.*?)\n\2",
@@ -53,7 +54,7 @@ def classify(raw_path: str) -> Optional[tuple[str, Path]]:
         bucket = 'outputs'
     elif raw_path.startswith(WORKING_PREFIX):
         rel = Path(raw_path[len(WORKING_PREFIX):])
-        bucket = 'working'
+        bucket = WORKING
     else:
         return None
     if rel.is_absolute() or '..' in rel.parts:
