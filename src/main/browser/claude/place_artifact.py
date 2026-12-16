@@ -36,8 +36,7 @@ import facts
 import library
 import tier
 from publish import publishers, sessions_root
-
-_LEADING = json.JSONDecoder()
+from revision import minters
 
 
 def store_of(unit: str) -> Path:
@@ -49,45 +48,6 @@ def library_of(unit: str) -> Path:
     """The library root of that store's artifacts: its address under data/input, under
     data/output/artifacts."""
     return tier.DATA / 'output' / 'artifacts' / account.declared_store(unit)
-
-
-def minted(conversation: dict) -> set[str]:
-    """The Docs a conversation's record says it minted: each tool result whose text opens with a
-    JSON object carrying created.minted."""
-    out: set[str] = set()
-    for message in conversation.get('chat_messages') or []:
-        for block in message.get('content') or []:
-            if block.get('type') != 'tool_result':
-                continue
-            for item in block.get('content') or []:
-                text = item.get('text') if isinstance(item, dict) else None
-                if not isinstance(text, str) or not text.startswith('{'):
-                    continue
-                try:
-                    answer, _ = _LEADING.raw_decode(text)
-                except ValueError:
-                    continue
-                created = answer.get('created') if isinstance(answer, dict) else None
-                if isinstance(created, dict) and isinstance(created.get('minted'), str):
-                    out.add(created['minted'])
-    return out
-
-
-def minters(captures: Path, exports: Path) -> dict[str, set[str]]:
-    """Each Doc's minting chats, by the Doc's uuid, over every held chat record: the API captures
-    and the bulk exports' conversations, a chat held in both counted once."""
-    out: dict[str, set[str]] = {}
-
-    def read(conversation: object) -> None:
-        if isinstance(conversation, dict) and conversation.get('uuid'):
-            for doc in minted(conversation):
-                out.setdefault(doc, set()).add(conversation['uuid'])
-    for record in sorted(captures.glob('*/*.json')) if captures.is_dir() else []:
-        read(json.loads(record.read_text()))
-    for export in sorted(exports.glob('*/conversations.json')) if exports.is_dir() else []:
-        for conversation in json.loads(export.read_text()):
-            read(conversation)
-    return out
 
 
 def doc_addresses(version: Path) -> set[str]:

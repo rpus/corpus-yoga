@@ -6,8 +6,9 @@
     "lacking": "each conversation whose files the library lacks, by its uuid's first 8 characters and its name, then how many of the files it handed over the library holds under no name, and how many of the revisions a capture would fetch or a rebuild would write that it holds at neither its own <stem>-v<n><ext>, nor rebuilt/<stem>-v<n><ext>, nor, for a file handed over once, the bare name, nor in a file whose bytes are the revision rebuilt",
     "uncapturable": "each conversation holding a revision a capture asked for and claude.ai refused, which its held record does not rebuild - its uncapturable/<stem>-v<n><ext>.txt standing in the library directory, holding the answer claude.ai gave, the address asked and when - by the conversation's uuid's first 8 characters and its name, then how many; such a revision is neither lacking nor offered a capture. A refused revision the record rebuilds is lacking, and offered the rebuild, until rebuilt/<stem>-v<n><ext> stands",
     "unexplained": "each library directory holding files that no record this listing reads accounts for - with the records of files handed over alone, the person's uploads and files Claude wrote without handing them over, and every file of a directory whose conversation no record holds - by the conversation's uuid's first 8 characters and its name, or by the directory's name, then how many",
+    "docs": "each held chat that minted a held claude.ai Doc, by its uuid's first 8 characters and its name, then how many of the earlier revisions of the Doc's tabs - each below the revision the store holds, the n-th held under <tab name>-v<n>.md, n the revision the Claude Docs connector's answers give it - stand in the chat's library directory, at rebuilt/<tab name>-v<n>.md where the chat's connector calls replay to it, each block checked against the connector's answers and the last against the held version, else named at uncapturable/<tab name>-v<n>.md.txt with why; how many of those are rebuilt; and how many the record cannot rebuild",
     "published": "each Claude Code session that published a page version claude.ai no longer serves - a page the account no longer holds, or an earlier version of a page the store holds, the content host serving only the live one - by its folder under data/output/artifacts/claude/code/downloaded, which the browser verbs alone write as they alone write claude/chat/downloaded, then how many of its versions a capture has asked claude.ai after, its answer standing at uncapturable/<stem>-v<n><ext>.txt, and how many of those the session's record has rebuilt at rebuilt/<stem>-v<n><ext>, the n-th publish of the file in the session",
-    "now": "the room's standing as the library noun reads it - the browser capture of each conversation lacking a revision, over the names it writes them under, or, where no fetch has recorded the account's organization, the fetch that records it; and the rebuild of each refused revision the held record rebuilds, over the names it writes; and, for the pages Claude Code published, the browser capture that asks claude.ai after each page's versions no record answers for, and the rebuild of each the session's record rebuilds"
+    "now": "the room's standing as the library noun reads it - the browser capture of each conversation lacking a revision, over the names it writes them under, or, where no fetch has recorded the account's organization, the fetch that records it; and the rebuild of each refused revision the held record rebuilds, over the names it writes; the rebuild of each earlier Doc revision a minting chat's folder lacks, over the names it writes; and, for the pages Claude Code published, the browser capture that asks claude.ai after each page's versions no record answers for, and the rebuild of each the session's record rebuilds"
   },
   "phrase": [
     "{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations",
@@ -30,7 +31,15 @@
     "a command the replay cannot follow writes it",
     "a view the record holds shows line {n} other than the replay",
     "an edit claude.ai answered as done finds its old text {n} times - the record misses a call",
-    "{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt"
+    "{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt",
+    "{held} of {owed} earlier Doc revision(s) held - {rebuilt} rebuilt, {unrebuilt} the record cannot rebuild",
+    "named {n} the record cannot rebuild in {folder}",
+    "block {block} reads otherwise than the connector answered at revision {revision}",
+    "the connector answered revision {answered} where the calls the record holds make {made} - an edit no record holds",
+    "the edit names a block the replay does not hold",
+    "the words a find names stand nowhere in the replay",
+    "the chat that minted the Doc made no call that created this tab",
+    "the replay of revision {revision} differs from the held version"
   ],
   "target": "src/main/cli/library/library.py",
   "calculus": "project",
