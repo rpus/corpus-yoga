@@ -309,6 +309,12 @@ check_optional_modes() {
   else
     info "indexing capture" "$(phrase "unavailable - ANTHROPIC_API_KEY is not set")"
   fi
+  local claude_cli
+  if claude_cli="$(command -v claude)"; then
+    ok "doc capture" "$(phrase "possible - {version} at {path}" version="$(claude --version 2>/dev/null | head -1)" path="$claude_cli")"
+  else
+    info "doc capture" "$(phrase "unavailable - no claude CLI on the path; the README's prerequisites name it")"
+  fi
 }
 
 check_environment() {
