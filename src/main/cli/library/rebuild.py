@@ -167,9 +167,14 @@ def main() -> int:
     verb_parser('browser', 'rebuild').parse_args()
     import library
     import publish
-    made = library.rebuild_all() + publish.rebuild(*publish.here())
-    facts.report(None, facts.act('browser', 'rebuild') + ': DONE - ' + facts.phrase(
-        'rebuilt {n} revision(s) in {conversations} conversation(s)', n=len(made), conversations=len({path.parent.parent for path in made})))
+    import revision
+    written = library.rebuild_all() + publish.rebuild(*publish.here()) + revision.rebuild(*revision.here())
+    made = [path for path in written if path.parent.name == library.REBUILT]
+    named = [path for path in written if path.parent.name == library.UNCAPTURABLE]
+    said = facts.phrase('rebuilt {n} revision(s) in {conversations} conversation(s)', n=len(made), conversations=len({path.parent.parent for path in made}))
+    if named:
+        said += '; ' + facts.phrase('named {n} the record cannot rebuild in {folder}', n=len(named), folder=f'{library.UNCAPTURABLE}/')
+    facts.report(None, facts.act('browser', 'rebuild') + ': DONE - ' + said)
     return 0
 
 

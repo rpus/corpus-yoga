@@ -1946,3 +1946,162 @@ def check_page_refusal_rebuilt(run) -> None:
                and (found.get('said') or {}).get(yoga) == '2 of 2 published version(s) claude.ai no longer serves asked after - 1 rebuilt')
     run('page: the library status offers each page\'s capture over the names its versions would be held under, then the rebuild, then nothing', offered,
         None if offered else f'found {found}', check='page.status_offers_capture_then_rebuild')
+
+
+MINTING, GAPPED = '50eea711-0000-4000-8000-000000000000', 'eec062a0-0000-4000-8000-000000000000'
+DOC, GAPPED_DOC = '9c6974d8-0000-4000-8000-000000000000', '51d42229-0000-4000-8000-000000000000'
+
+
+def _docs_chat(uuid: str, name: str, calls: list[tuple[str, dict, dict]]) -> dict:
+    """A held chat's record holding Claude Docs connector calls, each with the answer it was given."""
+    import json
+    content: list[dict] = []
+    for n, (tool, given, answer) in enumerate(calls):
+        content.append({'type': 'tool_use', 'id': f'toolu_{n}', 'name': f'mcp__Claude_Docs__{tool}', 'input': given})
+        content.append({'type': 'tool_result', 'tool_use_id': f'toolu_{n}', 'name': f'mcp__Claude_Docs__{tool}',
+                        'content': [{'type': 'text', 'text': json.dumps(answer) + '\n\nWhat to do next: open the doc.'}]})
+    return {'uuid': uuid, 'name': name, 'chat_messages': [{'created_at': '2026-10-14T10:00:00Z', 'content': content}]}
+
+
+def _h(text: str) -> str:
+    import hashlib
+    return hashlib.sha256(text.encode()).hexdigest()[:8]
+
+
+def _created(doc: str, tab: str, markdown: str, blocks: dict, xml: str) -> tuple[str, dict, dict]:
+    return ('batch', {'batch': [], 'container': {'kind': 'project', 'create': {'name': 'Title', 'doc': {'blocks': blocks, 'markdown': markdown}}}},
+            {'verdict': 'allow', 'acks': [{'verdict': 'allow', 'minted': tab}, {'verdict': 'allow', 'id': f'node-{tab}', 'rev': 1, 'session': 's', 'xml': xml}],
+             'created': {'verdict': 'allow', 'minted': doc, 'bound': True}})
+
+
+def _edited(doc: str, tab: str, ops: list[dict], rev: int, xml: str = '') -> tuple[str, dict, dict]:
+    return ('update', {'container': {'id': doc, 'kind': 'project'}, 'engine': 'prose', 'payload': {'ops': ops}, 'ref': {'id': f'node-{tab}', 'object': 'node'}},
+            {'verdict': 'allow', 'rev': rev, 'session': 's', 'xml': xml})
+
+
+def _held_doc(store: Path, doc: str, tab: str, name: str, rev: int, text: str) -> None:
+    import json
+    version = store / doc / f'rev-{rev}'
+    version.mkdir(parents=True)
+    (version / 'exportMetadata.json').write_text(json.dumps({'tabs': {tab: {'name': name, 'rev': rev, 'embeds': []}}}))
+    (version / f'{tab}.md').write_text(text)
+
+
+def _plant_docs(root: Path) -> None:
+    """Two held chats, each minting a Doc the store holds: the first, in the API capture, creates its
+    tab with a date, a mention of the reader and a pending section, then replaces the section by
+    its blocks, replaces words a find names, and inserts a table and replaces words within one of
+    its cells in one call; the second, in a bulk export, creates its tab, and its next edit is
+    answered a revision past the one the calls make - an edit made in the Doc's editor."""
+    import json
+    tab, gapped_tab = '3613cfc7-aca4', '0c5e8f6b-91d2'
+    made = _docs_chat(MINTING, 'Cayley-Dickson construction identities', [
+        _created(DOC, tab, '# Title\n\n<?claude block asof?> · <?claude block me?>\n\n<?claude block s1?>',
+                 {'asof': {'type': 'date', 'value': '2026-10-14'}, 'me': {'type': 'mention', 'user': 'me'}, 's1': {'type': 'pending', 'intent': 'Part: what comes'}},
+                 f"<doc><paragraph id='s.0' h='{_h('Title')}' heading='1'>Title</paragraph><paragraph id='.1' h='{_h(' · ')}'><date id='.2' value='2026-10-14'/>"
+                 f"<text id='.3'> · </text><mention id='.4' user='u_1' name='Khalid' self='true'/></paragraph><pending id='.5' h='00000000' intent='Part: what comes'/></doc>"),
+        _edited(DOC, tab, [{'op': 'replace', 'target': {'ids': ['s.5'], 'kind': 'blocks'}, 'with': {'as': 'markdown', 'from': {'content': '## Part\n\nSome *text* here.'}}}], 2,
+                f"<doc op='0'><paragraph id='s.6' h='{_h('Part')}' heading='2'>Part</paragraph><paragraph id='.7' h='{_h('Some text here.')}'>Some</paragraph></doc>"),
+        _edited(DOC, tab, [{'op': 'replace', 'target': {'kind': 'find', 'text': 'Some'}, 'with': {'as': 'text', 'from': {'content': 'Most', 'kind': 'inline'}}}], 3),
+        _edited(DOC, tab, [{'op': 'insert', 'side': 'after', 'target': {'ids': ['s.7'], 'kind': 'blocks'}, 'with': {'as': 'markdown', 'from': {'content': '| a | y |\n|---|---|\n| x | y |'}}},
+                           {'op': 'replace', 'target': {'kind': 'find', 'text': 'y', 'within': {'kind': 'cell', 'table': 's.8', 'row': 1, 'col': 1}},
+                            'with': {'as': 'text', 'from': {'content': 'z', 'kind': 'inline'}}}], 5,
+                "<doc op='0'><table id='s.8' h='00000000'/></doc>")])
+    gapped = _docs_chat(GAPPED, 'Noh poem translation and wordplay', [
+        _created(GAPPED_DOC, gapped_tab, 'First.', {}, f"<doc><paragraph id='s.0' h='{_h('First.')}'>First.</paragraph></doc>"),
+        _edited(GAPPED_DOC, gapped_tab, [{'op': 'replace', 'target': {'kind': 'find', 'text': 'First'}, 'with': {'as': 'text', 'from': {'content': 'Third', 'kind': 'inline'}}}], 3)])
+    (root / 'captures' / MINTING).mkdir(parents=True)
+    (root / 'captures' / MINTING / f'{MINTING}.json').write_text(json.dumps(made))
+    (root / 'exports' / 'batch-1').mkdir(parents=True)
+    (root / 'exports' / 'batch-1' / 'conversations.json').write_text(json.dumps([gapped]))
+    _held_doc(root / 'store', DOC, tab, 'Title.md', 5, '# Title\n\nOct 14, 2026 · @Khalid\n\n## Part\n\nMost *text* here.\n\n| a | y |\n|---|---|\n| x | z |\n')
+    _held_doc(root / 'store', GAPPED_DOC, gapped_tab, 'Verse.md', 3, 'Third.\n')
+
+
+DOC_REVISIONS = {
+    'Title-v1.md': '# Title\n\nOct 14, 2026 · @Khalid\n\n<!-- pending: Part: what comes -->\n',
+    'Title-v2.md': '# Title\n\nOct 14, 2026 · @Khalid\n\n## Part\n\nSome *text* here.\n',
+    'Title-v3.md': '# Title\n\nOct 14, 2026 · @Khalid\n\n## Part\n\nMost *text* here.\n',
+    'Title-v4.md': '# Title\n\nOct 14, 2026 · @Khalid\n\n## Part\n\nMost *text* here.\n\n| a | y |\n|---|---|\n| x | y |\n',
+    'Verse-v1.md': 'First.\n',
+}
+
+
+@check(tier='code', says=('doc.revision_replayed_from_its_minting_chat', 'doc.revision_unvouched_named_uncapturable'),
+       on=['src/main/cli/library/revision.py'])
+def check_doc_revisions_replayed(run) -> None:
+    """Each earlier revision of a held Doc's tab is replayed from the Claude Docs connector calls of
+    the one held chat that minted it - block edits one revision together, each find one of its own,
+    a chip written as the held export writes it - and named <tab name>-v<n>.md; and from the first
+    revision the calls do not make, each is unvouched, with why (issues/1287). Held over planted
+    chats and a planted store."""
+    import tempfile
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        _plant_docs(root)
+        try:
+            import revision
+            owing = revision.owed(root / 'captures', root / 'exports', root / 'store')
+            found['texts'] = {owe.own: owe.text for owe in owing if owe.text is not None}
+            found['unvouched'] = {owe.own: owe.why for owe in owing if owe.text is None}
+            found['chats'] = sorted({owe.chat[:8] for owe in owing})
+        except Exception as error:   # noqa: BLE001 - the failure IS the finding
+            found['raised'] = f'{type(error).__name__}: {error}'
+    replayed = found.get('texts') == DOC_REVISIONS and found.get('chats') == ['50eea711', 'eec062a0']
+    run('doc: each earlier revision is replayed from the minting chat, its chips written as the export writes them', replayed,
+        None if replayed else f'found {found}, where {DOC_REVISIONS}', check='doc.revision_replayed_from_its_minting_chat')
+    why = (found.get('unvouched') or {}).get('Verse-v2.md') or ''
+    unvouched = list(found.get('unvouched') or {}) == ['Verse-v2.md'] and 'an edit no record holds' in why
+    run('doc: from the first revision the calls do not make, each is unvouched, with why', unvouched,
+        None if unvouched else f'found {found}, where Verse-v2.md alone is unvouched, as an edit no record holds',
+        check='doc.revision_unvouched_named_uncapturable')
+
+
+@check(tier='code', says=('doc.revision_rebuilt_in_its_chat_folder', 'doc.status_offers_rebuild_then_nothing'),
+       on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])
+def check_doc_revisions_rebuilt(run) -> None:
+    """The rebuild writes each earlier Doc revision the replay vouches for at rebuilt/<tab name>-v<n>.md
+    in the minting chat's library folder, made where none stands, and names each it cannot vouch
+    for at uncapturable/<tab name>-v<n>.md.txt with why, once; and the library's status says each
+    minting chat's revisions in one line, offers the rebuild, then nothing, and explains every file
+    it wrote (issues/1287). Held over planted chats, a planted store and a planted library."""
+    import tempfile
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        _plant_docs(root)
+        library = root / 'library'
+        dressing = {MINTING: '124-cayley_dickson_construction_identities', GAPPED: '131-noh_poem_translation_and_wordplay'}
+        try:
+            import revision
+            import library as shelves
+            status = lambda: shelves.status_facts(root / 'captures', root / 'exports', library, org='ORG', pages=([], {}, root / 'code'), store=root / 'store')  # noqa: E731
+            owing = revision.owed(root / 'captures', root / 'exports', root / 'store')
+            before = status()
+            found['said first'] = before.docs
+            found['offered first'] = sorted(act.line for act in before.acts.acts) if before.acts else []
+            found['written'] = sorted(p.relative_to(library).as_posix() for p in revision.rebuild(owing, dressing, library))
+            found['again'] = revision.rebuild(owing, dressing, library)
+            after = status()
+            found['said last'], found['unexplained'] = after.docs, after.unexplained
+            found['offered last'] = sorted(act.line for act in after.acts.acts) if after.acts else []
+            found['held'] = {p.relative_to(library).as_posix(): p.read_text() for p in library.rglob('*') if p.is_file()}
+        except Exception as error:   # noqa: BLE001 - the failure IS the finding
+            found['raised'] = f'{type(error).__name__}: {error}'
+    cayley, noh = '124-cayley_dickson_construction_identities-50eea711', '131-noh_poem_translation_and_wordplay-eec062a0'
+    want = {f'{noh if own.startswith("Verse") else cayley}/rebuilt/{own}': text for own, text in DOC_REVISIONS.items()}
+    held = found.get('held') or {}
+    note = held.get(f'{noh}/uncapturable/Verse-v2.md.txt') or ''
+    rebuilt = ({name: text for name, text in held.items() if '/rebuilt/' in name} == want and 'an edit no record holds' in note
+               and found.get('written') == sorted([*want, f'{noh}/uncapturable/Verse-v2.md.txt']) and found.get('again') == [])
+    run("doc: the rebuild writes each vouched revision in its minting chat's folder and names the rest, once", rebuilt,
+        None if rebuilt else f'found {found}, where {sorted(want)} and {noh}/uncapturable/Verse-v2.md.txt', check='doc.revision_rebuilt_in_its_chat_folder')
+    key = f'{MINTING[:8]} Cayley-Dickson construction identities'
+    said = ((found.get('said first') or {}).get(key) == '0 of 4 earlier Doc revision(s) held - 0 rebuilt, 0 the record cannot rebuild'
+            and 'corpus-yoga browser rebuild' in found.get('offered first', [])
+            and (found.get('said last') or {}).get(key) == '4 of 4 earlier Doc revision(s) held - 4 rebuilt, 0 the record cannot rebuild'
+            and (found.get('said last') or {}).get(f'{GAPPED[:8]} Noh poem translation and wordplay') == '2 of 2 earlier Doc revision(s) held - 1 rebuilt, 1 the record cannot rebuild'
+            and found.get('offered last') == [] and found.get('unexplained') == 'none')
+    run('doc: the library status says each minting chat in one line, offers the rebuild, then nothing, and explains what it wrote', said,
+        None if said else f'found {found}', check='doc.status_offers_rebuild_then_nothing')

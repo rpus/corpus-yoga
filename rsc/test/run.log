@@ -1,4 +1,4 @@
-run.py: code+schema 2169/2169
+run.py: code+schema 2174/2174
 
 
 check_reply_without_text: |
@@ -181,6 +181,14 @@ check_page_refusal_rebuilt: |
   ✓ page.rebuilt_beside_its_refusal
   ✓ page.status_offers_capture_then_rebuild
 
+check_doc_revisions_replayed: |
+  ✓ doc.revision_replayed_from_its_minting_chat
+  ✓ doc.revision_unvouched_named_uncapturable
+
+check_doc_revisions_rebuilt: |
+  ✓ doc.revision_rebuilt_in_its_chat_folder
+  ✓ doc.status_offers_rebuild_then_nothing
+
 check_missing_requirement: |
   ✓ status.missing_requirement_offers_satisfy
   ✓ status.prerequisite_said_once
@@ -359,7 +367,7 @@ check_cli_surface: |
   ✓ effects.sends_are_dispatched
   ✓ python.pyright_clean
   ✓ output.plan_lines_name_their_target  (94/94)
-  ✓ structure.file_at_level_of_subject  (51/51)
+  ✓ structure.file_at_level_of_subject  (52/52)
   ✓ structure.cli_declaration_mirrors_the_api  (28/28)
   ✓ structure.cli_declaration_validates  (84/84)
   ✓ cli.every_form_listed  (27/27)
@@ -893,464 +901,474 @@ stages:
     failures: 0
     tier: code
     line: "179"
+  check_doc_revisions_replayed:
+    passes: 2
+    failures: 0
+    tier: code
+    line: "184"
+  check_doc_revisions_rebuilt:
+    passes: 2
+    failures: 0
+    tier: code
+    line: "188"
   check_missing_requirement:
     passes: 3
     failures: 0
     tier: code
-    line: "184"
+    line: "192"
   check_tool_table:
     passes: 3
     failures: 0
     tier: code
-    line: "189"
+    line: "197"
   check_status_claude_cli:
     passes: 1
     failures: 0
     tier: code
-    line: "194"
+    line: "202"
   check_status_facts:
     passes: 172
     failures: 0
     tier: code
-    line: "197"
+    line: "205"
   check_facts:
     passes: 5
     failures: 0
     tier: code
-    line: "215"
+    line: "223"
   check_drafters:
     passes: 2
     failures: 0
     tier: code
-    line: "221"
+    line: "229"
   check_provider_registry:
     passes: 2
     failures: 0
     tier: code
-    line: "225"
+    line: "233"
   check_commit_signature:
     passes: 5
     failures: 0
     tier: code
-    line: "229"
+    line: "237"
   check_syntactic_class:
     passes: 1
     failures: 0
     tier: code
-    line: "236"
+    line: "244"
   check_settle_gates_the_relocated_tree:
     passes: 4
     failures: 0
     tier: code
-    line: "239"
+    line: "247"
   check_forge_aim:
     passes: 14
     failures: 0
     tier: code
-    line: "245"
+    line: "253"
   check_schema_layout:
     passes: 33
     failures: 0
     tier: schema
-    line: "258"
+    line: "266"
   check_keyword_roles:
     passes: 2
     failures: 0
     tier: schema
-    line: "262"
+    line: "270"
   check_schema_validity:
     passes: 18
     failures: 0
     tier: schema
-    line: "266"
+    line: "274"
   check_schema_meta_validity:
     passes: 18
     failures: 0
     tier: schema
-    line: "269"
+    line: "277"
   check_schema_single_version:
     passes: 18
     failures: 0
     tier: schema
-    line: "272"
+    line: "280"
   check_schema_changelogs:
     passes: 54
     failures: 0
     tier: schema
-    line: "275"
+    line: "283"
   check_versioned_schema_diagnostics:
     passes: 467
     failures: 0
     tier: schema
-    line: "280"
+    line: "288"
   check_validate_verdict:
     passes: 4
     failures: 0
     tier: code
-    line: "308"
+    line: "316"
   check_verdict_record:
     passes: 2
     failures: 0
     tier: code
-    line: "311"
+    line: "319"
   check_failing_record:
     passes: 4
     failures: 0
     tier: code
-    line: "314"
+    line: "322"
   check_verdict_line_names_family:
     passes: 1
     failures: 0
     tier: code
-    line: "320"
+    line: "328"
   check_site_lag:
     passes: 5
     failures: 0
     tier: code
-    line: "323"
+    line: "331"
   check_site_reads_rpus_co:
     passes: 4
     failures: 0
     tier: code
-    line: "329"
+    line: "337"
   check_server_standing:
     passes: 1
     failures: 0
     tier: code
-    line: "335"
+    line: "343"
   check_cli_surface:
-    passes: 632
+    passes: 633
     failures: 0
     tier: code
-    line: "338"
+    line: "346"
   check_cli_verb_help:
     passes: 138
     failures: 0
     tier: code
-    line: "373"
+    line: "381"
   check_cli_exclusive_classes:
     passes: 12
     failures: 0
     tier: code
-    line: "378"
+    line: "386"
   check_effects:
     passes: 3
     failures: 0
     tier: code
-    line: "381"
+    line: "389"
   check_acts_said_once:
     passes: 3
     failures: 0
     tier: code
-    line: "386"
+    line: "394"
   check_status_is_the_dry_run:
     passes: 1
     failures: 0
     tier: code
-    line: "391"
+    line: "399"
   check_gate_logs:
     passes: 4
     failures: 0
     tier: code
-    line: "394"
+    line: "402"
   check_record_is_the_launchers:
     passes: 1
     failures: 0
     tier: code
-    line: "400"
+    line: "408"
   check_record_names_read_once:
     passes: 1
     failures: 0
     tier: code
-    line: "403"
+    line: "411"
   check_reply:
     passes: 3
     failures: 0
     tier: code
-    line: "406"
+    line: "414"
   check_completions:
     passes: 10
     failures: 0
     tier: code
-    line: "410"
+    line: "418"
   check_walkthrough:
     passes: 1
     failures: 0
     tier: code
-    line: "417"
+    line: "425"
   check_required_files:
     passes: 9
     failures: 0
     tier: code
-    line: "420"
+    line: "428"
   check_pipeline_declarations:
     passes: 20
     failures: 0
     tier: code
-    line: "423"
+    line: "431"
   check_import_path:
     passes: 2
     failures: 0
     tier: code
-    line: "431"
+    line: "439"
   check_step_imports:
     passes: 2
     failures: 0
     tier: code
-    line: "435"
+    line: "443"
   check_root_handed:
     passes: 1
     failures: 0
     tier: code
-    line: "438"
+    line: "446"
   check_committed_tree:
     passes: 3
     failures: 0
     tier: code
-    line: "441"
+    line: "449"
   check_templates:
     passes: 2
     failures: 0
     tier: code
-    line: "446"
+    line: "454"
   check_xref:
     passes: 3
     failures: 0
     tier: code
-    line: "449"
+    line: "457"
   check_spelling:
     passes: 3
     failures: 0
     tier: code
-    line: "454"
+    line: "462"
   check_tier_contract:
     passes: 4
     failures: 0
     tier: code
-    line: "459"
+    line: "467"
   check_table_widths:
     passes: 1
     failures: 0
     tier: code
-    line: "465"
+    line: "473"
   check_layout:
     passes: 3
     failures: 0
     tier: code
-    line: "468"
+    line: "476"
   check_rehearsal_record:
     passes: 4
     failures: 0
     tier: code
-    line: "473"
+    line: "481"
   check_unlicensed_every_family:
     passes: 1
     failures: 0
     tier: code
-    line: "479"
+    line: "487"
   check_held_item_superseded:
     passes: 3
     failures: 0
     tier: code
-    line: "482"
+    line: "490"
   check_stage_promote:
     passes: 1
     failures: 0
     tier: code
-    line: "486"
+    line: "494"
   check_export_one_folder:
     passes: 1
     failures: 0
     tier: code
-    line: "489"
+    line: "497"
   check_unit_state:
     passes: 10
     failures: 0
     tier: code
-    line: "492"
+    line: "500"
   check_store:
     passes: 3
     failures: 0
     tier: code
-    line: "503"
+    line: "511"
   check_export_atoms:
     passes: 2
     failures: 0
     tier: code
-    line: "508"
+    line: "516"
   check_renamed_checkout:
     passes: 3
     failures: 0
     tier: code
-    line: "512"
+    line: "520"
   check_effective_acts:
     passes: 4
     failures: 0
     tier: code
-    line: "516"
+    line: "524"
   check_bytecode:
     passes: 3
     failures: 0
     tier: code
-    line: "521"
+    line: "529"
   check_screen_and_scratch:
     passes: 3
     failures: 0
     tier: code
-    line: "526"
+    line: "534"
   check_sweep:
     passes: 5
     failures: 0
     tier: code
-    line: "531"
+    line: "539"
   check_rooms_settle_each_with_its_own_memory:
     passes: 4
     failures: 0
     tier: code
-    line: "538"
+    line: "546"
   check_effect_lines_and_unprojected_page:
     passes: 2
     failures: 0
     tier: code
-    line: "541"
+    line: "549"
   check_migration_merge_order:
     passes: 3
     failures: 0
     tier: code
-    line: "545"
+    line: "553"
   check_migration_idempotent:
     passes: 1
     failures: 0
     tier: code
-    line: "548"
+    line: "556"
   check_migration_status_relays_steps:
     passes: 1
     failures: 0
     tier: code
-    line: "551"
+    line: "559"
   check_agent_memory_disposed:
     passes: 1
     failures: 0
     tier: code
-    line: "554"
+    line: "562"
   check_session_continued_apart:
     passes: 3
     failures: 0
     tier: code
-    line: "557"
+    line: "565"
   check_roots_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "560"
+    line: "568"
   check_stage_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "563"
+    line: "571"
   check_stage_layout_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "566"
+    line: "574"
   check_cache_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "569"
+    line: "577"
   check_indexing_judgement_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "572"
+    line: "580"
   check_unit_cache_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "575"
+    line: "583"
   check_spent_stage:
     passes: 1
     failures: 0
     tier: code
-    line: "578"
+    line: "586"
   check_unclaimed_staged_entry:
     passes: 1
     failures: 0
     tier: code
-    line: "581"
+    line: "589"
   check_library_handed_over:
     passes: 3
     failures: 0
     tier: code
-    line: "584"
+    line: "592"
   check_library_numbers_by_name:
     passes: 1
     failures: 0
     tier: code
-    line: "587"
+    line: "595"
   check_library_refused_is_uncapturable:
     passes: 1
     failures: 0
     tier: code
-    line: "590"
+    line: "598"
   check_library_rebuilds_from_the_record:
     passes: 1
     failures: 0
     tier: code
-    line: "593"
+    line: "601"
   check_library_rebuilt_holds_what_uncapturable_cannot:
     passes: 1
     failures: 0
     tier: code
-    line: "596"
+    line: "604"
   check_graft_is_a_mapping_or_a_list:
     passes: 5
     failures: 0
     tier: code
-    line: "599"
+    line: "607"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "602"
+    line: "610"
   check_reference:
     passes: 21
     failures: 0
     tier: schema
-    line: "605"
+    line: "613"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "611"
+    line: "619"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "617"
+    line: "625"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "620"
+    line: "628"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "625"
+    line: "633"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "628"
+    line: "636"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "642"
+    line: "650"
 
-checks[code+schema]: 359 types, 2169/2169 invocations passing
-checks[code]: 300 types, 1298/1298 invocations passing
+checks[code+schema]: 363 types, 2174/2174 invocations passing
+checks[code]: 304 types, 1303/1303 invocations passing
 checks[schema]: 59 types, 871/871 invocations passing
 
-dev gate: PASS - code+schema 2169/2169 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2174/2174 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate

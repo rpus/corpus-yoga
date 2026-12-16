@@ -377,13 +377,15 @@ def lacking_revision(placing: Placed, org: str | None, read: 'Reading | None' = 
 @dataclass(frozen=True)
 class Reading:
     """One held conversation against its library directory: the directory, or the pattern that
-    finds it where none is, what it holds, and each file handed over, its revisions placed."""
+    finds it where none is, what it holds, each file handed over, its revisions placed, and the
+    paths within the directory the earlier revisions of a Doc it minted stand at."""
     uuid: str
     key: str
     directory: Path | None
     folder: Path
     store: Shelf
     by_name: dict[str, list[Placed]]
+    kept: frozenset[str] = frozenset()
 
     def placings(self) -> list[Placed]:
         return [placing for placings in self.by_name.values() for placing in placings]
@@ -412,7 +414,7 @@ class Reading:
         records = {name for placing in self.placings() for name in (refusal_name(placing.own), rebuilt_name(placing.own))}
         known = {within for within, found in self.identified().items() if found is not None}
         return [within for within, path in self.store.files.items()
-                if within not in records and within not in known and (within.split('/', 1)[0] in (REBUILT, UNCAPTURABLE) or path.name not in names)]
+                if within not in records and within not in known and within not in self.kept and (within.split('/', 1)[0] in (REBUILT, UNCAPTURABLE) or path.name not in names)]
 
     def at(self, within: str) -> Path:
         return (self.directory or self.folder) / within
@@ -437,12 +439,12 @@ def record_of(uuid: str, captures: Path) -> dict | None:
     return record if isinstance(record, dict) else None
 
 
-def reading(uuid: str, title: str, handings: list[Handing], library: Path, captures: Path = CAPTURES) -> Reading:
+def reading(uuid: str, title: str, handings: list[Handing], library: Path, captures: Path = CAPTURES, kept: frozenset[str] = frozenset()) -> Reading:
     directory = find(uuid, library)
     store = shelf(directory)
     record = record_of(uuid, captures) if handings else None
     rebuilds = rebuild.rebuilt(record) if record is not None else {}
-    return Reading(uuid, f'{uuid[:8]} {title}'.rstrip(), directory, directory or library / f'*-{uuid[:8]}', store, placed(handings, store, rebuilds))
+    return Reading(uuid, f'{uuid[:8]} {title}'.rstrip(), directory, directory or library / f'*-{uuid[:8]}', store, placed(handings, store, rebuilds), kept)
 
 
 def lacking_of(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY) -> dict[str, tuple[Path, int]]:
@@ -490,15 +492,19 @@ class Status:
     lacking: dict[str, str] | str | None = None
     uncapturable: dict[str, str] | None = None
     unexplained: dict[str, str] | str | None = None
+    docs: dict[str, str] | None = None
     published: dict[str, str] | None = None
     acts: facts.Acts | None = None
 
 
 def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY, org: str | None = None,
-                 pages: tuple[list, dict[str, str], Path] | None = None) -> Status:
+                 pages: tuple[list, dict[str, str], Path] | None = None, store: Path | None = None) -> Status:
     """The library's status over the records and library given; `pages` is what publish.here
     reads - the versions owed, the dressing and the root they stand under - read from the room
-    where none is given."""
+    where none is given; `store` is the Doc store, the room's where none is given."""
+    import revision
+    owing = revision.owed(captures, exports, store)
+    kept = revision.kept_by_chat(owing)
     revisions = names = held_names = handing_conversations = 0
     lacking_by_conversation: dict[str, str] = {}
     refused_by_conversation: dict[str, str] = {}
@@ -507,7 +513,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     waits = False
     found: set[Path] = set()
     for uuid, (title, handings) in sorted(conversations(captures, exports).items(), key=lambda kv: kv[0]):
-        read = reading(uuid, title, handings, library, captures)
+        read = reading(uuid, title, handings, library, captures, kept.get(uuid, frozenset()))
         if read.directory is not None:
             found.add(read.directory)
         if read.by_name:
@@ -540,6 +546,8 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
             unexplained_by_conversation[directory.name] = facts.phrase('{n} held - no record holds its conversation', n=len(unheld))
     if waits:
         acts.append(fetch_act())
+    docs, doc_acts = revision.standing(owing, library)
+    acts += doc_acts
     import publish
     owing, dressed, page_root = pages if pages is not None else publish.here()
     published, page_acts = publish.standing(owing, dressed, page_root)
@@ -547,7 +555,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     said = facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
                         held=held_names, names=names, revisions=revisions, conversations=handing_conversations)
     return Status(said, lacking_by_conversation or facts.phrase('none'), refused_by_conversation or None, unexplained_by_conversation or facts.phrase('none'),
-                  published or None, facts.Acts(tuple(acts)) if acts else None)
+                  docs or None, published or None, facts.Acts(tuple(acts)) if acts else None)
 
 
 @dataclass
@@ -572,13 +580,15 @@ class Unresolved:
 
 
 def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY,
-                       org: str | None = None) -> Conversation | Unresolved:
+                       org: str | None = None, store: Path | None = None) -> Conversation | Unresolved:
     held_conversations = conversations(captures, exports)
     named = [uuid for uuid in held_conversations if uuid.startswith(prefix)]
     if len(named) != 1:
         return Unresolved(facts.Finding(facts.phrase('{id} names {n} held conversation(s) - a prefix names exactly one', id=prefix, n=len(named))))
     title, handings = held_conversations[named[0]]
-    read = reading(named[0], title, handings, library, captures)
+    import revision
+    kept = revision.kept_by_chat(revision.owed(captures, exports, store)).get(named[0], frozenset())
+    read = reading(named[0], title, handings, library, captures, kept)
     by = lambda placing: placing.handing.uuid or facts.phrase('no uuid in the record - {name} at {at}', name=placing.handing.name, at=placing.handing.at)  # noqa: E731
     revisions = {by(placing): lacking_revision(placing, org, read) for placing in read.lacking()}
     refused = {by(placing): refused_revision(placing, read) for placing in read.refused()}
