@@ -2124,6 +2124,59 @@ def check_library_rebuild_follows_copies(run) -> None:
         None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuild_follows_copies')
 
 
+@check(tier='code', on=['src/main/cli/library'], says=('library.rebuild_reads_commands_as_the_shell',))
+def check_library_rebuild_reads_commands_as_the_shell(run) -> None:
+    """The replay reads a bash_tool command as the shell does - its quoting, its operators, its
+    comments and each heredoc - so that every write a command makes to a file is seen: one it can
+    follow is made, one it cannot leaves the text unknown, and no later handing is rebuilt with an
+    earlier one's bytes (issues/1302). Over a planted record: V.swift edited by a sed -i whose
+    script holds a ; inside its quotes; M.swift written by a heredoc to cat whose redirect follows
+    it, under a comment holding an apostrophe, then appended to by a second; T.txt written by a
+    heredoc to tee; R.txt overwritten by a program's output beside a 2>&1; U.txt named by a
+    command whose quote never closes; S.py named by a python script given as a heredoc, which may
+    rewrite it; D.tex named by pdflatex, which only reads it."""
+    def use(at, name, uid, **inp):
+        return {'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at}
+
+    def done(uid, handed=()):
+        return {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False,
+                'content': [{'type': 'text', 'text': 'ok'}] + [{'type': 'local_resource', 'file_path': path, 'uuid': file} for path, file in handed]}
+
+    home = '/home/claude'
+    record = {'uuid': 'c7cccccc-0000-4000-8000-000000000007', 'name': 'seventh', 'chat_messages': [
+        {'uuid': 'a1', 'parent_message_uuid': None, 'sender': 'assistant', 'created_at': 't01', 'content': [
+            use('t01', 'create_file', 'c1', path=f'{home}/V.swift', file_text='let a = filmA\n'), done('c1'),
+            use('t02', 'present_files', 'p1', filepaths=[f'{home}/V.swift']), done('p1', [(f'{home}/V.swift', 'v1')]),
+            use('t03', 'bash_tool', 'b1', command=f"sed -i 's/filmA/itemA/g; s/filmB/itemB/g' {home}/V.swift && grep -n itemA {home}/V.swift"), done('b1'),
+            use('t04', 'present_files', 'p2', filepaths=[f'{home}/V.swift']), done('p2', [(f'{home}/V.swift', 'v2')]),
+            use('t05', 'bash_tool', 'b2', command=f"# the model's file\ncat <<'EOF' > {home}/M.swift\nit's here\nEOF\ncat >> {home}/M.swift << EOF\nmore\nEOF"), done('b2'),
+            use('t06', 'present_files', 'p3', filepaths=[f'{home}/M.swift']), done('p3', [(f'{home}/M.swift', 'um')]),
+            use('t07', 'bash_tool', 'b3', command=f"tee {home}/T.txt << 'EOF' > /dev/null\nteed\nEOF"), done('b3'),
+            use('t08', 'present_files', 'p4', filepaths=[f'{home}/T.txt']), done('p4', [(f'{home}/T.txt', 'ut')]),
+            use('t09', 'create_file', 'c2', path=f'{home}/R.txt', file_text='r\n'), done('c2'),
+            use('t10', 'bash_tool', 'b4', command=f'python3 gen.py >{home}/R.txt 2>&1'), done('b4'),
+            use('t11', 'present_files', 'p5', filepaths=[f'{home}/R.txt']), done('p5', [(f'{home}/R.txt', 'ur')]),
+            use('t12', 'create_file', 'c3', path=f'{home}/U.txt', file_text='u\n'), done('c3'),
+            use('t13', 'bash_tool', 'b5', command=f'echo "unclosed > {home}/U.txt'), done('b5'),
+            use('t14', 'present_files', 'p6', filepaths=[f'{home}/U.txt']), done('p6', [(f'{home}/U.txt', 'uu')]),
+            use('t15', 'create_file', 'c4', path=f'{home}/S.py', file_text='s\n'), done('c4'),
+            use('t16', 'bash_tool', 'b6', command=f"python3 - << 'EOF'\nopen('{home}/S.py', 'w').write('t')\nEOF"), done('b6'),
+            use('t17', 'present_files', 'p7', filepaths=[f'{home}/S.py']), done('p7', [(f'{home}/S.py', 'us')]),
+            use('t18', 'create_file', 'c5', path=f'{home}/D.tex', file_text='d\n'), done('c5'),
+            use('t19', 'bash_tool', 'b7', command=f'cd {home} && pdflatex D.tex'), done('b7'),
+            use('t20', 'present_files', 'p8', filepaths=[f'{home}/D.tex']), done('p8', [(f'{home}/D.tex', 'ud')])]}]}
+    try:
+        import rebuild
+        got = {uuid: (made.text, made.why) for uuid, made in rebuild.rebuilt(record).items()}
+    except (ImportError, AttributeError, TypeError) as missing:
+        got = {'error': repr(missing)}
+    cannot = 'a command the replay cannot follow writes it'
+    want = {'v1': ('let a = filmA\n', None), 'v2': (None, cannot), 'um': ("it's here\nmore\n", None), 'ut': ('teed\n', None),
+            'ur': (None, cannot), 'uu': (None, 'a command the replay cannot read names it'), 'us': (None, cannot), 'ud': ('d\n', None)}
+    run('library: the replay reads a command as the shell does - quotes, operators, comments, heredocs', got == want,
+        None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuild_reads_commands_as_the_shell')
+
+
 @check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/rebuild.json'], says=('rebuild.remakes_its_folders_from_data_input',))
 def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
     """corpus-yoga browser rebuild remakes data/output/claude/chat/rebuilt/ whole from what data/input
