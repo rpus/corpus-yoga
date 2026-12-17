@@ -1583,6 +1583,42 @@ def check_capture_stages_files(run) -> None:
         check='validate.unrestricted_family_admits_any_file')
 
 
+@check(tier='code', says=('promote.id_takes_each_unit_of_its_id',), on=['src/main/corpus.py'])
+def check_promote_id_takes_each_unit_of_its_id(run) -> None:
+    """corpus-yoga browser promote --provider claude --id <prefix> takes every staged unit whose
+    address carries the one id the prefix names - a chat's record and each file captured with it,
+    each a unit of its own (issues/1300) - and refuses a prefix that names two ids. Held over
+    corpus.extent in process, the stage planted with two chats' records and one file of the
+    first."""
+    import contextlib
+    import io
+    import tempfile
+    import corpus
+    first, second = 'c6aaaaaa-0000-4000-8000-000000000006', 'c6bbbbbb-0000-4000-8000-000000000006'
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        stage = Path(scratch)
+        for chat in (first, second):
+            (stage / 'claude' / 'chat' / 'API-capture' / chat).mkdir(parents=True)
+            (stage / 'claude' / 'chat' / 'API-capture' / chat / f'{chat}.json').write_text('{}')
+        (stage / 'claude' / 'chat' / 'presented-file' / first).mkdir(parents=True)
+        (stage / 'claude' / 'chat' / 'presented-file' / first / 'a-v1.pdf').write_text('a')
+        staged = corpus.STAGED
+        setattr(corpus, 'STAGED', stage)
+        try:
+            for case, prefix in (('one id', 'c6aa'), ('two ids', 'c6')):
+                try:
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        found[case] = sorted(u.address.as_posix() for u in corpus.extent('browser', 'claude', False, prefix))
+                except SystemExit:
+                    found[case] = 'refused'
+        finally:
+            setattr(corpus, 'STAGED', staged)
+    want = {'one id': [f'claude/chat/API-capture/{first}', f'claude/chat/presented-file/{first}/a-v1.pdf'], 'two ids': 'refused'}
+    run("promote: --id takes every staged unit carrying the one id it names - a chat's record and each file captured with it",
+        found == want, None if found == want else f'found {found}, where {want}', check='promote.id_takes_each_unit_of_its_id')
+
+
 @check(tier='code', says=('browser.capture_ends_counting_files_not_fetched',), on=['src/main/cli/browser/capture.py'])
 def check_capture_ends_counting_files_not_fetched(run) -> None:
     """A capture's last line counts the files it did not fetch beside the conversations it

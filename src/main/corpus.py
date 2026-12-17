@@ -883,8 +883,9 @@ def superseded_held(rows: list[Judged]) -> dict[str, object]:
 
 def extent(noun: str, provider: str | None, everything: bool, unit_id: str | None) -> list[Unit]:
     """The staged units a noun's promote names: every unit under the noun's roots, or one
-    provider's, or one unit of that provider by a prefix of a component of its address - never a
-    prefix without its provider, whose shape does not say whose unit it is."""
+    provider's, or the units of that provider whose address carries the one id a prefix names - a
+    chat's record and each file captured with it (issues/1300) - never a prefix without its
+    provider, whose shape does not say whose unit it is."""
     if unit_id is not None and provider is None:
         sys.exit('error: --id names a unit within a provider - say which with --provider')
     roots = roots_of(noun)
@@ -900,9 +901,10 @@ def extent(noun: str, provider: str | None, everything: bool, unit_id: str | Non
     if unit_id is None:
         return chosen
     hits = [u for u in chosen if any(part.startswith(unit_id) for part in u.address.parts[1:])]
-    if len(hits) != 1:
-        names = ', '.join(str(u.address) for u in hits) or 'nothing'
-        sys.exit(f'error: --id {unit_id!r} names {len(hits)} staged unit(s) of {provider}: {names} - '
+    ids = sorted({part for u in hits for part in u.address.parts[1:] if part.startswith(unit_id)})
+    if len(ids) != 1:
+        names = ', '.join(ids) or 'nothing'
+        sys.exit(f'error: --id {unit_id!r} names {len(ids)} id(s) among the staged units of {provider}: {names} - '
                  f'--id names one; corpus-yoga {noun} lists them')
     return hits
 
