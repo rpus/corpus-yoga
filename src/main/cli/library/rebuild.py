@@ -8,13 +8,17 @@ each tool result that hands a file over. The sandbox the calls ran in is one mac
 branch a message is on, so every call is replayed in the order it was made - its start_timestamp,
 else its message's created_at - and a file handed over is rebuilt as the text its path held when
 it was. A bash_tool command is followed where it writes a file by a heredoc (cat > path << 'END'),
-copies one by cp or moves one by mv; any other write to a path - sed -i, a redirect, a program's
-output - leaves its text unknown until a whole text is written to it again. Each view result is
+copies one by cp or moves one by mv - a directory by -r, each file a wildcard matches in its
+directory, several sources into a directory; any other write to a path - sed -i, a redirect, a
+program's output - leaves its text unknown until a whole text is written to it again. present_files
+copies each file it is given to the path its result hands over. Each view result is
 evidence: a line it shows that the replayed text does not hold leaves the text unknown, as does an
 edit claude.ai answered as done whose old text the replay finds other than once - the record
 misses a call.
 """
+import fnmatch
 import re
+import shlex
 import sys
 from dataclasses import dataclass
 from pathlib import PurePosixPath
@@ -24,7 +28,6 @@ import facts
 
 HOME = '/home/claude'
 HEREDOC = re.compile(r"""cat\s*>\s*(\S+)\s*<<-?\s*['"]?(\w+)['"]?\n(.*?)\n\2(?:\n|$)""", re.S)
-COPY = re.compile(r'(?:^|[;&|]\s*|\s)(cp|mv)\s+(?:-\w+\s+)*(\S+)\s+(\S+)\s*$')
 WRITES = re.compile(r'(?:>>?\s*|sed\s+-i\S*\s+(?:\S+\s+)*?|tee\s+(?:-a\s+)?)(\S+)')
 VIEWED = re.compile(r'^\s*(\d+)\t(.*)$')
 
@@ -78,6 +81,14 @@ class Sandbox:
         else:
             self.lose(target, self.unknown.get(source, facts.phrase('no call the record holds writes its text')))
 
+    def paths(self) -> set[str]:
+        """Every path the replay has seen written."""
+        return set(self.text) | set(self.unknown)
+
+    def directory(self, path: str) -> bool:
+        """Whether a path the replay has seen written stands beneath `path`."""
+        return any(known.startswith(path + '/') for known in self.paths())
+
     def at(self, path: str) -> Rebuilt:
         if path in self.text:
             return Rebuilt(path, self.text[path], None)
@@ -91,18 +102,71 @@ def command(sandbox: Sandbox, line: str) -> None:
     for heredoc in heredocs:
         sandbox.write(absolute(heredoc.group(1)), heredoc.group(3) + '\n')
     for clause in re.split(r'\n|&&|;|\|\|', rest):
-        moved = COPY.search(clause.strip())
-        if moved:
-            verb, source, target = moved.group(1), absolute(moved.group(2)), moved.group(3)
-            target = absolute(target + PurePosixPath(source).name if target.endswith('/') else target)
-            sandbox.copy(source, target)
-            if verb == 'mv':
-                sandbox.lose(source, facts.phrase('a command the replay cannot follow writes it'))
+        if copied(sandbox, clause):
             continue
         for written in WRITES.finditer(clause):
             path = absolute(written.group(1))
             if path in sandbox.text or path in sandbox.unknown:
                 sandbox.lose(path, facts.phrase('a command the replay cannot follow writes it'))
+
+
+def copied(sandbox: Sandbox, clause: str) -> bool:
+    """One clause replayed where it is a cp or an mv - every source a wildcard matches in its
+    directory, a directory by -r, into a directory where the target is one or several sources are
+    given; whether it was one."""
+    try:
+        words = shlex.split(clause, comments=True)
+    except ValueError:
+        return False
+    starts = [n for n, word in enumerate(words) if word in ('cp', 'mv') and (n == 0 or words[n - 1].endswith('|') or words[n - 1] == 'sudo')]
+    if not starts:
+        return False
+    verb, given = words[starts[0]], words[starts[0] + 1:]
+    flags = [word for word in given if word.startswith('-')]
+    operands = [word for word in given if not word.startswith('-')]
+    if len(operands) < 2:
+        return False
+    recursive = any(set(flag.lstrip('-')) & set('rRa') for flag in flags if not flag.startswith('--')) or '--recursive' in flags
+    *patterns, named = operands
+    target = absolute(named.rstrip('/') or '/')
+    sources = [found for pattern in patterns for found in expanded(sandbox, absolute(pattern))]
+    into = named.endswith('/') or len(patterns) > 1 or sandbox.directory(target) or any(c in ''.join(patterns) for c in '*?[')
+    for source in sources:
+        landing = f'{target}/{PurePosixPath(source).name}' if into else target
+        if sandbox.directory(source) and source not in sandbox.paths():
+            if not recursive and verb == 'cp':
+                continue
+            for known in sorted(sandbox.paths()):
+                if known.startswith(source + '/'):
+                    sandbox.copy(known, landing + known[len(source):])
+                    if verb == 'mv':
+                        sandbox.lose(known, facts.phrase('a command the replay cannot follow writes it'))
+        else:
+            sandbox.copy(source, landing)
+            if verb == 'mv':
+                sandbox.lose(source, facts.phrase('a command the replay cannot follow writes it'))
+    return True
+
+
+def expanded(sandbox: Sandbox, pattern: str) -> list[str]:
+    """The paths a source names: each the replay has seen written in the pattern's directory that a
+    wildcard matches, or the source itself."""
+    if not any(c in pattern for c in '*?['):
+        return [pattern]
+    depth = pattern.count('/')
+    return sorted(known for known in sandbox.paths() if known.count('/') == depth and fnmatch.fnmatchcase(known, pattern))
+
+
+def presented(sandbox: Sandbox, given: dict, block: dict) -> None:
+    """A present_files result replayed: each file it was given copied to the path the result hands
+    it over at, paired in order."""
+    paths = [path for path in given.get('filepaths') or [] if isinstance(path, str)]
+    handed_over = [path for path, _ in handed(block)]
+    if len(paths) != len(handed_over):
+        return
+    for source, target in zip(paths, handed_over):
+        if absolute(source) != absolute(target):
+            sandbox.copy(absolute(source), absolute(target))
 
 
 def viewed(sandbox: Sandbox, path: str, result: str) -> None:
@@ -156,6 +220,8 @@ def rebuilt(conversation: dict) -> dict[str, Rebuilt]:
                 command(sandbox, given.get('command', ''))
             elif use.get('name') == 'view' and given.get('path') is not None:
                 viewed(sandbox, absolute(given['path']), said(block))
+            elif use.get('name') == 'present_files':
+                presented(sandbox, given, block)
         for path, uuid in handed(block):
             if uuid:
                 out[uuid] = sandbox.at(absolute(path))
