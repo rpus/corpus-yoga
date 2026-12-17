@@ -4,7 +4,10 @@
     "markdownConversation",
     "claude/readResponse",
     "claude/exportMetadata",
-    "claude/openResponse"
+    "claude/openResponse",
+    "claude/uploadedFile",
+    "claude/presentedFile",
+    "claude/downloadRefusal"
   ],
   "input": "data/input/<provider>/chat/<qualifier>-capture",
   "provider": {
@@ -52,6 +55,70 @@
         "unit": "live",
         "families": [
           "claude/openResponse"
+        ],
+        "extra_unit": "",
+        "extra_families": [],
+        "companion": "",
+        "record": "",
+        "subject_depth": 2
+      },
+      {
+        "input": "data/input/claude/chat/uploaded-file",
+        "input_glob": "*/*",
+        "extra_input_glob": "",
+        "measure": "whole",
+        "extra_measure": "",
+        "unit": "upload",
+        "families": [
+          "claude/uploadedFile"
+        ],
+        "extra_unit": "",
+        "extra_families": [],
+        "companion": "",
+        "record": "",
+        "subject_depth": 2
+      },
+      {
+        "input": "data/input/claude/chat/presented-file",
+        "input_glob": "*/*",
+        "extra_input_glob": "",
+        "measure": "whole",
+        "extra_measure": "",
+        "unit": "presentation",
+        "families": [
+          "claude/presentedFile"
+        ],
+        "extra_unit": "",
+        "extra_families": [],
+        "companion": "",
+        "record": "",
+        "subject_depth": 2
+      },
+      {
+        "input": "data/input/claude/chat/download-refusal",
+        "input_glob": "*/*",
+        "extra_input_glob": "",
+        "measure": "whole",
+        "extra_measure": "",
+        "unit": "download-refusal",
+        "families": [
+          "claude/downloadRefusal"
+        ],
+        "extra_unit": "",
+        "extra_families": [],
+        "companion": "",
+        "record": "",
+        "subject_depth": 2
+      },
+      {
+        "input": "data/input/claude/code/download-refusal",
+        "input_glob": "*/*",
+        "extra_input_glob": "",
+        "measure": "whole",
+        "extra_measure": "",
+        "unit": "page-download-refusal",
+        "families": [
+          "claude/downloadRefusal"
         ],
         "extra_unit": "",
         "extra_families": [],

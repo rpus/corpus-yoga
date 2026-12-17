@@ -1,7 +1,7 @@
 """
 api.py - the claude mechanism of the browser capture: a conversation's JSON fetched
 from the claude.ai API through Safari, and the conversation's record completed with
-the files the JSON names (issues/422), deposited into the artifact library. Called by
+the files the JSON names (issues/422), deposited into the stage beside it (issues/1300). Called by
 capture.py for a claude capture; gemini has no API and no counterpart here.
 """
 import json
@@ -73,32 +73,19 @@ def asset_handles(conv_json):
     return out
 
 
-_LIBRARY = None   # (dir_for, dressing) once per run — set on the first claude capture
-
-
-def _library():
-    """The artifact library face, once per run (issues/421, issues/422): dir_for and the
-    corpus dressing map, imported lazily so gemini sweeps never touch it."""
-    global _LIBRARY
-    if _LIBRARY is None:
-        from library import dir_for, dressing, migration_note  # one authority (issues/421)
-        migration_note()
-        _LIBRARY = (dir_for, dressing(tier.DATA / 'output' / 'markdown'))
-    return _LIBRARY
-
-
-def deposit(url, name, lib_dir, notes):
-    """One file fetched in the front claude.ai page and moved into the library directory under
-    `name`, never over a file standing there; whether a regular file stands there after - a
-    failed asset is a note, never a failed capture."""
+def deposit(url, name, lib_dir, refused_dir, notes):
+    """One file fetched in the front claude.ai page and moved into the conversation's staged
+    directory of its species under `name`, never over a file standing there, or claude.ai's
+    refusal of it written into the conversation's staged refusal directory; whether a regular file
+    stands there after - a failed asset is a note, never a failed capture."""
     lib_rel = rel(lib_dir)
     print(f'  file: {name} ← {url} → {lib_rel}/')
     got = safari_fetch_asset(url, name)
     if isinstance(got, Refused):
-        from library import CLAUDE, refusal_name, refusal_text
-        (lib_dir / refusal_name(name)).parent.mkdir(parents=True, exist_ok=True)
-        (lib_dir / refusal_name(name)).write_text(refusal_text(CLAUDE + url, got.status, got.message,
-                                                              time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())))
+        from library import CLAUDE, refusal_file, refusal_text
+        refused_dir.mkdir(parents=True, exist_ok=True)
+        (refused_dir / refusal_file(name)).write_text(refusal_text(CLAUDE + url, got.status, got.message,
+                                                                   time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())))
         notes.append(facts.phrase('file {name} not fetched - claude.ai answered {status} {message}',
                                   name=name, status=got.status, message=got.message or facts.phrase('nothing')))
         return False
@@ -123,26 +110,30 @@ def deposit(url, name, lib_dir, notes):
 def complete_files(conv_id, api_dir):
     """A capture COMPLETES the conversation's record (issues/422): the JSON names the
     conversation's files - uploads, documents and images, and each revision of each file
-    Claude handed over (issues/1247) - so the same visit fetches whatever the artifact library
-    lacks and deposits it uuid-keyed, a handed-over revision at its own <stem>-v<n><ext>.
-    The library gap is the work-list - a complete library costs nothing. Returns
-    (fetched, not fetched, notes): a failed asset is a note and a count in the conversation's
-    line, not a failed capture - the JSON is the record; the files are its belongings."""
-    from library import file_request, handings_of, organization, placed, shelf
+    Claude handed over (issues/1247) - so the same visit fetches whatever the stores and the stage
+    lack and deposits it in the stage, in the store of its species, uuid-keyed - an upload under
+    uploaded-file, a revision Claude presented under presented-file at its own <stem>-v<n><ext>,
+    claude.ai's answer to a refused one under download-refusal - for corpus-yoga browser promote to take
+    into data/input (issues/1300). The gap is the work-list - a complete store costs nothing.
+    Returns (fetched, not fetched, notes): a failed asset is a note and a count in the
+    conversation's line, not a failed capture - the JSON is the record; the files are its
+    belongings."""
+    from library import INPUT, LIBRARY, PRESENTED, REFUSED, UPLOADED, file_request, find, handings_of, organization, placed, shelf, species_dir
     j = api_dir / f'{conv_id}.json'
     if not j.is_file():
         return 0, 0, []
     conversation = json.loads(j.read_text())
     handles = asset_handles(conversation)
-    dir_for, dressing = _library()
-    lib_dir = dir_for(conv_id, dressing.get(conv_id, ''))
-    lacking = [(placing.own, placing.handing.uuid) for placings in placed(handings_of(conversation, True), shelf(lib_dir)).values()
+    stage = tier.STAGE_INPUT
+    refused_dir = species_dir(stage, REFUSED, conv_id)
+    store = shelf(find(conv_id, LIBRARY), conv_id, INPUT, stage)
+    lacking = [(placing.own, placing.handing.uuid) for placings in placed(handings_of(conversation, True), store).values()
                for placing in placings if placing.wanted and placing.handing.uuid is not None]
     fetched, asked, notes = 0, 0, []
     for url, name in handles:
-        if not (lib_dir / name).exists():
+        if name not in store.files:
             asked += 1
-            fetched += deposit(url, name, lib_dir, notes)
+            fetched += deposit(url, name, species_dir(stage, UPLOADED, conv_id), refused_dir, notes)
     org = organization() if lacking else None
     if org is None:
         if not lacking:
@@ -152,5 +143,5 @@ def complete_files(conv_id, api_dir):
         return fetched, asked - fetched + len(lacking), notes
     for own, uuid in lacking:
         asked += 1
-        fetched += deposit(file_request(org, uuid), own, lib_dir, notes)
+        fetched += deposit(file_request(org, uuid), own, species_dir(stage, PRESENTED, conv_id), refused_dir, notes)
     return fetched, asked - fetched, notes

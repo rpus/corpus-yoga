@@ -1765,9 +1765,10 @@ def check_library_handed_over(run) -> None:
         (library / '9-gone-dddddddd').mkdir()
         (library / '9-gone-dddddddd' / 'x.txt').write_text('unheld')
         try:
-            said = status.status_facts(root / 'captures', root / 'exports', library, org='ORG', pages=([], {}, root / 'code'))
-            unorganized = status.status_facts(root / 'captures', root / 'exports', library, org=None, pages=([], {}, root / 'code'))
-            asked = {key: status.conversation_facts(prefix, root / 'captures', root / 'exports', library, org)
+            stores = {'captured': root / 'captured', 'staged': root / 'staged'}
+            said = status.status_facts(root / 'captures', root / 'exports', library, org='ORG', pages=([], {}, root / 'code'), **stores)
+            unorganized = status.status_facts(root / 'captures', root / 'exports', library, org=None, pages=([], {}, root / 'code'), **stores)
+            asked = {key: status.conversation_facts(prefix, root / 'captures', root / 'exports', library, org, **stores)
                      for key, prefix, org in (('first', first[:6], 'ORG'), ('second', second, 'ORG'), ('unorganized', first[:6], None))}
         except (TypeError, AttributeError) as e:
             run('library: each conversation lacking a file is said in one line, and the revisions it lacks as the capture\'s work-list', False,
@@ -1789,7 +1790,9 @@ def check_library_handed_over(run) -> None:
     capture_line = lambda conversation: spell.line('browser', 'capture', provider='claude', id=conversation)   # noqa: E731
     fetch_line = spell.line('browser', 'fetch', provider='claude')
     offered = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
-    want_offered = {capture_line(first): {f'{held_dir}/a-v1.pdf': 1, f'{held_dir}/b-v1.pdf': 1}, capture_line(second): {f'{library}/*-{second[:8]}/c-v1.txt': 1}}
+    presented = f'{root}/staged/claude/chat/presented-file'
+    want_offered = {capture_line(first): {f'{presented}/{first}/a-v1.pdf': 1, f'{presented}/{first}/b-v1.pdf': 1},
+                    capture_line(second): {f'{presented}/{second}/c-v1.txt': 1}}
     unorganized_offered = sorted(status.facts.now_of(unorganized).get('MAY', {}))
     offers = offered == want_offered and unorganized_offered == [fetch_line] and plain(unorganized) == want
     run('library: the capture of each conversation lacking a revision is offered with the names it writes, and with no organization recorded, the fetch that records it', offers,
@@ -1843,23 +1846,24 @@ def check_library_numbers_by_name(run) -> None:
         beneath = root / 'library' / f'1-third-{conversation[:8]}' / 'kept'
         beneath.mkdir(parents=True)
         (beneath / 'x.txt').write_text('beneath')
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'))
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'),
+                                   captured=root / 'captured', staged=root / 'staged')
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     numbered = next(iter(acts.values()), None)
-    held_dir = beneath.parent
-    want = {f'{held_dir}/{name}': 1 for name in ('README-v1.md', 'README-v2.md', 'README-v3.md')}
+    want = {f'{root}/staged/claude/chat/presented-file/{conversation}/{name}': 1 for name in ('README-v1.md', 'README-v2.md', 'README-v3.md')}
     run('library: the revisions of a name are numbered across every path that handed it over, and a name is held at any depth of the library directory',
         numbered == want, None if numbered == want else f'the capture would write {numbered!r}, where {want!r}', check='library.revisions_numbered_by_name')
 
 
 @check(tier='code', on=['src/main/cli/library'], says=('library.refused_is_uncapturable',))
 def check_library_refused_is_uncapturable(run) -> None:
-    """A revision whose uncapturable/<stem>-v<n><ext>.txt stands in the conversation's library
-    directory was refused when a capture asked for it, and the file holds the answer claude.ai
-    gave: the library says it under uncapturable, with that answer, and neither counts it lacking
-    nor offers a capture of it, and the record is explained (issues/1270, issues/1273). Over a
-    planted capture that hands x.svg and y.txt over once each, x.svg refused and no call in the
-    record writing its text."""
+    """A revision whose <stem>-v<n><ext>.txt stands in the conversation's folder of the refusal store
+    was refused when a capture asked for it, and the file holds the answer claude.ai gave:
+    the library says it under uncapturable, with that answer, and neither counts it lacking nor
+    offers a capture of it, and the record is explained (issues/1270, issues/1273); the capture of
+    what it lacks is offered over the stage's presented-file store, and the folder that lacks it
+    is the store's (issues/1300). Over a planted capture that hands x.svg and y.txt over once each, x.svg refused,
+    its answer promoted into the store, and no call in the record writing its text."""
     import importlib.util
     import tempfile
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
@@ -1876,26 +1880,25 @@ def check_library_refused_is_uncapturable(run) -> None:
         root = Path(scratch).resolve()
         (root / 'captures' / conversation).mkdir(parents=True)
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
-        directory = root / 'library' / f'1-fourth-{conversation[:8]}'
+        directory = root / 'captured' / 'claude' / 'chat' / 'download-refusal' / conversation
+        stores = {'captured': root / 'captured', 'staged': root / 'staged'}
         directory.mkdir(parents=True)
-        (directory / 'uncapturable').mkdir()
-        (directory / 'uncapturable' / 'x-v1.svg.txt').write_text(refusal)
-        record = (directory / 'uncapturable' / 'x-v1.svg.txt').relative_to(directory).as_posix()
-        rebuilt = (directory / 'rebuilt' / 'x-v1.svg').relative_to(directory).as_posix()
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'))
-        asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', root / 'library', org='ORG')
-        lacking = status.lacking_of(root / 'captures', root / 'exports', root / 'library')
+        (directory / 'x-v1.svg.txt').write_text(refusal)
+        record, rebuilt = status.refusal_name('x-v1.svg'), status.rebuilt_name('x-v1.svg')
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
+        asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', root / 'library', org='ORG', **stores)
+        lacking = status.lacking_of(root / 'captures', root / 'exports', root / 'library', **stores)
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     uncapturable = getattr(said, 'uncapturable', None)
-    want_status = {'c4cccccc fourth': "1 revision(s) refused - claude.ai's answer to each stands in uncapturable/"}
+    want_status = {'c4cccccc fourth': f"1 revision(s) refused - claude.ai's answer to each stands in {directory}/"}
     revisions = getattr(asked, 'uncapturable', None)
     standing = {uuid: revision.standing.found for uuid, revision in revisions.items()} if isinstance(revisions, dict) else revisions
     want_standing = {'u1': {record: '404 Missing files on 2026-12-14T12:20:00Z',
                             rebuilt: 'not rebuildable - no call the record holds writes its text'}}
     still = sorted(asked.lacking) if isinstance(getattr(asked, 'lacking', None), dict) else getattr(asked, 'lacking', None)
-    whole = (uncapturable == want_status and offered == {f'{directory}/y-v1.txt': 1} and said.unexplained == status.facts.phrase('none')
-             and standing == want_standing and still == ['u2'] and lacking == {conversation: (directory, 1)})
+    whole = (uncapturable == want_status and offered == {f'{root}/staged/claude/chat/presented-file/{conversation}/y-v1.txt': 1} and said.unexplained == status.facts.phrase('none')
+             and standing == want_standing and still == ['u2'] and lacking == {conversation: (root / 'captured' / 'claude' / 'chat' / 'presented-file' / conversation, 1)})
     run('library: a revision claude.ai refused is said under uncapturable with its answer, and neither lacking nor offered', whole,
         None if whole else (f'the status says uncapturable {uncapturable!r}, offers {offered!r}, unexplained {said.unexplained!r}; '
                             f'the conversation says uncapturable {standing!r}, lacking {still!r}; lacking_of reads {lacking!r}'),
@@ -1978,18 +1981,20 @@ def check_library_rebuilt_holds_what_uncapturable_cannot(run) -> None:
             (root / 'captures' / conversation).mkdir(parents=True)
             (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(session))
             directory = root / 'library' / f'1-fifth-{conversation[:8]}'
-            (directory / 'uncapturable').mkdir(parents=True)
+            refused = root / 'captured' / 'claude' / 'chat' / 'download-refusal' / conversation
+            stores = {'captured': root / 'captured', 'staged': root / 'staged'}
+            refused.mkdir(parents=True)
             for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
-                (directory / 'uncapturable' / f'{own}.txt').write_text(refusal)
-            (directory / 'kept').mkdir()
+                (refused / f'{own}.txt').write_text(refusal)
+            (directory / 'kept').mkdir(parents=True)
             (directory / 'kept' / 'draft.tex').write_text('a\nc\n')
-            before = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'))
+            before = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
             offered = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(before).get('MAY', {}).items()}
-            made = status.rebuild_all(root / 'captures', root / 'exports', root / 'library')
+            made = status.rebuild_all(root / 'captures', root / 'exports', root / 'library', dressed={}, **stores)
             written = sorted(str(path.relative_to(directory)) for path in made)
-            again = status.rebuild_all(root / 'captures', root / 'exports', root / 'library')
-            after = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'))
-            asked = status.conversation_facts('c5cc', root / 'captures', root / 'exports', root / 'library', org='ORG')
+            again = status.rebuild_all(root / 'captures', root / 'exports', root / 'library', dressed={}, **stores)
+            after = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
+            asked = status.conversation_facts('c5cc', root / 'captures', root / 'exports', root / 'library', org='ORG', **stores)
             text = (directory / 'rebuilt' / 'x-v1.tex').read_text() if (directory / 'rebuilt' / 'x-v1.tex').is_file() else None
     except (AttributeError, TypeError, KeyError) as missing:
         run('library: a refused revision the record rebuilds is rebuilt, and only what none rebuilds stays uncapturable', False,
@@ -1998,7 +2003,7 @@ def check_library_rebuilt_holds_what_uncapturable_cannot(run) -> None:
     rebuild_line = status.spell.line('browser', 'rebuild')
     want_offer = {f'{directory}/rebuilt/x-v1.tex': 1}
     key = 'c5cccccc fifth'
-    want_after_uncapturable = {key: "2 revision(s) refused - claude.ai's answer to each stands in uncapturable/"}
+    want_after_uncapturable = {key: f"2 revision(s) refused - claude.ai's answer to each stands in {refused}/"}
     identified = getattr(asked, 'identified', None)
     whole = (offered.get(rebuild_line) == want_offer and written == ['rebuilt/x-v1.tex'] and again == [] and text == 'a\nb\n'
              and rebuild_line not in status.facts.now_of(after).get('MAY', {}) and after.uncapturable == want_after_uncapturable

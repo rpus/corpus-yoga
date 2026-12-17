@@ -18,6 +18,7 @@ import jsonschema
 from urllib.parse import unquote
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT4
+from schema_walk import restrictions
 
 
 def parse_arg(arg):
@@ -167,11 +168,14 @@ def fault(data_path, schema_path, data_ptr='', schema_ptr=''):
     Pointer (path) and as steps, the rule it fails - the keyword and its value - what the
     datum held there that the rule refused (holds, issues/1141), and the schema node whose
     keyword found it (schema), a JSON Pointer in the same form. A schema error is a fault
-    with its message alone."""
-    with open(data_path) as f:
-        data = follow_pointer(json.load(f), data_ptr)
+    with its message alone. A schema that restricts nothing - its keywords annotations alone -
+    admits every datum, JSON or not, and the datum is never read (issues/1300)."""
     with open(schema_path) as f:
         root_schema = json.load(f)
+    if not schema_ptr and restrictions(root_schema) == {}:
+        return None
+    with open(data_path) as f:
+        data = follow_pointer(json.load(f), data_ptr)
     base_uri = f'file://{os.path.abspath(schema_path)}'
     registry = Registry().with_resource(base_uri, Resource.from_contents(root_schema, default_specification=DRAFT4))
     schema = {"$ref": f"{base_uri}#{schema_ptr}"} if schema_ptr else root_schema

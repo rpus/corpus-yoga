@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft-04/schema#",
+  "title": "DownloadRefusal",
+  "description": "Validates each staged stage/data/input/claude/chat/download-refusal/<chat uuid>/<stem>-v<n><ext>.txt and stage/data/input/claude/code/download-refusal/<session uuid>/<stem>-v<n><ext>.txt, and each such file under data/input once promoted: the answer claude.ai gave when a capture asked for a revision it no longer serves - a file Claude presented in a chat, or a version of a page a Claude Code session published - with the address asked and when (issues/1270, issues/1286, issues/1300). This version restricts nothing, so it admits every file, and the validator reads none of its bytes."
+}

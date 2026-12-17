@@ -46,7 +46,7 @@
       "runs": "osascript -e",
       "refused": "fails",
       "does": [
-        "for claude, GETs in the page each file asset the conversation JSON names (/api/<org>/files/<uuid>/<variant>) that the artifact library lacks, and each revision of each file Claude handed over that it lacks, by its uuid (/api/organizations/<org>/files/<uuid>/contents), written at its <stem>-v<n><ext> - the capture completes the record (issues/422, issues/1247)"
+        "for claude, GETs in the page each file asset the conversation JSON names (/api/<org>/files/<uuid>/<variant>) that neither the store nor the stage holds, written in the stage under stage/data/input/claude/chat/uploaded-file/<uuid>, and each revision of each file Claude handed over that they lack, by its uuid (/api/organizations/<org>/files/<uuid>/contents), written at its <stem>-v<n><ext> under stage/data/input/claude/chat/presented-file/<uuid> - claude.ai's answer where it refuses one at <stem>-v<n><ext>.txt under stage/data/input/claude/chat/download-refusal/<uuid> - for corpus-yoga browser promote to take into data/input; the capture completes the record (issues/422, issues/1247, issues/1300)"
       ]
     },
     "artifact-open": {
@@ -69,8 +69,10 @@
     "stage/data/input/gemini/chat/DOM-capture",
     "stage/data/input/claude/code/published-page",
     "stage/data/input/claude/chat/exported-doc",
-    "data/output/artifacts/claude/chat/downloaded",
-    "data/output/artifacts/claude/code/downloaded"
+    "stage/data/input/claude/chat/uploaded-file",
+    "stage/data/input/claude/chat/presented-file",
+    "stage/data/input/claude/chat/download-refusal",
+    "stage/data/input/claude/code/download-refusal"
   ],
   "r": [
     "data/input/claude/chat",
@@ -81,6 +83,8 @@
     "data/output/markdown",
     "machine-name.txt",
     "data/input/claude/code/machine-transport",
+    "data/input/claude/code/download-refusal",
+    "data/output/artifacts/claude/chat/downloaded",
     "data/output/artifacts/claude/code/downloaded"
   ]
 }

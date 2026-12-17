@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft-04/schema#",
+  "title": "UploadedFile",
+  "description": "Validates each staged stage/data/input/claude/chat/uploaded-file/<chat uuid>/<file name>, and each data/input/claude/chat/uploaded-file/<chat uuid>/<file name> once promoted: a file the person attached to a message of a claude.ai chat, named in the message's files by its file_name, as corpus-yoga browser capture --provider claude fetches it from the address the chat's record gives - the document original where one is, else the image preview (issues/1300). The file is the person's, of any kind; this version restricts nothing, so it admits every file, and the validator reads none of its bytes."
+}

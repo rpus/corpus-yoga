@@ -670,9 +670,9 @@ def check_uncaptured_chat(run) -> None:
     its title, the address that opens it - the provider's chat address, as the capture declares it
     (issues/1258) - the listing's update, and a standing mapping each folder read, the stage's and
     the store's capture folder for it, by its path, to what was found there: nothing, or the update
-    the capture held there records (issues/1267) - and, where the artifact library lacks a revision
-    the chat handed over, its library directory with how many, which keeps the chat from level
-    (issues/1270); and names under now: the capture of each. The
+    the capture held there records (issues/1267) - and, where the store lacks a revision the chat
+    handed over, the folder the store keeps the chat's fetched files in, with how many, which keeps
+    the chat from level (issues/1270, issues/1300); and names under now: the capture of each. The
     fetch records the account's organization and each chat's title beside its update. Held over the
     reader alone, in process, over planted listings and planted captures."""
     import importlib
@@ -706,7 +706,7 @@ def check_uncaptured_chat(run) -> None:
         gemini.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'listed': [fresh], 'ends': {}}))
         try:
             library = importlib.import_module('library')
-            files = library.lacking_of(store / 'claude' / 'chat' / 'API-capture', root / 'exports', root / 'library')
+            files = library.lacking_of(store / 'claude' / 'chat' / 'API-capture', root / 'exports', root / 'library', root / 'captured')
             readings = {'claude': account.account('claude', claude, held_in=(stage, store), files=files),
                         'gemini': account.account('gemini', gemini, held_in=(stage, store))}
         except (TypeError, AttributeError) as e:
@@ -726,7 +726,7 @@ def check_uncaptured_chat(run) -> None:
         level: {'title': 'Level', 'address': f'https://claude.ai/chat/{level}', 'updated': '2026-09-06T17:17:04Z',
                 'standing': {folder(stage, 'claude', 'API-capture', level): 'nothing',
                              folder(store, 'claude', 'API-capture', level): 'updated 2026-09-06T17:17:04Z',
-                             f'{root}/library/*-{level[:8]}/': '1 revision(s) handed over not held'}}},
+                             f'{root}/captured/claude/chat/presented-file/{level}/': '1 revision(s) handed over not held'}}},
         'gemini': {fresh: {'address': f'https://gemini.google.com/app/{fresh}', 'standing': nothing('gemini', 'DOM-capture', fresh)}}}
     chats = {provider: reading.get('chats') if isinstance(reading, dict) else None for provider, reading in said.items()}
     addressed = {provider: {uuid: (chat or {}).get('address') for uuid, chat in (held or {}).items()} if isinstance(held, dict) else held
@@ -1456,8 +1456,8 @@ def check_library_folder_named_as_file(run) -> None:
 
 @check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])
 def check_capture_overwrites_no_file(run) -> None:
-    """A file the browser capture fetches into the artifact library never replaces one standing at
-    its name: the deposit leaves the held file as it was and the download where it arrived, and
+    """A file the browser capture fetches into the stage never replaces one standing at its
+    name: the deposit leaves the held file as it was and the download where it arrived, and
     says so in a note (issues/1270). Held over the deposit alone, in process, the fetch replaced by
     one that hands back a planted download."""
     import contextlib
@@ -1478,15 +1478,109 @@ def check_capture_overwrites_no_file(run) -> None:
         notes: list[str] = []
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                deposited = api.deposit('/api/organizations/ORG/files/u1/contents', 'a-v1.pdf', library, notes)
+                deposited = api.deposit('/api/organizations/ORG/files/u1/contents', 'a-v1.pdf', library, root / 'download-refusal', notes)
         finally:
             setattr(api, 'safari_fetch_asset', fetch)
         kept = (library / 'a-v1.pdf').read_text()
         left = (downloads / 'a-v1.pdf').is_file()
     whole = deposited is False and kept == 'held' and left and len(notes) == 1
-    run('browser: a file the capture fetches never replaces one standing at its name in the library', whole,
+    run('browser: a file the capture fetches never replaces one standing at its name in the stage', whole,
         None if whole else f'the deposit returned {deposited!r}, left the held file reading {kept!r}, the download standing: {left}, with notes {notes!r}',
         check='browser.capture_overwrites_no_file')
+
+
+@check(tier='code', says=('browser.capture_stages_files', 'validate.unrestricted_family_admits_any_file'),
+       on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser/claude'])
+def check_capture_stages_files(run) -> None:
+    """A chat's files reach the store through the stage, as its record does, each in the store of
+    its species (issues/1300): the capture deposits each upload the record names that neither the
+    stores nor the stage holds into stage/data/input/claude/chat/uploaded-file/<uuid>, each revision
+    Claude presented into presented-file, and claude.ai's answer to a refused one into
+    download-refusal, and
+    writes nothing into the artifact library; and each family a species store declares restricts
+    nothing, so the validator admits any file against it, JSON or not, unread. Held over the
+    capture's file step in process, the fetch replaced by one that hands back a planted download or
+    a refusal, and over a PNG's bytes against each family's latest version."""
+    import contextlib
+    import importlib
+    import io
+    import json
+    import tempfile
+    api = importlib.import_module('claude.api')
+    library = importlib.import_module('library')
+    safari = importlib.import_module('safari')
+    tier = importlib.import_module('tier')
+    validate = importlib.import_module('validate')
+    chat = 'c5cccccc-0000-4000-8000-000000000005'
+    names = ('new.png', 'held.png', 'staged.png')
+    presented = lambda at, path, uuid: {'created_at': at, 'content': [{'type': 'tool_result', 'name': 'present_files', 'content': [   # noqa: E731
+        {'type': 'local_resource', 'file_path': path, 'uuid': uuid}]}]}
+    record = {'uuid': chat, 'name': 'fifth', 'chat_messages': [
+        {'files': [{'file_name': name, 'preview_url': f'/preview/{name}'} for name in names]},
+        presented('t1', '/mnt/user-data/outputs/a.pdf', 'u1'), presented('t2', '/mnt/user-data/outputs/b.svg', 'u2')]}
+    asked: list[str] = []
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        records, downloads, held, stage, output = (root / name for name in ('records', 'downloads', 'input', 'stage', 'library'))
+        for folder in (records, downloads, output):
+            folder.mkdir(parents=True)
+        (records / f'{chat}.json').write_text(json.dumps(record))
+        for at, name in ((held, 'held.png'), (stage, 'staged.png')):
+            (root / at / 'claude' / 'chat' / 'uploaded-file' / chat).mkdir(parents=True)
+            (root / at / 'claude' / 'chat' / 'uploaded-file' / chat / name).write_text(name)
+
+        def fetched(url: str, name: str):
+            asked.append(name)
+            if name == 'b-v1.svg':
+                return safari.Refused(404, 'Missing files')
+            (downloads / name).write_text(f'fetched {name}')
+            return downloads / name
+        kept = {name: getattr(library, name, None) for name in ('INPUT', 'LIBRARY')}
+        stage_input, fetch, organization = tier.STAGE_INPUT, api.safari_fetch_asset, library.organization
+        setattr(api, 'safari_fetch_asset', fetched)
+        setattr(library, 'organization', lambda: 'ORG')
+        setattr(tier, 'STAGE_INPUT', stage)
+        setattr(library, 'INPUT', held)
+        setattr(library, 'LIBRARY', output)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                found['counted'] = api.complete_files(chat, records)[:2]
+        except Exception as error:   # noqa: BLE001 - the failure IS the finding
+            found['raised'] = f'{type(error).__name__}: {error}'
+        finally:
+            setattr(api, 'safari_fetch_asset', fetch)
+            setattr(library, 'organization', organization)
+            setattr(tier, 'STAGE_INPUT', stage_input)
+            for name, value in kept.items():
+                setattr(library, name, value)
+        found['asked'] = sorted(asked)
+        found['staged'] = sorted(p.relative_to(stage).as_posix() for p in stage.rglob('*') if p.is_file())
+        found['library'] = sorted(p.relative_to(output).as_posix() for p in output.rglob('*') if p.is_file())
+    side = 'claude/chat'
+    want = {'counted': (2, 1), 'asked': ['a-v1.pdf', 'b-v1.svg', 'new.png'],
+            'staged': [f'{side}/download-refusal/{chat}/b-v1.svg.txt', f'{side}/presented-file/{chat}/a-v1.pdf',
+                       f'{side}/uploaded-file/{chat}/new.png', f'{side}/uploaded-file/{chat}/staged.png'], 'library': []}
+    run('browser: a capture deposits each file neither the stores nor the stage holds into the stage, in the store of its species, and nothing into the library',
+        found == want, None if found == want else f'found {found}, where {want}', check='browser.capture_stages_files')
+    schemas = REPO_ROOT / 'rsc' / 'schema' / 'browser' / 'claude'
+    declared = json.loads((SRC / 'main' / 'browser' / 'pipeline.json').read_text())
+    families = sorted({family for row in declared['provider']['claude'] if row['input_glob'] == '*/*' for family in row['families']})
+    admitted: dict[str, object] = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        picture = Path(scratch) / 'picture.png'
+        picture.write_bytes(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\xff\xfe')
+        for family in families:
+            latest = sorted((schemas / family.split('/', 1)[1]).glob('v*.json'))
+            try:
+                admitted[family] = validate.fault(str(picture), str(latest[-1])) if latest else 'no version'
+            except Exception as error:   # noqa: BLE001 - the failure IS the finding
+                admitted[family] = f'{type(error).__name__}: {error}'
+    want_families = ['claude/downloadRefusal', 'claude/presentedFile', 'claude/uploadedFile']
+    whole = families == want_families and all(value is None for value in admitted.values())
+    run('validate: each family a species store declares admits any file, JSON or not, unread', whole,
+        None if whole else f'the species stores declare {families}, where {want_families}; a PNG against each: {admitted}',
+        check='validate.unrestricted_family_admits_any_file')
 
 
 @check(tier='code', says=('browser.capture_ends_counting_files_not_fetched',), on=['src/main/cli/browser/capture.py'])
@@ -1615,12 +1709,12 @@ def check_capture_says_a_refusal(run) -> None:
         began = time.time()
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                deposited = api.deposit('/api/organizations/ORG/files/u1/contents', 'a-v1.svg', library, notes)
+                deposited = api.deposit('/api/organizations/ORG/files/u1/contents', 'a-v1.svg', library, root / 'download-refusal', notes)
         finally:
             setattr(safari, 'safari_eval_js', evaluate)
             setattr(safari, 'DOWNLOADS', folder)
         took = time.time() - began
-        record = library / 'uncapturable' / 'a-v1.svg.txt'
+        record = root / 'download-refusal' / 'a-v1.svg.txt'
         recorded = record.read_text() if record.is_file() else None
     said = len(notes) == 1 and '404' in notes[0] and 'Missing files' in notes[0]
     whole = deposited is False and said and took < 5
@@ -1628,8 +1722,8 @@ def check_capture_says_a_refusal(run) -> None:
         None if whole else f'the deposit returned {deposited!r} after {took:.0f}s, with notes {notes!r}',
         check='browser.capture_says_a_refusal')
     kept = recorded is not None and recorded.startswith('answered: 404 Missing files\n') and '/files/u1/contents' in recorded
-    run('browser: a file the page is refused leaves the answer in uncapturable/, as <name>.txt', kept,
-        None if kept else f'the library holds {recorded!r} at uncapturable/a-v1.svg.txt', check='browser.capture_records_a_refusal')
+    run("browser: a file the page is refused leaves the answer in the conversation's download-refusal folder, as <name>.txt", kept,
+        None if kept else f'the download-refusal folder holds {recorded!r} at a-v1.svg.txt', check='browser.capture_records_a_refusal')
 
 
 @check(tier='code', says=('capture.monotone_record',), on=['src', 'data/output/indexing'])
@@ -1886,11 +1980,12 @@ def check_page_publishes_read(run) -> None:
        on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])
 def check_page_refusal_rebuilt(run) -> None:
     """A capture asks claude.ai after each version it no longer serves and records each refusal in
-    the publishing session's library folder at uncapturable/<stem>-v<n><ext>.txt, as a chat's
-    capture records a refused file, asking nothing a record already answers; the rebuild writes
-    beside each refusal the version the session's record rebuilds, at rebuilt/<stem>-v<n><ext>;
-    and the library's status offers the capture of each page, then the rebuild (issues/1286). Held
-    over planted sessions, a planted store, claude.ai's answers stubbed."""
+    the stage's refusal store, in the publishing session's folder at <stem>-v<n><ext>.txt, as a
+    chat's capture records a refused file, for the promote to take into the store (issues/1300), asking
+    nothing a record already answers; the rebuild writes in the session's library folder the version
+    the session's record rebuilds, at rebuilt/<stem>-v<n><ext>; and the library's status offers the
+    capture of each page, then the rebuild (issues/1286). Held over planted sessions, a planted
+    store, claude.ai's answers stubbed."""
     import tempfile
     found: dict = {}
     asked: list = []
@@ -1905,46 +2000,49 @@ def check_page_refusal_rebuilt(run) -> None:
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
         _plant_publishing(root)
-        library = root / 'library'
+        library, captured, staged = root / 'library', root / 'captured', root / 'staged'
         dressing = {PUBLISHING: '04-review_cloned_repository', SECOND: '16-review_pull_request_changes'}
         try:
             import publish
             owing = publish.owed(publish.publishes(root / 'sessions'), root / 'store', {LISTED_PAGE: '7KSbGR4YkUrfoGGF7XhB9j', HELD_PAGE: 'SNReHbUa6PKYga4MVMkfg8'})
-            _lines, before = publish.standing(owing, dressing, library)
+            _lines, before = publish.standing(owing, dressing, library, captured, staged)
             found['offered first'] = sorted(act.line for act in before)
-            found['first names'] = sorted(Path(name).relative_to(library).as_posix() for act in before for name in act.acts_on)
-            publish.ask(owing, ask_page, ask_version, dressing, library, '2026-12-15T21:00:00Z')
-            publish.ask(owing, ask_page, ask_version, dressing, library, '2026-12-15T21:05:00Z')
+            found['first names'] = sorted(Path(name).relative_to(staged).as_posix() for act in before for name in act.acts_on)
+            publish.ask(owing, ask_page, ask_version, dressing, library, '2026-12-15T21:00:00Z', captured, staged)
+            publish.ask(owing, ask_page, ask_version, dressing, library, '2026-12-15T21:05:00Z', captured, staged)
             found['asked'] = asked
-            _lines, between = publish.standing(owing, dressing, library)
+            _lines, between = publish.standing(owing, dressing, library, captured, staged)
             found['offered then'] = sorted(act.line for act in between)
-            found['rebuilt'] = sorted(p.relative_to(library).as_posix() for p in publish.rebuild(owing, dressing, library))
-            found['again'] = publish.rebuild(owing, dressing, library)
-            lines, after = publish.standing(owing, dressing, library)
+            found['rebuilt'] = sorted(p.relative_to(library).as_posix() for p in publish.rebuild(owing, dressing, library, captured, staged))
+            found['again'] = publish.rebuild(owing, dressing, library, captured, staged)
+            lines, after = publish.standing(owing, dressing, library, captured, staged)
             found['said'], found['offered last'] = lines, [act.line for act in after]
             found['held'] = {p.relative_to(library).as_posix(): p.read_text() for p in library.rglob('*') if p.is_file()}
+            found['staged'] = {p.relative_to(staged).as_posix(): p.read_text() for p in staged.rglob('*') if p.is_file()}
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
             found['raised'] = f'{type(error).__name__}: {error}'
-    held = found.get('held') or {}
+    held, staged_files = found.get('held') or {}, found.get('staged') or {}
     yoga, bread = '04-review_cloned_repository-a6f25723', '16-review_pull_request_changes-be12fa7c'
-    notes = {f'{yoga}/uncapturable/yoga-landing-v1.html.txt': '404 Not found', f'{yoga}/uncapturable/yoga-landing-v2.html.txt': '404 Not found',
-             f'{bread}/uncapturable/bread-v1.html.txt': '403 Forbidden'}
+    refused = 'claude/code/download-refusal'
+    notes = {f'{refused}/{PUBLISHING}/yoga-landing-v1.html.txt': '404 Not found', f'{refused}/{PUBLISHING}/yoga-landing-v2.html.txt': '404 Not found',
+             f'{refused}/{SECOND}/bread-v1.html.txt': '403 Forbidden'}
     recorded = (found.get('asked') == [GONE_PAGE, HELD_PAGE, '1788358289-7a10']
-                and all(name in held and f'answered: {answer}' in held[name] for name, answer in notes.items()))
-    run('page: a capture records each refusal in the session\'s folder, as a chat\'s refused file, asking once', recorded,
+                and all(name in staged_files and f'answered: {answer}' in staged_files[name] for name, answer in notes.items())
+                and not any(name.endswith('.txt') for name in held))
+    run('page: a capture records each refusal in the stage, in the session\'s folder, as a chat\'s refused file, asking once', recorded,
         None if recorded else f'found {found}, where the notes {notes}', check='page.refusal_recorded_as_a_chat_file')
     want_rebuilt = [f'{yoga}/rebuilt/yoga-landing-v1.html', f'{bread}/rebuilt/bread-v1.html']
     rebuilt = (found.get('rebuilt') == want_rebuilt and found.get('again') == [] and held.get(f'{yoga}/rebuilt/yoga-landing-v1.html') == '<p>first</p>'
                and f'{yoga}/rebuilt/yoga-landing-v2.html' not in held)
-    run('page: the rebuild writes beside each refusal what the session rebuilds, once', rebuilt,
+    run('page: the rebuild writes in the session\'s library folder what the session rebuilds, once', rebuilt,
         None if rebuilt else f'found {found}, where {want_rebuilt}', check='page.rebuilt_beside_its_refusal')
     capture = f'corpus-yoga browser capture --provider claude --artifact'
-    names = sorted(f'{yoga}/yoga-landing-v{n}.html' for n in (1, 2)) + [f'{bread}/bread-v1.html']
+    names = sorted(notes)
     offered = (found.get('offered first') == sorted([f'{capture} {GONE_PAGE}', f'{capture} {HELD_PAGE}'])
                and found.get('first names') == sorted(names)
                and found.get('offered then') == ['corpus-yoga browser rebuild'] and found.get('offered last') == []
                and (found.get('said') or {}).get(yoga) == '2 of 2 published version(s) claude.ai no longer serves asked after - 1 rebuilt')
-    run('page: the library status offers each page\'s capture over the names its versions would be held under, then the rebuild, then nothing', offered,
+    run('page: the library status offers each page\'s capture over the paths it records its refusals at, then the rebuild, then nothing', offered,
         None if offered else f'found {found}', check='page.status_offers_capture_then_rebuild')
 
 

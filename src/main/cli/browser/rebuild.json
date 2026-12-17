@@ -8,6 +8,11 @@
     "data/output/artifacts/claude/chat/downloaded",
     "data/input/claude/code/machine-transport",
     "data/input/claude/code/published-page",
+    "data/input/claude/code/download-refusal",
+    "stage/data/input/claude/chat/uploaded-file",
+    "stage/data/input/claude/chat/presented-file",
+    "stage/data/input/claude/chat/download-refusal",
+    "stage/data/input/claude/code/download-refusal",
     "fetch/claude/artifact/listing.json",
     "data/output/artifacts/claude/code/downloaded",
     "data/output/markdown"
