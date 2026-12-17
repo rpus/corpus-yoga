@@ -8,6 +8,9 @@ bash_tool commands, i.e. patterns of the form:
     ...content...
     EOF
 
+read by the record replay's own pattern (rebuild.py), the delimiter quoted or not, each file
+written with the final newline bash writes.
+
 Groups output by conversation under:
 
     cache/pipeline/claude/chat/bulk-export/<batch>/extracted_heredocs/<ordinal>-<slug>/outputs/<filename>   ← /mnt/user-data/outputs/
@@ -25,7 +28,6 @@ Usage:
 
 import argparse
 import json
-import re
 import shutil
 import sys
 from pathlib import Path
@@ -34,18 +36,12 @@ import tier  # the tiers, one home (issues/702)
 import corpus
 from markdown_projection import ordered
 from library import assert_uuid8_unique, dir_for, LIBRARY, WORKING
-from rebuild import HOME, OUTPUTS
+from rebuild import HEREDOC, HOME, OUTPUTS
 
 REPO = tier.REPO
 
 OUTPUTS_PREFIX = OUTPUTS + '/'
 WORKING_PREFIX = HOME + '/'
-
-HEREDOC_RE = re.compile(
-    r"cat\s*>\s*(\S+)\s*<<\s*'(\w+)'\n(.*?)\n\2",
-    re.DOTALL
-)
-
 
 def classify(raw_path: str) -> Optional[tuple[str, Path]]:
     """Return (bucket, relative_path) or None if unrecognised/unsafe."""
@@ -64,8 +60,8 @@ def classify(raw_path: str) -> Optional[tuple[str, Path]]:
 
 def extract_from_command(command: str) -> list[dict]:
     results = []
-    for m in HEREDOC_RE.finditer(command):
-        raw_path, _delim, content = m.group(1), m.group(2), m.group(3)
+    for m in HEREDOC.finditer(command):
+        raw_path, content = m.group(1), m.group(3) + '\n'
         classified = classify(raw_path)
         if classified is None:
             continue

@@ -2057,6 +2057,28 @@ def check_library_rebuild_follows_copies(run) -> None:
         None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuild_follows_copies')
 
 
+@check(tier='code', on=['src/main/cli/library', 'src/main/export/extract_heredocs.py'], says=('library.heredoc_read_once',))
+def check_heredoc_read_once(run) -> None:
+    """export run's heredoc extraction reads a heredoc as the record replay does - the text bash
+    writes, its final newline included, whether the delimiter is quoted or not (issues/1296). Over
+    a command writing a.tex in Claude's home by a quoted delimiter and b.tex in its outputs by an
+    unquoted one."""
+    command = "cat > /home/claude/a.tex << 'EOF'\nx\nEOF\ncat > /mnt/user-data/outputs/b.tex <<END\ny\nEND"
+    try:
+        import extract_heredocs
+        import rebuild
+        extracted = {str(found['rel']): found['content'] for found in extract_heredocs.extract_from_command(command)}
+        sandbox = rebuild.Sandbox()
+        rebuild.command(sandbox, command)
+        replayed = {path.rsplit('/', 1)[-1]: text for path, text in sandbox.text.items()}
+    except (ImportError, AttributeError, TypeError) as missing:
+        extracted, replayed = {'error': repr(missing)}, {}
+    want = {'a.tex': 'x\n', 'b.tex': 'y\n'}
+    whole = extracted == want and replayed == want
+    run("library: export run's heredoc extraction reads each heredoc as the replay does, its final newline included", whole,
+        None if whole else f'extracted {extracted!r}, replayed {replayed!r}, where {want!r}', check='library.heredoc_read_once')
+
+
 @check(tier='code', on=['src/main/cli/library'], says=('library.rebuilt_holds_what_uncapturable_cannot',))
 def check_library_rebuilt_holds_what_uncapturable_cannot(run) -> None:
     """A refused revision the record rebuilds is lacking, and corpus-yoga browser rebuild is offered
