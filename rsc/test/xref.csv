@@ -1022,8 +1022,8 @@ src/main/cli/agent/mount.json,7,path_str,rsc/provider,Y,"""rsc/provider"","
 src/main/cli/agent/pull.json,26,path_str,rsc/naming/checkout_paths.csv,Y,"""rsc/naming/checkout_paths.csv"","
 src/main/cli/agent/transport.py,24,comment,rsc/provider/providers.csv,Y,The registry (rsc/provider/providers.csv) declares a provider; the adapter's
 src/main/cli/agent/transport.py,99,comment,rsc/naming/checkout_paths.csv,Y,"rsc/naming/checkout_paths.csv declares them, ~ read as this machine's home (issues/1058)."
-src/main/cli/browser/account.py,275,comment,src/main/browser/pipeline.json,Y,(src/main/browser/pipeline.json) whose unit is called so - the one home of its address.
-src/main/cli/browser/browser.json,93,path_str,src/main/cli/browser/browser.sh,Y,"""target"": ""src/main/cli/browser/browser.sh"","
+src/main/cli/browser/account.py,276,comment,src/main/browser/pipeline.json,Y,(src/main/browser/pipeline.json) whose unit is called so - the one home of its address.
+src/main/cli/browser/browser.json,95,path_str,src/main/cli/browser/browser.sh,Y,"""target"": ""src/main/cli/browser/browser.sh"","
 src/main/cli/browser/browser.sh,30,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/cli/browser/browser.sh,32,comment,src/main/cli/parse_argv.sh,Y,# shellcheck source=src/main/cli/parse_argv.sh
 src/main/cli/browser/browser.sh,34,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
@@ -1106,7 +1106,7 @@ src/main/cli/layout/layout.json,19,path_str,src/main/cli/layout/layout.py,Y,"""t
 src/main/cli/layout/layout.json,23,path_str,rsc/layout.csv,Y,"""rsc/layout.csv"","
 src/main/cli/layout/layout.py,2,comment,rsc/layout.csv,Y,"layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.csv declares them"
 src/main/cli/layout/layout.py,8,comment,rsc/layout.csv,Y,"rsc/layout.csv is the layout's one home: a row per directory (or file), its tier, what it holds and"
-src/main/cli/library/library.json,44,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
+src/main/cli/library/library.json,49,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
 src/main/cli/library/library.py,46,comment,rsc/naming/library_dir_vintages.csv,Y,rsc/naming/library_dir_vintages.csv.
 src/main/cli/mcp/derive.json,8,path_str,src/main/mcp/derivation.json,Y,"""src/main/mcp/derivation.json"","
 src/main/cli/mcp/mcp.json,27,path_str,src/main/mcp/mcp.py,Y,"""target"": ""src/main/mcp/mcp.py"","
@@ -1881,9 +1881,11 @@ src/test/dev/check/unit.py,1717,path_str,src/main/cli/library,Y,"@check(tier='co
 src/test/dev/check/unit.py,1717,path_str,src/main/held.py,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/held.py'], says=("
 src/test/dev/check/unit.py,1821,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.revisions_numbered_by_name',))"
 src/test/dev/check/unit.py,1858,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.refused_is_uncapturable',))"
-src/test/dev/check/unit.py,1940,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilds_from_the_record',))"
-src/test/dev/check/unit.py,1961,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilt_holds_what_uncapturable_cannot',))"
-src/test/dev/check/unit.py,2017,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
+src/test/dev/check/unit.py,1908,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser'], says=('library.offers_each_upload_the_capture_f"
+src/test/dev/check/unit.py,1908,path_str,src/main/cli/browser,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser'], says=('library.offers_each_upload_the_capture_f"
+src/test/dev/check/unit.py,1979,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilds_from_the_record',))"
+src/test/dev/check/unit.py,2000,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilt_holds_what_uncapturable_cannot',))"
+src/test/dev/check/unit.py,2056,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
 src/test/dev/check/unit.py,35,path_str,src/main/rehearsal.py,Y,'src/main/rehearsal.py does not exist: a rehearsal leaves stamped directories under stage/rehearsal '
 src/test/dev/check/unit.py,396,path_str,src/main/corpus.py,Y,"None if not prescribed else f'src/main/corpus.py prints {prescribed[0]}', check='stage.states_are_told_apart')"
 src/test/dev/check/unit.py,718,path_str,src/main/facts.py,Y,"None if effective else 'src/main/facts.py has no would(line, found)' if built is None else f'would gave {built!r}; {empt"

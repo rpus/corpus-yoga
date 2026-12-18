@@ -56,23 +56,6 @@ def fetch_api(conv_id, out_dir):
 
 
 
-def asset_handles(conv_json):
-    """The fetchable file handles one API capture names (issues/422): each files[]
-    entry's best asset URL — the document original where one exists, else the
-    image preview — with its file_name. Attachments carry their text inline
-    (extracted_content) and name no asset URL; they are not handles."""
-    out = []
-    for m in conv_json.get('chat_messages', []):
-        for f in (m.get('files') or []):
-            url = ((f.get('document_asset') or {}).get('url')
-                   or f.get('preview_url')
-                   or (f.get('thumbnail_asset') or {}).get('url'))
-            name = f.get('file_name')
-            if url and name:
-                out.append((url, name))
-    return out
-
-
 def deposit(url, name, lib_dir, refused_dir, notes):
     """One file fetched in the front claude.ai page and moved into the conversation's staged
     directory of its species under `name`, never over a file standing there, or claude.ai's
@@ -114,34 +97,29 @@ def complete_files(conv_id, api_dir):
     lack and deposits it in the stage, in the store of its species, uuid-keyed - an upload under
     uploaded-file, a revision Claude presented under presented-file at its own <stem>-v<n><ext>,
     claude.ai's answer to a refused one under download-refusal - for corpus-yoga browser promote to take
-    into data/input (issues/1300). The gap is the work-list - a complete store costs nothing.
+    into data/input (issues/1300). library.fetches is the work-list, the one the capture's offer
+    names - a complete store costs nothing, and an upload the record gives no route to is a note.
     Returns (fetched, not fetched, notes): a failed asset is a note and a count in the
     conversation's line, not a failed capture - the JSON is the record; the files are its
     belongings."""
-    from library import INPUT, LIBRARY, PRESENTED, REFUSED, UPLOADED, file_request, find, handings_of, organization, placed, shelf, species_dir
+    from library import INPUT, LIBRARY, REFUSED, fetches, handings_of, organization, reading, species_dir
     j = api_dir / f'{conv_id}.json'
     if not j.is_file():
         return 0, 0, []
     conversation = json.loads(j.read_text())
-    handles = asset_handles(conversation)
-    stage = tier.STAGE_INPUT
-    refused_dir = species_dir(stage, REFUSED, conv_id)
-    store = shelf(find(conv_id, LIBRARY), conv_id, INPUT, stage)
-    lacking = [(placing.own, placing.handing.uuid) for placings in placed(handings_of(conversation, True), store).values()
-               for placing in placings if placing.wanted and placing.handing.uuid is not None]
-    fetched, asked, notes = 0, 0, []
-    for url, name in handles:
-        if name not in store.files:
-            asked += 1
-            fetched += deposit(url, name, species_dir(stage, UPLOADED, conv_id), refused_dir, notes)
-    org = organization() if lacking else None
-    if org is None:
-        if not lacking:
-            return fetched, asked - fetched, notes
+    read = reading(conv_id, '', handings_of(conversation, True), LIBRARY, captured=INPUT, staged=tier.STAGE_INPUT, record=conversation)
+    unaddressed = [placing for placing in read.wanted() if placing.handing.uuid is not None]
+    org = organization() if unaddressed or any(upload.served for upload in read.uploads_lacking()) else None
+    refused_dir = species_dir(read.staged, REFUSED, conv_id)
+    notes: list[str] = []
+    work = fetches(read, org)
+    fetched = sum(deposit(url, name, directory, refused_dir, notes) for url, name, directory in work)
+    missed = len(work) - fetched
+    for upload in read.uploads_unrouted():
+        notes.append(facts.phrase('upload {name} not fetched - the record gives no route to it', name=upload.name))
+        missed += 1
+    if org is None and unaddressed:
         notes.append(facts.phrase('{n} revision(s) handed over not fetched - no fetch has recorded the organization that serves them; {command} records it',
-                                  n=len(lacking), command=spell.line('browser', 'fetch', provider='claude')))
-        return fetched, asked - fetched + len(lacking), notes
-    for own, uuid in lacking:
-        asked += 1
-        fetched += deposit(file_request(org, uuid), own, species_dir(stage, PRESENTED, conv_id), refused_dir, notes)
-    return fetched, asked - fetched, notes
+                                  n=len(unaddressed), command=spell.line('browser', 'fetch', provider='claude')))
+        missed += len(unaddressed)
+    return fetched, missed, notes

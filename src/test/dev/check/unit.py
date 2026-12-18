@@ -1898,11 +1898,50 @@ def check_library_refused_is_uncapturable(run) -> None:
                             rebuilt: 'not rebuildable - no call the record holds writes its text'}}
     still = sorted(asked.lacking) if isinstance(getattr(asked, 'lacking', None), dict) else getattr(asked, 'lacking', None)
     whole = (uncapturable == want_status and offered == {f'{root}/staged/claude/chat/presented-file/{conversation}/y-v1.txt': 1} and said.unexplained == status.facts.phrase('none')
-             and standing == want_standing and still == ['u2'] and lacking == {conversation: (root / 'captured' / 'claude' / 'chat' / 'presented-file' / conversation, 1)})
+             and standing == want_standing and still == ['u2'] and lacking == {conversation: {root / 'captured' / 'claude' / 'chat' / 'presented-file' / conversation: 1}})
     run('library: a revision claude.ai refused is said under uncapturable with its answer, and neither lacking nor offered', whole,
         None if whole else (f'the status says uncapturable {uncapturable!r}, offers {offered!r}, unexplained {said.unexplained!r}; '
                             f'the conversation says uncapturable {standing!r}, lacking {still!r}; lacking_of reads {lacking!r}'),
         check='library.refused_is_uncapturable')
+
+
+@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser'], says=('library.offers_each_upload_the_capture_fetches',))
+def check_library_offers_each_upload_the_capture_fetches(run) -> None:
+    """The capture a status offers names each file the person attached that the capture would fetch,
+    and the library says each it cannot, with why (issues/1300): over a planted capture naming three
+    uploads and no revision Claude presented - a.png at an asset the record addresses, c.py a blob the
+    record says claude.ai's files API serves, b.json a blob it gives no route to - the status offers the
+    capture over the stage's uploaded-file paths of a.png and c.py, says b.json uncapturable, and
+    lacking_of counts the two in the conversation's uploaded-file store."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
+    assert spec is not None and spec.loader is not None
+    status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(status)
+    conversation = 'c5cccccc-0000-4000-8000-000000000005'
+    files = [{'file_kind': 'image', 'file_name': 'a.png', 'file_uuid': 'f1', 'preview_url': '/api/ORG/files/f1/preview'},
+             {'file_kind': 'blob', 'file_name': 'b.json', 'file_uuid': 'f2'},
+             {'file_kind': 'blob', 'file_name': 'c.py', 'file_uuid': 'f3', 'download_source': 'files-api'}]
+    capture = {'uuid': conversation, 'name': 'fifth', 'chat_messages': [{'created_at': 't1', 'content': [], 'files': files}]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        (root / 'captures' / conversation).mkdir(parents=True)
+        (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
+        stores = {'captured': root / 'captured', 'staged': root / 'staged'}
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
+        lacking = status.lacking_of(root / 'captures', root / 'exports', root / 'library', **stores)
+    acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
+    offered = next(iter(acts.values()), None)
+    uploaded = f'{root}/staged/claude/chat/uploaded-file/{conversation}'
+    want_offer = {f'{uploaded}/a.png': 1, f'{uploaded}/c.py': 1}
+    uncapturable = getattr(said, 'uncapturable', None)
+    want_uncapturable = {'c5cccccc fifth': '1 upload(s) the record gives no route to - b.json'}
+    want_lacking = {conversation: {root / 'captured' / 'claude' / 'chat' / 'uploaded-file' / conversation: 2}}
+    whole = offered == want_offer and uncapturable == want_uncapturable and lacking == want_lacking
+    run('library: the offered capture names each upload it would fetch, and the library says each it cannot', whole,
+        None if whole else f'the status offers {offered!r}, says uncapturable {uncapturable!r}; lacking_of reads {lacking!r}',
+        check='library.offers_each_upload_the_capture_fetches')
 
 
 def planted_session() -> dict:

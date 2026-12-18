@@ -45,6 +45,7 @@ conversation renamed or renumbered simply gets fresh dressing on next touch.
 The naming vintages this recognises are recorded as data:
 rsc/naming/library_dir_vintages.csv.
 """
+import functools
 import json
 import sys
 from dataclasses import dataclass, field
@@ -287,6 +288,43 @@ def file_request(org: str, uuid: str) -> str:
     return f'/api/organizations/{org}/files/{uuid}/contents'
 
 
+FILES_API = 'files-api'   # the record's download_source for a file claude.ai's files API serves
+
+
+@dataclass(frozen=True)
+class Upload:
+    """One file the person attached, as the conversation's record names it: its name; the asset the
+    record addresses it at - the document original where one exists, else the image preview - and,
+    where it addresses none, the file's uuid where the record says claude.ai's files API serves it."""
+    name: str
+    asset: str | None
+    served: str | None
+
+    def address(self, org: str | None) -> str | None:
+        """The request that serves it to the signed-in page; None where the record gives no route, or
+        the route needs the organization and none is given."""
+        return self.asset or (file_request(org, self.served) if self.served and org else None)
+
+    @property
+    def routed(self) -> bool:
+        return self.asset is not None or self.served is not None
+
+
+def uploads_of(conversation: dict) -> list[Upload]:
+    """Each file one conversation's record says the person attached, once by name, in the record's
+    order. An attachment carries its text inline (extracted_content) and is no upload."""
+    out: dict[str, Upload] = {}
+    for message in conversation.get('chat_messages') or []:
+        for item in message.get('files') or []:
+            name = item.get('file_name')
+            if not name or name in out:
+                continue
+            asset = ((item.get('document_asset') or {}).get('url') or item.get('preview_url')
+                     or (item.get('thumbnail_asset') or {}).get('url'))
+            out[name] = Upload(name, asset, item.get('file_uuid') if not asset and item.get('download_source') == FILES_API else None)
+    return list(out.values())
+
+
 def organization() -> str | None:
     """The account's organization, as corpus-yoga browser fetch last recorded it; None where no
     fetch has."""
@@ -415,6 +453,7 @@ class Reading:
     by_name: dict[str, list[Placed]]
     kept: frozenset[str] = frozenset()
     staged: Path = tier.STAGE_INPUT   # the input tree a capture fetches the conversation's files into
+    uploads: tuple[Upload, ...] = ()
 
     def placings(self) -> list[Placed]:
         return [placing for placings in self.by_name.values() for placing in placings]
@@ -437,10 +476,23 @@ class Reading:
     def identified(self) -> dict[str, Placed | None]:
         return identified(self.store, self.by_name)
 
+    def uploads_lacking(self) -> list[Upload]:
+        """The uploads nothing holds and no refusal answers."""
+        return [upload for upload in self.uploads if upload.name not in self.store.files and upload.name not in self.store.refused]
+
+    def uploads_unrouted(self) -> list[Upload]:
+        """The uploads nothing holds that the record gives no route to."""
+        return [upload for upload in self.uploads_lacking() if not upload.routed]
+
+    def uploads_refused(self) -> list[Upload]:
+        """The uploads nothing holds that claude.ai refused."""
+        return [upload for upload in self.uploads if upload.name not in self.store.files and upload.name in self.store.refused]
+
     def unexplained(self) -> list[str]:
         """Each file the directory holds, by its path within it, that no record explains."""
-        names = set(self.by_name) | {placing.own for placing in self.placings()}
-        records = {name for placing in self.placings() for name in (refusal_name(placing.own), rebuilt_name(placing.own))}
+        names = set(self.by_name) | {placing.own for placing in self.placings()} | {upload.name for upload in self.uploads}
+        records = {name for placing in self.placings() for name in (refusal_name(placing.own), rebuilt_name(placing.own))} | {
+            refusal_name(upload.name) for upload in self.uploads}
         known = {within for within, found in self.identified().items() if found is not None}
         return [within for within, path in self.store.files.items()
                 if within not in records and within not in known and within not in self.kept and (within.split('/', 1)[0] in (REBUILT, UNCAPTURABLE, REFUSED) or path.name not in names)]
@@ -471,30 +523,45 @@ def record_of(uuid: str, captures: Path) -> dict | None:
 
 
 def reading(uuid: str, title: str, handings: list[Handing], library: Path, captures: Path = CAPTURES, kept: frozenset[str] = frozenset(),
-            captured: Path = INPUT, staged: Path = tier.STAGE_INPUT) -> Reading:
+            captured: Path = INPUT, staged: Path = tier.STAGE_INPUT, record: dict | None = None) -> Reading:
     """A conversation's handings against what it holds: its library directory, read with the files
     a capture fetched and a promote took into the stores, and the ones a capture has fetched into
-    the stage, which a capture fetches no more and the promote takes."""
+    the stage, which a capture fetches no more and the promote takes; `record` is the conversation's
+    API capture where the caller holds it, else the one held under `captures`."""
     directory = find(uuid, library)
     store = shelf(directory, uuid, captured, staged)
-    record = record_of(uuid, captures) if handings else None
-    rebuilds = rebuild.rebuilt(record) if record is not None else {}
+    record = record if record is not None else record_of(uuid, captures)
+    rebuilds = rebuild.rebuilt(record) if record is not None and handings else {}
     return Reading(uuid, f'{uuid[:8]} {title}'.rstrip(), directory, directory or library / f'*-{uuid[:8]}', store, placed(handings, store, rebuilds), kept,
-                   staged)
+                   staged, tuple(uploads_of(record)) if record is not None else ())
 
 
 def lacking_of(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY, captured: Path = INPUT,
-               staged: Path = tier.STAGE_INPUT) -> dict[str, tuple[Path, int]]:
-    """Each held conversation lacking a revision a capture can fetch - one whose record names its
-    uuid - by the conversation's uuid: the directory the store keeps the revisions Claude presented
-    in, and how many it lacks."""
-    out: dict[str, tuple[Path, int]] = {}
+               staged: Path = tier.STAGE_INPUT) -> dict[str, dict[Path, int]]:
+    """Each held conversation lacking a file a capture can fetch, by the conversation's uuid: each
+    store directory that lacks one - its uploads', for each upload the record gives a route to, and
+    its presented revisions', for each whose uuid the record names - with how many it lacks."""
+    out: dict[str, dict[Path, int]] = {}
     for uuid, (title, handings) in conversations(captures, exports).items():
         read = reading(uuid, title, handings, library, captures, captured=captured, staged=staged)
-        lacking = sum(1 for placing in read.wanted() if placing.handing.uuid is not None)
-        if lacking:
-            out[uuid] = (species_dir(captured, PRESENTED, uuid), lacking)
+        counts = {species_dir(captured, species, uuid): n for species, n in (
+            (UPLOADED, sum(1 for upload in read.uploads_lacking() if upload.routed)),
+            (PRESENTED, sum(1 for placing in read.wanted() if placing.handing.uuid is not None))) if n}
+        if counts:
+            out[uuid] = counts
     return out
+
+
+def fetches(read: Reading, org: str | None) -> list[tuple[str, str, Path]]:
+    """Each file a capture of the conversation fetches - the one work-list its offer names and the
+    capture works: the request that serves it, the name it is held under, and the staged store
+    directory it is deposited in - each upload the record routes, then each presented revision
+    whose uuid the record names, where the organization addresses it."""
+    uploads = [(address, upload.name, species_dir(read.staged, UPLOADED, read.uuid))
+               for upload in read.uploads_lacking() for address in [upload.address(org)] if address is not None]
+    presented = [(file_request(org, placing.handing.uuid), placing.own, species_dir(read.staged, PRESENTED, read.uuid))
+                 for placing in read.wanted() if org is not None and placing.handing.uuid is not None]
+    return uploads + presented
 
 
 def fetch_act() -> facts.Would:
@@ -505,8 +572,8 @@ def fetch_act() -> facts.Would:
 def capture_act(read: Reading, org: str | None) -> facts.Would | None:
     """The capture that fetches the revisions one conversation lacks, over the paths it writes them
     at; none where no organization addresses them or none has a uuid."""
-    names = {held.shown(species_dir(read.staged, PRESENTED, read.uuid) / placing.own, folder=False): 1 for placing in read.wanted() if placing.handing.uuid is not None}
-    return facts.Would(spell.line('browser', 'capture', provider='claude', id=read.uuid), names) if org and names else None
+    names = {held.shown(directory / name, folder=False): 1 for _, name, directory in fetches(read, org)}
+    return facts.Would(spell.line('browser', 'capture', provider='claude', id=read.uuid), names) if names else None
 
 
 def rebuild_act(read: Reading) -> facts.Would | None:
@@ -565,13 +632,22 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
             else:
                 missing_files += 1
         lacking = read.lacking()
-        if lacking:
-            lacking_by_conversation[read.key] = facts.phrase(
-                '{missing_files} of {files} files missing - {missing} of {revisions} revisions',
-                missing_files=missing_files, files=len(read.by_name), missing=len(lacking), revisions=sum(len(placings) for placings in read.by_name.values()))
-        if read.refused():
-            refused_by_conversation[read.key] = facts.phrase("{n} revision(s) refused - claude.ai's answer to each stands in {folder}",
-                                                             n=len(read.refused()), folder=held.shown(read.at(refusal_name(read.refused()[0].own)).parent))
+        uploads = [upload for upload in read.uploads_lacking() if upload.routed]
+        missing = ([facts.phrase('{missing_files} of {files} files missing - {missing} of {revisions} revisions',
+                                 missing_files=missing_files, files=len(read.by_name), missing=len(lacking),
+                                 revisions=sum(len(placings) for placings in read.by_name.values()))] if lacking else []) + (
+                   [facts.phrase('{missing} of {uploads} upload(s) missing', missing=len(uploads), uploads=len(read.uploads))] if uploads else [])
+        if missing:
+            lacking_by_conversation[read.key] = functools.reduce(lambda one, other: facts.phrase('{one} - {other}', one=one, other=other), missing)
+        uncapturable = ([facts.phrase("{n} revision(s) refused - claude.ai's answer to each stands in {folder}",
+                                      n=len(read.refused()), folder=held.shown(read.at(refusal_name(read.refused()[0].own)).parent))] if read.refused() else []) + (
+                        [facts.phrase("{n} upload(s) refused - claude.ai's answer to each stands in {folder}",
+                                      n=len(read.uploads_refused()), folder=held.shown(read.at(refusal_name(read.uploads_refused()[0].name)).parent))]
+                        if read.uploads_refused() else []) + (
+                        [facts.phrase('{n} upload(s) the record gives no route to - {names}', n=len(read.uploads_unrouted()),
+                                      names=', '.join(upload.name for upload in read.uploads_unrouted()))] if read.uploads_unrouted() else [])
+        if uncapturable:
+            refused_by_conversation[read.key] = functools.reduce(lambda one, other: facts.phrase('{one}; {other}', one=one, other=other), uncapturable)
         waits = waits or unaddressed(read, org)
         for act in (capture_act(read, org), rebuild_act(read)):
             if act is not None:
