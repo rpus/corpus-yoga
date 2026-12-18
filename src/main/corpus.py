@@ -249,7 +249,7 @@ def select(root: Path, store: Store) -> list[Unit]:
                 continue
             rel = item.relative_to(base)
             depth = store.depth
-            subject = (rel.parts[:-1] + (item.name if dirs_only else item.stem,))[:depth]
+            subject = tier.datum_address(rel).parts[:depth]
             unit_path = base.joinpath(*rel.parts[:depth]) if (len(rel.parts) > depth or item.is_dir()) else item
             address = unit_path.relative_to(root)
             unit = units.get(address)
