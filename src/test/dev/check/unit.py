@@ -2149,3 +2149,50 @@ def check_graft_is_a_mapping_or_a_list(run) -> None:
         run(f'status: the graft {noun} {pointer} is a field corpus-yoga {noun} types as a mapping or a list', listed,
             None if listed else f'corpus-yoga {noun} types {field} as {sorted(typed) or "nothing"}',
             check='status.each_graft_is_a_mapping_or_a_list')
+
+
+@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent'],
+       says=('stage.each_unit_is_judged_where_its_run_writes',))
+def check_each_unit_is_judged_where_its_run_writes(run) -> None:
+    """A unit's cache address - where the rehearsal reads its verdicts, and the status its
+    derivations - is the address its run writes them at, tier.cache_of of the unit's input
+    (issues/1309). Over one input planted for every selection each pipeline declares, a file
+    named with a suffix of its own, as a captured file and its refusal are named."""
+    import tempfile
+    import corpus
+    import tier
+    def sample(pattern: str) -> tuple[str, bool]:
+        is_dir = pattern.endswith('/')
+        parts = pattern.rstrip('/').split('/')
+        named = [part.replace('*', 'sample') for part in parts]
+        if not is_dir and parts[-1] == '*':
+            named[-1] = 'sample-v1.pdf.txt'
+        return '/'.join(named), is_dir
+    wrong: list[str] = []
+    seen = 0
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        for store in corpus.stores():
+            if store.pipeline is None:
+                continue
+            for selection in store.globs:
+                if not selection.pattern:
+                    continue
+                rel, is_dir = sample(selection.pattern)
+                planted = root / store.input / rel
+                if is_dir:
+                    (planted / 'member').parent.mkdir(parents=True, exist_ok=True)
+                    (planted / 'member').write_text('{}')
+                else:
+                    planted.parent.mkdir(parents=True, exist_ok=True)
+                    planted.write_text('{}')
+            for unit in corpus.select(root, store):
+                seen += 1
+                read = corpus.shadow(unit)
+                written = tier.cache_of(tier.DATA / 'input' / unit.address)
+                if read != written:
+                    said = read.relative_to(tier.CACHE) if read is not None else 'nowhere'
+                    wrong.append(f'{unit.address.as_posix()}: read at {said}, written at {written.relative_to(tier.CACHE)}')
+    run("stage: each unit's verdicts are read where its run writes them", seen > 0 and not wrong,
+        None if seen and not wrong else ('no declared selection selected a planted input' if not seen else '; '.join(wrong)),
+        check='stage.each_unit_is_judged_where_its_run_writes')
