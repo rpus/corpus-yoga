@@ -167,11 +167,15 @@ class Handing:
 
 def handings_of(conversation: dict, deliveries: bool) -> list[Handing]:
     """Every file one conversation's record says Claude handed over, in the record's order;
-    `deliveries` where the record writes SendUserFile's file_deliveries (the API capture)."""
-    out: list[Handing] = []
+    `deliveries` where the record is the API capture, which writes SendUserFile's file_deliveries and
+    lists on Claude's messages the files Claude made - each such file one handing, once by its uuid
+    with the tool result that presents it (issues/1307)."""
+    messages = conversation.get('chat_messages') or []
     uuid = conversation.get('uuid', '')
-    for message in conversation.get('chat_messages') or []:
+
+    def presented(message: dict) -> list[Handing]:
         at = message.get('created_at') or ''
+        out: list[Handing] = []
         for block in message.get('content') or []:
             if block.get('type') != 'tool_result':
                 continue
@@ -182,6 +186,17 @@ def handings_of(conversation: dict, deliveries: bool) -> list[Handing]:
                 for delivered in block.get('file_deliveries') or []:
                     if delivered.get('path'):
                         out.append(Handing(uuid, delivered['path'], delivered.get('file_uuid'), at))
+        return out
+
+    handed = {handing.uuid for message in messages for handing in presented(message) if handing.uuid}
+    out: list[Handing] = []
+    for message in messages:
+        out += presented(message)
+        if deliveries and message.get('sender') == 'assistant':
+            for item in message.get('files') or []:
+                if item.get('file_name') and item.get('file_uuid') and item['file_uuid'] not in handed:
+                    handed.add(item['file_uuid'])
+                    out.append(Handing(uuid, item['file_name'], item['file_uuid'], message.get('created_at') or ''))
     return out
 
 
@@ -311,13 +326,16 @@ class Upload:
 
 
 def uploads_of(conversation: dict) -> list[Upload]:
-    """Each file one conversation's record says the person attached, once by its uuid, in the
-    record's order, under the name it is held at: the first upload of a name at the name, each later
-    one at <stem>-v<n><ext>. An attachment carries its text inline (extracted_content) and is no upload."""
+    """Each file one conversation's record says the person attached - listed on one of the person's
+    messages, never Claude's (issues/1307) - once by its uuid, in the record's order, under the name it
+    is held at: the first upload of a name at the name, each later one at <stem>-v<n><ext>. An
+    attachment carries its text inline (extracted_content) and is no upload."""
     out: list[Upload] = []
     seen: set[str] = set()
     uploads_of_name: dict[str, int] = {}
     for message in conversation.get('chat_messages') or []:
+        if message.get('sender') != 'human':
+            continue
         for item in message.get('files') or []:
             name, uuid = item.get('file_name'), item.get('file_uuid')
             if not name or uuid is not None and uuid in seen:

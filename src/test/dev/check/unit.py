@@ -1923,7 +1923,7 @@ def check_library_offers_each_upload_the_capture_fetches(run) -> None:
     files = [{'file_kind': 'image', 'file_name': 'a.png', 'file_uuid': 'f1', 'preview_url': '/api/ORG/files/f1/preview'},
              {'file_kind': 'blob', 'file_name': 'b.json', 'file_uuid': 'f2'},
              {'file_kind': 'blob', 'file_name': 'c.py', 'file_uuid': 'f3', 'download_source': 'files-api'}]
-    capture = {'uuid': conversation, 'name': 'fifth', 'chat_messages': [{'created_at': 't1', 'content': [], 'files': files}]}
+    capture = {'uuid': conversation, 'name': 'fifth', 'chat_messages': [{'sender': 'human', 'created_at': 't1', 'content': [], 'files': files}]}
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch).resolve()
         (root / 'captures' / conversation).mkdir(parents=True)
@@ -1957,8 +1957,8 @@ def check_library_numbers_each_repeated_upload(run) -> None:
     spec.loader.exec_module(status)
     conversation = 'c6cccccc-0000-4000-8000-000000000006'
     upload = lambda uuid: {'file_kind': 'image', 'file_name': 'a.png', 'file_uuid': uuid, 'preview_url': f'/api/ORG/files/{uuid}/preview'}  # noqa: E731
-    capture = {'uuid': conversation, 'name': 'sixth', 'chat_messages': [{'created_at': 't1', 'content': [], 'files': [upload('f1')]},
-                                                                        {'created_at': 't2', 'content': [], 'files': [upload('f2')]}]}
+    capture = {'uuid': conversation, 'name': 'sixth', 'chat_messages': [{'sender': 'human', 'created_at': 't1', 'content': [], 'files': [upload('f1')]},
+                                                                        {'sender': 'human', 'created_at': 't2', 'content': [], 'files': [upload('f2')]}]}
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch).resolve()
         (root / 'captures' / conversation).mkdir(parents=True)
@@ -1971,6 +1971,41 @@ def check_library_numbers_each_repeated_upload(run) -> None:
     want = {f'{uploaded}/a.png': 1, f'{uploaded}/a-v2.png': 1}
     run('library: a name attached more than once in one conversation is held once per upload', offered == want,
         None if offered == want else f'the status offers {offered!r}, where {want!r}', check='library.numbers_each_repeated_upload')
+
+
+@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser'], says=('library.holds_claudes_files_as_claudes',))
+def check_library_holds_claudes_files_as_claudes(run) -> None:
+    """A file the record lists on one of Claude's messages is Claude's, never the person's upload, and
+    is held once (issues/1307): over a planted capture where the person attaches a.png and Claude's
+    message lists x.pdf, which it also presents, and y.py, which it does not, the capture offered
+    fetches a.png as an upload and x.pdf and y.py as Claude's revisions, x.pdf once."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
+    assert spec is not None and spec.loader is not None
+    status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(status)
+    conversation = 'c7cccccc-0000-4000-8000-000000000007'
+    served = lambda name, uuid: {'file_kind': 'blob', 'file_name': name, 'file_uuid': uuid, 'download_source': 'files-api'}  # noqa: E731
+    capture = {'uuid': conversation, 'name': 'seventh', 'chat_messages': [
+        {'sender': 'human', 'created_at': 't1', 'content': [],
+         'files': [{'file_kind': 'image', 'file_name': 'a.png', 'file_uuid': 'f1', 'preview_url': '/api/ORG/files/f1/preview'}]},
+        {'sender': 'assistant', 'created_at': 't2', 'files': [served('x.pdf', 'h1'), served('y.py', 'k1')],
+         'content': [{'type': 'tool_result', 'name': 'present_files', 'content': [
+             {'type': 'local_resource', 'file_path': '/mnt/user-data/outputs/x.pdf', 'uuid': 'h1'}]}]}]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        (root / 'captures' / conversation).mkdir(parents=True)
+        (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
+        stores = {'captured': root / 'captured', 'staged': root / 'staged'}
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
+    acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
+    offered = next(iter(acts.values()), None)
+    staged = f'{root}/staged/claude/chat'
+    want = {f'{staged}/uploaded-file/{conversation}/a.png': 1,
+            f'{staged}/presented-file/{conversation}/x-v1.pdf': 1, f'{staged}/presented-file/{conversation}/y-v1.py': 1}
+    run("library: a file on Claude's message is held as Claude's, once, never as the person's upload", offered == want,
+        None if offered == want else f'the status offers {offered!r}, where {want!r}', check='library.holds_claudes_files_as_claudes')
 
 
 def planted_session() -> dict:
