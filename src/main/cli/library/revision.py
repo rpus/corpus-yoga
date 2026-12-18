@@ -463,12 +463,12 @@ def kept_by_chat(owing: list[Owed]) -> dict[str, frozenset[str]]:
     """The paths within each chat's library folder that the Doc revisions it minted explain."""
     out: dict[str, set[str]] = {}
     for owe in owing:
-        out.setdefault(owe.chat, set()).update((library.rebuilt_name(owe.own), library.refusal_name(owe.own)))
+        out.setdefault(owe.chat, set()).update((library.rebuilt_name(owe.own), library.unvouched_name(owe.own)))
     return {chat: frozenset(paths) for chat, paths in out.items()}
 
 
 def target(owe: Owed) -> str:
-    return library.rebuilt_name(owe.own) if owe.text is not None else library.refusal_name(owe.own)
+    return library.rebuilt_name(owe.own) if owe.text is not None else library.unvouched_name(owe.own)
 
 
 def rebuild(owing: list[Owed], dressing: dict[str, str], root: Path = library.LIBRARY) -> list[Path]:

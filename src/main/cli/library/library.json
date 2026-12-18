@@ -1,13 +1,13 @@
 {
-  "summary": "the files Claude handed over in claude.ai conversations, as the held records name them, against the artifact library data/output/artifacts/claude/chat/downloaded - each conversation lacking a file, in one line, with the capture that fetches what it lacks and the rebuild that writes what the record rebuilds; with --id, one conversation's lacking revisions, each with its address and each name read for it, the revisions rebuilt, and the files identified as a rebuilt revision by their bytes",
+  "summary": "the files Claude handed over in claude.ai conversations, as the held records name them, against what holds them - the files a capture fetched, in the stores under data/input/claude/chat - uploaded-file, presented-file and download-refusal - or in the stage awaiting the promote, and the artifact library data/output/artifacts/claude/chat/downloaded - each conversation lacking a file, in one line, with the capture that fetches what it lacks and the rebuild that writes what the record rebuilds; with --id, one conversation's lacking revisions, each with its address and each name read for it, the revisions rebuilt, and the files identified as a rebuilt revision by their bytes",
   "standing": true,
   "explanation": {
     "library": "the library whole - how many of the files handed over it holds by name, and how many revisions were handed over in how many conversations",
     "lacking": "each conversation whose files the library lacks, by its uuid's first 8 characters and its name, then how many of the files it handed over the library holds under no name, and how many of the revisions a capture would fetch or a rebuild would write that it holds at neither its own <stem>-v<n><ext>, nor rebuilt/<stem>-v<n><ext>, nor, for a file handed over once, the bare name, nor in a file whose bytes are the revision rebuilt",
-    "uncapturable": "each conversation holding a revision a capture asked for and claude.ai refused, which its held record does not rebuild - its uncapturable/<stem>-v<n><ext>.txt standing in the library directory, holding the answer claude.ai gave, the address asked and when - by the conversation's uuid's first 8 characters and its name, then how many; such a revision is neither lacking nor offered a capture. A refused revision the record rebuilds is lacking, and offered the rebuild, until rebuilt/<stem>-v<n><ext> stands",
+    "uncapturable": "each conversation holding a revision a capture asked for and claude.ai refused, which its held record does not rebuild - its <stem>-v<n><ext>.txt standing in the conversation's folder of the refusal store, data/input/claude/chat/download-refusal, or of the stage's, holding the answer claude.ai gave, the address asked and when - by the conversation's uuid's first 8 characters and its name, then how many; such a revision is neither lacking nor offered a capture. A refused revision the record rebuilds is lacking, and offered the rebuild, until rebuilt/<stem>-v<n><ext> stands",
     "unexplained": "each library directory holding files that no record this listing reads accounts for - with the records of files handed over alone, the person's uploads and files Claude wrote without handing them over, and every file of a directory whose conversation no record holds - by the conversation's uuid's first 8 characters and its name, or by the directory's name, then how many",
     "docs": "each held chat that minted a held claude.ai Doc, by its uuid's first 8 characters and its name, then how many of the earlier revisions of the Doc's tabs - each below the revision the store holds, the n-th held under <tab name>-v<n>.md, n the revision the Claude Docs connector's answers give it - stand in the chat's library directory, at rebuilt/<tab name>-v<n>.md where the chat's connector calls replay to it, each block checked against the connector's answers and the last against the held version, else named at uncapturable/<tab name>-v<n>.md.txt with why; how many of those are rebuilt; and how many the record cannot rebuild",
-    "published": "each Claude Code session that published a page version claude.ai no longer serves - a page the account no longer holds, or an earlier version of a page the store holds, the content host serving only the live one - by its folder under data/output/artifacts/claude/code/downloaded, which the browser verbs alone write as they alone write claude/chat/downloaded, then how many of its versions a capture has asked claude.ai after, its answer standing at uncapturable/<stem>-v<n><ext>.txt, and how many of those the session's record has rebuilt at rebuilt/<stem>-v<n><ext>, the n-th publish of the file in the session",
+    "published": "each Claude Code session that published a page version claude.ai no longer serves - a page the account no longer holds, or an earlier version of a page the store holds, the content host serving only the live one - by its folder under data/output/artifacts/claude/code/downloaded, then how many of its versions a capture has asked claude.ai after, its answer standing at <stem>-v<n><ext>.txt in the session's folder of the refusal store, data/input/claude/code/download-refusal, or of the stage's, awaiting the promote, and how many of those the session's record has rebuilt at rebuilt/<stem>-v<n><ext>, the n-th publish of the file in the session",
     "now": "the room's standing as the library noun reads it - the browser capture of each conversation lacking a revision, over the names it writes them under, or, where no fetch has recorded the account's organization, the fetch that records it; and the rebuild of each refused revision the held record rebuilds, over the names it writes; the rebuild of each earlier Doc revision a minting chat's folder lacks, over the names it writes; and, for the pages Claude Code published, the browser capture that asks claude.ai after each page's versions no record answers for, and the rebuild of each the session's record rebuilds"
   },
   "phrase": [
@@ -22,6 +22,11 @@
     "none - the record names no uuid",
     "{id} names {n} held conversation(s) - a prefix names exactly one",
     "{n} revision(s) refused - claude.ai's answer to each stands in {folder}",
+    "{n} upload(s) refused - claude.ai's answer to each stands in {folder}",
+    "{n} upload(s) the record gives no route to - {names}",
+    "{missing} of {uploads} upload(s) missing",
+    "{one} - {other}",
+    "{one}; {other}",
     "{answered} on {at}",
     "not rebuildable - {why}",
     "{name}, revision {n} of {of}",
@@ -57,6 +62,11 @@
     "fetch/claude/chat/listing.json",
     "data/input/claude/code/machine-transport",
     "data/input/claude/code/published-page",
+    "data/input/claude/code/download-refusal",
+    "stage/data/input/claude/chat/uploaded-file",
+    "stage/data/input/claude/chat/presented-file",
+    "stage/data/input/claude/chat/download-refusal",
+    "stage/data/input/claude/code/download-refusal",
     "fetch/claude/artifact/listing.json",
     "data/output/artifacts/claude/code/downloaded",
     "data/output/markdown"

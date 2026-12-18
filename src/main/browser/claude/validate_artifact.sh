@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Validate each captured version of a claude.ai artifact - a Doc's (issues/1277), a page's
-# (issues/1265) - against each family the browser pipeline's store of that unit declares, each over
-# the version's file of the family's name: a Doc's readResponse.json and exportMetadata.json, a
-# page's openResponse.json.
+# (issues/1265) - and each file a capture fetched (issues/1300) against each family the browser
+# pipeline's store of that unit declares: a version directory over its file of the family's name - a
+# Doc's readResponse.json and exportMetadata.json, a page's openResponse.json - and a file over itself.
 #
 # Usage:
-#   src/main/browser/claude/validate_artifact.sh --unit <unit> --version <path/to/uuid/version-directory>
+#   src/main/browser/claude/validate_artifact.sh --unit <unit> --version <path/to/uuid/version-directory-or-file>
 #   src/main/browser/claude/validate_artifact.sh --unit <unit> --input <path/to/store-root>
 #
-# <unit> names the store, as src/main/browser/pipeline.json declares it: version (a Doc's), live (a page's).
+# <unit> names the store, as src/main/browser/pipeline.json declares it: version (a Doc's), live (a
+# page's), upload, presentation, download-refusal (a chat's files) and page-download-refusal (a page's).
 #
 # Corpus mode prints one summary line for the versions that are current (the steady-state
 # majority); a version only gets its own lines when something was revalidated or failed.
@@ -29,9 +30,12 @@ validate_version() {
   local out_dir; out_dir="$(cache_of "$version_dir")"
   local rc=0
   local family
+  local datum
   for family in "${families[@]}"; do
+    datum="$version_dir/${family##*/}.json"
+    [[ -f "$version_dir" ]] && datum="$version_dir"
     "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validate_versions.py" \
-      "$version_dir/${family##*/}.json" "$SCHEMA_ROOT/$family" "$out_dir/validation/${family##*/}" "$label" || rc=$?
+      "$datum" "$SCHEMA_ROOT/$family" "$out_dir/validation/${family##*/}" "$label" || rc=$?
   done
   return $rc
 }
@@ -40,9 +44,9 @@ validate_corpus() {
   local root="$1"
   local total=0 current=0 failed=0 rc out
   local dirs=() d
-  for d in "$root"/*/*/; do
-    [[ -d "$d" ]] || continue
-    dirs+=("${d%/}")
+  for d in "$root"/*/*; do
+    [[ -e "$d" ]] || continue
+    dirs+=("$d")
   done
   # the versions validate via next-free dispatch (issues/395), each one's output buffered and
   # read back in listing order - the dispatch is invisible in the artifact
@@ -105,7 +109,9 @@ main() {
     echo "FAIL: src/main/browser/pipeline.json declares no store of claude's whose unit is $unit" >&2
     exit 1
   fi
-  if [[ -n "$version_dir" ]]; then
+  if [[ -f "$version_dir" ]]; then
+    validate_version "$(cd "$(dirname "$version_dir")" && pwd)/$(basename "$version_dir")"
+  elif [[ -n "$version_dir" ]]; then
     validate_version "$(cd "$version_dir" && pwd)"
   else
     validate_corpus "$(cd "$input_root" && pwd)"

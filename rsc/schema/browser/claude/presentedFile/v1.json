@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft-04/schema#",
+  "title": "PresentedFile",
+  "description": "Validates each staged stage/data/input/claude/chat/presented-file/<chat uuid>/<stem>-v<n><ext>, and each data/input/claude/chat/presented-file/<chat uuid>/<stem>-v<n><ext> once promoted: the n-th revision of a file Claude handed over in a claude.ai chat - named by a present_files tool call's result as a local_resource, or by a SendUserFile result's file_deliveries - as corpus-yoga browser capture --provider claude fetches it by its uuid from the account's organization's files request (issues/1247, issues/1300). The file is whatever Claude wrote, of any kind; this version restricts nothing, so it admits every file, and the validator reads none of its bytes."
+}

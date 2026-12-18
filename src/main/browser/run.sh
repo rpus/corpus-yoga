@@ -11,6 +11,7 @@
 #   src/main/browser/run.sh --item  data/input/claude/chat/API-capture/<uuid>
 #   src/main/browser/run.sh --item  data/input/claude/chat/exported-doc/<uuid>/<version>
 #   src/main/browser/run.sh --item  data/input/claude/code/published-page/<uuid>/<live>
+#   src/main/browser/run.sh --item  data/input/claude/<chat|code>/<species>/<uuid>/<file>
 #   src/main/browser/run.sh --collate [--input <root>]
 #   src/main/browser/run.sh --plan   # print the ordered step list; run nothing
 #
@@ -65,6 +66,27 @@ run_one_page() {
   map step validate_page "$SCRIPT_DIR/claude/validate_artifact.sh" --unit live --version "${1%/}"
 }
 
+# the stores whose units are files a capture fetched, one per species (issues/1300): each row whose glob selects files
+file_units() {
+  jq -r '.provider.claude[] | select(.input_glob == "*/*") | .unit' "$SCRIPT_DIR/pipeline.json"
+}
+
+file_root() {
+  tier_path "$(store_input "$SCRIPT_DIR/pipeline.json" claude "$1")"
+}
+
+# each file a capture fetched, against the family of its species, which restricts nothing
+run_files() {
+  local unit root has
+  for unit in $(file_units); do
+    root="$(file_root "$unit")"
+    [[ "${plan:-0}" == "1" ]] && root="<$unit-root>"
+    has=0
+    compgen -G "$root/*/*" > /dev/null && has=1
+    map step_if "$has" "where claude's $unit files stand" "validate_${unit//-/_}" "$SCRIPT_DIR/claude/validate_artifact.sh" --unit "$unit" --input "$root"
+  done
+}
+
 # each provider's steps run where that provider's captures stand (issues/965): a room
 # holding gemini's alone, or claude's alone, runs the one and skips the other
 held() {
@@ -88,6 +110,7 @@ run_corpus() {
   map step_if "$has_doc" "where claude's Doc versions stand" validate_doc "$SCRIPT_DIR/claude/validate_artifact.sh" --unit version --input "$doc_root"
   # each page version: the open request's answer (issues/1265)
   map step_if "$has_page" "where claude's page versions stand" validate_page "$SCRIPT_DIR/claude/validate_artifact.sh" --unit live --input "$page_root"
+  run_files
   # render: each conversation's markdown at its own cache address, which the collate names
   # and places (issues/1195)
   map step_if "$has_api" "where claude's API captures stand" render "$REPO_DIR/src/run_python_script.sh" \
@@ -133,7 +156,7 @@ print_plan() {
   fi
   echo "browser steps — corpus mode (default):"
   run_corpus '<captures-root>' '<scrapes-root>' '<docs-root>' '<pages-root>'
-  echo "single-capture mode (--item <dir>): the validate and render steps only; for a Doc's version, its validate_doc step; for a page's, its validate_page step"
+  echo "single-capture mode (--item <dir>): the validate and render steps only; for a Doc's version, its validate_doc step; for a page's, its validate_page step; for a file a capture fetched, its species' validate step"
 }
 
 main() {
@@ -145,12 +168,24 @@ main() {
   doc_root="$(tier_path "$(store_input "$SCRIPT_DIR/pipeline.json" claude version)")"
   page_root="$(tier_path "$(store_input "$SCRIPT_DIR/pipeline.json" claude live)")"
   if [[ -n "$capture_dir" ]]; then
-    capture_dir="$(cd "$capture_dir" && pwd)"
+    if [[ -f "$capture_dir" ]]; then
+      capture_dir="$(cd "$(dirname "$capture_dir")" && pwd)/$(basename "$capture_dir")"
+    else
+      capture_dir="$(cd "$capture_dir" && pwd)"
+    fi
     if [[ -d "$doc_root" && "$capture_dir" == "$(cd "$doc_root" && pwd)"/* ]]; then
       run_one_doc "$capture_dir"
     elif [[ -d "$page_root" && "$capture_dir" == "$(cd "$page_root" && pwd)"/* ]]; then
       run_one_page "$capture_dir"
     else
+      local unit root
+      for unit in $(file_units); do
+        root="$(file_root "$unit")"
+        if [[ -d "$root" && "$capture_dir" == "$(cd "$root" && pwd)"/* ]]; then
+          map step "validate_${unit//-/_}" "$SCRIPT_DIR/claude/validate_artifact.sh" --unit "$unit" --version "$capture_dir"
+          return
+        fi
+      done
       run_one "$capture_dir"
     fi
   else

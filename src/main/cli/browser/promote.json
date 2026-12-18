@@ -13,7 +13,7 @@
       "name": "--id",
       "type": "<prefix>",
       "cardinality": "",
-      "help": "one unit of the provider --provider names, by a prefix of a component of its address under the provider (a conversation's id) matching exactly one; requires --provider"
+      "help": "the units of the provider --provider names whose address carries the one id a prefix names - a conversation's id, a component of the address under the provider - and every unit captured with it; requires --provider"
     },
     {
       "name": "--all",
@@ -27,17 +27,29 @@
     "stage/data/input/gemini/chat/DOM-capture",
     "stage/data/input/claude/chat/exported-doc",
     "stage/data/input/claude/code/published-page",
+    "stage/data/input/claude/chat/uploaded-file",
+    "stage/data/input/claude/chat/presented-file",
+    "stage/data/input/claude/chat/download-refusal",
+    "stage/data/input/claude/code/download-refusal",
     "data/input/claude/chat/API-capture",
     "data/input/gemini/chat/DOM-capture",
     "data/input/claude/chat/exported-doc",
     "data/input/claude/code/published-page",
+    "data/input/claude/chat/uploaded-file",
+    "data/input/claude/chat/presented-file",
+    "data/input/claude/chat/download-refusal",
+    "data/input/claude/code/download-refusal",
     "stage/rehearsal.json"
   ],
   "w": [
     "data/input/claude/chat/API-capture",
     "data/input/gemini/chat/DOM-capture",
     "data/input/claude/chat/exported-doc",
-    "data/input/claude/code/published-page"
+    "data/input/claude/code/published-page",
+    "data/input/claude/chat/uploaded-file",
+    "data/input/claude/chat/presented-file",
+    "data/input/claude/chat/download-refusal",
+    "data/input/claude/code/download-refusal"
   ],
   "x": [
     "git"

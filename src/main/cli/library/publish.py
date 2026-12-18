@@ -7,9 +7,10 @@ address either https://claude.ai/code/artifact/<page uuid> or https://claude.ai/
 A session held twice - in two rooms, or in two project folders - is one record, its tool calls
 counted once. The n-th publish of a file in a session is held in the session's folder under
 claude/code/downloaded/ as a chat's n-th handing of a file is held in the chat's under
-claude/chat/downloaded/: <stem>-v<n><ext>, claude.ai's answer to a
-request for a version it no longer serves at uncapturable/<stem>-v<n><ext>.txt, and the version
-rebuilt from the record at rebuilt/<stem>-v<n><ext>.
+claude/chat/downloaded/: <stem>-v<n><ext>, and the version rebuilt from the record at
+rebuilt/<stem>-v<n><ext>; claude.ai's answer to a request for a version it no longer serves is kept
+as a chat's refused revision is, at <stem>-v<n><ext>.txt in the session's folder of the refusal
+store, data/input/claude/code/download-refusal (issues/1300).
 
 A publish is rebuilt as the content of the session's last Write of the published file before it,
 and only where no other tool call between that Write and the publish names the file - a Bash
@@ -229,6 +230,19 @@ def shown(session: str, dressing: dict[str, str], root: Path) -> Path:
     return library.find(session, root) or root / f"{dressing.get(session, '')}-{session[:8]}"
 
 
+def refused_at(owe: Owed, root: Path) -> Path:
+    """Where an input tree - data/input, or the stage's - keeps the answer claude.ai gave a capture
+    that asked after an owed version."""
+    return library.species_dir(root, library.REFUSED, owe.publish.session, 'code') / library.refusal_file(owe.publish.own)
+
+
+def refusal(owe: Owed, captured: Path, staged: Path) -> Path | None:
+    """Where the answer claude.ai gave a capture that asked after an owed version stands: in the
+    store, where the promote took it, or in the stage, where the capture wrote it; None where
+    neither holds it."""
+    return next((place for place in (refused_at(owe, captured), refused_at(owe, staged)) if place.is_file()), None)
+
+
 def label(owe: Owed) -> str:
     return f'{owe.page} / {owe.version}' if owe.version else owe.page
 
@@ -246,16 +260,17 @@ class Asked:
     unasked: dict[str, str] | None = None
 
 
-def ask(owing: list[Owed], ask_page: Asker, ask_version: VersionAsker, dressing: dict[str, str], root: Path, at: str) -> Asked:
+def ask(owing: list[Owed], ask_page: Asker, ask_version: VersionAsker, dressing: dict[str, str], root: Path, at: str,
+        captured: Path = library.INPUT, staged: Path = tier.STAGE_INPUT) -> Asked:
     """Ask claude.ai for each owed version whose refusal no record holds, and record each refusal
-    in the publishing session's library folder, at uncapturable/<stem>-v<n><ext>.txt, as a chat's
-    capture records a refused file."""
+    in the stage's refusal store, in the publishing session's folder, at <stem>-v<n><ext>.txt, as a
+    chat's capture records a refused file, for corpus-yoga browser promote to take into the store."""
     recorded: dict[str, str] = {}
     served: dict[str, str] = {}
     unasked: dict[str, str] = {}
     by_page: dict[str, list[Owed]] = {}
     for owe in owing:
-        if not (shown(owe.publish.session, dressing, root) / library.refusal_name(owe.publish.own)).is_file():
+        if refusal(owe, captured, staged) is None:
             by_page.setdefault(owe.page, []).append(owe)
 
     def record(owe: Owed, status: int, message: str, address: str) -> None:
@@ -265,7 +280,7 @@ def ask(owing: list[Owed], ask_page: Asker, ask_version: VersionAsker, dressing:
         if status == 200:
             served[label(owe)] = facts.phrase('claude.ai serves it - the capture takes it once corpus-yoga browser fetch lists it')
             return
-        target = library.dir_for(owe.publish.session, dressing.get(owe.publish.session, ''), root) / library.refusal_name(owe.publish.own)
+        target = refused_at(owe, staged)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(library.refusal_text(address, status, message, at))
         recorded[held.shown(target, folder=False)] = facts.phrase('claude.ai answered {status} {message}', status=status, message=message or facts.phrase('nothing'))
@@ -279,28 +294,29 @@ def ask(owing: list[Owed], ask_page: Asker, ask_version: VersionAsker, dressing:
     return Asked(recorded or None, served or None, unasked or None)
 
 
-def rebuild(owing: list[Owed], dressing: dict[str, str], root: Path) -> list[Path]:
-    """Each owed version whose refusal is recorded and whose session's record rebuilds it, written
-    at rebuilt/<stem>-v<n><ext> beside the record, never over a file standing there; the paths written."""
+def rebuild(owing: list[Owed], dressing: dict[str, str], root: Path, captured: Path = library.INPUT,
+            staged: Path = tier.STAGE_INPUT) -> list[Path]:
+    """Each owed version whose refusal a capture recorded and whose session's record rebuilds it,
+    written at rebuilt/<stem>-v<n><ext> in the session's library folder, never over a file standing
+    there; the paths written."""
     made: list[Path] = []
     for owe in owing:
-        directory = library.find(owe.publish.session, root)
-        if directory is None or owe.publish.rebuilt is None or not (directory / library.refusal_name(owe.publish.own)).is_file():
+        if owe.publish.rebuilt is None or refusal(owe, captured, staged) is None:
             continue
         target = library.dir_for(owe.publish.session, dressing.get(owe.publish.session, ''), root) / library.rebuilt_name(owe.publish.own)
         if target.exists():
             continue
-        target.parent.mkdir(exist_ok=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(owe.publish.rebuilt)
         made.append(target)
     return made
 
 
-def standing(owing: list[Owed], dressing: dict[str, str], root: Path) -> tuple[dict[str, str], list[facts.Would]]:
+def standing(owing: list[Owed], dressing: dict[str, str], root: Path, captured: Path = library.INPUT,
+             staged: Path = tier.STAGE_INPUT) -> tuple[dict[str, str], list[facts.Would]]:
     """Each publishing session's versions claude.ai no longer serves, in one line - how many are
     asked after, and how many rebuilt - with the capture that asks after each page's unasked ones,
-    over the names each version would be held under were it served, as a chat's capture is offered
-    over its files' names - uncapturable/ and rebuilt/ hold what is not; and the rebuild that
+    over the path in the stage's refusal store it records each refusal at; and the rebuild that
     writes what the records rebuild, over the paths it writes."""
     lines: dict[str, str] = {}
     asks: dict[str, dict[str, int]] = {}
@@ -312,15 +328,15 @@ def standing(owing: list[Owed], dressing: dict[str, str], root: Path) -> tuple[d
         directory = shown(session, dressing, root)
         asked = rebuilt = 0
         for owe in owes:
-            refusal, rebuilding = directory / library.refusal_name(owe.publish.own), directory / library.rebuilt_name(owe.publish.own)
-            if refusal.is_file():
+            rebuilding = directory / library.rebuilt_name(owe.publish.own)
+            if refusal(owe, captured, staged) is not None:
                 asked += 1
                 if rebuilding.is_file():
                     rebuilt += 1
                 elif owe.publish.rebuilt is not None:
                     rebuilds[held.shown(rebuilding, folder=False)] = 1
             else:
-                asks.setdefault(owe.page, {})[held.shown(directory / owe.publish.own, folder=False)] = 1
+                asks.setdefault(owe.page, {})[held.shown(refused_at(owe, staged), folder=False)] = 1
         lines[directory.name] = facts.phrase('{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt',
                                              asked=asked, owed=len(owes), rebuilt=rebuilt)
     lines = dict(sorted(lines.items()))

@@ -56,8 +56,8 @@ def _validate_one(input_file, schema_path, log_out, input_digest):
     schema_bytes = os.path.getsize(schema_path)
     schema_digest = _digest(schema_path)
 
-    with open(input_file) as fh:
-        input_lines = fh.read().count('\n')
+    with open(input_file, 'rb') as fh:
+        input_lines = fh.read().count(b'\n')
 
     found = fault(input_file, schema_path)
     result = lines(found)

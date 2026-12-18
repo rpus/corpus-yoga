@@ -101,9 +101,9 @@ def listed(provider: str, cid: str, standing: held.Standing, stage: Path, title:
                   facts.Would(spell.line('browser', 'capture', provider=provider, id=cid), {held.shown(stage.joinpath(*CAPTURES[provider], cid)): 1}))
 
 
-def claude_standing(cid: str, updated: str, roots: tuple[Path, Path], files: tuple[Path, int] | None = None) -> tuple[held.Standing, bool, bool]:
+def claude_standing(cid: str, updated: str, roots: tuple[Path, Path], files: dict[Path, int] | None = None) -> tuple[held.Standing, bool, bool]:
     """What each folder a claude capture is held in holds of one chat - the update its captured
-    record carries - and, where its library directory lacks a revision it handed over, how many.
+    record carries - and each store directory lacking a file a capture fetches, with how many.
     Level where the latest held is the listing's and the library lacks none of its files; with
     whether any folder holds a capture, and whether the latest held is the listing's."""
     found: dict[str, str] = {}
@@ -118,9 +118,10 @@ def claude_standing(cid: str, updated: str, roots: tuple[Path, Path], files: tup
         found[held.shown(folder)] = (facts.phrase('updated {held}', held=was) if was
                                      else facts.phrase('{file} records no update', file=record.name))
         held_at.append(was)
-    if files is not None:
-        folder, lacking = files
-        found[held.shown(folder)] = facts.phrase('{n} revision(s) handed over not held', n=lacking)
+    from library import UPLOADED
+    for folder, lacking in (files or {}).items():
+        found[held.shown(folder)] = (facts.phrase('{n} upload(s) not held', n=lacking) if folder.parent.name == UPLOADED
+                                     else facts.phrase('{n} revision(s) handed over not held', n=lacking))
     current = bool(held_at) and max(held_at) >= updated
     return held.Standing(found, current and files is None), bool(held_at), current
 
@@ -158,7 +159,7 @@ def gemini_standing(cid: str, end: str | None, roots: tuple[Path, Path]) -> tupl
 
 
 def account(provider: str, record: Path, held_in: tuple[Path, Path] | None = None,
-            files: dict[str, tuple[Path, int]] | None = None) -> Account | Unfetched:
+            files: dict[str, dict[Path, int]] | None = None) -> Account | Unfetched:
     """The provider's account as last fetched, against its captures in the stage and the store,
     and, for claude, against the files each chat handed over that the library lacks (`files`,
     as library.lacking_of reads them); read, never sent."""
