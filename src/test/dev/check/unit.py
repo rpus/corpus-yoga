@@ -1944,6 +1944,35 @@ def check_library_offers_each_upload_the_capture_fetches(run) -> None:
         check='library.offers_each_upload_the_capture_fetches')
 
 
+@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser'], says=('library.numbers_each_repeated_upload',))
+def check_library_numbers_each_repeated_upload(run) -> None:
+    """A name the person attached more than once in one conversation is held once per upload: the
+    first at its name, each later one at <stem>-v<n><ext> (issues/1300) - so that no upload's bytes
+    are lost to an earlier one's name. Over a planted capture attaching a.png twice, at two assets."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
+    assert spec is not None and spec.loader is not None
+    status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(status)
+    conversation = 'c6cccccc-0000-4000-8000-000000000006'
+    upload = lambda uuid: {'file_kind': 'image', 'file_name': 'a.png', 'file_uuid': uuid, 'preview_url': f'/api/ORG/files/{uuid}/preview'}  # noqa: E731
+    capture = {'uuid': conversation, 'name': 'sixth', 'chat_messages': [{'created_at': 't1', 'content': [], 'files': [upload('f1')]},
+                                                                        {'created_at': 't2', 'content': [], 'files': [upload('f2')]}]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        (root / 'captures' / conversation).mkdir(parents=True)
+        (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
+        stores = {'captured': root / 'captured', 'staged': root / 'staged'}
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
+    acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
+    offered = next(iter(acts.values()), None)
+    uploaded = f'{root}/staged/claude/chat/uploaded-file/{conversation}'
+    want = {f'{uploaded}/a.png': 1, f'{uploaded}/a-v2.png': 1}
+    run('library: a name attached more than once in one conversation is held once per upload', offered == want,
+        None if offered == want else f'the status offers {offered!r}, where {want!r}', check='library.numbers_each_repeated_upload')
+
+
 def planted_session() -> dict:
     """A conversation record whose calls write, edit, view, copy and hand over files on two branches,
     with one edit claude.ai answered as done that finds its old text nowhere, and a PDF no call writes."""

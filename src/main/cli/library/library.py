@@ -311,18 +311,25 @@ class Upload:
 
 
 def uploads_of(conversation: dict) -> list[Upload]:
-    """Each file one conversation's record says the person attached, once by name, in the record's
-    order. An attachment carries its text inline (extracted_content) and is no upload."""
-    out: dict[str, Upload] = {}
+    """Each file one conversation's record says the person attached, once by its uuid, in the
+    record's order, under the name it is held at: the first upload of a name at the name, each later
+    one at <stem>-v<n><ext>. An attachment carries its text inline (extracted_content) and is no upload."""
+    out: list[Upload] = []
+    seen: set[str] = set()
+    uploads_of_name: dict[str, int] = {}
     for message in conversation.get('chat_messages') or []:
         for item in message.get('files') or []:
-            name = item.get('file_name')
-            if not name or name in out:
+            name, uuid = item.get('file_name'), item.get('file_uuid')
+            if not name or uuid is not None and uuid in seen:
                 continue
+            if uuid is not None:
+                seen.add(uuid)
+            uploads_of_name[name] = uploads_of_name.get(name, 0) + 1
             asset = ((item.get('document_asset') or {}).get('url') or item.get('preview_url')
                      or (item.get('thumbnail_asset') or {}).get('url'))
-            out[name] = Upload(name, asset, item.get('file_uuid') if not asset and item.get('download_source') == FILES_API else None)
-    return list(out.values())
+            out.append(Upload(name if uploads_of_name[name] == 1 else revision_name(name, uploads_of_name[name]), asset,
+                              uuid if not asset and item.get('download_source') == FILES_API else None))
+    return out
 
 
 def organization() -> str | None:
