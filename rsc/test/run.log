@@ -626,8 +626,8 @@ check_library_holds_claudes_files_as_claudes: |
 check_library_rebuilds_from_the_record: |
   ✓ library.rebuilds_from_the_record
 
-check_library_rebuilt_holds_what_uncapturable_cannot: |
-  ✓ library.rebuilt_holds_what_uncapturable_cannot
+check_rebuild_remakes_its_folders_from_data_input: |
+  ✓ rebuild.remakes_its_folders_from_data_input
 
 check_graft_is_a_mapping_or_a_list: |
   ✓ status.each_graft_is_a_mapping_or_a_list  (5/5)
@@ -1384,7 +1384,7 @@ stages:
     failures: 0
     tier: code
     line: "626"
-  check_library_rebuilt_holds_what_uncapturable_cannot:
+  check_rebuild_remakes_its_folders_from_data_input:
     passes: 1
     failures: 0
     tier: code

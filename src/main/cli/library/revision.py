@@ -1,7 +1,7 @@
 """
 revision.py - each earlier revision of each tab of a held claude.ai Doc, replayed from the Claude
-Docs connector calls its minting chat's held record holds, at rebuilt/<tab>-v<n>.md in that chat's
-folder under data/output/artifacts/claude/chat/downloaded/ (issues/1287).
+Docs connector calls its minting chat's held record holds, at rebuilt/<chat>/<tab>-v<n>.md under
+data/output/claude/chat/ (issues/1287, issues/1313).
 
 A tab is a sequence of blocks, each with an id the connector's answers give it. The chat's record
 holds each call Claude made - the markdown a tab was created with, and each edit - and each
@@ -20,7 +20,7 @@ mention of a person as `@<name>`, of a tab as its name, an embed as `*Diagram: <
 A tab's earlier revisions are written only where the replay is checked three ways: every revision
 up to the held one is made by a call the record holds, every h an answer gives matches the block
 the replay holds, and the last revision replayed equals the held version block for block. A
-revision the replay cannot vouch for is named at uncapturable/<tab>-v<n>.md.txt, with why.
+revision the replay cannot vouch for is named at rebuilt/<chat>/<tab>-v<n>.md.error.txt, with why.
 """
 import datetime
 import hashlib
@@ -33,9 +33,7 @@ from pathlib import Path
 from markdown_it import MarkdownIt
 
 import facts
-import held
 import library
-import spell
 import tier
 
 PARSER = MarkdownIt('commonmark').enable('table').enable('strikethrough')
@@ -467,48 +465,24 @@ def kept_by_chat(owing: list[Owed]) -> dict[str, frozenset[str]]:
     return {chat: frozenset(paths) for chat, paths in out.items()}
 
 
-def target(owe: Owed) -> str:
-    return library.rebuilt_name(owe.own) if owe.text is not None else library.unvouched_name(owe.own)
+def rebuilds(owing: list[Owed], output: Path = library.OUTPUT) -> dict[Path, str]:
+    """Each revision owed, with what the rebuild writes for it in its minting chat's folder: its
+    text at rebuilt/<chat>/<own> where the replay vouches for it, else why not, at that path with
+    .error.txt appended."""
+    return {library.rebuilt_at(output, 'chat', owe.chat, owe.own, owe.text): owe.text if owe.text is not None else f'{owe.why}\n'
+            for owe in owing}
 
 
-def rebuild(owing: list[Owed], dressing: dict[str, str], root: Path = library.LIBRARY) -> list[Path]:
-    """Each revision owed, written at rebuilt/<own> in its chat's library folder where the replay
-    vouches for it, else named at uncapturable/<own>.txt with why - never over a file standing
-    there; the paths written."""
-    made: list[Path] = []
-    for owe in owing:
-        path = library.dir_for(owe.chat, dressing.get(owe.chat, ''), root) / target(owe)
-        if path.exists():
-            continue
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(owe.text if owe.text is not None else f'{owe.why}\n')
-        made.append(path)
-    return made
-
-
-def standing(owing: list[Owed], root: Path = library.LIBRARY) -> tuple[dict[str, str], list[facts.Would]]:
-    """Each minting chat's earlier Doc revisions in one line, and the rebuild over each one its
-    folder lacks."""
+def standing(owing: list[Owed], output: Path = library.OUTPUT) -> dict[str, str]:
+    """Each minting chat's earlier Doc revisions in one line: how many stand in the rebuild's
+    folder, how many of those the replay vouches for, and how many it cannot."""
     lines: dict[str, str] = {}
-    lacking: dict[str, int] = {}
     by_chat: dict[str, list[Owed]] = {}
     for owe in owing:
         by_chat.setdefault(owe.chat, []).append(owe)
     for chat, owes in sorted(by_chat.items()):
-        directory = library.find(chat, root)
-        folder = directory or root / f'*-{chat[:8]}'
-        stands = [owe for owe in owes if directory is not None and (directory / target(owe)).exists()]
-        rebuilt = sum(1 for owe in stands if owe.text is not None)
+        stands = [owe for owe in owes if library.rebuilt_at(output, 'chat', owe.chat, owe.own, owe.text).is_file()]
         lines[f'{chat[:8]} {owes[0].title}'.rstrip()] = facts.phrase('{held} of {owed} earlier Doc revision(s) held - {rebuilt} rebuilt, {unrebuilt} the record cannot rebuild',
-                                                                     held=len(stands), owed=len(owes), rebuilt=rebuilt, unrebuilt=sum(1 for owe in owes if owe.text is None))
-        for owe in owes:
-            if owe not in stands:
-                lacking[held.shown(folder / target(owe), folder=False)] = 1
-    acts = [facts.Would(spell.line('browser', 'rebuild'), lacking)] if lacking else []
-    return lines, acts
-
-
-def here() -> tuple[list[Owed], dict[str, str], Path]:
-    """The room's earlier Doc revisions owed, read from its chats and its store; the corpus's
-    dressing; and the library root they stand under."""
-    return owed(), library.dressing(tier.DATA / 'output' / 'markdown'), library.LIBRARY
+                                                                     held=len(stands), owed=len(owes), rebuilt=sum(1 for owe in stands if owe.text is not None),
+                                                                     unrebuilt=sum(1 for owe in owes if owe.text is None))
+    return lines

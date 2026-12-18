@@ -163,17 +163,16 @@ def rebuilt(conversation: dict) -> dict[str, Rebuilt]:
 
 
 def main() -> int:
-    """corpus-yoga browser rebuild: each refused revision the held record rebuilds, written."""
+    """corpus-yoga browser rebuild: its folders remade whole from what data/input holds."""
     verb_parser('browser', 'rebuild').parse_args()
     import library
-    import publish
-    import revision
-    written = library.rebuild_all() + publish.rebuild(*publish.here()) + revision.rebuild(*revision.here())
-    made = [path for path in written if path.parent.name == library.REBUILT]
-    named = [path for path in written if path.parent.name == library.UNCAPTURABLE]
-    said = facts.phrase('rebuilt {n} revision(s) in {conversations} conversation(s)', n=len(made), conversations=len({path.parent.parent for path in made}))
+    tree = library.rebuilds()
+    library.write_rebuilds(tree)
+    made = [path for path in tree if not path.name.endswith(library.ERROR)]
+    named = [path for path in tree if path.name.endswith(library.ERROR)]
+    said = facts.phrase('rebuilt {n} revision(s) in {conversations} conversation(s)', n=len(made), conversations=len({path.parent for path in made}))
     if named:
-        said += '; ' + facts.phrase('named {n} the record cannot rebuild in {folder}', n=len(named), folder=f'{library.UNCAPTURABLE}/')
+        said += '; ' + facts.phrase('named {n} the record cannot rebuild, each at its path with {suffix} appended', n=len(named), suffix=library.ERROR)
     facts.report(None, facts.act('browser', 'rebuild') + ': DONE - ' + said)
     return 0
 

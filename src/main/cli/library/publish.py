@@ -5,12 +5,12 @@ record, and what the store holds of it (issues/1265, issues/1286).
 A publish is an Artifact tool call whose result reads `Published <file> at <address>`, the
 address either https://claude.ai/code/artifact/<page uuid> or https://claude.ai/artifact/<slug>.
 A session held twice - in two rooms, or in two project folders - is one record, its tool calls
-counted once. The n-th publish of a file in a session is held in the session's folder under
-claude/code/downloaded/ as a chat's n-th handing of a file is held in the chat's under
-claude/chat/downloaded/: <stem>-v<n><ext>, and the version rebuilt from the record at
-rebuilt/<stem>-v<n><ext>; claude.ai's answer to a request for a version it no longer serves is kept
-as a chat's refused revision is, at <stem>-v<n><ext>.txt in the session's folder of the refusal
-store, data/input/claude/code/download-refusal (issues/1300).
+counted once. The n-th publish of a file in a session is named <stem>-v<n><ext>, as a chat's n-th
+handing of a file is; claude.ai's answer to a request for a version it no longer serves is kept as a
+chat's refused revision is, at <stem>-v<n><ext>.txt in the session's folder of the refusal store,
+data/input/claude/code/download-refusal (issues/1300); and the version the session's record
+rebuilds is written at data/output/claude/code/rebuilt/<session>/<stem>-v<n><ext>, as a chat's
+refused revision is under data/output/claude/chat/rebuilt/ (issues/1313).
 
 A publish is rebuilt as the content of the session's last Write of the published file before it,
 and only where no other tool call between that Write and the publish names the file - a Bash
@@ -50,13 +50,6 @@ def store_root() -> Path:
     """claude's store of page versions, as the browser pipeline declares it."""
     import account
     return tier.DATA / 'input' / account.declared_store('live')
-
-
-def library_root() -> Path:
-    """Where the versions claude.ai no longer serves are held: claude's code downloaded/, which
-    the browser verbs alone write, as they alone write the chat's - the collate's placed copies
-    stand apart, under published-page/."""
-    return library.CODE_LIBRARY
 
 
 @dataclass(frozen=True)
@@ -219,17 +212,6 @@ def listed_pages(record: Path) -> dict[str, str]:
             if isinstance(item, dict) and item.get('kind') == 'page' and item.get('source') == 'code' and item.get('id')}
 
 
-def folder(session: str, dressing: dict[str, str], root: Path) -> Path:
-    """A session's library folder under root."""
-    return library.dir_for(session, dressing.get(session, ''), root)
-
-
-def shown(session: str, dressing: dict[str, str], root: Path) -> Path:
-    """A session's library folder under root as a status reads it - where it stands, else where
-    it would be made - renaming nothing."""
-    return library.find(session, root) or root / f"{dressing.get(session, '')}-{session[:8]}"
-
-
 def refused_at(owe: Owed, root: Path) -> Path:
     """Where an input tree - data/input, or the stage's - keeps the answer claude.ai gave a capture
     that asked after an owed version."""
@@ -260,7 +242,7 @@ class Asked:
     unasked: dict[str, str] | None = None
 
 
-def ask(owing: list[Owed], ask_page: Asker, ask_version: VersionAsker, dressing: dict[str, str], root: Path, at: str,
+def ask(owing: list[Owed], ask_page: Asker, ask_version: VersionAsker, at: str,
         captured: Path = library.INPUT, staged: Path = tier.STAGE_INPUT) -> Asked:
     """Ask claude.ai for each owed version whose refusal no record holds, and record each refusal
     in the stage's refusal store, in the publishing session's folder, at <stem>-v<n><ext>.txt, as a
@@ -294,61 +276,43 @@ def ask(owing: list[Owed], ask_page: Asker, ask_version: VersionAsker, dressing:
     return Asked(recorded or None, served or None, unasked or None)
 
 
-def rebuild(owing: list[Owed], dressing: dict[str, str], root: Path, captured: Path = library.INPUT,
-            staged: Path = tier.STAGE_INPUT) -> list[Path]:
-    """Each owed version whose refusal a capture recorded and whose session's record rebuilds it,
-    written at rebuilt/<stem>-v<n><ext> in the session's library folder, never over a file standing
-    there; the paths written."""
-    made: list[Path] = []
-    for owe in owing:
-        if owe.publish.rebuilt is None or refusal(owe, captured, staged) is None:
-            continue
-        target = library.dir_for(owe.publish.session, dressing.get(owe.publish.session, ''), root) / library.rebuilt_name(owe.publish.own)
-        if target.exists():
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(owe.publish.rebuilt)
-        made.append(target)
-    return made
+def rebuilds(owing: list[Owed], output: Path = library.OUTPUT, captured: Path = library.INPUT) -> dict[Path, str]:
+    """Each owed version whose refusal data/input holds - never the stage's - with what the rebuild
+    writes for it in the session's folder: the text the session's record rebuilds, at
+    rebuilt/<session>/<stem>-v<n><ext>, else why not, at that path with .error.txt appended."""
+    return {library.rebuilt_at(output, 'code', owe.publish.session, owe.publish.own, owe.publish.rebuilt):
+            owe.publish.rebuilt if owe.publish.rebuilt is not None else facts.phrase("no Write of the file before the publish, or a call between them names it") + '\n'
+            for owe in owing if refused_at(owe, captured).is_file()}
 
 
-def standing(owing: list[Owed], dressing: dict[str, str], root: Path, captured: Path = library.INPUT,
+def standing(owing: list[Owed], dressing: dict[str, str], output: Path = library.OUTPUT, captured: Path = library.INPUT,
              staged: Path = tier.STAGE_INPUT) -> tuple[dict[str, str], list[facts.Would]]:
     """Each publishing session's versions claude.ai no longer serves, in one line - how many are
-    asked after, and how many rebuilt - with the capture that asks after each page's unasked ones,
-    over the path in the stage's refusal store it records each refusal at; and the rebuild that
-    writes what the records rebuild, over the paths it writes."""
+    asked after, and how many of those stand rebuilt - with the capture that asks after each page's
+    unasked ones, over the path in the stage's refusal store it records each refusal at."""
     lines: dict[str, str] = {}
     asks: dict[str, dict[str, int]] = {}
-    rebuilds: dict[str, int] = {}
     by_session: dict[str, list[Owed]] = {}
     for owe in owing:
         by_session.setdefault(owe.publish.session, []).append(owe)
     for session, owes in sorted(by_session.items()):
-        directory = shown(session, dressing, root)
         asked = rebuilt = 0
         for owe in owes:
-            rebuilding = directory / library.rebuilt_name(owe.publish.own)
             if refusal(owe, captured, staged) is not None:
                 asked += 1
-                if rebuilding.is_file():
-                    rebuilt += 1
-                elif owe.publish.rebuilt is not None:
-                    rebuilds[held.shown(rebuilding, folder=False)] = 1
+                rebuilt += owe.publish.rebuilt is not None and library.rebuilt_at(output, 'code', session, owe.publish.own, owe.publish.rebuilt).is_file()
             else:
                 asks.setdefault(owe.page, {})[held.shown(refused_at(owe, staged), folder=False)] = 1
-        lines[directory.name] = facts.phrase('{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt',
-                                             asked=asked, owed=len(owes), rebuilt=rebuilt)
+        lines[f"{dressing.get(session, '')}-{session[:8]}"] = facts.phrase('{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt',
+                                                                         asked=asked, owed=len(owes), rebuilt=rebuilt)
     lines = dict(sorted(lines.items()))
     acts = [facts.Would(spell.line('browser', 'capture', provider='claude', artifact=page), names) for page, names in sorted(asks.items())]
-    if rebuilds:
-        acts.append(facts.Would(spell.line('browser', 'rebuild'), rebuilds))
     return lines, acts
 
 
-def here() -> tuple[list[Owed], dict[str, str], Path]:
+def here() -> tuple[list[Owed], dict[str, str]]:
     """The room's owed versions, read from its sessions, its store and the account's listing as
-    last fetched; the corpus's dressing; and the library root they stand under."""
+    last fetched; and the corpus's dressing."""
     import account
     owing = owed(publishes(sessions_root()), store_root(), listed_pages(account.artifact_record()))
-    return owing, library.dressing(tier.DATA / 'output' / 'markdown'), library_root()
+    return owing, library.dressing(tier.DATA / 'output' / 'markdown')

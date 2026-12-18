@@ -1791,8 +1791,8 @@ def check_library_handed_over(run) -> None:
         (library / '9-gone-dddddddd' / 'x.txt').write_text('unheld')
         try:
             stores = {'captured': root / 'captured', 'staged': root / 'staged'}
-            said = status.status_facts(root / 'captures', root / 'exports', library, org='ORG', pages=([], {}, root / 'code'), **stores)
-            unorganized = status.status_facts(root / 'captures', root / 'exports', library, org=None, pages=([], {}, root / 'code'), **stores)
+            said = status.status_facts(root / 'captures', root / 'exports', library, org='ORG', pages=([], {}), **stores)
+            unorganized = status.status_facts(root / 'captures', root / 'exports', library, org=None, pages=([], {}), **stores)
             asked = {key: status.conversation_facts(prefix, root / 'captures', root / 'exports', library, org, **stores)
                      for key, prefix, org in (('first', first[:6], 'ORG'), ('second', second, 'ORG'), ('unorganized', first[:6], None))}
         except (TypeError, AttributeError) as e:
@@ -1871,7 +1871,7 @@ def check_library_numbers_by_name(run) -> None:
         beneath = root / 'library' / f'1-third-{conversation[:8]}' / 'kept'
         beneath.mkdir(parents=True)
         (beneath / 'x.txt').write_text('beneath')
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'),
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}),
                                    captured=root / 'captured', staged=root / 'staged')
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     numbered = next(iter(acts.values()), None)
@@ -1910,9 +1910,9 @@ def check_library_refused_is_uncapturable(run) -> None:
         directory.mkdir(parents=True)
         (directory / 'x-v1.svg.txt').write_text(refusal)
         record, rebuilt = status.refusal_name('x-v1.svg'), status.rebuilt_name('x-v1.svg')
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), **stores)
         asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', root / 'library', org='ORG', **stores)
-        lacking = status.lacking_of(root / 'captures', root / 'exports', root / 'library', **stores)
+        lacking = status.lacking_of(root / 'captures', root / 'exports', **stores)
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     uncapturable = getattr(said, 'uncapturable', None)
@@ -1954,8 +1954,8 @@ def check_library_offers_each_upload_the_capture_fetches(run) -> None:
         (root / 'captures' / conversation).mkdir(parents=True)
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
         stores = {'captured': root / 'captured', 'staged': root / 'staged'}
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
-        lacking = status.lacking_of(root / 'captures', root / 'exports', root / 'library', **stores)
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), **stores)
+        lacking = status.lacking_of(root / 'captures', root / 'exports', **stores)
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     uploaded = f'{root}/staged/claude/chat/uploaded-file/{conversation}'
@@ -1989,7 +1989,7 @@ def check_library_numbers_each_repeated_upload(run) -> None:
         (root / 'captures' / conversation).mkdir(parents=True)
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
         stores = {'captured': root / 'captured', 'staged': root / 'staged'}
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), **stores)
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     uploaded = f'{root}/staged/claude/chat/uploaded-file/{conversation}'
@@ -2023,7 +2023,7 @@ def check_library_holds_claudes_files_as_claudes(run) -> None:
         (root / 'captures' / conversation).mkdir(parents=True)
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
         stores = {'captured': root / 'captured', 'staged': root / 'staged'}
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), **stores)
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     staged = f'{root}/staged/claude/chat'
@@ -2086,14 +2086,17 @@ def check_library_rebuilds_from_the_record(run) -> None:
         None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuilds_from_the_record')
 
 
-@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilt_holds_what_uncapturable_cannot',))
-def check_library_rebuilt_holds_what_uncapturable_cannot(run) -> None:
-    """A refused revision the record rebuilds is lacking, and corpus-yoga browser rebuild is offered
-    over rebuilt/<stem>-v<n><ext>, never a capture; once rebuilt it is held, and the refused one no
-    record rebuilds stays under uncapturable; a held copy whose bytes are a rebuilt revision is
-    explained as that revision (issues/1273). Over the planted record of
+@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/rebuild.json'], says=('rebuild.remakes_its_folders_from_data_input',))
+def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
+    """corpus-yoga browser rebuild remakes data/output/claude/chat/rebuilt/ whole from what data/input
+    holds (issues/1313): each revision whose refusal data/input holds, at rebuilt/<chat>/<stem>-v<n><ext>
+    where the record rebuilds it, else at that path with .error.txt appended, holding why; a refusal
+    the stage alone holds rebuilds nothing; a file an earlier run left that it no longer rebuilds
+    goes, and one with other bytes is replaced; rerun, it writes the same bytes. The status offers
+    the rebuild over the chat's folder, read by content, then nothing. Over the planted record of
     check_library_rebuilds_from_the_record held as an API capture, x-v1.tex, x-v4.tex and x-v1.pdf
-    refused, and a copy of x.tex's second revision in a folder of the person's own."""
+    refused in data/input, x-v2.tex refused in the stage alone, and a stale and a wrong file in the
+    rebuild's folder."""
     import importlib.util
     import tempfile
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
@@ -2103,43 +2106,48 @@ def check_library_rebuilt_holds_what_uncapturable_cannot(run) -> None:
     session = planted_session()
     conversation = session['uuid']
     refusal = 'answered: 404 Missing files\naddress: https://claude.ai/api/organizations/ORG/files/u/contents\non: 2026-12-14T12:20:00Z\n'
+    found: dict = {}
     try:
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch).resolve()
             (root / 'captures' / conversation).mkdir(parents=True)
             (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(session))
-            directory = root / 'library' / f'1-fifth-{conversation[:8]}'
-            refused = root / 'captured' / 'claude' / 'chat' / 'download-refusal' / conversation
-            stores = {'captured': root / 'captured', 'staged': root / 'staged'}
-            refused.mkdir(parents=True)
-            for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
-                (refused / f'{own}.txt').write_text(refusal)
-            (directory / 'kept').mkdir(parents=True)
-            (directory / 'kept' / 'draft.tex').write_text('a\nc\n')
-            before = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
-            offered = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(before).get('MAY', {}).items()}
-            made = status.rebuild_all(root / 'captures', root / 'exports', root / 'library', dressed={}, **stores)
-            written = sorted(str(path.relative_to(directory)) for path in made)
-            again = status.rebuild_all(root / 'captures', root / 'exports', root / 'library', dressed={}, **stores)
-            after = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}, root / 'code'), **stores)
-            asked = status.conversation_facts('c5cc', root / 'captures', root / 'exports', root / 'library', org='ORG', **stores)
-            text = (directory / 'rebuilt' / 'x-v1.tex').read_text() if (directory / 'rebuilt' / 'x-v1.tex').is_file() else None
+            captured, staged, output = root / 'captured', root / 'staged', root / 'output'
+            for tree, owns in ((captured, ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf')), (staged, ('x-v2.tex',))):
+                refused = tree / 'claude' / 'chat' / 'download-refusal' / conversation
+                refused.mkdir(parents=True)
+                for own in owns:
+                    (refused / f'{own}.txt').write_text(refusal)
+            folder = output / 'chat' / 'rebuilt' / conversation
+            folder.mkdir(parents=True)
+            (folder / 'old-v1.tex').write_text('stale')
+            (folder / 'x-v1.tex').write_text('wrong')
+            stores = {'captured': captured, 'staged': staged, 'output': output}
+            facts_of = lambda: status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), **stores)  # noqa: E731
+            offered = {line: acts for line, acts in status.facts.now_of(facts_of()).get('MAY', {}).items()}
+            tree = status.rebuilds(root / 'captures', root / 'exports', captured, output, store=root / 'store', pages=[])
+            status.write_rebuilds(tree, output)
+            found['written'] = {p.relative_to(folder).as_posix(): p.read_text() for p in sorted(folder.rglob('*')) if p.is_file()}
+            status.write_rebuilds(status.rebuilds(root / 'captures', root / 'exports', captured, output, store=root / 'store', pages=[]), output)
+            found['again'] = {p.relative_to(folder).as_posix(): p.read_text() for p in sorted(folder.rglob('*')) if p.is_file()}
+            after = facts_of()
+            found['offered after'] = sorted(status.facts.now_of(after).get('MAY', {}))
     except (AttributeError, TypeError, KeyError) as missing:
-        run('library: a refused revision the record rebuilds is rebuilt, and only what none rebuilds stays uncapturable', False,
-            f'the library reads no rebuild ({missing!r})', check='library.rebuilt_holds_what_uncapturable_cannot')
+        run('rebuild: its folders are remade whole from what data/input holds, and offered by content', False,
+            f'the rebuild remakes no folder under data/output/claude ({missing!r})', check='rebuild.remakes_its_folders_from_data_input')
         return
     rebuild_line = status.spell.line('browser', 'rebuild')
-    want_offer = {f'{directory}/rebuilt/x-v1.tex': 1}
-    key = 'c5cccccc fifth'
-    want_after_uncapturable = {key: f"2 revision(s) refused - claude.ai's answer to each stands in {refused}/"}
-    identified = getattr(asked, 'identified', None)
-    whole = (offered.get(rebuild_line) == want_offer and written == ['rebuilt/x-v1.tex'] and again == [] and text == 'a\nb\n'
-             and rebuild_line not in status.facts.now_of(after).get('MAY', {}) and after.uncapturable == want_after_uncapturable
-             and after.unexplained == status.facts.phrase('none') and identified == {'kept/draft.tex': 'x.tex, revision 2 of 4'})
-    run('library: a refused revision the record rebuilds is rebuilt, and only what none rebuilds stays uncapturable', whole,
-        None if whole else (f'offered {offered!r}; rebuilt {written!r} reading {text!r}, then {again!r}; after, uncapturable {after.uncapturable!r}, '
-                            f'unexplained {after.unexplained!r}, identified {identified!r}'),
-        check='library.rebuilt_holds_what_uncapturable_cannot')
+    phrase = status.facts.phrase
+    got_offer = offered.get(rebuild_line)
+    counts = next(iter(got_offer.values())) if isinstance(got_offer, dict) and got_offer else None
+    want_counts = {f'{root}/output/chat/rebuilt/{conversation}/': {phrase('not standing'): 2, phrase('other bytes'): 1, phrase('no longer rebuilt'): 1}}
+    why = 'an edit claude.ai answered as done finds its old text 0 times - the record misses a call'
+    want_written = {'x-v1.pdf.error.txt': 'no call the record holds writes its text\n', 'x-v1.tex': 'a\nb\n', 'x-v4.tex.error.txt': f'{why}\n'}
+    whole = (counts == want_counts and found.get('written') == want_written and found.get('again') == want_written
+             and rebuild_line not in found.get('offered after', []))
+    run('rebuild: its folders are remade whole from what data/input holds, and offered by content', whole,
+        None if whole else f'offered {got_offer!r}, where {want_counts!r}; found {found!r}, where written {want_written!r}',
+        check='rebuild.remakes_its_folders_from_data_input')
 
 
 @check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))

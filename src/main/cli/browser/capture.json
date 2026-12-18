@@ -83,8 +83,6 @@
     "data/output/markdown",
     "machine-name.txt",
     "data/input/claude/code/machine-transport",
-    "data/input/claude/code/download-refusal",
-    "data/output/artifacts/claude/chat/downloaded",
-    "data/output/artifacts/claude/code/downloaded"
+    "data/input/claude/code/download-refusal"
   ]
 }

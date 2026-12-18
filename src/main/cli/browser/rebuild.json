@@ -1,24 +1,18 @@
 {
-  "help": "write each revision a capture was refused that the conversation's held record rebuilds - every tool call Claude made in it replayed in the order made, checked against each view it holds - at rebuilt/<stem>-v<n><ext> in the conversation's library directory, never over a file standing there; the refusal stays in uncapturable/; and each page version claude.ai no longer serves whose refusal a capture recorded and whose Claude Code session's record rebuilds it - the session's last Write of the file before the publish, no other call naming the file between - at rebuilt/<stem>-v<n><ext> in the session's folder under data/output/artifacts/claude/code/downloaded; and each earlier revision of a held claude.ai Doc's tab that the minting chat's Claude Docs connector calls replay to - each block checked against the connector's answers, the last revision against the held version - at rebuilt/<tab name>-v<n>.md in the chat's library directory, a revision the replay cannot vouch for named at uncapturable/<tab name>-v<n>.md.txt with why",
+  "help": "remake data/output/claude/chat/rebuilt and data/output/claude/code/rebuilt whole from what data/input holds - each revision a capture was refused, its refusal held in data/input/claude/chat/download-refusal, that the conversation's held record rebuilds - every tool call Claude made in it replayed in the order made, checked against each view it holds - at rebuilt/<chat>/<stem>-v<n><ext>; each page version claude.ai no longer serves whose refusal data/input/claude/code/download-refusal holds and whose Claude Code session's record rebuilds it - the session's last Write of the file before the publish, no other call naming the file between - at rebuilt/<session>/<stem>-v<n><ext> under the code side; and each earlier revision of a held claude.ai Doc's tab that the minting chat's Claude Docs connector calls replay to - each block checked against the connector's answers, the last revision against the held version - at rebuilt/<chat>/<tab name>-v<n>.md; each the record cannot rebuild named at its path with .error.txt appended, holding why",
   "would": "would rebuild",
   "modality": "MAY",
   "args": [],
   "r": [
     "data/input/claude/chat",
-    "data/output/artifacts/claude/chat/downloaded",
     "data/input/claude/code/machine-transport",
     "data/input/claude/code/published-page",
     "data/input/claude/code/download-refusal",
-    "stage/data/input/claude/chat/uploaded-file",
-    "stage/data/input/claude/chat/presented-file",
-    "stage/data/input/claude/chat/download-refusal",
-    "stage/data/input/claude/code/download-refusal",
     "fetch/claude/artifact/listing.json",
-    "data/output/artifacts/claude/code/downloaded",
     "data/output/markdown"
   ],
   "w": [
-    "data/output/artifacts/claude/chat/downloaded",
-    "data/output/artifacts/claude/code/downloaded"
+    "data/output/claude/chat/rebuilt",
+    "data/output/claude/code/rebuilt"
   ]
 }
