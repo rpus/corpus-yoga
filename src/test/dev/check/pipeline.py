@@ -470,6 +470,53 @@ def check_status_offers_collate_for_doc(run) -> None:
         why is None, why, check='pipeline.status_offers_collate_for_a_judged_doc')
 
 
+@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.collate_keeps_no_record_of_an_emptied_store',))
+def check_collate_keeps_no_record_of_an_emptied_store(run) -> None:
+    """A store emptied since its last collate keeps no record from the next one (issues/1305): in a
+    scratch copy of the checkout, a Doc version run and collated, then removed and collated again,
+    leaves no collated.json at its store's cache root, and the status offers no collate."""
+    import shutil
+    import tempfile
+    rows = ''.join(f'pipeline\t{name}\n' for name in ('agent', 'browser', 'export'))
+    collate = 'corpus-yoga pipeline collate'
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        store = room / 'data' / 'input' / 'claude' / 'chat' / 'exported-doc'
+        _plant_doc_version(store / DOC_UUID / 'rev-3', {'aaaaaaaa-0001': ([], {})})
+        status = [str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'pipeline' / 'status.py')]
+        browser = str(room / 'src' / 'main' / 'browser' / 'run.sh')
+        record = room / 'cache' / 'pipeline' / 'claude' / 'chat' / 'exported-doc' / 'collated.json'
+        subprocess.run([browser], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+        subprocess.run([browser, '--collate'], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+        recorded = record.is_file()
+        shutil.rmtree(store)
+        subprocess.run([browser, '--collate'], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+        kept = record.read_text() if record.is_file() else None
+        offered = subprocess.run(status, input=rows, cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300).stdout
+    why = ('the first collate recorded nothing for the Doc version' if not recorded else
+           f'after its store was emptied, the collate kept {record.relative_to(room)} as {kept.strip()}' if kept is not None else
+           'after the collate of the emptied store, the status offers the collate again' if collate in offered else None)
+    run('pipeline: a store emptied since its last collate keeps no record from the next one',
+        why is None, why, check='pipeline.collate_keeps_no_record_of_an_emptied_store')
+
+
+@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/corpus.py'], says=('pipeline.collate_declares_each_record_it_writes',))
+def check_collate_declares_each_record_it_writes(run) -> None:
+    """Each store's collate record lies under a `w` prefix of the collate's declaration (issues/1305),
+    so that what the collate writes is what it declares."""
+    import json
+    import frontier
+    import tier
+    import validation_audit
+    declared = json.loads((SRC / 'main' / 'cli' / 'pipeline' / 'collate.json').read_text())['w']
+    undeclared = sorted(record for name, facts in frontier.pipelines() for source in validation_audit.sources(name, facts)
+                        for record in [(source.cache_root / validation_audit.COLLATED).relative_to(tier.DATA_ROOT).as_posix()]
+                        if not any(record == prefix or record.startswith(prefix.rstrip('/') + '/') for prefix in declared))
+    run('pipeline: each store\'s collate record lies under a w prefix of the collate\'s declaration', not undeclared,
+        None if not undeclared else f'{len(undeclared)} undeclared, e.g. {", ".join(undeclared[:3])}',
+        check='pipeline.collate_declares_each_record_it_writes')
+
+
 @check(tier='code', on=['src/main/browser', 'src/main/validation_audit.py', 'src/main/project_markdown.py'], says=('pipeline.collate_refuses_a_rendering_older_than_its_input',))
 def check_collate_refuses_stale(run) -> None:
     """The collate places only what the run made of the inputs as they stand (issues/1183): in a scratch copy

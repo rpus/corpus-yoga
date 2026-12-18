@@ -25,9 +25,7 @@
     "machine-name.txt"
   ],
   "w": [
-    "cache/pipeline/claude/chat/bulk-export",
-    "cache/pipeline/claude/code/machine-transport",
-    "cache/pipeline/gemini/code/machine-transport",
+    "cache/pipeline",
     "data/output/artifacts/claude/chat/exported-doc",
     "data/output/artifacts/claude/code/published-page",
     "data/output/markdown/claude",

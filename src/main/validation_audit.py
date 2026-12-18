@@ -178,9 +178,11 @@ def record_collated(name: str, facts: dict) -> None:
     """The collate's step after those that place and deposit: each store's units' tokens, as this collate read them, at its cache root."""
     for source in sources(name, facts):
         read, record = _tokens(source), source.cache_root / COLLATED
-        if read or record.is_file():      # a store holding nothing gets no record, and no cache, from the collate
+        if read:
             source.cache_root.mkdir(parents=True, exist_ok=True)
             record.write_text(json.dumps(read, indent=1, sort_keys=True) + '\n')
+        else:                             # a store holding nothing keeps no record: an empty one would count as none does
+            record.unlink(missing_ok=True)
     print(f'{name}: the collate\'s reading recorded')
 
 
