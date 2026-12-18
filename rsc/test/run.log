@@ -521,6 +521,9 @@ check_unit_state: |
   ✓ audit.input_changed_since_output
   ✓ stage.recapture_names_a_full_id
 
+check_each_chats_file_is_its_own: |
+  ✓ store.each_chats_file_is_its_own
+
 check_store: |
   ✓ store.unit_names_its_kind
   ✓ store.held_twice_is_found
@@ -628,9 +631,6 @@ check_library_rebuilt_holds_what_uncapturable_cannot: |
 
 check_graft_is_a_mapping_or_a_list: |
   ✓ status.each_graft_is_a_mapping_or_a_list  (5/5)
-
-check_each_unit_is_judged_where_its_run_writes: |
-  ✓ stage.each_unit_is_judged_where_its_run_writes
 
 check_grammar: |
   ✓ grammar.parser_current  (2/2)
@@ -1231,163 +1231,163 @@ stages:
     failures: 0
     tier: code
     line: "513"
+  check_each_chats_file_is_its_own:
+    passes: 1
+    failures: 0
+    tier: code
+    line: "524"
   check_store:
     passes: 3
     failures: 0
     tier: code
-    line: "524"
+    line: "527"
   check_export_atoms:
     passes: 2
     failures: 0
     tier: code
-    line: "529"
+    line: "532"
   check_renamed_checkout:
     passes: 3
     failures: 0
     tier: code
-    line: "533"
+    line: "536"
   check_effective_acts:
     passes: 4
     failures: 0
     tier: code
-    line: "537"
+    line: "540"
   check_bytecode:
     passes: 3
     failures: 0
     tier: code
-    line: "542"
+    line: "545"
   check_screen_and_scratch:
     passes: 3
     failures: 0
     tier: code
-    line: "547"
+    line: "550"
   check_sweep:
     passes: 5
     failures: 0
     tier: code
-    line: "552"
+    line: "555"
   check_rooms_settle_each_with_its_own_memory:
     passes: 4
     failures: 0
     tier: code
-    line: "559"
+    line: "562"
   check_effect_lines_and_unprojected_page:
     passes: 2
     failures: 0
     tier: code
-    line: "562"
+    line: "565"
   check_migration_merge_order:
     passes: 3
     failures: 0
     tier: code
-    line: "566"
+    line: "569"
   check_migration_idempotent:
     passes: 1
     failures: 0
     tier: code
-    line: "569"
+    line: "572"
   check_migration_status_relays_steps:
     passes: 1
     failures: 0
     tier: code
-    line: "572"
+    line: "575"
   check_agent_memory_disposed:
     passes: 1
     failures: 0
     tier: code
-    line: "575"
+    line: "578"
   check_session_continued_apart:
     passes: 3
     failures: 0
     tier: code
-    line: "578"
+    line: "581"
   check_roots_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "581"
+    line: "584"
   check_stage_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "584"
+    line: "587"
   check_stage_layout_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "587"
+    line: "590"
   check_cache_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "590"
+    line: "593"
   check_indexing_judgement_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "593"
+    line: "596"
   check_unit_cache_migration:
     passes: 1
     failures: 0
     tier: code
-    line: "596"
+    line: "599"
   check_spent_stage:
     passes: 1
     failures: 0
     tier: code
-    line: "599"
+    line: "602"
   check_unclaimed_staged_entry:
     passes: 1
     failures: 0
     tier: code
-    line: "602"
+    line: "605"
   check_library_handed_over:
     passes: 3
     failures: 0
     tier: code
-    line: "605"
+    line: "608"
   check_library_numbers_by_name:
     passes: 1
     failures: 0
     tier: code
-    line: "608"
+    line: "611"
   check_library_refused_is_uncapturable:
     passes: 1
     failures: 0
     tier: code
-    line: "611"
+    line: "614"
   check_library_offers_each_upload_the_capture_fetches:
     passes: 1
     failures: 0
     tier: code
-    line: "614"
+    line: "617"
   check_library_numbers_each_repeated_upload:
     passes: 1
     failures: 0
     tier: code
-    line: "617"
+    line: "620"
   check_library_holds_claudes_files_as_claudes:
     passes: 1
     failures: 0
     tier: code
-    line: "620"
+    line: "623"
   check_library_rebuilds_from_the_record:
     passes: 1
     failures: 0
     tier: code
-    line: "623"
+    line: "626"
   check_library_rebuilt_holds_what_uncapturable_cannot:
     passes: 1
     failures: 0
     tier: code
-    line: "626"
+    line: "629"
   check_graft_is_a_mapping_or_a_list:
     passes: 5
-    failures: 0
-    tier: code
-    line: "629"
-  check_each_unit_is_judged_where_its_run_writes:
-    passes: 1
     failures: 0
     tier: code
     line: "632"

@@ -21,7 +21,8 @@
         "extra_families",
         "companion",
         "record",
-        "subject_depth"
+        "subject_depth",
+        "identity_depth"
       ]
     },
     {
@@ -71,7 +72,8 @@
             "extra_families",
             "companion",
             "record",
-            "subject_depth"
+            "subject_depth",
+            "identity_depth"
           ],
           "additionalProperties": false,
           "properties": {
@@ -147,6 +149,11 @@
               "type": "integer",
               "minimum": 1,
               "description": "How many path components under the store's cache root - its input address under cache/pipeline - name one subject: one where a unit is a conversation's directory, two where it is a version within a Doc's."
+            },
+            "identity_depth": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "How many of the subject's last components name its datum wherever the store holds it - two units naming the same datum, and only they, are compared as one held twice: the whole subject where its place is part of what it is, a file under the chat it was captured for or a version under its Doc; one where a session is the same session under any machine or project folder."
             }
           },
           "description": "One store the provider's capture writes, with the globs that select its data."
@@ -158,6 +165,11 @@
       "type": "integer",
       "minimum": 1,
       "description": "How many path components under the store's cache root - its input address under cache/pipeline - name one subject, where the pipeline reads one store; a provider's store declares its own."
+    },
+    "identity_depth": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many of the subject's last components name its datum wherever the store holds it, where the pipeline reads one store; a provider's store declares its own."
     },
     "extra_input_glob": {
       "type": "string",

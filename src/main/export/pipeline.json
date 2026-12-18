@@ -28,5 +28,6 @@
   "companion": "",
   "record": "manifest.json",
   "subject_depth": 1,
+  "identity_depth": 1,
   "diagnostic_skip": {}
 }

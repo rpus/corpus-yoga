@@ -531,6 +531,31 @@ def check_unit_state(run) -> None:
         check='stage.recapture_names_a_full_id')
 
 
+@check(tier='code', on=['src/main/corpus.py', 'src/main/pipeline.schema.json', 'src/main/browser', 'src/main/export', 'src/main/agent'],
+       says=('store.each_chats_file_is_its_own',))
+def check_each_chats_file_is_its_own(run) -> None:
+    """Two units are duplicates only where they name the same datum (issues/1311): over a
+    scratch root, one file of one name and content held for two chats - an upload, a presented
+    file, a refusal - and one Doc version of one name and content held for two Docs, are no one's
+    duplicate."""
+    import tempfile
+    import corpus
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        for species in ('uploaded-file', 'presented-file', 'download-refusal'):
+            for chat in ('11111111-aaaa', '22222222-bbbb'):
+                (root / 'claude' / 'chat' / species / chat).mkdir(parents=True)
+                (root / 'claude' / 'chat' / species / chat / 'Screenshot-v1.png').write_bytes(b'same')
+        for doc in ('33333333-cccc', '44444444-dddd'):
+            version = root / 'claude' / 'chat' / 'exported-doc' / doc / 'rev-1'
+            version.mkdir(parents=True)
+            for name in ('readResponse.json', 'exportMetadata.json'):
+                (version / name).write_text('{}')
+        got = [f'{d.unit.address.as_posix()} {d.how} {d.holder.address.as_posix()}' for d in corpus.held_twice(root)]
+    run("store: a file held for two chats, or a version for two Docs, is each one's own", not got,
+        None if not got else '; '.join(got), check='store.each_chats_file_is_its_own')
+
+
 @check(tier='code', on=['src/main/corpus.py', 'src/main/browser', 'src/main/export', 'src/main/agent'], says=(
     'store.held_twice_is_found',
     'store.surplus_is_found',

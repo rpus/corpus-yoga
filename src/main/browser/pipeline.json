@@ -27,7 +27,8 @@
         "extra_families": [],
         "companion": "",
         "record": "",
-        "subject_depth": 1
+        "subject_depth": 1,
+        "identity_depth": 1
       },
       {
         "input": "data/input/claude/chat/exported-doc",
@@ -44,7 +45,8 @@
         "extra_families": [],
         "companion": "",
         "record": "",
-        "subject_depth": 2
+        "subject_depth": 2,
+        "identity_depth": 2
       },
       {
         "input": "data/input/claude/code/published-page",
@@ -60,7 +62,8 @@
         "extra_families": [],
         "companion": "",
         "record": "",
-        "subject_depth": 2
+        "subject_depth": 2,
+        "identity_depth": 2
       },
       {
         "input": "data/input/claude/chat/uploaded-file",
@@ -76,7 +79,8 @@
         "extra_families": [],
         "companion": "",
         "record": "",
-        "subject_depth": 2
+        "subject_depth": 2,
+        "identity_depth": 2
       },
       {
         "input": "data/input/claude/chat/presented-file",
@@ -92,7 +96,8 @@
         "extra_families": [],
         "companion": "",
         "record": "",
-        "subject_depth": 2
+        "subject_depth": 2,
+        "identity_depth": 2
       },
       {
         "input": "data/input/claude/chat/download-refusal",
@@ -108,7 +113,8 @@
         "extra_families": [],
         "companion": "",
         "record": "",
-        "subject_depth": 2
+        "subject_depth": 2,
+        "identity_depth": 2
       },
       {
         "input": "data/input/claude/code/download-refusal",
@@ -124,7 +130,8 @@
         "extra_families": [],
         "companion": "",
         "record": "",
-        "subject_depth": 2
+        "subject_depth": 2,
+        "identity_depth": 2
       }
     ],
     "gemini": [
@@ -142,7 +149,8 @@
         "extra_families": [],
         "companion": "",
         "record": "",
-        "subject_depth": 1
+        "subject_depth": 1,
+        "identity_depth": 1
       }
     ]
   },
