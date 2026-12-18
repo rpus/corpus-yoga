@@ -21,7 +21,8 @@
         "extra_families": [],
         "companion": "<stem>/",
         "record": "",
-        "subject_depth": 3
+        "subject_depth": 3,
+        "identity_depth": 1
       }
     ],
     "gemini": [
@@ -39,7 +40,8 @@
         "extra_families": [],
         "companion": "",
         "record": "",
-        "subject_depth": 3
+        "subject_depth": 3,
+        "identity_depth": 1
       }
     ]
   },

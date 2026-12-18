@@ -119,6 +119,7 @@ class Unit:
     kind: str = 'file'            # what its selection's declaration calls it; what no pipeline selects is a file
     selection: str = ''           # the selection as a path under the input root: the store's input with its glob; '' where none selects it
     families: tuple[str, ...] = ()   # the families the declaration names to judge its kind (issues/1018); () where none does
+    identity: tuple[str, ...] = ()   # the subject's last parts that name its datum wherever it is held (issues/1311)
 
     @property
     def path(self) -> Path:
@@ -176,6 +177,7 @@ class Store:
     companion: str                # what stands beside a selected file, by <stem>; '' where nothing does
     record: str                   # the file within each unit recording what its capture was to fetch; '' where none is kept
     depth: int                    # the path parts a unit's subject is cut to
+    identity: int                 # the subject's last parts that name its datum wherever it is held
 
 
 def stores(declared: dict[str, dict] | None = None) -> list[Store]:
@@ -191,7 +193,7 @@ def stores(declared: dict[str, dict] | None = None) -> list[Store]:
                 input=Path(resolve(facts['input'], provider, f).removeprefix('data/input/')),
                 globs=tuple(Glob(g, m, k, tuple(j)) for g, m, k, j in ((f['input_glob'], f['measure'], f['unit'], f['families']),
                                                                       (f['extra_input_glob'], f['extra_measure'], f['extra_unit'], f['extra_families'])) if g),
-                companion=f['companion'], record=f['record'], depth=f['subject_depth']))
+                companion=f['companion'], record=f['record'], depth=f['subject_depth'], identity=f['identity_depth']))
     return out
 
 
@@ -267,7 +269,8 @@ def select(root: Path, store: Store) -> list[Unit]:
                 if not missing and dirs_only and store.record and (unit_path / store.record).is_file():
                     missing = _deposit_missing(unit_path / store.record, unit_path)   # complete, or the members its record says are owed
                 unit = Unit(address, members, files, [], measure, store.pipeline, store.provider, subject, kind=kind,
-                            selection=f'{store.input.as_posix()}/{pattern}', missing=missing, families=selection.families)
+                            selection=f'{store.input.as_posix()}/{pattern}', missing=missing, families=selection.families,
+                            identity=subject[-store.identity:])
                 units[address] = unit
             unit.selected.append(item.relative_to(root))
     return list(units.values())
@@ -1526,7 +1529,8 @@ def held_twice(root: Path, live: frozenset[Path] = frozenset()) -> list[Duplicat
     """Every duplicate under root - a unit whose content another unit of its kind holds, the
     same at two addresses or whole within the other's by the kind's measure (issues/738, issues/743).
     Two units are compared where they share a kind and - unless the kind's measure relates
-    every unit of the kind, as the export's atoms do - a name, by the measure their pipeline
+    every unit of the kind, as the export's atoms do - the datum their store declares they
+    name, its identity_depth (issues/1311), by the measure their pipeline
     declares; a measure whose order relates everything - mirror's - holds only what is
     equal. Of identical units the holder is one a live store still writes, `live`, so that
     the copy a capture renews is the one kept; failing that the newest by its name's vintage,
@@ -1536,7 +1540,7 @@ def held_twice(root: Path, live: frozenset[Path] = frozenset()) -> list[Duplicat
     groups: dict[tuple, list[Unit]] = {}
     for unit in units(root):
         if unit.pipeline is not None:
-            name = '' if unit.measure in ACROSS_THE_KIND else unit.path.name
+            name = '' if unit.measure in ACROSS_THE_KIND else '/'.join(unit.identity)
             groups.setdefault((unit.pipeline, unit.provider, unit.kind, name), []).append(unit)
     out: list[Duplicate] = []
     for group in groups.values():
