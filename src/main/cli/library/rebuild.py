@@ -108,6 +108,33 @@ class Sandbox:
         return Rebuilt(path, None, self.unknown.get(path, facts.phrase('no call the record holds writes its text')))
 
 
+def separated(text: str) -> str:
+    """A command as the shell splits its lines: a backslash before a newline outside single quotes
+    joins the two lines, a comment runs to its line's end, and a newline outside quotes ends a
+    clause, marked by a ; after it since shlex takes a comment's newline with the comment."""
+    out, quote, at = '', '', 0
+    while at < len(text):
+        char = text[at]
+        if char == '\\' and quote != "'" and text[at + 1:at + 2] == '\n':
+            at += 2
+            continue
+        if char == '\\' and quote != "'":
+            out += text[at:at + 2]
+            at += 2
+            continue
+        if char == '#' and not quote and (not out or out[-1] in ' \t\n;&|()'):
+            end = text.find('\n', at)
+            end = len(text) if end < 0 else end
+            out += text[at:end]
+            at = end
+            continue
+        if char in '\'"' and quote in ('', char):
+            quote = '' if quote else char
+        out += char + (';' if char == '\n' and not quote else '')
+        at += 1
+    return out
+
+
 def command(sandbox: Sandbox, line: str) -> None:
     """One bash_tool command, replayed where it writes a file."""
     bodies: list[str] = []
@@ -118,7 +145,7 @@ def command(sandbox: Sandbox, line: str) -> None:
 
     text = HEREDOC.sub(set_aside, line)
     try:
-        lexer = shlex.shlex(text.replace('\n', '\n;'), posix=True, punctuation_chars=';&|<>()\n')
+        lexer = shlex.shlex(separated(text), posix=True, punctuation_chars=';&|<>()\n')
         lexer.whitespace, lexer.whitespace_split, lexer.commenters = ' \t\r', True, '#'
         words = list(lexer)
     except ValueError:
@@ -131,7 +158,7 @@ def command(sandbox: Sandbox, line: str) -> None:
         if set(word) <= SEPARATOR:
             if clause:
                 clause = clause[1:] if clause[0] == 'sudo' else clause
-                if not (fed(sandbox, clause, bodies) or copied(sandbox, clause)):
+                if not (fed(sandbox, clause, bodies) or copied(sandbox, clause) or edited(sandbox, clause)):
                     for path in writes(clause) + ran(sandbox, clause, bodies):
                         sandbox.lose(absolute(path), facts.phrase('a command the replay cannot follow writes it'))
             clause = []
@@ -235,6 +262,156 @@ def writes(clause: list[str]) -> list[str]:
                 operands.append(word)
         written += operands if scripted else operands[1:]
     return written
+
+
+def substitutions(script: str, extended: bool) -> list[tuple[re.Pattern, str, bool]] | None:
+    """A sed script's s commands, each its pattern, its replacement as re.sub reads one, and
+    whether it replaces every match - None where the script holds anything else."""
+    out: list[tuple[re.Pattern, str, bool]] = []
+    at = 0
+    while True:
+        while at < len(script) and script[at] in ' \t\n;':
+            at += 1
+        if at == len(script):
+            return out
+        if script[at] != 's' or at + 1 == len(script) or script[at + 1] in '\\\n ':
+            return None
+        delimiter, parts, at = script[at + 1], [], at + 2
+        for _ in range(2):
+            part = ''
+            while at < len(script) and script[at] != delimiter:
+                part += script[at:at + 2] if script[at] == '\\' else script[at]
+                at += 2 if script[at] == '\\' else 1
+            if at >= len(script):
+                return None
+            parts.append(part)
+            at += 1
+        flags = ''
+        while at < len(script) and script[at] not in ';\n':
+            flags += script[at]
+            at += 1
+        flags = flags.strip()
+        if flags not in ('', 'g'):
+            return None
+        pattern = translated(parts[0], delimiter, extended)
+        replacement = replaced(parts[1], delimiter)
+        if pattern is None or replacement is None:
+            return None
+        try:
+            out.append((re.compile(pattern), replacement, flags == 'g'))
+        except re.error:
+            return None
+
+
+def translated(pattern: str, delimiter: str, extended: bool) -> str | None:
+    """A sed pattern as Python's re reads it - basic, or extended by -E - None where it holds a
+    construct the two read differently."""
+    out, at = '', 0
+    while at < len(pattern):
+        char = pattern[at]
+        if char == '\\':
+            if at + 1 == len(pattern):
+                return None
+            following = pattern[at + 1]
+            if following == delimiter or following in '.*[]^$\\/':
+                out += re.escape(following)
+            elif following in 'b<>':
+                out += '\\b'
+            elif following == 'n':
+                out += '\n'
+            elif following == 't':
+                out += '\t'
+            elif following.isdigit() and following != '0':
+                out += '\\' + following
+            elif not extended and following in '(){}|+?':
+                out += following
+            elif extended and following in '(){}|+?':
+                out += re.escape(following)
+            else:
+                return None
+            at += 2
+        elif char == '[':
+            end = pattern.find(']', at + (3 if pattern[at + 1:at + 2] == '^' else 2))
+            if end < 0 or '[:' in pattern[at:end] or '\\' in pattern[at:end]:
+                return None
+            out += pattern[at:end + 1]
+            at = end + 1
+        elif char in '(){}|+?':
+            out += char if extended else re.escape(char)
+            at += 1
+        else:
+            out += char
+            at += 1
+    return out
+
+
+def replaced(replacement: str, delimiter: str) -> str | None:
+    """A sed replacement as re.sub reads one: & the whole match, \\1 to \\9 a group - None where it
+    holds an escape the two read differently."""
+    out, at = '', 0
+    while at < len(replacement):
+        char = replacement[at]
+        if char == '\\':
+            if at + 1 == len(replacement):
+                return None
+            following = replacement[at + 1]
+            if following.isdigit():
+                out += f'\\g<{following}>'
+            elif following == 'n':
+                out += '\n'
+            elif following == 't':
+                out += '\t'
+            elif following == delimiter or following in '&\\/':
+                out += '\\\\' if following == '\\' else following
+            else:
+                return None
+            at += 2
+        elif char == '&':
+            out += '\\g<0>'
+            at += 1
+        else:
+            out += char
+            at += 1
+    return out
+
+
+def edited(sandbox: Sandbox, clause: list[str]) -> bool:
+    """A sed -i whose script is only s commands, replayed: each line of each file it edits run
+    through them in order, as sed runs it. False where the clause is any other, or edits a file
+    whose text the replay does not hold."""
+    words, targets = redirected(clause)
+    if not words or words[0] != 'sed' or targets:
+        return False
+    scripts, files, in_place, extended, given = [], [], False, False, iter(words[1:])
+    for word in given:
+        if word in ('-e', '--expression'):
+            scripts.append(next(given, ''))
+        elif word.startswith('--expression='):
+            scripts.append(word.split('=', 1)[1])
+        elif word in ('-i', '--in-place'):
+            in_place = True
+        elif word in ('-E', '-r', '--regexp-extended'):
+            extended = True
+        elif word.startswith('-') and len(word) > 1 and set(word[1:]) <= set('Eir') and word.endswith('i'):
+            in_place, extended = True, extended or bool(set(word[1:]) & set('Er'))
+        elif word.startswith('-'):
+            return False
+        else:
+            files.append(word)
+    if not scripts and files:
+        scripts.append(files.pop(0))
+    commands = substitutions('\n'.join(scripts), extended) if in_place and scripts and files else None
+    paths = [absolute(path) for path in files]
+    if commands is None or any(path not in sandbox.text for path in paths):
+        return False
+    for path in paths:
+        lines = sandbox.text[path].split('\n')
+        for n, line in enumerate(lines):
+            for pattern, replacement, every in commands:
+                line = pattern.sub(replacement, line, count=0 if every else 1)
+            lines[n] = line
+        sandbox.write(path, '\n'.join(lines))
+    return True
 
 
 def copied(sandbox: Sandbox, clause: list[str]) -> bool:

@@ -2130,7 +2130,7 @@ def check_library_rebuild_reads_commands_as_the_shell(run) -> None:
     comments and each heredoc - so that every write a command makes to a file is seen: one it can
     follow is made, one it cannot leaves the text unknown, and no later handing is rebuilt with an
     earlier one's bytes (issues/1302). Over a planted record: V.swift edited by a sed -i whose
-    script holds a ; inside its quotes; M.swift written by a heredoc to cat whose redirect follows
+    script holds a ; inside its quotes, which the replay follows; M.swift written by a heredoc to cat whose redirect follows
     it, under a comment holding an apostrophe, then appended to by a second; T.txt written by a
     heredoc to tee; R.txt overwritten by a program's output beside a 2>&1; U.txt named by a
     command whose quote never closes; S.py named by a python script given as a heredoc, which
@@ -2186,12 +2186,57 @@ def check_library_rebuild_reads_commands_as_the_shell(run) -> None:
     except (ImportError, AttributeError, TypeError) as missing:
         got = {'error': repr(missing)}
     cannot = 'a command the replay cannot follow writes it'
-    want = {'v1': ('let a = filmA\n', None), 'v2': (None, cannot), 'um': ("it's here\nmore\n", None), 'ut': ('teed\n', None),
+    want = {'v1': ('let a = filmA\n', None), 'v2': ('let a = itemA\n', None), 'um': ("it's here\nmore\n", None), 'ut': ('teed\n', None),
             'ur': (None, cannot), 'uu': (None, 'a command the replay cannot read names it'), 'us': (None, cannot), 'ud': ('d\n', None),
             'up': ('p\n', None), 'uq': ('q\n', None), 'ug': ('import sys\nprint(open(sys.argv[1]).read())\n', None), 'uh': ('h\n', None),
             'uk': ("import sys\nopen(sys.argv[1], 'w').write('k')\n", None), 'uj': (None, cannot)}
     run('library: the replay reads a command as the shell does - quotes, operators, comments, heredocs', got == want,
         None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuild_reads_commands_as_the_shell')
+
+
+@check(tier='code', on=['src/main/cli/library'], says=('library.rebuild_follows_sed',))
+def check_library_rebuild_follows_sed(run) -> None:
+    """The replay follows a sed -i whose script is only s commands - each line of each file run
+    through them in order, as sed runs it - and gives up a file any other sed script edits
+    (issues/1302). Over a planted record: W.swift edited by two s commands joined by ;, one
+    escaping a dot, and a line the escaped dot keeps from matching; G.txt by -e scripts, one
+    with a group and its back-reference and one with & and another delimiter, its last line
+    without a newline; E.txt by -E with groups and +; L.txt by a command continued over lines by
+    backslashes, its quoted script holding a newline; B.txt by word boundaries; Z.txt by a d
+    command; N.txt by an s command that replaces only the second match."""
+    def use(at, name, uid, **inp):
+        return {'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at}
+
+    def done(uid, handed=()):
+        return {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False,
+                'content': [{'type': 'text', 'text': 'ok'}] + [{'type': 'local_resource', 'file_path': path, 'uuid': file} for path, file in handed]}
+
+    home = '/home/claude'
+    planted = {'W.swift': ('var filmA = 1\nlet x = vm.filmA\nvmXfilmA\n', "sed -i 's/var filmA/var itemA/g; s/vm\\.filmA/vm.itemA/g' W.swift && cat W.swift"),
+               'G.txt': ('ab ab\nend', "sed -i -e 's/\\(a\\)b/\\1c/' -e 's|end|[&]|' G.txt"),
+               'E.txt': ('x1 y22\n', "sed -E -i 's/([a-z])([0-9]+)/\\2\\1/g' E.txt"),
+               'L.txt': ('a.b x\n', "sed -i \\\n  's|a\\.b|c|g;\n   s|x|y|g' \\\n  L.txt\necho done"),
+               'B.txt': ('packed unpacked\n', "sed -i 's/\\bpacked\\b/raw/g' B.txt"),
+               'Z.txt': ('z\n', "sed -i '/z/d' Z.txt"),
+               'N.txt': ('aaa\n', "sed -i 's/a/b/2' N.txt")}
+    content = []
+    for n, (name, (text, line)) in enumerate(planted.items()):
+        content += [use(f't{n}a', 'create_file', f'c{n}', path=f'{home}/{name}', file_text=text), done(f'c{n}'),
+                    use(f't{n}b', 'bash_tool', f'b{n}', command=f'cd {home} && {line}'), done(f'b{n}'),
+                    use(f't{n}c', 'present_files', f'p{n}', filepaths=[f'{home}/{name}']), done(f'p{n}', [(f'{home}/{name}', name)])]
+    record = {'uuid': 'c8cccccc-0000-4000-8000-000000000008', 'name': 'eighth',
+              'chat_messages': [{'uuid': 'a1', 'parent_message_uuid': None, 'sender': 'assistant', 'created_at': 't0', 'content': content}]}
+    try:
+        import rebuild
+        got = {uuid: (made.text, made.why) for uuid, made in rebuild.rebuilt(record).items()}
+    except (ImportError, AttributeError, TypeError) as missing:
+        got = {'error': repr(missing)}
+    cannot = 'a command the replay cannot follow writes it'
+    want = {'W.swift': ('var itemA = 1\nlet x = vm.itemA\nvmXfilmA\n', None), 'G.txt': ('ac ab\n[end]', None),
+            'E.txt': ('1x 22y\n', None), 'L.txt': ('c y\n', None), 'B.txt': ('raw unpacked\n', None),
+            'Z.txt': (None, cannot), 'N.txt': (None, cannot)}
+    run('library: the replay follows a sed -i of s commands, line by line, and gives up any other', got == want,
+        None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuild_follows_sed')
 
 
 @check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/rebuild.json'], says=('rebuild.remakes_its_folders_from_data_input',))
