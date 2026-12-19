@@ -2136,7 +2136,11 @@ def check_library_rebuild_reads_commands_as_the_shell(run) -> None:
     command whose quote never closes; S.py named by a python script given as a heredoc, which
     writes it; P.txt and Q.txt named by python scripts given as a heredoc and by -c, which only
     read them; H.txt given to G.py, a script file that only reads, and J.txt given to K.py, one
-    that writes, neither script rewritten by its run; D.tex named by pdflatex, which only reads it."""
+    that writes and names itself, neither script rewritten by its run; A0.py rewritten by patch.py, a script file
+    naming it in its text, and B0.txt by rel.py, naming it relative to the directory cd moved to;
+    C0.txt edited by a sed after a cd, the file of its name in Claude's home untouched; D0.txt by a
+    sed after a cd inside a subshell; E0.txt named after a cd to a variable; F0.txt read by cat
+    in two process substitutions given to diff; D.tex named by pdflatex, which only reads it."""
     def use(at, name, uid, **inp):
         return {'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at}
 
@@ -2144,7 +2148,7 @@ def check_library_rebuild_reads_commands_as_the_shell(run) -> None:
         return {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False,
                 'content': [{'type': 'text', 'text': 'ok'}] + [{'type': 'local_resource', 'file_path': path, 'uuid': file} for path, file in handed]}
 
-    home = '/home/claude'
+    home, out = '/home/claude', '/mnt/user-data/outputs'
     record = {'uuid': 'c7cccccc-0000-4000-8000-000000000007', 'name': 'seventh', 'chat_messages': [
         {'uuid': 'a1', 'parent_message_uuid': None, 'sender': 'assistant', 'created_at': 't01', 'content': [
             use('t01', 'create_file', 'c1', path=f'{home}/V.swift', file_text='let a = filmA\n'), done('c1'),
@@ -2175,11 +2179,26 @@ def check_library_rebuild_reads_commands_as_the_shell(run) -> None:
             use('t26', 'present_files', 'p10', filepaths=[f'{home}/Q.txt']), done('p10', [(f'{home}/Q.txt', 'uq')]),
             use('t27', 'create_file', 'c8', path=f'{home}/G.py', file_text='import sys\nprint(open(sys.argv[1]).read())\n'), done('c8'),
             use('t28', 'create_file', 'c9', path=f'{home}/H.txt', file_text='h\n'), done('c9'),
-            use('t29', 'create_file', 'c10', path=f'{home}/K.py', file_text="import sys\nopen(sys.argv[1], 'w').write('k')\n"), done('c10'),
+            use('t29', 'create_file', 'c10', path=f'{home}/K.py', file_text="# usage: python3 /home/claude/K.py <file>\nimport sys\nopen(sys.argv[1], 'w').write('k')\n"), done('c10'),
             use('t30', 'create_file', 'c11', path=f'{home}/J.txt', file_text='j\n'), done('c11'),
             use('t31', 'bash_tool', 'b10', command=f'cd {home} && python G.py H.txt 2>&1 && python3 K.py J.txt'), done('b10'),
             use('t32', 'present_files', 'p11', filepaths=[f'{home}/G.py', f'{home}/H.txt', f'{home}/K.py', f'{home}/J.txt']),
-            done('p11', [(f'{home}/G.py', 'ug'), (f'{home}/H.txt', 'uh'), (f'{home}/K.py', 'uk'), (f'{home}/J.txt', 'uj')])]}]}
+            done('p11', [(f'{home}/G.py', 'ug'), (f'{home}/H.txt', 'uh'), (f'{home}/K.py', 'uk'), (f'{home}/J.txt', 'uj')]),
+            use('t33', 'create_file', 'c12', path=f'{home}/A0.py', file_text='old\n'), done('c12'),
+            use('t34', 'create_file', 'c13', path=f'{home}/patch.py', file_text=f"s = open('{home}/A0.py').read()\nopen('{home}/A0.py', 'w').write(s.replace('old', 'new'))\n"), done('c13'),
+            use('t35', 'create_file', 'c14', path=f'{home}/B0.txt', file_text='b\n'), done('c14'),
+            use('t36', 'create_file', 'c15', path=f'{home}/rel.py', file_text="open('B0.txt', 'w').write('c')\n"), done('c15'),
+            use('t37', 'create_file', 'c16', path=f'{out}/C0.txt', file_text='c\n'), done('c16'),
+            use('t38', 'create_file', 'c17', path=f'{home}/C0.txt', file_text='h\n'), done('c17'),
+            use('t39', 'create_file', 'c18', path=f'{home}/D0.txt', file_text='x\n'), done('c18'),
+            use('t40', 'create_file', 'c19', path=f'{home}/E0.txt', file_text='e\n'), done('c19'),
+            use('t40b', 'create_file', 'c20', path=f'{out}/F0.txt', file_text='f\n'), done('c20'),
+            use('t40c', 'bash_tool', 'b13', command=f'diff <(cat -n {out}/F0.txt) <(sed -n 1p {out}/F0.txt) | head -3'), done('b13'),
+            use('t41', 'bash_tool', 'b11', command=f"cd {home} && python3 patch.py && python3 rel.py\ncd {out} && sed -i 's/c/d/' C0.txt"), done('b11'),
+            use('t42', 'bash_tool', 'b12', command=f"(cd {out}) && sed -i 's/x/y/' D0.txt\ncd $OUT && sed -i 's/e/f/' E0.txt"), done('b12'),
+            use('t43', 'present_files', 'p12', filepaths=[f'{home}/A0.py', f'{home}/patch.py', f'{home}/B0.txt', f'{out}/C0.txt', f'{home}/C0.txt', f'{home}/D0.txt', f'{home}/E0.txt', f'{out}/F0.txt']),
+            done('p12', [(f'{home}/A0.py', 'ua0'), (f'{home}/patch.py', 'upatch'), (f'{home}/B0.txt', 'ub0'), (f'{out}/C0.txt', 'uc0'), (f'{home}/C0.txt', 'uc0h'),
+                         (f'{home}/D0.txt', 'ud0'), (f'{home}/E0.txt', 'ue0'), (f'{out}/F0.txt', 'uf0')])]}]}
     try:
         import rebuild
         got = {uuid: (made.text, made.why) for uuid, made in rebuild.rebuilt(record).items()}
@@ -2189,7 +2208,10 @@ def check_library_rebuild_reads_commands_as_the_shell(run) -> None:
     want = {'v1': ('let a = filmA\n', None), 'v2': ('let a = itemA\n', None), 'um': ("it's here\nmore\n", None), 'ut': ('teed\n', None),
             'ur': (None, cannot), 'uu': (None, 'a command the replay cannot read names it'), 'us': (None, cannot), 'ud': ('d\n', None),
             'up': ('p\n', None), 'uq': ('q\n', None), 'ug': ('import sys\nprint(open(sys.argv[1]).read())\n', None), 'uh': ('h\n', None),
-            'uk': ("import sys\nopen(sys.argv[1], 'w').write('k')\n", None), 'uj': (None, cannot)}
+            'uk': ("# usage: python3 /home/claude/K.py <file>\nimport sys\nopen(sys.argv[1], 'w').write('k')\n", None), 'uj': (None, cannot),
+            'ua0': (None, cannot), 'upatch': (f"s = open('{home}/A0.py').read()\nopen('{home}/A0.py', 'w').write(s.replace('old', 'new'))\n", None),
+            'ub0': (None, cannot), 'uc0': ('d\n', None), 'uc0h': ('h\n', None), 'ud0': ('y\n', None),
+            'ue0': (None, 'a command the replay cannot read names it'), 'uf0': ('f\n', None)}
     run('library: the replay reads a command as the shell does - quotes, operators, comments, heredocs', got == want,
         None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuild_reads_commands_as_the_shell')
 

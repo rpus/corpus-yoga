@@ -20,6 +20,7 @@ edit claude.ai answered as done whose old text the replay finds other than once 
 misses a call.
 """
 import fnmatch
+import posixpath
 import re
 import shlex
 import sys
@@ -34,8 +35,10 @@ HEREDOC = re.compile(r"""(?<!<)<<(?!<)-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n(.*?)^[ \t
 BODY = '\x00heredoc'
 REDIRECTS = {'>': False, '>|': False, '&>': False, '>>': True, '&>>': True}
 SEPARATOR = set(';&|\n')
+PUNCTUATION = set(';&|<>()\n')
 SED_IN_PLACE = re.compile(r'-[nrsuzE]*i')
 PYTHON = re.compile(r'python[\d.]*$')
+INTERPRETER = re.compile(r'(?:python[\d.]*|bash|sh|zsh|dash|node|perl|ruby|Rscript)$')
 PYTHON_WRITES = re.compile(r"""open\([^\n]*?,\s*(?:mode\s*=\s*)?['"][rbt]*[wax+]|\.write\(|\.write_(?:text|bytes)\(|\.writelines\(|shutil\.|"""
                            r"""os\.(?:rename|replace|remove|unlink|truncate)\(|\.(?:unlink|rename|touch|truncate)\(|\.save\(|savefig\(|\.to_(?:csv|excel|json|parquet)\(""")
 READS = frozenset({'cat', 'head', 'tail', 'grep', 'egrep', 'fgrep', 'rg', 'ls', 'wc', 'diff', 'cmp', 'file', 'stat',
@@ -53,9 +56,9 @@ class Rebuilt:
     why: str | None
 
 
-def absolute(path: str) -> str:
-    """A path a command names, as the sandbox resolves it from Claude's working directory."""
-    return str(PurePosixPath(path if path.startswith('/') else f'{HOME}/{path}'))
+def absolute(path: str, working: str = HOME) -> str:
+    """A path a command names, as the sandbox resolves it from the working directory."""
+    return posixpath.normpath(path if path.startswith('/') else f'{working}/{path}')
 
 
 def said(block: dict) -> str:
@@ -79,6 +82,7 @@ class Sandbox:
     def __init__(self) -> None:
         self.text: dict[str, str] = {}
         self.unknown: dict[str, str] = {}
+        self.working = HOME
 
     def write(self, path: str, text: str) -> None:
         self.text[path] = text
@@ -147,23 +151,44 @@ def command(sandbox: Sandbox, line: str) -> None:
     try:
         lexer = shlex.shlex(separated(text), posix=True, punctuation_chars=';&|<>()\n')
         lexer.whitespace, lexer.whitespace_split, lexer.commenters = ' \t\r', True, '#'
-        words = list(lexer)
+        words = [piece for word in lexer for piece in (re.findall(r'[<>]\(|[()]|[^()]+', word) if set(word) <= PUNCTUATION else [word])]
     except ValueError:
-        for path in sorted(sandbox.paths()):
-            if path in text or path.removeprefix(HOME + '/') in text:
-                sandbox.lose(path, facts.phrase('a command the replay cannot read names it'))
+        unread(sandbox, text)
         return
     clause: list[str] = []
-    for word in words + [';']:
-        if set(word) <= SEPARATOR:
+    sandbox.working, outer, substituted = HOME, [], 0
+    for at, word in enumerate(words + [';']):
+        if word in ('<(', '>(') or word == ')' and substituted:
+            substituted += 1 if word != ')' else -1
+            clause.append(word)
+        elif set(word) <= SEPARATOR or word in ('(', ')'):
             if clause:
                 clause = clause[1:] if clause[0] == 'sudo' else clause
-                if not (fed(sandbox, clause, bodies) or copied(sandbox, clause) or edited(sandbox, clause)):
+                if clause[0] in ('cd', 'pushd', 'popd'):
+                    target = clause[1] if len(clause) > 1 and clause[0] != 'popd' else None
+                    if target is None and clause[0] != 'cd' or target is not None and (target == '-' or any(c in target for c in '$`')):
+                        unread(sandbox, ' '.join(words[at:]) + ''.join(bodies))
+                        return
+                    target = HOME if target is None else HOME + target[1:] if target.startswith('~') else target
+                    sandbox.working = absolute(target, sandbox.working)
+                elif not (fed(sandbox, clause, bodies) or copied(sandbox, clause) or edited(sandbox, clause)):
                     for path in writes(clause) + ran(sandbox, clause, bodies):
-                        sandbox.lose(absolute(path), facts.phrase('a command the replay cannot follow writes it'))
+                        sandbox.lose(absolute(path, sandbox.working), facts.phrase('a command the replay cannot follow writes it'))
             clause = []
+            if word == '(':
+                outer.append(sandbox.working)
+            elif word == ')' and outer:
+                sandbox.working = outer.pop()
         else:
             clause.append(word)
+
+
+def unread(sandbox: Sandbox, text: str) -> None:
+    """A command the replay cannot read, or the rest of one from where it cannot: each path it
+    names given up."""
+    for path in sorted(sandbox.paths()):
+        if path in text or path.removeprefix(HOME + '/') in text:
+            sandbox.lose(path, facts.phrase('a command the replay cannot read names it'))
 
 
 def redirected(clause: list[str]) -> tuple[list[str], list[tuple[str, bool]]]:
@@ -209,7 +234,7 @@ def fed(sandbox: Sandbox, clause: list[str], bodies: list[str]) -> bool:
         path = files[0]
     else:
         return False
-    path = absolute(path)
+    path = absolute(path, sandbox.working)
     if not appends:
         sandbox.write(path, body)
     elif path in sandbox.text:
@@ -220,25 +245,34 @@ def fed(sandbox: Sandbox, clause: list[str], bodies: list[str]) -> bool:
 
 
 def ran(sandbox: Sandbox, clause: list[str], bodies: list[str]) -> list[str]:
-    """Each path the replay knows that a clause names, where its program is none known only to read
-    - a script given a path, or a heredoc's body that names one, may rewrite it - and is no python
-    whose script, given as a heredoc, by -c or as a file whose text the replay holds, holds no write;
-    a python's script file is its program, never a path it writes."""
+    """Each path the replay knows that a clause names - by its words, by a heredoc's body, or by the
+    text of a script file the replay holds that the clause runs - where its program is none known
+    only to read, and is no python whose script, given as a heredoc, by -c or as a file whose text
+    the replay holds, holds no write; a script file a clause runs is its program, never a path it
+    writes."""
     words, _ = redirected(clause)
     if not words or words[0] in READS or words[0] in ('sed', 'tee', 'cp', 'mv'):
         return []
+    working = sandbox.working
+    inline = [bodies[int(word[len(BODY):])] for word in words if word.startswith(BODY)]
+    operands = [word for word in words[1:] if not word.startswith('-') and not word.startswith(BODY)]
+    if INTERPRETER.match(PurePosixPath(words[0]).name):
+        program = absolute(operands[0], working) if operands and not inline and '-c' not in words else None
+    else:
+        program = absolute(words[0], working) if '/' in words[0] else None
+    held = sandbox.text.get(program, '') if program is not None else ''
     if PYTHON.match(PurePosixPath(words[0]).name):
-        inline = [bodies[int(word[len(BODY):])] for word in words if word.startswith(BODY)]
-        operands = [word for word in words[1:] if not word.startswith('-') and not word.startswith(BODY)]
-        program = absolute(operands[0]) if operands and not inline and '-c' not in words else None
         script = (inline[0] if inline else words[words.index('-c') + 1] if '-c' in words[:-1]
-                  else sandbox.text.get(program) if program is not None else None)
+                  else held if program in sandbox.text else None)
         if script is not None and not PYTHON_WRITES.search(script):
             return []
-        words = [word for word in words if program is None or absolute(word) != program]
-    named = {absolute(word) for word in words if not word.startswith(BODY)}
-    given = ''.join(bodies[int(word[len(BODY):])] for word in words if word.startswith(BODY)) + ' '.join(words)
-    return sorted(path for path in sandbox.paths() if path in named or path in given)
+    words = [word for word in words if program is None or absolute(word, working) != program]
+    named = {absolute(word, working) for word in words if not word.startswith(BODY)}
+    given = ''.join(inline) + ' '.join(words) + held
+
+    def mentioned(path: str) -> bool:
+        return path in given or path.startswith(working + '/') and path[len(working) + 1:] in given
+    return sorted(path for path in sandbox.paths() if path != program and (path in named or mentioned(path)))
 
 
 def writes(clause: list[str]) -> list[str]:
@@ -401,7 +435,7 @@ def edited(sandbox: Sandbox, clause: list[str]) -> bool:
     if not scripts and files:
         scripts.append(files.pop(0))
     commands = substitutions('\n'.join(scripts), extended) if in_place and scripts and files else None
-    paths = [absolute(path) for path in files]
+    paths = [absolute(path, sandbox.working) for path in files]
     if commands is None or any(path not in sandbox.text for path in paths):
         return False
     for path in paths:
@@ -428,8 +462,8 @@ def copied(sandbox: Sandbox, clause: list[str]) -> bool:
         return False
     recursive = any(set(flag.lstrip('-')) & set('rRa') for flag in flags if not flag.startswith('--')) or '--recursive' in flags
     *patterns, named = operands
-    target = absolute(named.rstrip('/') or '/')
-    sources = [found for pattern in patterns for found in expanded(sandbox, absolute(pattern))]
+    target = absolute(named.rstrip('/') or '/', sandbox.working)
+    sources = [found for pattern in patterns for found in expanded(sandbox, absolute(pattern, sandbox.working))]
     into = named.endswith('/') or len(patterns) > 1 or sandbox.directory(target) or any(c in ''.join(patterns) for c in '*?[')
     for source in sources:
         landing = f'{target}/{PurePosixPath(source).name}' if into else target
