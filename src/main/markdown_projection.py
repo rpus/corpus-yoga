@@ -450,7 +450,7 @@ def reconcile_dir(out_dir, files: dict, identity=None) -> tuple:
     filesystem (iCloud) re-uploads only genuine changes; a differing or absent
     file is written; an existing file absent from `files` is removed (the orphan
     a rename would otherwise strand — the one thing the old wholesale rmtree got
-    right). Reconciling rather than wiping also keeps the previous output intact
+    right), and with it any folder beneath out_dir that it leaves empty. Reconciling rather than wiping also keeps the previous output intact
     to diff against: you cannot check parity against a directory you deleted
     first.
 
@@ -484,6 +484,9 @@ def reconcile_dir(out_dir, files: dict, identity=None) -> tuple:
             else:
                 pruned.append(str(f.relative_to(out_dir)))
             f.unlink()
+    for d in sorted((d for d in out_dir.rglob('*') if d.is_dir()), key=lambda d: len(d.parts), reverse=True):
+        if not any(d.iterdir()):
+            d.rmdir()
     return written, unchanged, renamed, pruned
 
 

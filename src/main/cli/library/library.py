@@ -55,6 +55,7 @@ from pathlib import Path
 from declared_parser import command_parser
 import facts
 import held
+import markdown_projection
 import rebuild
 import spell
 import tier  # the tiers, one home (issues/702)
@@ -683,27 +684,21 @@ def rebuild_act(tree: dict[Path, str], output: Path = OUTPUT, within: Path | Non
     for side in SIDES:
         root = rebuilt_root(output, side)
         for path in sorted(root.rglob('*')) if root.is_dir() else []:
-            if path.is_file() and path not in tree and (within is None or path.is_relative_to(within)):
+            if path.is_file() and path.name != '.DS_Store' and path not in tree and (within is None or path.is_relative_to(within)):
                 note(path, facts.phrase('no longer rebuilt'))
     return facts.Would(spell.line('browser', 'rebuild'), changes) if changes else None
 
 
 def write_rebuilds(tree: dict[Path, str], output: Path = OUTPUT) -> None:
-    """Remake each side's rebuilt folder whole from the tree: written beside it, then put in its place,
-    so that nothing an earlier run or earlier code wrote outlives the run."""
-    import shutil
+    """Make each side's rebuilt folder hold exactly the tree, in place: a file rebuilt to the same
+    bytes stands untouched, one with other bytes is written over, and one no longer rebuilt goes -
+    never the folder deleted and made again, which a synced folder answers with copies of the
+    deleted files beside the new ones."""
     for side in SIDES:
         root = rebuilt_root(output, side)
-        fresh = root.with_name(f'.{root.name}.new')
-        shutil.rmtree(fresh, ignore_errors=True)
-        for path, text in tree.items():
-            if path.is_relative_to(root):
-                target = fresh / path.relative_to(root)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(text.encode())
-        shutil.rmtree(root, ignore_errors=True)
-        if fresh.is_dir():
-            fresh.rename(root)
+        files = {path.relative_to(root).as_posix(): text for path, text in tree.items() if path.is_relative_to(root)}
+        if files or root.is_dir():
+            markdown_projection.reconcile_dir(root, files)
 
 
 def unaddressed(read: Reading, org: str | None) -> bool:
