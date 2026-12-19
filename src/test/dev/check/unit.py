@@ -2363,9 +2363,11 @@ def check_rebuild_deletes_only_what_it_no_longer_rebuilds(run) -> None:
 @check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_is_rendered',))
 def check_memories_each_deposit_is_rendered(run) -> None:
     """The collate's memory rendering writes one markdown file for each deposit the memories store
-    holds (issues/1322), a snapshot declaring no turn counts as a memory never does, while a
+    holds (issues/1322), a snapshot declaring no turn counts as a memory never does, and counts, for
+    the collate's offer, each file it would write or remove until it has run; while a
     conversation whose frontmatter's turn counts disagree with its headings is still refused where
-    it is written (issues/1001). Over three planted deposits, one already rendered, and a planted
+    it is written (issues/1001). Over three planted deposits, one already rendered in another form,
+    a memory file no deposit gives, and a planted
     conversation declaring two human turns that holds one."""
     import contextlib
     import io
@@ -2382,9 +2384,15 @@ def check_memories_each_deposit_is_rendered(run) -> None:
             (store / f'{stamp}.json').write_text(json.dumps({'account_uuid': 'a', 'conversations_memory': f'remembered {n}'}))
         out.mkdir()
         (out / f'{stamps[0]}.md').write_text('# Claude memory - as an earlier collate wrote it\n')
+        (out / 'gone.md').write_text('# Claude memory - of a deposit no longer held\n')
+        try:
+            found['unrendered before'] = memories.unrendered(store, out)
+        except AttributeError as missing:
+            found['unrendered before'] = f'no count of unrendered memories ({missing})'
         with contextlib.redirect_stdout(io.StringIO()):
             memories.render(sorted(store.glob('*.json')), out)
         found['rendered'] = sorted(p.stem for p in out.glob('*.md'))
+        found['unrendered after'] = memories.unrendered(store, out) if hasattr(memories, 'unrendered') else None
         found['remembered'] = all(f'remembered {n}' in (out / f'{stamp}.md').read_text() for n, stamp in enumerate(stamps))
         bad = '---\nhuman: 2\nassistant: 1\n---\n\n## Human (1)\n\nhi\n\n## Claude (2)\n\nhello\n'
         said = io.StringIO()
@@ -2394,7 +2402,7 @@ def check_memories_each_deposit_is_rendered(run) -> None:
             found['conversation refused'] = not (conversations / 'c.md').exists() and 'REFUSED: c.md' in said.getvalue()
         except TypeError as missing:
             found['conversation refused'] = f'deposit takes no refusal ({missing})'
-    whole = found == {'rendered': list(stamps), 'remembered': True, 'conversation refused': True}
+    whole = found == {'unrendered before': 4, 'rendered': list(stamps), 'unrendered after': 0, 'remembered': True, 'conversation refused': True}
     run('memories: each deposit is rendered, and a conversation whose turn counts disagree is still refused', whole,
         None if whole else f'found {found!r}', check='memories.each_deposit_is_rendered')
 

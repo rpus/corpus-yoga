@@ -131,11 +131,9 @@ def deposit(states, lib_dir):
     return deposits, conflicts
 
 
-def render(deposits, out_dir):
-    """Unwrap each deposit's markdown to <stamp>.md. Sections appear only where
-    the format forces them (several accounts, several memory fields). Reconciles
-    rather than wiping (reconcile_dir): a deposit's markdown never changes once
-    written, so a re-run rewrites nothing — silence on disk, no iCloud churn."""
+def rendered(deposits) -> dict[str, str]:
+    """Each deposit's markdown, by the name it is written under, <stamp>.md. Sections appear only
+    where the format forces them (several accounts, several memory fields)."""
     files = {}
     for f in deposits:
         data = json.loads(f.read_text())
@@ -152,8 +150,30 @@ def render(deposits, out_dir):
                     out += [f'## {name}', '']
                 out += [str(value).rstrip(), '']
         files[f'{f.stem}.md'] = '\n'.join(out).rstrip() + '\n'
-    deposit_files(out_dir, files, f'{len(deposits)} memory snapshot(s)',
+    return files
+
+
+def render(deposits, out_dir):
+    """Write each deposit's markdown into out_dir. Reconciles rather than wiping (reconcile_dir):
+    a deposit's markdown never changes once written, so a re-run rewrites nothing - silence on
+    disk, no iCloud churn."""
+    deposit_files(out_dir, rendered(deposits), f'{len(deposits)} memory snapshot(s)',
                   because='its deposit is gone')
+
+
+def unrendered(store: Path, markdown: Path) -> int:
+    """How many files the rendering would write or remove in markdown: each deposit in store whose
+    markdown is absent or holds other text, and each markdown file no deposit gives."""
+    files = rendered(sorted(store.glob('*.json'))) if store.is_dir() else {}
+    standing = {p.name: p for p in markdown.glob('*.md')} if markdown.is_dir() else {}
+    return (sum(1 for name, text in files.items() if name not in standing or standing[name].read_text() != text)
+            + sum(1 for name in standing if name not in files))
+
+
+def stores() -> tuple[Path, Path]:
+    """The deposit store and the markdown the rendering writes, where the declaration places them."""
+    args = command_parser('memories').parse_args([])
+    return tier.DATA_ROOT / args.memories_output, tier.DATA_ROOT / args.markdown
 
 
 @dataclass

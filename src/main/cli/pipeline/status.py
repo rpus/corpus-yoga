@@ -11,6 +11,7 @@ from pathlib import Path
 import corpus
 import facts
 import frontier
+import memories
 import spell
 import validation_audit  # the audit reads what a run is owed for (issues/1005)
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
@@ -55,13 +56,17 @@ def owed_runs() -> dict[str, facts.Would]:
 
 def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | None:
     """The collate, where one is owed: no pipeline is owed a run, since the collate refuses while
-    one is (issues/1183), and some unit's run output is not what the last collate read, by selection."""
+    one is (issues/1183), and some unit's run output is not what the last collate read, by selection,
+    or a memory file is not what the collate's rendering of the deposits writes (issues/1322)."""
     if owed:
         return None
     due: dict[str, int] = {}
     for name, declared in frontier.pipelines():
         for key, count in validation_audit.owed_collate_by_selection(name, declared).items():
             due[key] = due.get(key, 0) + count
+    store, markdown = memories.stores()
+    if (unrendered := memories.unrendered(store, markdown)):
+        due[markdown.relative_to(tier.DATA_ROOT).as_posix()] = unrendered
     return facts.Would(spell.line('pipeline', 'collate'), due) if due else None
 
 
