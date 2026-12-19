@@ -34,6 +34,7 @@
     "rebuilt {n} revision(s) in {conversations} conversation(s)",
     "no call the record holds writes its text",
     "a command the replay cannot follow writes it",
+    "a command the replay cannot read names it",
     "a view the record holds shows line {n} other than the replay",
     "an edit claude.ai answered as done finds its old text {n} times - the record misses a call",
     "{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt",
