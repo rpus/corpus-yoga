@@ -2133,8 +2133,10 @@ def check_library_rebuild_reads_commands_as_the_shell(run) -> None:
     script holds a ; inside its quotes; M.swift written by a heredoc to cat whose redirect follows
     it, under a comment holding an apostrophe, then appended to by a second; T.txt written by a
     heredoc to tee; R.txt overwritten by a program's output beside a 2>&1; U.txt named by a
-    command whose quote never closes; S.py named by a python script given as a heredoc, which may
-    rewrite it; D.tex named by pdflatex, which only reads it."""
+    command whose quote never closes; S.py named by a python script given as a heredoc, which
+    writes it; P.txt and Q.txt named by python scripts given as a heredoc and by -c, which only
+    read them; H.txt given to G.py, a script file that only reads, and J.txt given to K.py, one
+    that writes, neither script rewritten by its run; D.tex named by pdflatex, which only reads it."""
     def use(at, name, uid, **inp):
         return {'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at}
 
@@ -2164,7 +2166,20 @@ def check_library_rebuild_reads_commands_as_the_shell(run) -> None:
             use('t17', 'present_files', 'p7', filepaths=[f'{home}/S.py']), done('p7', [(f'{home}/S.py', 'us')]),
             use('t18', 'create_file', 'c5', path=f'{home}/D.tex', file_text='d\n'), done('c5'),
             use('t19', 'bash_tool', 'b7', command=f'cd {home} && pdflatex D.tex'), done('b7'),
-            use('t20', 'present_files', 'p8', filepaths=[f'{home}/D.tex']), done('p8', [(f'{home}/D.tex', 'ud')])]}]}
+            use('t20', 'present_files', 'p8', filepaths=[f'{home}/D.tex']), done('p8', [(f'{home}/D.tex', 'ud')]),
+            use('t21', 'create_file', 'c6', path=f'{home}/P.txt', file_text='p\n'), done('c6'),
+            use('t22', 'bash_tool', 'b8', command=f"python3 << 'EOF'\nlines = open('{home}/P.txt').readlines()\nprint(len(lines))\nEOF"), done('b8'),
+            use('t23', 'present_files', 'p9', filepaths=[f'{home}/P.txt']), done('p9', [(f'{home}/P.txt', 'up')]),
+            use('t24', 'create_file', 'c7', path=f'{home}/Q.txt', file_text='q\n'), done('c7'),
+            use('t25', 'bash_tool', 'b9', command=f'python3 -c "print(open(\'{home}/Q.txt\').read())"'), done('b9'),
+            use('t26', 'present_files', 'p10', filepaths=[f'{home}/Q.txt']), done('p10', [(f'{home}/Q.txt', 'uq')]),
+            use('t27', 'create_file', 'c8', path=f'{home}/G.py', file_text='import sys\nprint(open(sys.argv[1]).read())\n'), done('c8'),
+            use('t28', 'create_file', 'c9', path=f'{home}/H.txt', file_text='h\n'), done('c9'),
+            use('t29', 'create_file', 'c10', path=f'{home}/K.py', file_text="import sys\nopen(sys.argv[1], 'w').write('k')\n"), done('c10'),
+            use('t30', 'create_file', 'c11', path=f'{home}/J.txt', file_text='j\n'), done('c11'),
+            use('t31', 'bash_tool', 'b10', command=f'cd {home} && python G.py H.txt 2>&1 && python3 K.py J.txt'), done('b10'),
+            use('t32', 'present_files', 'p11', filepaths=[f'{home}/G.py', f'{home}/H.txt', f'{home}/K.py', f'{home}/J.txt']),
+            done('p11', [(f'{home}/G.py', 'ug'), (f'{home}/H.txt', 'uh'), (f'{home}/K.py', 'uk'), (f'{home}/J.txt', 'uj')])]}]}
     try:
         import rebuild
         got = {uuid: (made.text, made.why) for uuid, made in rebuild.rebuilt(record).items()}
@@ -2172,7 +2187,9 @@ def check_library_rebuild_reads_commands_as_the_shell(run) -> None:
         got = {'error': repr(missing)}
     cannot = 'a command the replay cannot follow writes it'
     want = {'v1': ('let a = filmA\n', None), 'v2': (None, cannot), 'um': ("it's here\nmore\n", None), 'ut': ('teed\n', None),
-            'ur': (None, cannot), 'uu': (None, 'a command the replay cannot read names it'), 'us': (None, cannot), 'ud': ('d\n', None)}
+            'ur': (None, cannot), 'uu': (None, 'a command the replay cannot read names it'), 'us': (None, cannot), 'ud': ('d\n', None),
+            'up': ('p\n', None), 'uq': ('q\n', None), 'ug': ('import sys\nprint(open(sys.argv[1]).read())\n', None), 'uh': ('h\n', None),
+            'uk': ("import sys\nopen(sys.argv[1], 'w').write('k')\n", None), 'uj': (None, cannot)}
     run('library: the replay reads a command as the shell does - quotes, operators, comments, heredocs', got == want,
         None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuild_reads_commands_as_the_shell')
 

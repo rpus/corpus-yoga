@@ -35,6 +35,9 @@ BODY = '\x00heredoc'
 REDIRECTS = {'>': False, '>|': False, '&>': False, '>>': True, '&>>': True}
 SEPARATOR = set(';&|\n')
 SED_IN_PLACE = re.compile(r'-[nrsuzE]*i')
+PYTHON = re.compile(r'python[\d.]*$')
+PYTHON_WRITES = re.compile(r"""open\([^\n]*?,\s*(?:mode\s*=\s*)?['"][rbt]*[wax+]|\.write\(|\.write_(?:text|bytes)\(|\.writelines\(|shutil\.|"""
+                           r"""os\.(?:rename|replace|remove|unlink|truncate)\(|\.(?:unlink|rename|touch|truncate)\(|\.save\(|savefig\(|\.to_(?:csv|excel|json|parquet)\(""")
 READS = frozenset({'cat', 'head', 'tail', 'grep', 'egrep', 'fgrep', 'rg', 'ls', 'wc', 'diff', 'cmp', 'file', 'stat',
                    'md5sum', 'sha256sum', 'shasum', 'less', 'more', 'echo', 'printf', 'sort', 'uniq', 'cut', 'tr',
                    'jq', 'test', '[', 'cd', 'pwd', 'which', 'chmod', 'mkdir', 'nl', 'od', 'xxd', 'hexdump', 'true',
@@ -191,10 +194,21 @@ def fed(sandbox: Sandbox, clause: list[str], bodies: list[str]) -> bool:
 
 def ran(sandbox: Sandbox, clause: list[str], bodies: list[str]) -> list[str]:
     """Each path the replay knows that a clause names, where its program is none known only to read
-    - a script given a path, or a heredoc's body that names one, may rewrite it."""
+    - a script given a path, or a heredoc's body that names one, may rewrite it - and is no python
+    whose script, given as a heredoc, by -c or as a file whose text the replay holds, holds no write;
+    a python's script file is its program, never a path it writes."""
     words, _ = redirected(clause)
     if not words or words[0] in READS or words[0] in ('sed', 'tee', 'cp', 'mv'):
         return []
+    if PYTHON.match(PurePosixPath(words[0]).name):
+        inline = [bodies[int(word[len(BODY):])] for word in words if word.startswith(BODY)]
+        operands = [word for word in words[1:] if not word.startswith('-') and not word.startswith(BODY)]
+        program = absolute(operands[0]) if operands and not inline and '-c' not in words else None
+        script = (inline[0] if inline else words[words.index('-c') + 1] if '-c' in words[:-1]
+                  else sandbox.text.get(program) if program is not None else None)
+        if script is not None and not PYTHON_WRITES.search(script):
+            return []
+        words = [word for word in words if program is None or absolute(word) != program]
     named = {absolute(word) for word in words if not word.startswith(BODY)}
     given = ''.join(bodies[int(word[len(BODY):])] for word in words if word.startswith(BODY)) + ' '.join(words)
     return sorted(path for path in sandbox.paths() if path in named or path in given)
