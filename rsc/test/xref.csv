@@ -1106,8 +1106,8 @@ src/main/cli/layout/layout.json,19,path_str,src/main/cli/layout/layout.py,Y,"""t
 src/main/cli/layout/layout.json,23,path_str,rsc/layout.csv,Y,"""rsc/layout.csv"","
 src/main/cli/layout/layout.py,2,comment,rsc/layout.csv,Y,"layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.csv declares them"
 src/main/cli/layout/layout.py,8,comment,rsc/layout.csv,Y,"rsc/layout.csv is the layout's one home: a row per directory (or file), its tier, what it holds and"
-src/main/cli/library/library.json,49,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
-src/main/cli/library/library.py,46,comment,rsc/naming/library_dir_vintages.csv,Y,rsc/naming/library_dir_vintages.csv.
+src/main/cli/library/library.json,53,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
+src/main/cli/library/library.py,48,comment,rsc/naming/library_dir_vintages.csv,Y,rsc/naming/library_dir_vintages.csv.
 src/main/cli/mcp/derive.json,8,path_str,src/main/mcp/derivation.json,Y,"""src/main/mcp/derivation.json"","
 src/main/cli/mcp/mcp.json,27,path_str,src/main/mcp/mcp.py,Y,"""target"": ""src/main/mcp/mcp.py"","
 src/main/cli/mcp/mcp.json,32,path_str,src/main/mcp/derivation.json,Y,"""src/main/mcp/derivation.json"","
@@ -1600,10 +1600,10 @@ src/test/dev/check/pipeline.py,2030,path_str,src/main/cli/library/publish.py,Y,o
 src/test/dev/check/pipeline.py,2063,path_str,src/main/cli/library/publish.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
 src/test/dev/check/pipeline.py,2063,path_str,src/main/cli/browser/capture.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
 src/test/dev/check/pipeline.py,2063,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,2212,path_str,src/main/cli/library/revision.py,Y,on=['src/main/cli/library/revision.py'])
-src/test/dev/check/pipeline.py,2243,path_str,src/main/cli/library/revision.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,2243,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,2243,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,2221,path_str,src/main/cli/library/revision.py,Y,on=['src/main/cli/library/revision.py'])
+src/test/dev/check/pipeline.py,2252,path_str,src/main/cli/library/revision.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,2252,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,2252,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
 src/test/dev/check/pipeline.py,1288,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
 src/test/dev/check/pipeline.py,1450,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
 src/test/dev/check/pipeline.py,761,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py reads no stage beside the store, or no file the library lacks ({e})', check='browser.c"
@@ -1894,13 +1894,14 @@ src/test/dev/check/unit.py,1972,path_str,src/main/cli/browser,Y,"@check(tier='co
 src/test/dev/check/unit.py,2001,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser'], says=('library.holds_claudes_files_as_claudes',"
 src/test/dev/check/unit.py,2001,path_str,src/main/cli/browser,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser'], says=('library.holds_claudes_files_as_claudes',"
 src/test/dev/check/unit.py,2068,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilds_from_the_record',))"
-src/test/dev/check/unit.py,2089,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilt_holds_what_uncapturable_cannot',))"
-src/test/dev/check/unit.py,2145,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
-src/test/dev/check/unit.py,2179,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2179,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2179,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2179,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2179,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2089,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/rebuild.json'], says=('rebuild.remakes_its_folders"
+src/test/dev/check/unit.py,2089,path_str,src/main/cli/browser/rebuild.json,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/rebuild.json'], says=('rebuild.remakes_its_folders"
+src/test/dev/check/unit.py,2156,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
+src/test/dev/check/unit.py,2190,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2190,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2190,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2190,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2190,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
 src/test/dev/check/unit.py,35,path_str,src/main/rehearsal.py,Y,'src/main/rehearsal.py does not exist: a rehearsal leaves stamped directories under stage/rehearsal '
 src/test/dev/check/unit.py,396,path_str,src/main/corpus.py,Y,"None if not prescribed else f'src/main/corpus.py prints {prescribed[0]}', check='stage.states_are_told_apart')"
 src/test/dev/check/unit.py,743,path_str,src/main/facts.py,Y,"None if effective else 'src/main/facts.py has no would(line, found)' if built is None else f'would gave {built!r}; {empt"
@@ -2105,7 +2106,6 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,src/main/cli/browser/capture_one.applescript,Y,
 ,,,src/main/cli/browser/fetch.json,Y,
 ,,,src/main/cli/browser/gemini/dom.js,Y,
-,,,src/main/cli/browser/rebuild.json,Y,
 ,,,src/main/cli/calculus/calculus.json,Y,
 ,,,src/main/cli/command.schema.json,Y,
 ,,,src/main/cli/completions/completions.json,Y,

@@ -753,7 +753,7 @@ def check_uncaptured_chat(run) -> None:
         gemini.write_text(json.dumps({'fetched': '2026-12-13T120000Z', 'listed': [fresh], 'ends': {}}))
         try:
             library = importlib.import_module('library')
-            files = library.lacking_of(store / 'claude' / 'chat' / 'API-capture', root / 'exports', root / 'library', root / 'captured')
+            files = library.lacking_of(store / 'claude' / 'chat' / 'API-capture', root / 'exports', root / 'captured')
             readings = {'claude': account.account('claude', claude, held_in=(stage, store), files=files),
                         'gemini': account.account('gemini', gemini, held_in=(stage, store))}
         except (TypeError, AttributeError) as e:
@@ -2065,9 +2065,10 @@ def check_page_refusal_rebuilt(run) -> None:
     """A capture asks claude.ai after each version it no longer serves and records each refusal in
     the stage's refusal store, in the publishing session's folder at <stem>-v<n><ext>.txt, as a
     chat's capture records a refused file, for the promote to take into the store (issues/1300), asking
-    nothing a record already answers; the rebuild writes in the session's library folder the version
-    the session's record rebuilds, at rebuilt/<stem>-v<n><ext>; and the library's status offers the
-    capture of each page, then the rebuild (issues/1286). Held over planted sessions, a planted
+    nothing a record already answers; once promoted, the rebuild writes the version the session's
+    record rebuilds at data/output/claude/code/rebuilt/<session>/<stem>-v<n><ext>, and one it does not
+    at that path with .error.txt appended (issues/1313); and the library's status offers the capture
+    of each page, then the rebuild, then nothing (issues/1286). Held over planted sessions, a planted
     store, claude.ai's answers stubbed."""
     import tempfile
     found: dict = {}
@@ -2083,41 +2084,49 @@ def check_page_refusal_rebuilt(run) -> None:
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
         _plant_publishing(root)
-        library, captured, staged = root / 'library', root / 'captured', root / 'staged'
+        output, captured, staged = root / 'output', root / 'captured', root / 'staged'
         dressing = {PUBLISHING: '04-review_cloned_repository', SECOND: '16-review_pull_request_changes'}
         try:
+            import shutil
+            import library
             import publish
             owing = publish.owed(publish.publishes(root / 'sessions'), root / 'store', {LISTED_PAGE: '7KSbGR4YkUrfoGGF7XhB9j', HELD_PAGE: 'SNReHbUa6PKYga4MVMkfg8'})
-            _lines, before = publish.standing(owing, dressing, library, captured, staged)
+            _lines, before = publish.standing(owing, dressing, output, captured, staged)
             found['offered first'] = sorted(act.line for act in before)
             found['first names'] = sorted(Path(name).relative_to(staged).as_posix() for act in before for name in act.acts_on)
-            publish.ask(owing, ask_page, ask_version, dressing, library, '2026-12-15T21:00:00Z', captured, staged)
-            publish.ask(owing, ask_page, ask_version, dressing, library, '2026-12-15T21:05:00Z', captured, staged)
+            publish.ask(owing, ask_page, ask_version, '2026-12-15T21:00:00Z', captured, staged)
+            publish.ask(owing, ask_page, ask_version, '2026-12-15T21:05:00Z', captured, staged)
             found['asked'] = asked
-            _lines, between = publish.standing(owing, dressing, library, captured, staged)
-            found['offered then'] = sorted(act.line for act in between)
-            found['rebuilt'] = sorted(p.relative_to(library).as_posix() for p in publish.rebuild(owing, dressing, library, captured, staged))
-            found['again'] = publish.rebuild(owing, dressing, library, captured, staged)
-            lines, after = publish.standing(owing, dressing, library, captured, staged)
-            found['said'], found['offered last'] = lines, [act.line for act in after]
-            found['held'] = {p.relative_to(library).as_posix(): p.read_text() for p in library.rglob('*') if p.is_file()}
             found['staged'] = {p.relative_to(staged).as_posix(): p.read_text() for p in staged.rglob('*') if p.is_file()}
+            found['rebuilt from the stage'] = publish.rebuilds(owing, dressing, output, captured)
+            shutil.copytree(staged, captured, dirs_exist_ok=True)
+            _lines, between = publish.standing(owing, dressing, output, captured, staged)
+            offer = library.rebuild_act(publish.rebuilds(owing, dressing, output, captured), output)
+            found['offered then'] = sorted(act.line for act in between) + ([offer.line] if offer else [])
+            library.write_rebuilds(publish.rebuilds(owing, dressing, output, captured), output)
+            found['held'] = {p.relative_to(output).as_posix(): p.read_text() for p in output.rglob('*') if p.is_file()}
+            library.write_rebuilds(publish.rebuilds(owing, dressing, output, captured), output)
+            found['again'] = {p.relative_to(output).as_posix(): p.read_text() for p in output.rglob('*') if p.is_file()}
+            lines, after = publish.standing(owing, dressing, output, captured, staged)
+            offer = library.rebuild_act(publish.rebuilds(owing, dressing, output, captured), output)
+            found['said'], found['offered last'] = lines, [act.line for act in after] + ([offer.line] if offer else [])
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
             found['raised'] = f'{type(error).__name__}: {error}'
     held, staged_files = found.get('held') or {}, found.get('staged') or {}
-    yoga, bread = '04-review_cloned_repository-a6f25723', '16-review_pull_request_changes-be12fa7c'
+    yoga = '04-review_cloned_repository-a6f25723'
     refused = 'claude/code/download-refusal'
     notes = {f'{refused}/{PUBLISHING}/yoga-landing-v1.html.txt': '404 Not found', f'{refused}/{PUBLISHING}/yoga-landing-v2.html.txt': '404 Not found',
              f'{refused}/{SECOND}/bread-v1.html.txt': '403 Forbidden'}
     recorded = (found.get('asked') == [GONE_PAGE, HELD_PAGE, '1788358289-7a10']
                 and all(name in staged_files and f'answered: {answer}' in staged_files[name] for name, answer in notes.items())
-                and not any(name.endswith('.txt') for name in held))
+                and not any(name.endswith('.txt') and not name.endswith('.error.txt') for name in held))
     run('page: a capture records each refusal in the stage, in the session\'s folder, as a chat\'s refused file, asking once', recorded,
         None if recorded else f'found {found}, where the notes {notes}', check='page.refusal_recorded_as_a_chat_file')
-    want_rebuilt = [f'{yoga}/rebuilt/yoga-landing-v1.html', f'{bread}/rebuilt/bread-v1.html']
-    rebuilt = (found.get('rebuilt') == want_rebuilt and found.get('again') == [] and held.get(f'{yoga}/rebuilt/yoga-landing-v1.html') == '<p>first</p>'
-               and f'{yoga}/rebuilt/yoga-landing-v2.html' not in held)
-    run('page: the rebuild writes in the session\'s library folder what the session rebuilds, once', rebuilt,
+    publishing, second = f'code/rebuilt/{yoga}', f'code/rebuilt/16-review_pull_request_changes-{SECOND[:8]}'
+    want_rebuilt = sorted([f'{publishing}/yoga-landing-v1.html', f'{publishing}/yoga-landing-v2.html.error.txt', f'{second}/bread-v1.html'])
+    rebuilt = (sorted(held) == want_rebuilt and found.get('again') == held and found.get('rebuilt from the stage') == {}
+               and held.get(f'{publishing}/yoga-landing-v1.html') == '<p>first</p>')
+    run('page: once its refusal is promoted, the rebuild writes under data/output/claude/code/rebuilt what the session rebuilds, and why not where it does not', rebuilt,
         None if rebuilt else f'found {found}, where {want_rebuilt}', check='page.rebuilt_beside_its_refusal')
     capture = f'corpus-yoga browser capture --provider claude --artifact'
     names = sorted(notes)
@@ -2242,47 +2251,49 @@ def check_doc_revisions_replayed(run) -> None:
 @check(tier='code', says=('doc.revision_rebuilt_in_its_chat_folder', 'doc.status_offers_rebuild_then_nothing'),
        on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])
 def check_doc_revisions_rebuilt(run) -> None:
-    """The rebuild writes each earlier Doc revision the replay vouches for at rebuilt/<tab name>-v<n>.md
-    in the minting chat's library folder, made where none stands, and names each it cannot vouch
-    for at uncapturable/<tab name>-v<n>.md.txt with why, once; and the library's status says each
-    minting chat's revisions in one line, offers the rebuild, then nothing, and explains every file
-    it wrote (issues/1287). Held over planted chats, a planted store and a planted library."""
+    """The rebuild writes each earlier Doc revision the replay vouches for at
+    data/output/claude/chat/rebuilt/<chat>/<tab name>-v<n>.md - <chat> the chat's uuid's first 8
+    characters where the markdown names it nowhere - and names each it cannot vouch for at
+    that path with .error.txt appended, holding why, the same bytes when rerun (issues/1287,
+    issues/1313); and the library's status says each minting chat's revisions in one line, offers
+    the rebuild, then nothing. Held over planted chats and a planted store."""
     import tempfile
     found: dict = {}
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
         _plant_docs(root)
-        library = root / 'library'
-        dressing = {MINTING: '124-cayley_dickson_construction_identities', GAPPED: '131-noh_poem_translation_and_wordplay'}
+        output = root / 'output'
         try:
             import revision
             import library as shelves
-            status = lambda: shelves.status_facts(root / 'captures', root / 'exports', library, org='ORG', pages=([], {}, root / 'code'), store=root / 'store')  # noqa: E731
+            status = lambda: shelves.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}),  # noqa: E731
+                                                  store=root / 'store', captured=root / 'captured', staged=root / 'staged', output=output)
             owing = revision.owed(root / 'captures', root / 'exports', root / 'store')
             before = status()
             found['said first'] = before.docs
             found['offered first'] = sorted(act.line for act in before.acts.acts) if before.acts else []
-            found['written'] = sorted(p.relative_to(library).as_posix() for p in revision.rebuild(owing, dressing, library))
-            found['again'] = revision.rebuild(owing, dressing, library)
+            shelves.write_rebuilds(revision.rebuilds(owing, {}, output), output)
+            found['held'] = {p.relative_to(output).as_posix(): p.read_text() for p in output.rglob('*') if p.is_file()}
+            shelves.write_rebuilds(revision.rebuilds(owing, {}, output), output)
+            found['again'] = {p.relative_to(output).as_posix(): p.read_text() for p in output.rglob('*') if p.is_file()}
             after = status()
-            found['said last'], found['unexplained'] = after.docs, after.unexplained
+            found['said last'] = after.docs
             found['offered last'] = sorted(act.line for act in after.acts.acts) if after.acts else []
-            found['held'] = {p.relative_to(library).as_posix(): p.read_text() for p in library.rglob('*') if p.is_file()}
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
             found['raised'] = f'{type(error).__name__}: {error}'
-    cayley, noh = '124-cayley_dickson_construction_identities-50eea711', '131-noh_poem_translation_and_wordplay-eec062a0'
-    want = {f'{noh if own.startswith("Verse") else cayley}/rebuilt/{own}': text for own, text in DOC_REVISIONS.items()}
+    want = {f'chat/rebuilt/{(GAPPED if own.startswith("Verse") else MINTING)[:8]}/{own}': text for own, text in DOC_REVISIONS.items()}
     held = found.get('held') or {}
-    note = held.get(f'{noh}/uncapturable/Verse-v2.md.txt') or ''
-    rebuilt = ({name: text for name, text in held.items() if '/rebuilt/' in name} == want and 'an edit no record holds' in note
-               and found.get('written') == sorted([*want, f'{noh}/uncapturable/Verse-v2.md.txt']) and found.get('again') == [])
-    run("doc: the rebuild writes each vouched revision in its minting chat's folder and names the rest, once", rebuilt,
-        None if rebuilt else f'found {found}, where {sorted(want)} and {noh}/uncapturable/Verse-v2.md.txt', check='doc.revision_rebuilt_in_its_chat_folder')
+    unvouched = f'chat/rebuilt/{GAPPED[:8]}/Verse-v2.md.error.txt'
+    rebuilt = ({name: text for name, text in held.items() if not name.endswith('.error.txt')} == want
+               and 'an edit no record holds' in (held.get(unvouched) or '') and sorted(held) == sorted([*want, unvouched])
+               and found.get('again') == held)
+    run("doc: the rebuild writes each vouched revision in its minting chat's folder and names the rest, the same when rerun", rebuilt,
+        None if rebuilt else f'found {found}, where {sorted(want)} and {unvouched}', check='doc.revision_rebuilt_in_its_chat_folder')
     key = f'{MINTING[:8]} Cayley-Dickson construction identities'
     said = ((found.get('said first') or {}).get(key) == '0 of 4 earlier Doc revision(s) held - 0 rebuilt, 0 the record cannot rebuild'
             and 'corpus-yoga browser rebuild' in found.get('offered first', [])
             and (found.get('said last') or {}).get(key) == '4 of 4 earlier Doc revision(s) held - 4 rebuilt, 0 the record cannot rebuild'
             and (found.get('said last') or {}).get(f'{GAPPED[:8]} Noh poem translation and wordplay') == '2 of 2 earlier Doc revision(s) held - 1 rebuilt, 1 the record cannot rebuild'
-            and found.get('offered last') == [] and found.get('unexplained') == 'none')
-    run('doc: the library status says each minting chat in one line, offers the rebuild, then nothing, and explains what it wrote', said,
+            and found.get('offered last') == [])
+    run('doc: the library status says each minting chat in one line, offers the rebuild, then nothing', said,
         None if said else f'found {found}', check='doc.status_offers_rebuild_then_nothing')

@@ -13,7 +13,7 @@
 #   corpus-yoga browser capture --provider claude --artifact <id>  # one artifact Claude Code published, or one Doc
 #   corpus-yoga browser promote --all | --provider <p> [--id <id>]   # what capture staged, into data/input
 #   corpus-yoga browser rebuild                              # each revision claude.ai refused a capture
-#                                                            # that the held record rebuilds, into the library
+#                                                            # that the held record rebuilds, under data/output/claude
 #
 #   A claude capture COMPLETES each conversation's record (issues/422): the JSON, and the file
 #   assets it names (uploads), deposited into data/output/artifacts/claude/chat/downloaded/

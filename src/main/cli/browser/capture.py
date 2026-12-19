@@ -28,9 +28,9 @@ macOS Shortcut — is independent of the mode):
 Requires Safari open, focused, and logged into the site throughout.
 Called by capture.sh — do not invoke directly.
 
-A claude capture COMPLETES each conversation's record: the JSON, and the file
-assets it names (uploads), the latter deposited into the artifact library
-(data/output/artifacts/claude/chat/downloaded/) when absent — see complete_files.
+A claude capture COMPLETES each conversation's record: the JSON, and the files it
+names, each deposited into its species' store under the stage where data/input does not
+hold it - see complete_files.
 
 Usage:
     python capture.py --provider claude                   [--api-capture  stage/data/input/claude/chat/API-capture]
@@ -595,10 +595,10 @@ def capture_pages(uuids: list[str]) -> bool:
 
 def capture_owed(page: str | None) -> bool:
     """Ask claude.ai after each version a held Claude Code session published that it no longer
-    serves - of one page, or of every page - recording each refusal in the session's library
-    folder (issues/1286); whether any could not be asked."""
+    serves - of one page, or of every page - recording each refusal in the session's folder of the
+    stage's refusal store (issues/1286, issues/1300); whether any could not be asked."""
     import publish
-    owing, dressed, root = publish.here()
+    owing, _dressed = publish.here()
     owing = [owe for owe in owing if page is None or owe.page == page]
     if not owing:
         return False
@@ -608,7 +608,7 @@ def capture_owed(page: str | None) -> bool:
     except RuntimeError as failed:
         emit('FAIL: ' + facts.phrase('not asked - {why}', why=str(failed)))
         return True
-    asked = publish.ask(owing, pages.ask_page, pages.ask_version, dressed, root, time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
+    asked = publish.ask(owing, pages.ask_page, pages.ask_version, time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
     for outcome in ('recorded', 'served', 'unasked'):
         RUN['asked'][outcome] = RUN['asked'].get(outcome, 0) + len(getattr(asked, outcome) or {})
     for line in facts.lines(facts.plain(asked) or {}):
