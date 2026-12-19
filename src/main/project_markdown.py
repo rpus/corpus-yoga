@@ -28,7 +28,7 @@ from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import corpus
 from markdown_projection import (FACTS, RENDERED, RENDERINGS, ordered, find_api_json, compose,
-                                 deposit, conv_id)
+                                 deposit, disagreement, conv_id)
 from vintage import export_time  # the one export-ordering authority
 
 REPO_ROOT = tier.REPO
@@ -129,7 +129,7 @@ def write_markdown(named_convs, out_dir):
             else:
                 n_ok += 1
         files[f"{name}.md"] = compose(body, fm, slink)
-    deposit(out_dir, files, f'  markdown: {len(files)} conversation(s)', identity=conv_id,
+    deposit(out_dir, files, f'  markdown: {len(files)} conversation(s)', identity=conv_id, refuses=disagreement,
             because='its conversation left the source', file=sys.stderr)
     return n_ok, n_bad, n_empty
 

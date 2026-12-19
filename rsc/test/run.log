@@ -1,4 +1,4 @@
-run.py: code+schema 2304/2304
+run.py: code+schema 2305/2305
 
 
 check_reply_without_text: |
@@ -640,6 +640,9 @@ check_rebuild_remakes_its_folders_from_data_input: |
 
 check_rebuild_deletes_only_what_it_no_longer_rebuilds: |
   ✓ rebuild.deletes_only_what_it_no_longer_rebuilds
+
+check_memories_each_deposit_is_rendered: |
+  ✓ memories.each_deposit_is_rendered
 
 check_graft_is_a_mapping_or_a_list: |
   ✓ status.each_graft_is_a_mapping_or_a_list  (5/5)
@@ -1421,59 +1424,64 @@ stages:
     failures: 0
     tier: code
     line: "641"
+  check_memories_each_deposit_is_rendered:
+    passes: 1
+    failures: 0
+    tier: code
+    line: "644"
   check_graft_is_a_mapping_or_a_list:
     passes: 5
     failures: 0
     tier: code
-    line: "644"
+    line: "647"
   check_each_unit_is_judged_where_its_run_writes:
     passes: 1
     failures: 0
     tier: code
-    line: "647"
+    line: "650"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "650"
+    line: "653"
   check_reference:
     passes: 21
     failures: 0
     tier: schema
-    line: "653"
+    line: "656"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "659"
+    line: "662"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "665"
+    line: "668"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "668"
+    line: "671"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "673"
+    line: "676"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "676"
+    line: "679"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "690"
+    line: "693"
 
-checks[code+schema]: 377 types, 2304/2304 invocations passing
-checks[code]: 318 types, 1331/1331 invocations passing
+checks[code+schema]: 378 types, 2305/2305 invocations passing
+checks[code]: 319 types, 1332/1332 invocations passing
 checks[schema]: 59 types, 973/973 invocations passing
 
-dev gate: PASS - code+schema 2304/2304 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2305/2305 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate

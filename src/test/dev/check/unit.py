@@ -2360,6 +2360,45 @@ def check_rebuild_deletes_only_what_it_no_longer_rebuilds(run) -> None:
         None if whole else f'found {found!r}', check='rebuild.deletes_only_what_it_no_longer_rebuilds')
 
 
+@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_is_rendered',))
+def check_memories_each_deposit_is_rendered(run) -> None:
+    """The collate's memory rendering writes one markdown file for each deposit the memories store
+    holds (issues/1322), a snapshot declaring no turn counts as a memory never does, while a
+    conversation whose frontmatter's turn counts disagree with its headings is still refused where
+    it is written (issues/1001). Over three planted deposits, one already rendered, and a planted
+    conversation declaring two human turns that holds one."""
+    import contextlib
+    import io
+    import tempfile
+    import markdown_projection
+    import memories
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        store, out, conversations = root / 'memories', root / 'markdown', root / 'conversations'
+        store.mkdir()
+        stamps = ('2026-11-06T184224Z', '2026-11-13T110726Z', '2026-12-08T161907Z')
+        for n, stamp in enumerate(stamps):
+            (store / f'{stamp}.json').write_text(json.dumps({'account_uuid': 'a', 'conversations_memory': f'remembered {n}'}))
+        out.mkdir()
+        (out / f'{stamps[0]}.md').write_text('# Claude memory - as an earlier collate wrote it\n')
+        with contextlib.redirect_stdout(io.StringIO()):
+            memories.render(sorted(store.glob('*.json')), out)
+        found['rendered'] = sorted(p.stem for p in out.glob('*.md'))
+        found['remembered'] = all(f'remembered {n}' in (out / f'{stamp}.md').read_text() for n, stamp in enumerate(stamps))
+        bad = '---\nhuman: 2\nassistant: 1\n---\n\n## Human (1)\n\nhi\n\n## Claude (2)\n\nhello\n'
+        said = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(said):
+                markdown_projection.deposit(conversations, {'c.md': bad}, 'conversations', refuses=markdown_projection.disagreement)
+            found['conversation refused'] = not (conversations / 'c.md').exists() and 'REFUSED: c.md' in said.getvalue()
+        except TypeError as missing:
+            found['conversation refused'] = f'deposit takes no refusal ({missing})'
+    whole = found == {'rendered': list(stamps), 'remembered': True, 'conversation refused': True}
+    run('memories: each deposit is rendered, and a conversation whose turn counts disagree is still refused', whole,
+        None if whole else f'found {found!r}', check='memories.each_deposit_is_rendered')
+
+
 @check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))
 def check_graft_is_a_mapping_or_a_list(run) -> None:
     """Each spot corpus-yoga status grafts into its short report is a field its noun's status
