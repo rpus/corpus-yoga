@@ -2098,17 +2098,17 @@ def check_page_refusal_rebuilt(run) -> None:
             publish.ask(owing, ask_page, ask_version, '2026-12-15T21:05:00Z', captured, staged)
             found['asked'] = asked
             found['staged'] = {p.relative_to(staged).as_posix(): p.read_text() for p in staged.rglob('*') if p.is_file()}
-            found['rebuilt from the stage'] = publish.rebuilds(owing, output, captured)
+            found['rebuilt from the stage'] = publish.rebuilds(owing, dressing, output, captured)
             shutil.copytree(staged, captured, dirs_exist_ok=True)
             _lines, between = publish.standing(owing, dressing, output, captured, staged)
-            offer = library.rebuild_act(publish.rebuilds(owing, output, captured), output)
+            offer = library.rebuild_act(publish.rebuilds(owing, dressing, output, captured), output)
             found['offered then'] = sorted(act.line for act in between) + ([offer.line] if offer else [])
-            library.write_rebuilds(publish.rebuilds(owing, output, captured), output)
+            library.write_rebuilds(publish.rebuilds(owing, dressing, output, captured), output)
             found['held'] = {p.relative_to(output).as_posix(): p.read_text() for p in output.rglob('*') if p.is_file()}
-            library.write_rebuilds(publish.rebuilds(owing, output, captured), output)
+            library.write_rebuilds(publish.rebuilds(owing, dressing, output, captured), output)
             found['again'] = {p.relative_to(output).as_posix(): p.read_text() for p in output.rglob('*') if p.is_file()}
             lines, after = publish.standing(owing, dressing, output, captured, staged)
-            offer = library.rebuild_act(publish.rebuilds(owing, output, captured), output)
+            offer = library.rebuild_act(publish.rebuilds(owing, dressing, output, captured), output)
             found['said'], found['offered last'] = lines, [act.line for act in after] + ([offer.line] if offer else [])
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
             found['raised'] = f'{type(error).__name__}: {error}'
@@ -2122,11 +2122,10 @@ def check_page_refusal_rebuilt(run) -> None:
                 and not any(name.endswith('.txt') and not name.endswith('.error.txt') for name in held))
     run('page: a capture records each refusal in the stage, in the session\'s folder, as a chat\'s refused file, asking once', recorded,
         None if recorded else f'found {found}, where the notes {notes}', check='page.refusal_recorded_as_a_chat_file')
-    rebuilt_at = 'code/rebuilt'
-    want_rebuilt = sorted([f'{rebuilt_at}/{PUBLISHING}/yoga-landing-v1.html', f'{rebuilt_at}/{PUBLISHING}/yoga-landing-v2.html.error.txt',
-                           f'{rebuilt_at}/{SECOND}/bread-v1.html'])
+    publishing, second = f'code/rebuilt/{yoga}', f'code/rebuilt/16-review_pull_request_changes-{SECOND[:8]}'
+    want_rebuilt = sorted([f'{publishing}/yoga-landing-v1.html', f'{publishing}/yoga-landing-v2.html.error.txt', f'{second}/bread-v1.html'])
     rebuilt = (sorted(held) == want_rebuilt and found.get('again') == held and found.get('rebuilt from the stage') == {}
-               and held.get(f'{rebuilt_at}/{PUBLISHING}/yoga-landing-v1.html') == '<p>first</p>')
+               and held.get(f'{publishing}/yoga-landing-v1.html') == '<p>first</p>')
     run('page: once its refusal is promoted, the rebuild writes under data/output/claude/code/rebuilt what the session rebuilds, and why not where it does not', rebuilt,
         None if rebuilt else f'found {found}, where {want_rebuilt}', check='page.rebuilt_beside_its_refusal')
     capture = f'corpus-yoga browser capture --provider claude --artifact'
@@ -2253,7 +2252,8 @@ def check_doc_revisions_replayed(run) -> None:
        on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])
 def check_doc_revisions_rebuilt(run) -> None:
     """The rebuild writes each earlier Doc revision the replay vouches for at
-    data/output/claude/chat/rebuilt/<chat>/<tab name>-v<n>.md, and names each it cannot vouch for at
+    data/output/claude/chat/rebuilt/<chat>/<tab name>-v<n>.md - <chat> the chat's uuid's first 8
+    characters where the markdown names it nowhere - and names each it cannot vouch for at
     that path with .error.txt appended, holding why, the same bytes when rerun (issues/1287,
     issues/1313); and the library's status says each minting chat's revisions in one line, offers
     the rebuild, then nothing. Held over planted chats and a planted store."""
@@ -2272,18 +2272,18 @@ def check_doc_revisions_rebuilt(run) -> None:
             before = status()
             found['said first'] = before.docs
             found['offered first'] = sorted(act.line for act in before.acts.acts) if before.acts else []
-            shelves.write_rebuilds(revision.rebuilds(owing, output), output)
+            shelves.write_rebuilds(revision.rebuilds(owing, {}, output), output)
             found['held'] = {p.relative_to(output).as_posix(): p.read_text() for p in output.rglob('*') if p.is_file()}
-            shelves.write_rebuilds(revision.rebuilds(owing, output), output)
+            shelves.write_rebuilds(revision.rebuilds(owing, {}, output), output)
             found['again'] = {p.relative_to(output).as_posix(): p.read_text() for p in output.rglob('*') if p.is_file()}
             after = status()
             found['said last'] = after.docs
             found['offered last'] = sorted(act.line for act in after.acts.acts) if after.acts else []
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
             found['raised'] = f'{type(error).__name__}: {error}'
-    want = {f'chat/rebuilt/{GAPPED if own.startswith("Verse") else MINTING}/{own}': text for own, text in DOC_REVISIONS.items()}
+    want = {f'chat/rebuilt/{(GAPPED if own.startswith("Verse") else MINTING)[:8]}/{own}': text for own, text in DOC_REVISIONS.items()}
     held = found.get('held') or {}
-    unvouched = f'chat/rebuilt/{GAPPED}/Verse-v2.md.error.txt'
+    unvouched = f'chat/rebuilt/{GAPPED[:8]}/Verse-v2.md.error.txt'
     rebuilt = ({name: text for name, text in held.items() if not name.endswith('.error.txt')} == want
                and 'an edit no record holds' in (held.get(unvouched) or '') and sorted(held) == sorted([*want, unvouched])
                and found.get('again') == held)

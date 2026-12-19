@@ -276,11 +276,11 @@ def ask(owing: list[Owed], ask_page: Asker, ask_version: VersionAsker, at: str,
     return Asked(recorded or None, served or None, unasked or None)
 
 
-def rebuilds(owing: list[Owed], output: Path = library.OUTPUT, captured: Path = library.INPUT) -> dict[Path, str]:
+def rebuilds(owing: list[Owed], dressing: dict[str, str], output: Path = library.OUTPUT, captured: Path = library.INPUT) -> dict[Path, str]:
     """Each owed version whose refusal data/input holds - never the stage's - with what the rebuild
     writes for it in the session's folder: the text the session's record rebuilds, at
     rebuilt/<session>/<stem>-v<n><ext>, else why not, at that path with .error.txt appended."""
-    return {library.rebuilt_at(output, 'code', owe.publish.session, owe.publish.own, owe.publish.rebuilt):
+    return {library.rebuilt_at(output, 'code', owe.publish.session, owe.publish.own, owe.publish.rebuilt, dressing):
             owe.publish.rebuilt if owe.publish.rebuilt is not None else facts.phrase("no Write of the file before the publish, or a call between them names it") + '\n'
             for owe in owing if refused_at(owe, captured).is_file()}
 
@@ -300,10 +300,10 @@ def standing(owing: list[Owed], dressing: dict[str, str], output: Path = library
         for owe in owes:
             if refusal(owe, captured, staged) is not None:
                 asked += 1
-                rebuilt += owe.publish.rebuilt is not None and library.rebuilt_at(output, 'code', session, owe.publish.own, owe.publish.rebuilt).is_file()
+                rebuilt += owe.publish.rebuilt is not None and library.rebuilt_at(output, 'code', session, owe.publish.own, owe.publish.rebuilt, dressing).is_file()
             else:
                 asks.setdefault(owe.page, {})[held.shown(refused_at(owe, staged), folder=False)] = 1
-        lines[f"{dressing.get(session, '')}-{session[:8]}"] = facts.phrase('{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt',
+        lines[library.folder_name(session, dressing)] = facts.phrase('{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt',
                                                                          asked=asked, owed=len(owes), rebuilt=rebuilt)
     lines = dict(sorted(lines.items()))
     acts = [facts.Would(spell.line('browser', 'capture', provider='claude', artifact=page), names) for page, names in sorted(asks.items())]
@@ -315,4 +315,4 @@ def here() -> tuple[list[Owed], dict[str, str]]:
     last fetched; and the corpus's dressing."""
     import account
     owing = owed(publishes(sessions_root()), store_root(), listed_pages(account.artifact_record()))
-    return owing, library.dressing(tier.DATA / 'output' / 'markdown')
+    return owing, library.dressing(library.MARKDOWN)

@@ -2089,14 +2089,14 @@ def check_library_rebuilds_from_the_record(run) -> None:
 @check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/rebuild.json'], says=('rebuild.remakes_its_folders_from_data_input',))
 def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
     """corpus-yoga browser rebuild remakes data/output/claude/chat/rebuilt/ whole from what data/input
-    holds (issues/1313): each revision whose refusal data/input holds, at rebuilt/<chat>/<stem>-v<n><ext>
-    where the record rebuilds it, else at that path with .error.txt appended, holding why; a refusal
+    holds (issues/1313): each revision whose refusal data/input holds, at rebuilt/<chat>/<stem>-v<n><ext>,
+    <chat> the chat's dressing then its uuid's first 8 characters, where the record rebuilds it, else at that path with .error.txt appended, holding why; a refusal
     the stage alone holds rebuilds nothing; a file an earlier run left that it no longer rebuilds
     goes, and one with other bytes is replaced; rerun, it writes the same bytes. The status offers
     the rebuild over the chat's folder, read by content, then nothing. Over the planted record of
     check_library_rebuilds_from_the_record held as an API capture, x-v1.tex, x-v4.tex and x-v1.pdf
-    refused in data/input, x-v2.tex refused in the stage alone, and a stale and a wrong file in the
-    rebuild's folder."""
+    refused in data/input, x-v2.tex refused in the stage alone, a wrong file in the chat's folder, and
+    a stale one in a folder named by the chat's whole uuid."""
     import importlib.util
     import tempfile
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
@@ -2118,18 +2118,21 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
                 refused.mkdir(parents=True)
                 for own in owns:
                     (refused / f'{own}.txt').write_text(refusal)
-            folder = output / 'chat' / 'rebuilt' / conversation
-            folder.mkdir(parents=True)
-            (folder / 'old-v1.tex').write_text('stale')
-            (folder / 'x-v1.tex').write_text('wrong')
+            dressed = {conversation: '001-planted_chat'}
+            folder = output / 'chat' / 'rebuilt' / f'001-planted_chat-{conversation[:8]}'
+            unnamed = output / 'chat' / 'rebuilt' / conversation
+            for at, name, text in ((unnamed, 'old-v1.tex', 'stale'), (folder, 'x-v1.tex', 'wrong')):
+                at.mkdir(parents=True, exist_ok=True)
+                (at / name).write_text(text)
             stores = {'captured': captured, 'staged': staged, 'output': output}
-            facts_of = lambda: status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), **stores)  # noqa: E731
+            facts_of = lambda: status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], dressed), **stores)  # noqa: E731
             offered = {line: acts for line, acts in status.facts.now_of(facts_of()).get('MAY', {}).items()}
-            tree = status.rebuilds(root / 'captures', root / 'exports', captured, output, store=root / 'store', pages=[])
+            tree = status.rebuilds(root / 'captures', root / 'exports', captured, output, store=root / 'store', pages=([], dressed))
             status.write_rebuilds(tree, output)
             found['written'] = {p.relative_to(folder).as_posix(): p.read_text() for p in sorted(folder.rglob('*')) if p.is_file()}
-            status.write_rebuilds(status.rebuilds(root / 'captures', root / 'exports', captured, output, store=root / 'store', pages=[]), output)
+            status.write_rebuilds(status.rebuilds(root / 'captures', root / 'exports', captured, output, store=root / 'store', pages=([], dressed)), output)
             found['again'] = {p.relative_to(folder).as_posix(): p.read_text() for p in sorted(folder.rglob('*')) if p.is_file()}
+            found['unnamed'] = unnamed.exists()
             after = facts_of()
             found['offered after'] = sorted(status.facts.now_of(after).get('MAY', {}))
     except (AttributeError, TypeError, KeyError) as missing:
@@ -2140,11 +2143,11 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
     phrase = status.facts.phrase
     got_offer = offered.get(rebuild_line)
     counts = next(iter(got_offer.values())) if isinstance(got_offer, dict) and got_offer else None
-    want_counts = {f'{root}/output/chat/rebuilt/{conversation}/': {phrase('not standing'): 2, phrase('other bytes'): 1, phrase('no longer rebuilt'): 1}}
+    want_counts = {f'{folder}/': {phrase('not standing'): 2, phrase('other bytes'): 1}, f'{unnamed}/': {phrase('no longer rebuilt'): 1}}
     why = 'an edit claude.ai answered as done finds its old text 0 times - the record misses a call'
     want_written = {'x-v1.pdf.error.txt': 'no call the record holds writes its text\n', 'x-v1.tex': 'a\nb\n', 'x-v4.tex.error.txt': f'{why}\n'}
     whole = (counts == want_counts and found.get('written') == want_written and found.get('again') == want_written
-             and rebuild_line not in found.get('offered after', []))
+             and found.get('unnamed') is False and rebuild_line not in found.get('offered after', []))
     run('rebuild: its folders are remade whole from what data/input holds, and offered by content', whole,
         None if whole else f'offered {got_offer!r}, where {want_counts!r}; found {found!r}, where written {want_written!r}',
         check='rebuild.remakes_its_folders_from_data_input')

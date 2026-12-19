@@ -63,7 +63,8 @@ REPO = tier.REPO
 LIBRARY = tier.DATA / 'output' / 'artifacts' / 'claude' / 'chat' / 'downloaded'
 CODE_LIBRARY = LIBRARY.parent.parent / 'code' / 'downloaded'
 INPUT = tier.DATA / 'input'
-OUTPUT = tier.DATA / 'output' / 'claude'   # what the verbs remake from claude.ai's chats and sessions, each kind in its folder (issues/1301)
+OUTPUT = tier.DATA / 'output' / 'claude'
+MARKDOWN = tier.DATA / 'output' / 'markdown'   # what the verbs remake from claude.ai's chats and sessions, each kind in its folder (issues/1301)
 SIDES = ('chat', 'code')
 UPLOADED, PRESENTED, REFUSED = 'uploaded-file', 'presented-file', 'download-refusal'   # the stores a capture keeps a conversation's files in, one per species
 
@@ -232,14 +233,20 @@ ERROR = '.error.txt'   # appended to the path a revision the record cannot rebui
 
 def rebuilt_root(output: Path, side: str) -> Path:
     """Where corpus-yoga browser rebuild remakes its revisions for one side - a chat's, or a Claude
-    Code session's - one folder per conversation or session, by its uuid (issues/1313)."""
+    Code session's - one folder per conversation or session (issues/1313)."""
     return output / side / REBUILT
 
 
-def rebuilt_at(output: Path, side: str, uuid: str, own: str, text: str | None) -> Path:
+def folder_name(uuid: str, dressing: dict[str, str]) -> str:
+    """A conversation's or session's folder: its dressing, then its uuid8 - its uuid8 alone where
+    the corpus's markdown names it nowhere."""
+    return f'{dressing[uuid]}-{uuid[:8]}' if uuid in dressing else uuid[:8]
+
+
+def rebuilt_at(output: Path, side: str, uuid: str, own: str, text: str | None, dressing: dict[str, str]) -> Path:
     """Where a revision stands in the rebuild's folders: at its own name where the record rebuilds
     it, else at that name with .error.txt appended."""
-    path = rebuilt_root(output, side) / uuid / own
+    path = rebuilt_root(output, side) / folder_name(uuid, dressing) / own
     return path if text is not None else path.with_name(path.name + ERROR)
 
 
@@ -626,7 +633,8 @@ def unrebuilt_why(placing: Placed) -> str:
     return placing.rebuilt.why if placing.rebuilt is not None and placing.rebuilt.why else facts.phrase('no call the record holds writes its text')
 
 
-def chat_rebuilds(captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT, output: Path = OUTPUT) -> dict[Path, str]:
+def chat_rebuilds(dressing: dict[str, str], captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT,
+                  output: Path = OUTPUT) -> dict[Path, str]:
     """Each revision of a chat a capture was refused - its refusal held in data/input, never the
     stage's - with what the rebuild writes for it: the text the held record rebuilds, at
     rebuilt/<chat>/<stem>-v<n><ext>, else why it does not, at that path with .error.txt appended."""
@@ -637,20 +645,22 @@ def chat_rebuilds(captures: Path = CAPTURES, exports: Path = EXPORTS, captured: 
             if placing.level or not placing.refused:
                 continue
             text = placing.rebuilt.text if placing.rebuilt is not None else None
-            out[rebuilt_at(output, 'chat', uuid, placing.own, text)] = text if text is not None else f'{unrebuilt_why(placing)}\n'
+            out[rebuilt_at(output, 'chat', uuid, placing.own, text, dressing)] = text if text is not None else f'{unrebuilt_why(placing)}\n'
     return out
 
 
 def rebuilds(captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT, output: Path = OUTPUT,
-             store: Path | None = None, pages: list | None = None) -> dict[Path, str]:
+             store: Path | None = None, pages: tuple[list, dict[str, str]] | None = None) -> dict[Path, str]:
     """Everything corpus-yoga browser rebuild writes, by path: each refused chat revision, each
     earlier Doc revision a minting chat's record replays, and each page version a session's record
-    rebuilds; `pages` is the owed page versions, the room's where none are given."""
+    rebuilds; `pages` is what publish.here reads - the owed page versions and the dressing that
+    names each folder - read from the room where none is given."""
     import publish
     import revision
-    out = chat_rebuilds(captures, exports, captured, output)
-    out.update(revision.rebuilds(revision.owed(captures, exports, store), output))
-    out.update(publish.rebuilds(pages if pages is not None else publish.here()[0], output, captured))
+    page_owing, dressed = pages if pages is not None else publish.here()
+    out = chat_rebuilds(dressed, captures, exports, captured, output)
+    out.update(revision.rebuilds(revision.owed(captures, exports, store), dressed, output))
+    out.update(publish.rebuilds(page_owing, dressed, output, captured))
     return out
 
 
@@ -782,14 +792,14 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
             unexplained_by_conversation[uuid] = facts.phrase('{n} held - no record holds its conversation', n=len(unheld))
     if waits:
         acts.append(fetch_act())
-    docs = revision.standing(owing, output)
     import publish
     page_owing, dressed = pages if pages is not None else publish.here()
+    docs = revision.standing(owing, dressed, output)
     published, page_acts = publish.standing(page_owing, dressed, output, captured, staged)
     acts += page_acts
-    tree = chat_rebuilds(captures, exports, captured, output)
-    tree.update(revision.rebuilds(owing, output))
-    tree.update(publish.rebuilds(page_owing, output, captured))
+    tree = chat_rebuilds(dressed, captures, exports, captured, output)
+    tree.update(revision.rebuilds(owing, dressed, output))
+    tree.update(publish.rebuilds(page_owing, dressed, output, captured))
     rebuilding = rebuild_act(tree, output)
     if rebuilding is not None:
         acts.append(rebuilding)
@@ -821,7 +831,8 @@ class Unresolved:
 
 def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY,
                        org: str | None = None, store: Path | None = None, captured: Path = INPUT, staged: Path = tier.STAGE_INPUT,
-                       output: Path = OUTPUT) -> Conversation | Unresolved:
+                       output: Path = OUTPUT, dressed: dict[str, str] | None = None) -> Conversation | Unresolved:
+    """One conversation's revisions; `dressed` names the rebuild's folders, the room's where none is given."""
     held_conversations = conversations(captures, exports)
     named = [uuid for uuid in held_conversations if uuid.startswith(prefix)]
     if len(named) != 1:
@@ -837,10 +848,12 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
     which = lambda placing: facts.phrase('{name}, revision {n} of {of}', name=placing.handing.name, n=placing.n, of=placing.of)  # noqa: E731
     known = {within: which(found) if found is not None else facts.phrase('none of the {n} revisions rebuilt', n=sum(p.rebuildable for p in read.by_name[Path(within).name]))
              for within, found in read.identified().items()}
-    tree = chat_rebuilds(captures, exports, captured, output)
-    tree.update(revision.rebuilds(owing, output))
+    dressed = dressed if dressed is not None else dressing(MARKDOWN)
+    folder = rebuilt_root(output, 'chat') / folder_name(named[0], dressed)
+    tree = chat_rebuilds(dressed, captures, exports, captured, output)
+    tree.update(revision.rebuilds(owing, dressed, output))
     acts = [act for act in (capture_act(read, org) or (fetch_act() if unaddressed(read, org) else None),
-                            rebuild_act(tree, output, rebuilt_root(output, 'chat') / named[0])) if act is not None]
+                            rebuild_act(tree, output, folder)) if act is not None]
     act = acts[0] if len(acts) == 1 else facts.Acts(tuple(acts)) if acts else None
     return Conversation(read.key, held.shown(read.folder), revisions or facts.phrase('none'), refused or None, known or None,
                         read.unexplained() or None, act)

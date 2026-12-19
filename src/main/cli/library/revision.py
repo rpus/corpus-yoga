@@ -465,15 +465,15 @@ def kept_by_chat(owing: list[Owed]) -> dict[str, frozenset[str]]:
     return {chat: frozenset(paths) for chat, paths in out.items()}
 
 
-def rebuilds(owing: list[Owed], output: Path = library.OUTPUT) -> dict[Path, str]:
+def rebuilds(owing: list[Owed], dressing: dict[str, str], output: Path = library.OUTPUT) -> dict[Path, str]:
     """Each revision owed, with what the rebuild writes for it in its minting chat's folder: its
     text at rebuilt/<chat>/<own> where the replay vouches for it, else why not, at that path with
     .error.txt appended."""
-    return {library.rebuilt_at(output, 'chat', owe.chat, owe.own, owe.text): owe.text if owe.text is not None else f'{owe.why}\n'
+    return {library.rebuilt_at(output, 'chat', owe.chat, owe.own, owe.text, dressing): owe.text if owe.text is not None else f'{owe.why}\n'
             for owe in owing}
 
 
-def standing(owing: list[Owed], output: Path = library.OUTPUT) -> dict[str, str]:
+def standing(owing: list[Owed], dressing: dict[str, str], output: Path = library.OUTPUT) -> dict[str, str]:
     """Each minting chat's earlier Doc revisions in one line: how many stand in the rebuild's
     folder, how many of those the replay vouches for, and how many it cannot."""
     lines: dict[str, str] = {}
@@ -481,7 +481,7 @@ def standing(owing: list[Owed], output: Path = library.OUTPUT) -> dict[str, str]
     for owe in owing:
         by_chat.setdefault(owe.chat, []).append(owe)
     for chat, owes in sorted(by_chat.items()):
-        stands = [owe for owe in owes if library.rebuilt_at(output, 'chat', owe.chat, owe.own, owe.text).is_file()]
+        stands = [owe for owe in owes if library.rebuilt_at(output, 'chat', owe.chat, owe.own, owe.text, dressing).is_file()]
         lines[f'{chat[:8]} {owes[0].title}'.rstrip()] = facts.phrase('{held} of {owed} earlier Doc revision(s) held - {rebuilt} rebuilt, {unrebuilt} the record cannot rebuild',
                                                                      held=len(stands), owed=len(owes), rebuilt=sum(1 for owe in stands if owe.text is not None),
                                                                      unrebuilt=sum(1 for owe in owes if owe.text is None))
