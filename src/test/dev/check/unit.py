@@ -2328,6 +2328,38 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
         check='rebuild.remakes_its_folders_from_data_input')
 
 
+@check(tier='code', on=['src/main/cli/library', 'src/main/markdown_projection.py'], says=('rebuild.deletes_only_what_it_no_longer_rebuilds',))
+def check_rebuild_deletes_only_what_it_no_longer_rebuilds(run) -> None:
+    """corpus-yoga browser rebuild deletes only the files it no longer rebuilds (issues/1319): rerun,
+    a file it rebuilds to the same bytes stands untouched - the same inode, the same modification
+    time - a file whose bytes change is written over in place, a file it no longer rebuilds goes,
+    with a folder it leaves empty, and the side's folder itself stands throughout. Over a planted
+    tree of three files in two chats' folders, then the same tree with one file's text changed and
+    one chat's file dropped."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
+    assert spec is not None and spec.loader is not None
+    status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(status)
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        output = Path(scratch).resolve() / 'output'
+        root = status.rebuilt_root(output, 'chat')
+        same, changed, dropped = root / '001-a-aaaaaaaa' / 'x-v1.tex', root / '001-a-aaaaaaaa' / 'y-v1.tex', root / '002-b-bbbbbbbb' / 'z-v1.tex'
+        status.write_rebuilds({same: 'same\n', changed: 'before\n', dropped: 'gone\n'}, output)
+        before = {'root': root.stat().st_ino, 'same': (same.stat().st_ino, same.stat().st_mtime_ns), 'changed': changed.stat().st_ino}
+        status.write_rebuilds({same: 'same\n', changed: 'after\n'}, output)
+        found = {'root stands': root.is_dir() and root.stat().st_ino == before['root'],
+                 'same untouched': (same.stat().st_ino, same.stat().st_mtime_ns) == before['same'],
+                 'changed in place': changed.read_text() == 'after\n' and changed.stat().st_ino == before['changed'],
+                 'dropped gone': not dropped.exists() and not dropped.parent.exists(),
+                 'nothing beside': sorted(p.name for p in root.parent.iterdir()) == ['rebuilt']}
+    whole = all(found.values())
+    run('rebuild: a rerun deletes only the files it no longer rebuilds, and writes a changed file in place', whole,
+        None if whole else f'found {found!r}', check='rebuild.deletes_only_what_it_no_longer_rebuilds')
+
+
 @check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))
 def check_graft_is_a_mapping_or_a_list(run) -> None:
     """Each spot corpus-yoga status grafts into its short report is a field its noun's status
