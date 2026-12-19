@@ -7,14 +7,21 @@ the old and new text of each str_replace, each bash_tool command, each view and 
 each tool result that hands a file over. The sandbox the calls ran in is one machine whatever
 branch a message is on, so every call is replayed in the order it was made - its start_timestamp,
 else its message's created_at - and a file handed over is rebuilt as the text its path held when
-it was. A bash_tool command is followed where it writes a file by a heredoc (cat > path << 'END'),
-copies one by cp or moves one by mv; any other write to a path - sed -i, a redirect, a program's
-output - leaves its text unknown until a whole text is written to it again. Each view result is
+it was. A bash_tool command is read as the shell reads it - its quoting, its operators, its
+comments, and each heredoc's body set aside - and followed where it writes a file by a heredoc
+given to cat or tee, written or appended by its redirect, or copies one by cp or moves one by mv -
+a directory by -r, each file a wildcard matches in its directory, several sources into a directory;
+any other write to a path - sed -i, a redirect of a program's output, a program that names the path,
+unless it is one known only to read - leaves its text unknown until a whole text is written to it
+again, as does every path the replay knows that a command it cannot read names. present_files
+copies each file it is given to the path its result hands over. Each view result is
 evidence: a line it shows that the replayed text does not hold leaves the text unknown, as does an
 edit claude.ai answered as done whose old text the replay finds other than once - the record
 misses a call.
 """
+import fnmatch
 import re
+import shlex
 import sys
 from dataclasses import dataclass
 from pathlib import PurePosixPath
@@ -23,9 +30,18 @@ from declared_parser import verb_parser
 import facts
 
 HOME = '/home/claude'
-HEREDOC = re.compile(r"""cat\s*>\s*(\S+)\s*<<-?\s*['"]?(\w+)['"]?\n(.*?)\n\2(?:\n|$)""", re.S)
-COPY = re.compile(r'(?:^|[;&|]\s*|\s)(cp|mv)\s+(?:-\w+\s+)*(\S+)\s+(\S+)\s*$')
-WRITES = re.compile(r'(?:>>?\s*|sed\s+-i\S*\s+(?:\S+\s+)*?|tee\s+(?:-a\s+)?)(\S+)')
+HEREDOC = re.compile(r"""(?<!<)<<(?!<)-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n(.*?)^[ \t]*\2[ \t]*(?:\n|\Z)""", re.S | re.M)
+BODY = '\x00heredoc'
+REDIRECTS = {'>': False, '>|': False, '&>': False, '>>': True, '&>>': True}
+SEPARATOR = set(';&|\n')
+SED_IN_PLACE = re.compile(r'-[nrsuzE]*i')
+PYTHON = re.compile(r'python[\d.]*$')
+PYTHON_WRITES = re.compile(r"""open\([^\n]*?,\s*(?:mode\s*=\s*)?['"][rbt]*[wax+]|\.write\(|\.write_(?:text|bytes)\(|\.writelines\(|shutil\.|"""
+                           r"""os\.(?:rename|replace|remove|unlink|truncate)\(|\.(?:unlink|rename|touch|truncate)\(|\.save\(|savefig\(|\.to_(?:csv|excel|json|parquet)\(""")
+READS = frozenset({'cat', 'head', 'tail', 'grep', 'egrep', 'fgrep', 'rg', 'ls', 'wc', 'diff', 'cmp', 'file', 'stat',
+                   'md5sum', 'sha256sum', 'shasum', 'less', 'more', 'echo', 'printf', 'sort', 'uniq', 'cut', 'tr',
+                   'jq', 'test', '[', 'cd', 'pwd', 'which', 'chmod', 'mkdir', 'nl', 'od', 'xxd', 'hexdump', 'true',
+                   'pdflatex', 'xelatex', 'lualatex', 'latex', 'bibtex', 'biber', 'makeindex'})
 VIEWED = re.compile(r'^\s*(\d+)\t(.*)$')
 
 
@@ -78,31 +94,379 @@ class Sandbox:
         else:
             self.lose(target, self.unknown.get(source, facts.phrase('no call the record holds writes its text')))
 
+    def paths(self) -> set[str]:
+        """Every path the replay has seen written."""
+        return set(self.text) | set(self.unknown)
+
+    def directory(self, path: str) -> bool:
+        """Whether a path the replay has seen written stands beneath `path`."""
+        return any(known.startswith(path + '/') for known in self.paths())
+
     def at(self, path: str) -> Rebuilt:
         if path in self.text:
             return Rebuilt(path, self.text[path], None)
         return Rebuilt(path, None, self.unknown.get(path, facts.phrase('no call the record holds writes its text')))
 
 
+def separated(text: str) -> str:
+    """A command as the shell splits its lines: a backslash before a newline outside single quotes
+    joins the two lines, a comment runs to its line's end, and a newline outside quotes ends a
+    clause, marked by a ; after it since shlex takes a comment's newline with the comment."""
+    out, quote, at = '', '', 0
+    while at < len(text):
+        char = text[at]
+        if char == '\\' and quote != "'" and text[at + 1:at + 2] == '\n':
+            at += 2
+            continue
+        if char == '\\' and quote != "'":
+            out += text[at:at + 2]
+            at += 2
+            continue
+        if char == '#' and not quote and (not out or out[-1] in ' \t\n;&|()'):
+            end = text.find('\n', at)
+            end = len(text) if end < 0 else end
+            out += text[at:end]
+            at = end
+            continue
+        if char in '\'"' and quote in ('', char):
+            quote = '' if quote else char
+        out += char + (';' if char == '\n' and not quote else '')
+        at += 1
+    return out
+
+
 def command(sandbox: Sandbox, line: str) -> None:
     """One bash_tool command, replayed where it writes a file."""
-    heredocs = list(HEREDOC.finditer(line))
-    rest = HEREDOC.sub('\n', line)
-    for heredoc in heredocs:
-        sandbox.write(absolute(heredoc.group(1)), heredoc.group(3) + '\n')
-    for clause in re.split(r'\n|&&|;|\|\|', rest):
-        moved = COPY.search(clause.strip())
-        if moved:
-            verb, source, target = moved.group(1), absolute(moved.group(2)), moved.group(3)
-            target = absolute(target + PurePosixPath(source).name if target.endswith('/') else target)
-            sandbox.copy(source, target)
+    bodies: list[str] = []
+
+    def set_aside(heredoc: re.Match) -> str:
+        bodies.append(heredoc.group(4))
+        return f' {BODY}{len(bodies) - 1} {heredoc.group(3)}\n'
+
+    text = HEREDOC.sub(set_aside, line)
+    try:
+        lexer = shlex.shlex(separated(text), posix=True, punctuation_chars=';&|<>()\n')
+        lexer.whitespace, lexer.whitespace_split, lexer.commenters = ' \t\r', True, '#'
+        words = list(lexer)
+    except ValueError:
+        for path in sorted(sandbox.paths()):
+            if path in text or path.removeprefix(HOME + '/') in text:
+                sandbox.lose(path, facts.phrase('a command the replay cannot read names it'))
+        return
+    clause: list[str] = []
+    for word in words + [';']:
+        if set(word) <= SEPARATOR:
+            if clause:
+                clause = clause[1:] if clause[0] == 'sudo' else clause
+                if not (fed(sandbox, clause, bodies) or copied(sandbox, clause) or edited(sandbox, clause)):
+                    for path in writes(clause) + ran(sandbox, clause, bodies):
+                        sandbox.lose(absolute(path), facts.phrase('a command the replay cannot follow writes it'))
+            clause = []
+        else:
+            clause.append(word)
+
+
+def redirected(clause: list[str]) -> tuple[list[str], list[tuple[str, bool]]]:
+    """A clause's words less its redirects, and each path a redirect writes - whether it appends.
+    A descriptor's number before a redirect is the redirect's, never an operand."""
+    words: list[str] = []
+    targets: list[tuple[str, bool]] = []
+    skip = False
+    for n, word in enumerate(clause):
+        if skip:
+            skip = False
+        elif word in REDIRECTS and n + 1 < len(clause):
+            if words and words[-1].isdigit():
+                words.pop()
+            if not clause[n + 1].startswith('/dev/'):
+                targets.append((clause[n + 1], REDIRECTS[word]))
+            skip = True
+        elif word in ('<', '>&', '<&') and n + 1 < len(clause):
+            if words and words[-1].isdigit():
+                words.pop()
+            skip = True
+        else:
+            words.append(word)
+    return words, targets
+
+
+def fed(sandbox: Sandbox, clause: list[str], bodies: list[str]) -> bool:
+    """One clause replayed where it is a heredoc given to cat with one redirect, or to tee with one
+    file - written, or appended where the redirect or -a appends; whether it was one."""
+    words, targets = redirected(clause)
+    given = [word for word in words if word.startswith(BODY)]
+    if len(given) != 1:
+        return False
+    body = bodies[int(given[0][len(BODY):])]
+    rest = [word for word in words if word not in given]
+    if rest == ['cat'] and len(targets) == 1:
+        path, appends = targets[0]
+    elif rest[:1] == ['tee'] and not targets:
+        appends = '-a' in rest or '--append' in rest
+        files = [word for word in rest[1:] if not word.startswith('-')]
+        if len(files) != 1:
+            return False
+        path = files[0]
+    else:
+        return False
+    path = absolute(path)
+    if not appends:
+        sandbox.write(path, body)
+    elif path in sandbox.text:
+        sandbox.write(path, sandbox.text[path] + body)
+    else:
+        sandbox.lose(path, facts.phrase('a command the replay cannot follow writes it'))
+    return True
+
+
+def ran(sandbox: Sandbox, clause: list[str], bodies: list[str]) -> list[str]:
+    """Each path the replay knows that a clause names, where its program is none known only to read
+    - a script given a path, or a heredoc's body that names one, may rewrite it - and is no python
+    whose script, given as a heredoc, by -c or as a file whose text the replay holds, holds no write;
+    a python's script file is its program, never a path it writes."""
+    words, _ = redirected(clause)
+    if not words or words[0] in READS or words[0] in ('sed', 'tee', 'cp', 'mv'):
+        return []
+    if PYTHON.match(PurePosixPath(words[0]).name):
+        inline = [bodies[int(word[len(BODY):])] for word in words if word.startswith(BODY)]
+        operands = [word for word in words[1:] if not word.startswith('-') and not word.startswith(BODY)]
+        program = absolute(operands[0]) if operands and not inline and '-c' not in words else None
+        script = (inline[0] if inline else words[words.index('-c') + 1] if '-c' in words[:-1]
+                  else sandbox.text.get(program) if program is not None else None)
+        if script is not None and not PYTHON_WRITES.search(script):
+            return []
+        words = [word for word in words if program is None or absolute(word) != program]
+    named = {absolute(word) for word in words if not word.startswith(BODY)}
+    given = ''.join(bodies[int(word[len(BODY):])] for word in words if word.startswith(BODY)) + ' '.join(words)
+    return sorted(path for path in sandbox.paths() if path in named or path in given)
+
+
+def writes(clause: list[str]) -> list[str]:
+    """Each path a clause writes that the replay does not follow: each redirect's, each file sed
+    -i edits, each file tee writes."""
+    words, targets = redirected(clause)
+    written = [path for path, _ in targets]
+    verb, given = (words[0], words[1:]) if words else ('', [])
+    if verb == 'tee':
+        written += [word for word in given if not word.startswith('-') and not word.startswith(BODY)]
+    elif verb == 'sed' and any(SED_IN_PLACE.match(word) or word.startswith('--in-place') for word in given):
+        operands, scripted, skip = [], False, False
+        for word in given:
+            if skip:
+                skip = False
+            elif word in ('-e', '--expression', '-f', '--file'):
+                scripted = skip = True
+            elif word.startswith(('-e', '-f', '--expression=', '--file=')):
+                scripted = True
+            elif not word.startswith('-'):
+                operands.append(word)
+        written += operands if scripted else operands[1:]
+    return written
+
+
+def substitutions(script: str, extended: bool) -> list[tuple[re.Pattern, str, bool]] | None:
+    """A sed script's s commands, each its pattern, its replacement as re.sub reads one, and
+    whether it replaces every match - None where the script holds anything else."""
+    out: list[tuple[re.Pattern, str, bool]] = []
+    at = 0
+    while True:
+        while at < len(script) and script[at] in ' \t\n;':
+            at += 1
+        if at == len(script):
+            return out
+        if script[at] != 's' or at + 1 == len(script) or script[at + 1] in '\\\n ':
+            return None
+        delimiter, parts, at = script[at + 1], [], at + 2
+        for _ in range(2):
+            part = ''
+            while at < len(script) and script[at] != delimiter:
+                part += script[at:at + 2] if script[at] == '\\' else script[at]
+                at += 2 if script[at] == '\\' else 1
+            if at >= len(script):
+                return None
+            parts.append(part)
+            at += 1
+        flags = ''
+        while at < len(script) and script[at] not in ';\n':
+            flags += script[at]
+            at += 1
+        flags = flags.strip()
+        if flags not in ('', 'g'):
+            return None
+        pattern = translated(parts[0], delimiter, extended)
+        replacement = replaced(parts[1], delimiter)
+        if pattern is None or replacement is None:
+            return None
+        try:
+            out.append((re.compile(pattern), replacement, flags == 'g'))
+        except re.error:
+            return None
+
+
+def translated(pattern: str, delimiter: str, extended: bool) -> str | None:
+    """A sed pattern as Python's re reads it - basic, or extended by -E - None where it holds a
+    construct the two read differently."""
+    out, at = '', 0
+    while at < len(pattern):
+        char = pattern[at]
+        if char == '\\':
+            if at + 1 == len(pattern):
+                return None
+            following = pattern[at + 1]
+            if following == delimiter or following in '.*[]^$\\/':
+                out += re.escape(following)
+            elif following in 'b<>':
+                out += '\\b'
+            elif following == 'n':
+                out += '\n'
+            elif following == 't':
+                out += '\t'
+            elif following.isdigit() and following != '0':
+                out += '\\' + following
+            elif not extended and following in '(){}|+?':
+                out += following
+            elif extended and following in '(){}|+?':
+                out += re.escape(following)
+            else:
+                return None
+            at += 2
+        elif char == '[':
+            end = pattern.find(']', at + (3 if pattern[at + 1:at + 2] == '^' else 2))
+            if end < 0 or '[:' in pattern[at:end] or '\\' in pattern[at:end]:
+                return None
+            out += pattern[at:end + 1]
+            at = end + 1
+        elif char in '(){}|+?':
+            out += char if extended else re.escape(char)
+            at += 1
+        else:
+            out += char
+            at += 1
+    return out
+
+
+def replaced(replacement: str, delimiter: str) -> str | None:
+    """A sed replacement as re.sub reads one: & the whole match, \\1 to \\9 a group - None where it
+    holds an escape the two read differently."""
+    out, at = '', 0
+    while at < len(replacement):
+        char = replacement[at]
+        if char == '\\':
+            if at + 1 == len(replacement):
+                return None
+            following = replacement[at + 1]
+            if following.isdigit():
+                out += f'\\g<{following}>'
+            elif following == 'n':
+                out += '\n'
+            elif following == 't':
+                out += '\t'
+            elif following == delimiter or following in '&\\/':
+                out += '\\\\' if following == '\\' else following
+            else:
+                return None
+            at += 2
+        elif char == '&':
+            out += '\\g<0>'
+            at += 1
+        else:
+            out += char
+            at += 1
+    return out
+
+
+def edited(sandbox: Sandbox, clause: list[str]) -> bool:
+    """A sed -i whose script is only s commands, replayed: each line of each file it edits run
+    through them in order, as sed runs it. False where the clause is any other, or edits a file
+    whose text the replay does not hold."""
+    words, targets = redirected(clause)
+    if not words or words[0] != 'sed' or targets:
+        return False
+    scripts, files, in_place, extended, given = [], [], False, False, iter(words[1:])
+    for word in given:
+        if word in ('-e', '--expression'):
+            scripts.append(next(given, ''))
+        elif word.startswith('--expression='):
+            scripts.append(word.split('=', 1)[1])
+        elif word in ('-i', '--in-place'):
+            in_place = True
+        elif word in ('-E', '-r', '--regexp-extended'):
+            extended = True
+        elif word.startswith('-') and len(word) > 1 and set(word[1:]) <= set('Eir') and word.endswith('i'):
+            in_place, extended = True, extended or bool(set(word[1:]) & set('Er'))
+        elif word.startswith('-'):
+            return False
+        else:
+            files.append(word)
+    if not scripts and files:
+        scripts.append(files.pop(0))
+    commands = substitutions('\n'.join(scripts), extended) if in_place and scripts and files else None
+    paths = [absolute(path) for path in files]
+    if commands is None or any(path not in sandbox.text for path in paths):
+        return False
+    for path in paths:
+        lines = sandbox.text[path].split('\n')
+        for n, line in enumerate(lines):
+            for pattern, replacement, every in commands:
+                line = pattern.sub(replacement, line, count=0 if every else 1)
+            lines[n] = line
+        sandbox.write(path, '\n'.join(lines))
+    return True
+
+
+def copied(sandbox: Sandbox, clause: list[str]) -> bool:
+    """One clause replayed where it is a cp or an mv - every source a wildcard matches in its
+    directory, a directory by -r, into a directory where the target is one or several sources are
+    given; whether it was one."""
+    words, targets = redirected(clause)
+    if not words or words[0] not in ('cp', 'mv') or targets:
+        return False
+    verb, given = words[0], words[1:]
+    flags = [word for word in given if word.startswith('-')]
+    operands = [word for word in given if not word.startswith('-')]
+    if len(operands) < 2:
+        return False
+    recursive = any(set(flag.lstrip('-')) & set('rRa') for flag in flags if not flag.startswith('--')) or '--recursive' in flags
+    *patterns, named = operands
+    target = absolute(named.rstrip('/') or '/')
+    sources = [found for pattern in patterns for found in expanded(sandbox, absolute(pattern))]
+    into = named.endswith('/') or len(patterns) > 1 or sandbox.directory(target) or any(c in ''.join(patterns) for c in '*?[')
+    for source in sources:
+        landing = f'{target}/{PurePosixPath(source).name}' if into else target
+        if sandbox.directory(source) and source not in sandbox.paths():
+            if not recursive and verb == 'cp':
+                continue
+            for known in sorted(sandbox.paths()):
+                if known.startswith(source + '/'):
+                    sandbox.copy(known, landing + known[len(source):])
+                    if verb == 'mv':
+                        sandbox.lose(known, facts.phrase('a command the replay cannot follow writes it'))
+        else:
+            sandbox.copy(source, landing)
             if verb == 'mv':
                 sandbox.lose(source, facts.phrase('a command the replay cannot follow writes it'))
-            continue
-        for written in WRITES.finditer(clause):
-            path = absolute(written.group(1))
-            if path in sandbox.text or path in sandbox.unknown:
-                sandbox.lose(path, facts.phrase('a command the replay cannot follow writes it'))
+    return True
+
+
+def expanded(sandbox: Sandbox, pattern: str) -> list[str]:
+    """The paths a source names: each the replay has seen written in the pattern's directory that a
+    wildcard matches, or the source itself."""
+    if not any(c in pattern for c in '*?['):
+        return [pattern]
+    depth = pattern.count('/')
+    return sorted(known for known in sandbox.paths() if known.count('/') == depth and fnmatch.fnmatchcase(known, pattern))
+
+
+def presented(sandbox: Sandbox, given: dict, block: dict) -> None:
+    """A present_files result replayed: each file it was given copied to the path the result hands
+    it over at, paired in order."""
+    paths = [path for path in given.get('filepaths') or [] if isinstance(path, str)]
+    handed_over = [path for path, _ in handed(block)]
+    if len(paths) != len(handed_over):
+        return
+    for source, target in zip(paths, handed_over):
+        if absolute(source) != absolute(target):
+            sandbox.copy(absolute(source), absolute(target))
 
 
 def viewed(sandbox: Sandbox, path: str, result: str) -> None:
@@ -156,6 +520,8 @@ def rebuilt(conversation: dict) -> dict[str, Rebuilt]:
                 command(sandbox, given.get('command', ''))
             elif use.get('name') == 'view' and given.get('path') is not None:
                 viewed(sandbox, absolute(given['path']), said(block))
+            elif use.get('name') == 'present_files':
+                presented(sandbox, given, block)
         for path, uuid in handed(block):
             if uuid:
                 out[uuid] = sandbox.at(absolute(path))
