@@ -2529,6 +2529,22 @@ def check_library_rerun_names_uploads_as_the_sandbox(run) -> None:
         None if got == names else f'named {got!r}, where {names!r}', check='library.rerun_names_uploads_as_the_sandbox')
 
 
+@check(tier='code', on=['src/main/sandbox'], says=('sandbox.names_each_orphaned_image',))
+def check_sandbox_names_each_orphaned_image(run) -> None:
+    """Every image of the sandbox's name but the one the current content builds is an orphan, which
+    bare corpus-yoga sandbox names and corpus-yoga sandbox prune removes (issues/1318): over
+    planted image names - a superseded tag, an untagged image by its id, and the current one."""
+    current = 'corpus-yoga-sandbox:caf80f712f74'
+    try:
+        import sandbox
+        got = sandbox.orphans(['corpus-yoga-sandbox:3a3080085576', '4b417f781538', current], current)
+    except (ImportError, AttributeError) as missing:
+        got = [repr(missing)]
+    want = ['4b417f781538', 'corpus-yoga-sandbox:3a3080085576']
+    run('sandbox: every image but the current content\'s is named an orphan', got == want,
+        None if got == want else f'named {got!r}, where {want!r}', check='sandbox.names_each_orphaned_image')
+
+
 @check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))
 def check_sandbox_sends_nothing(run) -> None:
     """The container a chat's calls are rerun in has no network, drops every capability, and mounts

@@ -1,5 +1,5 @@
 {
-  "summary": "the container a claude.ai chat's sandbox calls are rerun in, as rsc/sandbox declares it (bare says whether a docker daemon answers and the image of rsc/sandbox's current content is built)",
+  "summary": "the container a claude.ai chat's sandbox calls are rerun in, as rsc/sandbox declares it (bare says whether a docker daemon answers, whether the image of rsc/sandbox's current content is built, and each image another content built)",
   "standing": true,
   "phrase": [
     "answers",
@@ -9,7 +9,8 @@
     "the sandbox stands",
     "no rerun - no docker daemon answers here",
     "no rerun - the sandbox image is not built here",
-    "did build the sandbox image"
+    "did build the sandbox image",
+    "did remove {n} image(s) another content built"
   ],
   "target": "src/main/sandbox/sandbox.py",
   "args": [],

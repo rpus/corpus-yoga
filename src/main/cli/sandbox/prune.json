@@ -1,0 +1,13 @@
+{
+  "help": "remove each image of the sandbox's name that another content built - every corpus-yoga-sandbox image but the one tagged by the digest of the current Dockerfile and skills, an untagged one included - as bare corpus-yoga sandbox names them",
+  "would": "would remove",
+  "modality": "MAY",
+  "args": [],
+  "r": [
+    "rsc/sandbox",
+    "rsc/reference/skills"
+  ],
+  "x": [
+    "docker"
+  ]
+}

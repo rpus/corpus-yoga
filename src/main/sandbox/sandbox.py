@@ -9,6 +9,10 @@ names an image no room has built until it builds it, and an edit to anything els
 Usage:
     corpus-yoga sandbox         # status: whether a docker daemon answers, and whether the image is built
     corpus-yoga sandbox build   # build the image of rsc/sandbox's current content
+    corpus-yoga sandbox prune   # remove each image of the sandbox's name that another content built
+
+An image built from content since changed is an orphan: bare `sandbox` names each, never removes
+one; `sandbox prune` removes them.
 """
 from __future__ import annotations
 
@@ -142,13 +146,32 @@ def rerun_chat(record: dict, held: Path) -> dict[str, rerun.Rerun]:
             return rerun.rerun(record, box)[0]
 
 
+def held() -> list[str]:
+    """Each image of the sandbox's name built here, as name:tag - an untagged one by its id, the
+    one name docker removes it by; none where docker answers not."""
+    try:
+        got = subprocess.run(['docker', 'images', rerun.declared()['image'], '--format', '{{.Repository}}:{{.Tag}} {{.ID}}'],
+                             capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    rows = [line.split(' ') for line in got.stdout.splitlines() if line] if got.returncode == 0 else []
+    return sorted(identifier if named.endswith(':<none>') else named for named, identifier in rows)
+
+
+def orphans(images: list[str], current: str) -> list[str]:
+    """The images of the sandbox's name that another content built: every one but the current
+    content's, an untagged one included."""
+    return sorted(image for image in images if image != current)
+
+
 @dataclass
 class Status:
     docker: str
     image: str
     built: str
     sandbox: str                  # the verdict
-    act: facts.Would | None = None
+    orphaned: list[str] | None = None
+    act: facts.Would | facts.Acts | None = None
 
 
 def status() -> int:
@@ -156,11 +179,26 @@ def status() -> int:
     content is built."""
     answering = answers()
     standing = answering and stands()
+    orphaned = orphans(held(), tag()) if answering else []
+    acts = [act for act in (None if standing or not answering else facts.Would(spell.line('sandbox', 'build'), {tag(): 1}),
+                            facts.Would(spell.line('sandbox', 'prune'), {image: 1 for image in orphaned}) if orphaned else None) if act is not None]
     facts.say_standing(Status(facts.phrase('answers') if answering else facts.phrase('no docker daemon answers here'), tag(),
                               facts.phrase('built') if standing else facts.phrase('not built here'),
                               facts.phrase('the sandbox stands') if standing else
                               facts.phrase('no rerun - no docker daemon answers here') if not answering else facts.phrase('no rerun - the sandbox image is not built here'),
-                              None if standing or not answering else facts.Would(spell.line('sandbox', 'build'), {tag(): 1})))
+                              orphaned or None, acts[0] if len(acts) == 1 else facts.Acts(tuple(acts)) if acts else None))
+    return 0
+
+
+def prune() -> int:
+    """Remove each image of the sandbox's name that another content built."""
+    orphaned = orphans(held(), tag())
+    for image in orphaned:
+        got = subprocess.run(['docker', 'image', 'rm', image], capture_output=True, text=True)
+        if got.returncode != 0:
+            facts.report(None, facts.act('sandbox', 'prune') + f': NOT DONE - docker image rm {image} exited {got.returncode}')
+            return 1
+    facts.report(None, facts.act('sandbox', 'prune') + ': DONE - ' + facts.phrase('did remove {n} image(s) another content built', n=len(orphaned)))
     return 0
 
 
@@ -184,7 +222,7 @@ def build() -> int:
 def main():
     args = command_parser('sandbox').parse_args()
     try:
-        sys.exit(build() if args.verb == 'build' else status())
+        sys.exit(build() if args.verb == 'build' else prune() if args.verb == 'prune' else status())
     except send.SendRefused as refused:
         facts.report(None, facts.act('sandbox', 'build') + f': NOT DONE - {refused}')
         sys.exit(1)
