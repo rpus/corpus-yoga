@@ -87,6 +87,7 @@
     "file {path} is listed but not held",
     "placed - {written} of {count} files written",
     "placed already - {count} files",
+    "removed - no held version gives it",
     "not asked - {why}",
     "claude.ai serves it - the capture takes it once corpus-yoga browser fetch lists it",
     "claude.ai answered {status} {message}",

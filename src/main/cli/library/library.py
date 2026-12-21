@@ -54,8 +54,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from declared_parser import command_parser
 import facts
+import folder
 import held
-import markdown_projection
 import rebuild
 import spell
 import tier  # the tiers, one home (issues/702)
@@ -698,7 +698,7 @@ def write_rebuilds(tree: dict[Path, str], output: Path = OUTPUT) -> None:
         root = rebuilt_root(output, side)
         files = {path.relative_to(root).as_posix(): text for path, text in tree.items() if path.is_relative_to(root)}
         if files or root.is_dir():
-            markdown_projection.reconcile_dir(root, files)
+            folder.reconcile(root, files)
 
 
 def unaddressed(read: Reading, org: str | None) -> bool:

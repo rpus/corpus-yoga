@@ -3,7 +3,7 @@
 # captures - each on its own, and judge each version of each claude.ai Doc and each page claude's
 # capture keeps;
 # with --collate, place the renderings in the markdown corpus, whose names are each
-# conversation's place among them all, and each Doc version in its minting chat's library folder.
+# conversation's place among them all, and each Doc version in its minting chat's folder under data/output/claude.
 #
 # Usage:
 #   src/main/browser/run.sh
@@ -133,11 +133,11 @@ collate_corpus() {
   # (data/output/markdown/{claude,gemini}); a slug collision gets the conversation id prefixed.
   reduce step_if "$has_dom" "where gemini's DOM captures stand" gemini_project_markdown "$REPO_DIR/src/run_python_script.sh" \
     "$SCRIPT_DIR/gemini/project_markdown.py" --dom-capture "$dom_root"
-  # place_doc: each Doc version copied into the library folder of the chat that minted it, named
+  # place_doc: each Doc version copied into the folder of the chat that minted it, named
   # from the projections just placed (issues/1283)
   reduce step_if "$has_doc" "where claude's Doc versions stand" place_doc "$REPO_DIR/src/run_python_script.sh" \
     "$SCRIPT_DIR/claude/place_artifact.py" --unit version --input "$doc_root"
-  # place_page: each page version copied into the library folder of the session that published it (issues/1265)
+  # place_page: each page version copied into the folder of the session that published it (issues/1265)
   reduce step_if "$has_page" "where claude's page versions stand" place_page "$REPO_DIR/src/run_python_script.sh" \
     "$SCRIPT_DIR/claude/place_artifact.py" --unit live --input "$page_root"
   # audit: capture-health report against the fresh projections — findings

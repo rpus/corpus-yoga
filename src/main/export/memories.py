@@ -168,7 +168,7 @@ def rendered(deposits) -> dict[str, str]:
 
 
 def render(deposits, out_dir):
-    """Write each deposit's markdown into out_dir. Reconciles rather than wiping (reconcile_dir):
+    """Write each deposit's markdown into out_dir. Reconciles rather than wiping (folder.reconcile):
     a deposit's markdown never changes once written, so a re-run rewrites nothing - silence on
     disk, no iCloud churn."""
     deposit_files(out_dir, rendered(deposits), f'{len(deposits)} memory snapshot(s)',

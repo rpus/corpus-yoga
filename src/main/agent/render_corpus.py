@@ -12,7 +12,7 @@ the book index, and the concept capture see sessions like any other
 conversations. Ordinals are a fresh 1..N enumeration over ALL of one provider's local sessions
 in created order (sessionConversation.created, the session's whole span):
 presentation dressing, renumbered freely; the uuid is the identity, and a
-slug collision is disambiguated by uuid8 (assign_name). reconcile_dir keeps
+slug collision is disambiguated by uuid8 (assign_name). folder.reconcile keeps
 the write idempotent: an unchanged file keeps its mtime, a departed session's
 file is pruned.
 

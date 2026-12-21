@@ -1,13 +1,15 @@
 """
 place_artifact.py - place each held version of each claude.ai artifact a held conversation made
-in the artifact library, in the folder of the conversation that made it, under the library root
-of the artifact's store (data/output/artifacts/<the store's address under data/input>):
+in the folder of the conversation that made it, under the store's address under data/input, under
+data/output (data/output/<the store's address under data/input>):
   --unit version: each Doc version, under claude/chat/exported-doc/<chat folder>/<doc uuid>/<version>/
                   (issues/1283);
   --unit live:    each page version, under claude/code/published-page/<session folder>/<page uuid>/<live>/
                   (issues/1265).
 The conversation's folder is named by library.dir_for as its folder under downloaded/ is, and made
-where it does not stand. A version's records stay in the store.
+where it does not stand. Placing makes the root hold exactly the held versions' copies: a file whose
+bytes stand is untouched, and a file no held version gives is removed. A version's records stay in
+the store.
 
 The chat that minted a Doc is the held chat one of whose tool results reads, as its leading JSON
 object, `"created": {"minted": "<doc uuid>"}` - the Claude Docs connector's answer to the call
@@ -33,6 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 import account
 import facts
+import folder
 import library
 import tier
 from publish import publishers, sessions_root
@@ -45,9 +48,8 @@ def store_of(unit: str) -> Path:
 
 
 def library_of(unit: str) -> Path:
-    """The library root of that store's artifacts: its address under data/input, under
-    data/output/artifacts."""
-    return tier.DATA / 'output' / 'artifacts' / account.declared_store(unit)
+    """Where that store's versions are placed: its address under data/input, under data/output."""
+    return tier.DATA / 'output' / account.declared_store(unit)
 
 
 def doc_addresses(version: Path) -> set[str]:
@@ -120,13 +122,16 @@ KINDS = {
 class Placed:
     placed: dict[str, str] | None = None
     unplaced: dict[str, str] | None = None
+    removed: dict[str, str] | None = None
 
 
 def place(store: Path, kind: Kind, making: dict[str, set[str]], dressing: dict[str, str], root: Path) -> Placed:
-    """Copy each version the store holds into its maker's folder under root, writing only a file
-    absent or differing, and say each version's outcome."""
+    """Make root hold exactly each version the store holds, copied into its maker's folder - a file
+    whose bytes stand untouched, one absent or differing written, one no held version gives removed
+    with the folders it leaves empty - and say each version's outcome and each file removed."""
     placed: dict[str, str] = {}
     unplaced: dict[str, str] = {}
+    files: dict[str, bytes] = {}
     for version in sorted(store.glob('*/*/')) if store.is_dir() else []:
         artifact = version.parent.name
         label = f'{artifact} / {version.name}'
@@ -144,15 +149,17 @@ def place(store: Path, kind: Kind, making: dict[str, set[str]], dressing: dict[s
         for name, source in held.items():
             copy = target / name
             body = source.read_bytes()
-            if copy.is_file() and copy.read_bytes() == body:
-                continue
-            copy.parent.mkdir(parents=True, exist_ok=True)
-            copy.write_bytes(body)
-            written += 1
+            files[copy.relative_to(root).as_posix()] = body
+            written += not (copy.is_file() and copy.read_bytes() == body)
         at = target.relative_to(tier.REPO) if target.is_relative_to(tier.REPO) else target
         placed[str(at)] = (facts.phrase('placed - {written} of {count} files written', written=written, count=len(held)) if written
                            else facts.phrase('placed already - {count} files', count=len(held)))
-    return Placed(placed or None, unplaced or None)
+    removed: dict[str, str] = {}
+    if files or root.is_dir():
+        _, _, _, gone = folder.reconcile(root, files)
+        shown = root.relative_to(tier.REPO) if root.is_relative_to(tier.REPO) else root
+        removed = {f'{shown}/{name}': facts.phrase('removed - no held version gives it') for name in gone}
+    return Placed(placed or None, unplaced or None, removed or None)
 
 
 def main() -> int:
