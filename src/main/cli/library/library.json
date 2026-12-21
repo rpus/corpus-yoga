@@ -57,7 +57,9 @@
     "a command whose answer differs from the record changed it",
     "the rerun leaves no file at its path",
     "other members",
-    "member {member} differs"
+    "member {member} differs",
+    "never rerun here",
+    "rerun from other inputs"
   ],
   "target": "src/main/cli/library/library.py",
   "calculus": "project",
@@ -85,6 +87,7 @@
     "data/output/claude/code/rebuilt",
     "data/output/markdown",
     "rsc/sandbox/sandbox.json",
-    "rsc/naming/sandbox_upload_names.csv"
+    "rsc/naming/sandbox_upload_names.csv",
+    "cache/rerun"
   ]
 }

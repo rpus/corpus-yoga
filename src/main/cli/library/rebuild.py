@@ -589,12 +589,15 @@ def main() -> int:
     elif not sandbox.stands():
         said += '; ' + facts.phrase('no rerun - the sandbox image is not built here') + ' - ' + spell.line('sandbox', 'build')
     else:
-        reruns, compared = library.chat_reruns(pages[1], sandbox.rerun_chat)
+        reruns, compared, read_inputs = library.chat_reruns(pages[1], sandbox.rerun_chat, image=sandbox.tag())
         root = library.rebuilt_root(library.OUTPUT, 'chat', library.RERUN)
         files = {path.relative_to(root).as_posix(): data for path, data in reruns.items()}
         held = {name: (root / name).read_bytes() for name in files if (root / name).is_file()}
         why = {name: rerun.difference(before, files[name], name) for name, before in held.items()}
         folder.reconcile(root, files, same=lambda name, before, data: rerun.difference(before, data, name) is None)
+        library.RERUN_INPUTS.mkdir(parents=True, exist_ok=True)
+        for uuid, digest in read_inputs.items():
+            (library.RERUN_INPUTS / uuid).write_text(digest + '\n')
         said += '; ' + facts.phrase('rerun {n} revision(s) - against the reading, {compared}', n=len(reruns),
                                     compared=', '.join(f'{name} {n}' for name, n in compared.items()))
         if held:

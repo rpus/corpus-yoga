@@ -2462,8 +2462,8 @@ def check_rebuild_reruns_each_refused_revision(run) -> None:
             for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
                 (refused / f'{own}.txt').write_text('answered: 404 Missing files\n')
             output = root / 'output'
-            given, compared = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
-                                                   root / 'captures', root / 'exports', root / 'captured', output)
+            given, compared, _ = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
+                                                      root / 'captures', root / 'exports', root / 'captured', output)
             folder = output / 'chat' / 'rerun' / f'001-planted_chat-{conversation[:8]}'
             got = ({path.relative_to(folder).as_posix(): data for path, data in given.items()}, compared)
     except (ImportError, AttributeError, TypeError, KeyError, ValueError) as missing:
@@ -2473,6 +2473,53 @@ def check_rebuild_reruns_each_refused_revision(run) -> None:
             {'the same': 1, 'other': 0, 'read alone': 0, 'rerun alone': 0, 'neither': 2})
     run('rebuild: each refused revision is rerun into rerun/<chat>/, and counted against the reading', got == want,
         None if got == want else f'rerun {got!r}, where {want!r}', check='rebuild.reruns_each_refused_revision')
+
+
+@check(tier='code', on=['src/main/cli/library'], says=('library.offers_each_owed_rerun',))
+def check_library_offers_each_owed_rerun(run) -> None:
+    """The library's status offers corpus-yoga browser rebuild over each chat folder of rerun/ the
+    rerun owes, where a sandbox image stands (issues/1318): never rerun here, where no rerun has
+    recorded what it read; not standing, each refused revision whose file and .error.txt are both
+    absent; rerun from other inputs, where the image, the record or an upload has changed since;
+    and no rerun offer where no image stands. Over the planted record of
+    check_library_rebuilds_from_the_record, x-v1.tex, x-v4.tex and x-v1.pdf refused."""
+    import tempfile
+    session = planted_session()
+    conversation = session['uuid']
+    found: dict = {}
+    try:
+        import library
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            (root / 'captures' / conversation).mkdir(parents=True)
+            (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(session))
+            refused = root / 'captured' / 'claude' / 'chat' / 'download-refusal' / conversation
+            refused.mkdir(parents=True)
+            for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
+                (refused / f'{own}.txt').write_text('answered: 404 Missing files\n')
+            output, inputs = root / 'output', root / 'cache' / 'rerun'
+            folder = output / 'chat' / 'rerun' / f'001-planted_chat-{conversation[:8]}'
+            line = library.spell.line('browser', 'rebuild')
+
+            def offered(image):
+                said = library.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {conversation: '001-planted_chat'}),
+                                            captured=root / 'captured', staged=root / 'staged', output=output, image=image, inputs=inputs)
+                acts = library.facts.now_of(said).get('MAY', {}).get(line) or {}
+                return next(iter(acts.values()), {}).get(library.held.shown(folder))
+            found['no image'] = offered(None)
+            found['never'] = offered('image-a')
+            inputs.mkdir(parents=True)
+            (inputs / conversation).write_text(library.rerun_inputs(conversation, 'image-a', root / 'captures', root / 'captured') + '\n')
+            folder.mkdir(parents=True)
+            (folder / 'x-v1.tex').write_text('a\nb\n')
+            (folder / 'x-v4.tex.error.txt').write_text('why\n')
+            found['absent'] = offered('image-a')
+            found['other image'] = offered('image-b')
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        found = {'error': repr(missing)}
+    want = {'no image': None, 'never': {'never rerun here': 3}, 'absent': {'not standing': 1}, 'other image': {'rerun from other inputs': 3}}
+    run('library: the status offers each rerun owed - never rerun, not standing, from other inputs', found == want,
+        None if found == want else f'offered {found!r}, where {want!r}', check='library.offers_each_owed_rerun')
 
 
 @check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyond_the_declared_latitude',))

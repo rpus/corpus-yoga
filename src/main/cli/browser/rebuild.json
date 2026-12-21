@@ -16,7 +16,8 @@
   "w": [
     "data/output/claude/chat/rebuilt",
     "data/output/claude/code/rebuilt",
-    "data/output/claude/chat/rerun"
+    "data/output/claude/chat/rerun",
+    "cache/rerun"
   ],
   "x": [
     "docker"

@@ -227,6 +227,7 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
 
 
 REBUILT, RERUN = 'rebuilt', 'rerun'
+RERUN_INPUTS = tier.CACHE / 'rerun'   # the digest of what each chat's last rerun read here, by the chat's uuid
 COMPARED = {(True, True, True): 'the same', (True, True, False): 'other', (True, False, False): 'read alone',
             (False, True, False): 'rerun alone', (False, False, False): 'neither'}   # by (read, rerun, same bytes)
 UNCAPTURABLE = 'uncapturable'
@@ -654,21 +655,65 @@ def chat_rebuilds(dressing: dict[str, str], captures: Path = CAPTURES, exports: 
     return out
 
 
+def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Path = INPUT) -> str:
+    """The digest of what a chat's rerun reads: the image, the chat's held record and each upload
+    held for it - what the rerun's output is a function of."""
+    import hashlib
+    digest = hashlib.sha256(image.encode() + b'\0')
+    record = captures / uuid / f'{uuid}.json'
+    digest.update(record.read_bytes() if record.is_file() else b'')
+    held_uploads = species_dir(captured, UPLOADED, uuid)
+    for path in sorted(held_uploads.iterdir()) if held_uploads.is_dir() else []:
+        if path.is_file():
+            digest.update(b'\0' + path.name.encode() + b'\0' + path.read_bytes())
+    return digest.hexdigest()
+
+
+def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT,
+               output: Path = OUTPUT, inputs: Path = RERUN_INPUTS, only: str | None = None) -> dict[Path, dict[str, int]]:
+    """Each chat folder the rerun owes - of the chat `only` names, where it names one - with how
+    many of its refused revisions, and why: never rerun here, where no rerun has recorded what it
+    read; rerun from other inputs, where the image, the record or an upload has changed since;
+    else not standing, each whose file and .error.txt are both absent."""
+    out: dict[Path, dict[str, int]] = {}
+    for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
+        if only is not None and uuid != only:
+            continue
+        read = reading(uuid, title, handings, None, captures, captured=captured, staged=None)
+        wanted = [placing for placing in read.placings() if not placing.level and placing.refused]
+        if not wanted:
+            continue
+        folder = rebuilt_root(output, 'chat', RERUN) / folder_name(uuid, dressing)
+        recorded = (inputs / uuid).read_text().strip() if (inputs / uuid).is_file() else None
+        if recorded is None:
+            out[folder] = {facts.phrase('never rerun here'): len(wanted)}
+        elif recorded != rerun_inputs(uuid, image, captures, captured):
+            out[folder] = {facts.phrase('rerun from other inputs'): len(wanted)}
+        else:
+            absent = sum(1 for placing in wanted if not (folder / placing.own).is_file() and not (folder / (placing.own + ERROR)).is_file())
+            if absent:
+                out[folder] = {facts.phrase('not standing'): absent}
+    return out
+
+
 def chat_reruns(dressing: dict[str, str], rerun_chat, captures: Path = CAPTURES, exports: Path = EXPORTS,
-                captured: Path = INPUT, output: Path = OUTPUT) -> tuple[dict[Path, bytes], dict[str, int]]:
+                captured: Path = INPUT, output: Path = OUTPUT, image: str = '') -> tuple[dict[Path, bytes], dict[str, int], dict[str, str]]:
     """Each revision chat_rebuilds writes, with what the second strategy writes for it (issues/1318):
     its bytes as the chat's calls rerun leave them, at rerun/<chat>/<stem>-v<n><ext>, else why
     not, at that path with .error.txt appended; and how the two strategies compare - both give it
     with the same bytes, both with other bytes, the reading alone, the rerun alone, neither.
-    `rerun_chat` reruns one conversation's record, the chats taken one at a time."""
-    import rerun
+    `rerun_chat` reruns one conversation's record, the chats taken one at a time; with each chat
+    rerun, the digest of what it read, by its uuid."""
     out: dict[Path, bytes] = {}
     compared = {name: 0 for name in COMPARED.values()}
+    read_inputs: dict[str, str] = {}
     for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
         read = reading(uuid, title, handings, None, captures, captured=captured, staged=None)
         wanted = [placing for placing in read.placings() if not placing.level and placing.refused]
         record = record_of(uuid, captures) if wanted else None
         given = rerun_chat(record, species_dir(captured, UPLOADED, uuid)) if record is not None else {}
+        if record is not None:
+            read_inputs[uuid] = rerun_inputs(uuid, image, captures, captured)
         for placing in wanted:
             text = placing.rebuilt.text if placing.rebuilt is not None else None
             got = given.get(placing.handing.uuid) if placing.handing.uuid else None
@@ -676,7 +721,7 @@ def chat_reruns(dressing: dict[str, str], rerun_chat, captures: Path = CAPTURES,
             why = got.why if got is not None else facts.phrase('no call the record holds writes its text')
             out[rebuilt_at(output, 'chat', uuid, placing.own, data, dressing, RERUN)] = data if data is not None else f'{why}\n'.encode()
             compared[COMPARED[(text is not None, data is not None, text is not None and data is not None and text.encode() == data)]] += 1
-    return out, compared
+    return out, compared, read_inputs
 
 
 def rebuilds(captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT, output: Path = OUTPUT,
@@ -694,11 +739,12 @@ def rebuilds(captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path 
     return out
 
 
-def rebuild_act(tree: dict[Path, str], output: Path = OUTPUT, within: Path | None = None) -> facts.Would | None:
+def rebuild_act(tree: dict[Path, str], output: Path = OUTPUT, within: Path | None = None,
+                owed: dict[Path, dict[str, int]] | None = None) -> facts.Would | None:
     """The rebuild over each folder of its output - or of `within` alone - whose files would change,
     read by content: how many it would write that are not standing or stand with other bytes, and how many
-    standing there it no longer rebuilds."""
-    changes: dict[str, dict[str, int]] = {}
+    standing there it no longer rebuilds; and each rerun folder `owed` names, with why."""
+    changes: dict[str, dict[str, int]] = {held.shown(folder): dict(why) for folder, why in (owed or {}).items()}
 
     def note(path: Path, change: str) -> None:
         said = changes.setdefault(held.shown(path.parent), {})
@@ -751,11 +797,11 @@ class Status:
 
 def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY, org: str | None = None,
                  pages: tuple[list, dict[str, str]] | None = None, store: Path | None = None, captured: Path = INPUT,
-                 staged: Path = tier.STAGE_INPUT, output: Path = OUTPUT) -> Status:
+                 staged: Path = tier.STAGE_INPUT, output: Path = OUTPUT, image: str | None = None, inputs: Path = RERUN_INPUTS) -> Status:
     """The library's status over the records and library given; `pages` is what publish.here
     reads - the versions owed and the dressing - read from the room where none is given; `store`
     is the Doc store, the room's where none is given; `output` is where the rebuild remakes its
-    revisions."""
+    revisions; `image` is the sandbox image standing here, the rerun owed only where one is."""
     import revision
     owing = revision.owed(captures, exports, store)
     kept = revision.kept_by_chat(owing)
@@ -824,7 +870,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     tree = chat_rebuilds(dressed, captures, exports, captured, output)
     tree.update(revision.rebuilds(owing, dressed, output))
     tree.update(publish.rebuilds(page_owing, dressed, output, captured))
-    rebuilding = rebuild_act(tree, output)
+    rebuilding = rebuild_act(tree, output, owed=rerun_owed(dressed, image, captures, exports, captured, output, inputs) if image else None)
     if rebuilding is not None:
         acts.append(rebuilding)
     said = facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
@@ -855,7 +901,8 @@ class Unresolved:
 
 def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = EXPORTS, library: Path = LIBRARY,
                        org: str | None = None, store: Path | None = None, captured: Path = INPUT, staged: Path = tier.STAGE_INPUT,
-                       output: Path = OUTPUT, dressed: dict[str, str] | None = None) -> Conversation | Unresolved:
+                       output: Path = OUTPUT, dressed: dict[str, str] | None = None, image: str | None = None,
+                       inputs: Path = RERUN_INPUTS) -> Conversation | Unresolved:
     """One conversation's revisions; `dressed` names the rebuild's folders, the room's where none is given."""
     held_conversations = conversations(captures, exports)
     named = [uuid for uuid in held_conversations if uuid.startswith(prefix)]
@@ -877,7 +924,8 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
     tree = chat_rebuilds(dressed, captures, exports, captured, output)
     tree.update(revision.rebuilds(owing, dressed, output))
     acts = [act for act in (capture_act(read, org) or (fetch_act() if unaddressed(read, org) else None),
-                            rebuild_act(tree, output, folder)) if act is not None]
+                            rebuild_act(tree, output, folder, rerun_owed(dressed, image, captures, exports, captured, output, inputs, named[0]) if image else None))
+            if act is not None]
     act = acts[0] if len(acts) == 1 else facts.Acts(tuple(acts)) if acts else None
     return Conversation(read.key, held.shown(read.folder), revisions or facts.phrase('none'), refused or None, known or None,
                         read.unexplained() or None, act)
@@ -885,10 +933,12 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
 
 def main() -> int:
     asked = command_parser('library').parse_args().id
+    import sandbox
+    image = sandbox.tag() if sandbox.answers() and sandbox.stands() else None
     if asked is None:
-        facts.say_standing(status_facts(org=organization()))
+        facts.say_standing(status_facts(org=organization(), image=image))
         return 0
-    said = conversation_facts(asked, org=organization())
+    said = conversation_facts(asked, org=organization(), image=image)
     facts.say_standing(said)
     return 1 if isinstance(said, Unresolved) else 0
 
