@@ -697,10 +697,9 @@ rsc/reference/skills/README.md,15,doc,rsc/reference/skills/docx/scripts/office/u
 rsc/reference/skills/README.md,36,doc,rsc/sandbox/README.md,Y,3. Follow `rsc/sandbox/README.md`'s steps from the build: the rerun's counts decide.
 rsc/rpus/documenter.json,2,$schema,rsc/rpus/documenter.json,Y,"""$schema"": ""./documenter.json"","
 rsc/rpus/documenter.json,2,path_str,rsc/rpus/documenter.json,Y,"""$schema"": ""./documenter.json"","
-rsc/sandbox/README.md,8,doc,rsc/reference/skills,Y,"this folder and of `rsc/reference/skills`, so any change to either names an image every room"
-rsc/sandbox/README.md,34,doc,rsc/reference/skills,Y,"| skills | `rsc/reference/skills`, held at the last upstream commit holding `rsc/reference/skills/docx/scripts/office/un"
-rsc/sandbox/README.md,34,doc,rsc/reference/skills/docx/scripts/office/unpack.py,Y,"| skills | `rsc/reference/skills`, held at the last upstream commit holding `rsc/reference/skills/docx/scripts/office/un"
-rsc/sandbox/README.md,52,doc,rsc/reference/skills/README.md,Y,"2. Change the line (or the pin, as `rsc/reference/skills/README.md` says), here and in the"
+rsc/sandbox/README.md,41,doc,rsc/reference/skills,Y,"| skills | `rsc/reference/skills`, held at the last upstream commit holding `rsc/reference/skills/docx/scripts/office/un"
+rsc/sandbox/README.md,41,doc,rsc/reference/skills/docx/scripts/office/unpack.py,Y,"| skills | `rsc/reference/skills`, held at the last upstream commit holding `rsc/reference/skills/docx/scripts/office/un"
+rsc/sandbox/README.md,61,doc,rsc/reference/skills/README.md,Y,"2. Change the line (or the pin, as `rsc/reference/skills/README.md` says), here and in the"
 rsc/sandbox/sandbox.json,3,path_str,rsc/sandbox/Dockerfile,Y,"""dockerfile"": ""rsc/sandbox/Dockerfile"","
 rsc/schema/WORKFLOW.md,22,doc,src/main/corpus.py,Y,"`src/main/corpus.py`) lets it replace the held one, the held copy where the relation"
 rsc/schema/WORKFLOW.md,24,doc,src/main/export/atoms.py,Y,"contains by its kind's measure (an export's atoms, `src/main/export/atoms.py`, held whole"
@@ -1032,7 +1031,7 @@ src/main/cli/agent/pull.json,26,path_str,rsc/naming/checkout_paths.csv,Y,"""rsc/
 src/main/cli/agent/transport.py,24,comment,rsc/provider/providers.csv,Y,The registry (rsc/provider/providers.csv) declares a provider; the adapter's
 src/main/cli/agent/transport.py,99,comment,rsc/naming/checkout_paths.csv,Y,"rsc/naming/checkout_paths.csv declares them, ~ read as this machine's home (issues/1058)."
 src/main/cli/browser/account.py,276,comment,src/main/browser/pipeline.json,Y,(src/main/browser/pipeline.json) whose unit is called so - the one home of its address.
-src/main/cli/browser/browser.json,97,path_str,src/main/cli/browser/browser.sh,Y,"""target"": ""src/main/cli/browser/browser.sh"","
+src/main/cli/browser/browser.json,98,path_str,src/main/cli/browser/browser.sh,Y,"""target"": ""src/main/cli/browser/browser.sh"","
 src/main/cli/browser/browser.sh,30,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/cli/browser/browser.sh,32,comment,src/main/cli/parse_argv.sh,Y,# shellcheck source=src/main/cli/parse_argv.sh
 src/main/cli/browser/browser.sh,34,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
@@ -1117,10 +1116,11 @@ src/main/cli/layout/layout.json,19,path_str,src/main/cli/layout/layout.py,Y,"""t
 src/main/cli/layout/layout.json,23,path_str,rsc/layout.csv,Y,"""rsc/layout.csv"","
 src/main/cli/layout/layout.py,2,comment,rsc/layout.csv,Y,"layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.csv declares them"
 src/main/cli/layout/layout.py,8,comment,rsc/layout.csv,Y,"rsc/layout.csv is the layout's one home: a row per directory (or file), its tier, what it holds and"
-src/main/cli/library/library.json,60,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
-src/main/cli/library/library.json,85,path_str,rsc/sandbox/sandbox.json,Y,"""rsc/sandbox/sandbox.json"","
-src/main/cli/library/library.json,86,path_str,rsc/naming/sandbox_upload_names.csv,Y,"""rsc/naming/sandbox_upload_names.csv"""
+src/main/cli/library/library.json,62,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
+src/main/cli/library/library.json,87,path_str,rsc/sandbox/sandbox.json,Y,"""rsc/sandbox/sandbox.json"","
+src/main/cli/library/library.json,88,path_str,rsc/naming/sandbox_upload_names.csv,Y,"""rsc/naming/sandbox_upload_names.csv"""
 src/main/cli/library/library.py,48,comment,rsc/naming/library_dir_vintages.csv,Y,rsc/naming/library_dir_vintages.csv.
+src/main/cli/library/rerun.py,81,comment,rsc/sandbox/sandbox.json,Y,What differs between two makings of a file beyond the latitude rsc/sandbox/sandbox.json
 src/main/cli/mcp/derive.json,8,path_str,src/main/mcp/derivation.json,Y,"""src/main/mcp/derivation.json"","
 src/main/cli/mcp/mcp.json,27,path_str,src/main/mcp/mcp.py,Y,"""target"": ""src/main/mcp/mcp.py"","
 src/main/cli/mcp/mcp.json,32,path_str,src/main/mcp/derivation.json,Y,"""src/main/mcp/derivation.json"","
@@ -1797,8 +1797,9 @@ src/test/dev/check/unit.py,1466,comment,rsc/migration/1163.sh,Y,"checkout's layo
 src/test/dev/check/unit.py,1509,comment,rsc/migration/1181.sh,Y,"of the command that writes them, cache/pipeline/<pipeline>, by rsc/migration/1181.sh - the"
 src/test/dev/check/unit.py,1549,comment,rsc/migration/1189.sh,Y,"list - retires with it by rsc/migration/1189.sh (issues/1189), each counted in lines and bytes on"
 src/test/dev/check/unit.py,1586,comment,rsc/migration/1192.sh,Y,unit's own input address under cache/pipeline by rsc/migration/1192.sh - browser's claude and
-src/test/dev/check/unit.py,2481,comment,rsc/naming/sandbox_upload_names.csv,Y,rsc/naming/sandbox_upload_names.csv holds: each space and each dot before the last dot becomes
-src/test/dev/check/unit.py,2498,comment,rsc/sandbox/sandbox.json,Y,"sandbox.started builds from rsc/sandbox/sandbox.json, without docker."
+src/test/dev/check/unit.py,2480,comment,rsc/sandbox/sandbox.json,Y,Two makings of a file are the same up to the latitude rsc/sandbox/sandbox.json declares for
+src/test/dev/check/unit.py,2519,comment,rsc/naming/sandbox_upload_names.csv,Y,rsc/naming/sandbox_upload_names.csv holds: each space and each dot before the last dot becomes
+src/test/dev/check/unit.py,2536,comment,rsc/sandbox/sandbox.json,Y,"sandbox.started builds from rsc/sandbox/sandbox.json, without docker."
 src/test/dev/check/unit.py,303,path_str,src/main/cli/stage/stage.py,Y,why = ('src/main/cli/stage/stage.py has no promote' if promote is None else
 src/test/dev/check/unit.py,12,path_str,src/main/rehearsal.py,Y,"@check(tier='code', on=['src/main/rehearsal.py', 'src/main/rehearsal.schema.json', 'src/main/corpus.py', 'src/main/tier."
 src/test/dev/check/unit.py,12,path_str,src/main/rehearsal.schema.json,Y,"@check(tier='code', on=['src/main/rehearsal.py', 'src/main/rehearsal.schema.json', 'src/main/corpus.py', 'src/main/tier."
@@ -1927,19 +1928,22 @@ src/test/dev/check/unit.py,2331,path_str,src/main/cli/library,Y,"@check(tier='co
 src/test/dev/check/unit.py,2331,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/markdown_projection.py'], says=('rebuild.deletes_only_what_it_"
 src/test/dev/check/unit.py,2395,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rerun_untrusts_what_a_diverging_call_changed',))"
 src/test/dev/check/unit.py,2441,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('rebuild.reruns_each_refused_revision',))"
-src/test/dev/check/unit.py,2478,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))"
-src/test/dev/check/unit.py,2478,path_str,rsc/naming,Y,"@check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))"
-src/test/dev/check/unit.py,2494,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
-src/test/dev/check/unit.py,2494,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
-src/test/dev/check/unit.py,2515,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
-src/test/dev/check/unit.py,2515,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
-src/test/dev/check/unit.py,2562,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py'], says=('memories.each_memory_file_is_markdown',))"
-src/test/dev/check/unit.py,2590,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
-src/test/dev/check/unit.py,2624,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2624,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2624,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2624,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2624,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2478,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
+src/test/dev/check/unit.py,2478,path_str,src/main/folder.py,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
+src/test/dev/check/unit.py,2478,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
+src/test/dev/check/unit.py,2516,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))"
+src/test/dev/check/unit.py,2516,path_str,rsc/naming,Y,"@check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))"
+src/test/dev/check/unit.py,2532,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
+src/test/dev/check/unit.py,2532,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
+src/test/dev/check/unit.py,2553,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
+src/test/dev/check/unit.py,2553,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
+src/test/dev/check/unit.py,2600,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py'], says=('memories.each_memory_file_is_markdown',))"
+src/test/dev/check/unit.py,2628,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
+src/test/dev/check/unit.py,2662,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2662,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2662,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2662,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2662,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
 src/test/dev/check/unit.py,35,path_str,src/main/rehearsal.py,Y,'src/main/rehearsal.py does not exist: a rehearsal leaves stamped directories under stage/rehearsal '
 src/test/dev/check/unit.py,396,path_str,src/main/corpus.py,Y,"None if not prescribed else f'src/main/corpus.py prints {prescribed[0]}', check='stage.states_are_told_apart')"
 src/test/dev/check/unit.py,743,path_str,src/main/facts.py,Y,"None if effective else 'src/main/facts.py has no would(line, found)' if built is None else f'would gave {built!r}; {empt"

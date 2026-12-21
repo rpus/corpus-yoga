@@ -10,14 +10,15 @@ FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e79042
 # No prompt can be answered during a build; pip as root is what the sandbox did.
 ENV DEBIAN_FRONTEND=noninteractive PIP_ROOT_USER_ACTION=ignore
 
-# Only the programs the records' commands run. python-is-python3: the records run `python`.
+# Only the programs the records' commands run, and faketime - the rerun's clock, below.
+# python-is-python3: the records run `python`.
 # texlive-* from the archive: pdfTeX 1.40.25, the version the records' PDFs name - TeX Live from
 # elsewhere is another TeX and other bytes. No locales package and no LANG: the records' npm prints
 # its tree in ASCII, as it does without a UTF-8 locale. No mermaid and no LibreOffice: no handed
 # file is made by either.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      python3 python3-pip python-is-python3 nodejs npm jq zip unzip poppler-utils curl ca-certificates \
+      python3 python3-pip python-is-python3 nodejs npm jq zip unzip poppler-utils curl ca-certificates faketime \
       texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended \
  && rm -rf /var/lib/apt/lists/*
 
@@ -26,9 +27,9 @@ RUN apt-get update \
 RUN pip3 install --break-system-packages --no-cache-dir \
       reportlab==5.1.3 numpy==2.5.5 openpyxl==3.1.5 sympy==1.14.0 jsonschema==4.26.0 defusedxml==0.7.1 lxml==6.2.1
 
-# The skills the records' calls use, as rsc/reference/skills holds them at their pins; its
-# changelogs are the repository's, never the sandbox's.
-COPY --from=skills --exclude=*/CHANGELOG.md . /mnt/skills/public/
+# The skills the records' calls use, as rsc/reference/skills holds them at their pins - the
+# context corpus-yoga sandbox build stages holds each skill's files and nothing of the project's.
+COPY --from=skills . /mnt/skills/public/
 
 # The records' paths: the working directory, and the uploads and outputs directories.
 RUN mkdir -p /home/claude /mnt/user-data/uploads /mnt/user-data/outputs

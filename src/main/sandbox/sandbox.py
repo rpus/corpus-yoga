@@ -2,9 +2,9 @@
 sandbox.py - the container a chat's calls are rerun in (issues/1318), as rsc/sandbox/sandbox.json
 declares it: no network, every capability dropped, the chat's uploads its one mount, read-only.
 
-The image is named by its content - the tag the digest of rsc/sandbox/'s files and of the skills
-rsc/reference/skills holds - so a changed Dockerfile or skills pin names an image no room has
-built until it builds it.
+The image is named by its content - the tag the digest of what the build reads, the Dockerfile
+and each skill's files as rsc/reference/skills holds them - so a changed Dockerfile or skills pin
+names an image no room has built until it builds it, and an edit to anything else names the same.
 
 Usage:
     corpus-yoga sandbox         # status: whether a docker daemon answers, and whether the image is built
@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -29,12 +30,19 @@ SANDBOX = tier.REPO / 'rsc' / 'sandbox'
 SKILLS = tier.REPO / 'rsc' / 'reference' / 'skills'   # the Dockerfile's `skills` build context
 
 
+def inputs() -> dict[str, Path]:
+    """Each file the skills build context holds, by its path there: each held skill's files, its
+    changelog left out - the repository's record, never the sandbox's."""
+    return {path.relative_to(SKILLS).as_posix(): path for lineage in sorted(d for d in SKILLS.iterdir() if d.is_dir())
+            for path in sorted(lineage.rglob('*')) if path.is_file() and path.name != 'CHANGELOG.md'}
+
+
 def tag() -> str:
-    """The image's name and tag: the tag the digest of every file the build reads."""
+    """The image's name and tag: the tag the digest of what the build reads - the Dockerfile and
+    the skills build context."""
     digest = hashlib.sha256()
-    for root in (SANDBOX, SKILLS):
-        for path in sorted(p for p in root.rglob('*') if p.is_file()):
-            digest.update(path.relative_to(tier.REPO).as_posix().encode() + b'\0' + path.read_bytes() + b'\0')
+    for name, path in [('Dockerfile', SANDBOX / 'Dockerfile'), *sorted(inputs().items())]:
+        digest.update(name.encode() + b'\0' + path.read_bytes() + b'\0')
     return f'{rerun.declared()["image"]}:{digest.hexdigest()[:12]}'
 
 
@@ -46,11 +54,11 @@ def started(uploads: Path, declaration: dict | None = None, image: str | None = 
             '--volume', f'{uploads}:{sandbox["uploads"]}:ro', image or tag(), 'sleep', 'infinity']
 
 
-def built(declaration: dict | None = None) -> list[str]:
-    """What the image-build send is given: the platform, the tag, the skills' build context and
-    rsc/sandbox/."""
+def built(context: Path, declaration: dict | None = None) -> list[str]:
+    """What the image-build send is given: the platform, the tag, the skills build context staged
+    at `context`, and rsc/sandbox/ - whose Dockerfile alone the build reads."""
     sandbox = declaration if declaration is not None else rerun.declared()
-    return ['--platform', sandbox['platform'], '--tag', tag(), '--build-context', f'skills={SKILLS}', str(SANDBOX)]
+    return ['--platform', sandbox['platform'], '--tag', tag(), '--build-context', f'skills={context}', str(SANDBOX)]
 
 
 def answers() -> bool:
@@ -101,8 +109,13 @@ class Docker:
         self._exec(['sh', '-c', 'mkdir -p "$(dirname "$2")" && cp "$1" "$2"', 'sh', source, target])
 
     def run(self, command: str, epoch: int | None, merged: bool) -> rerun.Answer:
+        """The command at its call's own time: SOURCE_DATE_EPOCH for the tools that read it, and
+        the clock itself held there for those that ask it - the monotonic clock left running, so
+        a sleep or a timer still ends."""
+        clock = {'SOURCE_DATE_EPOCH': str(epoch), 'LD_PRELOAD': self.sandbox['clock'], 'DONT_FAKE_MONOTONIC': '1',
+                 'FAKETIME': time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(epoch))} if epoch is not None else None
         try:
-            got = self._exec([self.sandbox['shell'], '-c', command], None, {'SOURCE_DATE_EPOCH': str(epoch)} if epoch is not None else None, merged)
+            got = self._exec([self.sandbox['shell'], '-c', command], None, clock, merged)
         except subprocess.TimeoutExpired:
             return rerun.Answer(None, b'', b'')
         return rerun.Answer(got.returncode, got.stdout, got.stderr or b'')
@@ -152,8 +165,15 @@ def status() -> int:
 
 
 def build() -> int:
-    """Build the image of rsc/sandbox's current content."""
-    got = send.process('image-build', *built(), timeout=None)
+    """Build the image of what tag() digests, the skills build context staged in a folder of its
+    own: exactly inputs(), copied."""
+    import shutil
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='corpus-yoga-skills-') as staged:
+        for name, path in inputs().items():
+            (Path(staged) / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, Path(staged) / name)
+        got = send.process('image-build', *built(Path(staged)), timeout=None)
     if got.returncode != 0:
         facts.report(None, facts.act('sandbox', 'build') + f': NOT DONE - docker build exited {got.returncode}')
         return 1

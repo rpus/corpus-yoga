@@ -5,7 +5,7 @@ the root of src/main, imported by name.
 from pathlib import Path
 
 
-def reconcile(out_dir, files: dict, identity=None) -> tuple:
+def reconcile(out_dir, files: dict, identity=None, same=None) -> tuple:
     """Make out_dir hold EXACTLY {relative-name: content}, each content text or bytes, touching only
     what changed. A file whose content already matches is left untouched — its
     mtime preserved — so re-running is silence on disk (L1) and a synced
@@ -22,6 +22,8 @@ def reconcile(out_dir, files: dict, identity=None) -> tuple:
     presentation — while a departing identity absent from the arrivals is a
     true prune, returned BY NAME so the caller can state its because; a bare
     count is indistinguishable from data loss at exactly the moment it matters.
+    With `same` (a callable (name, held, content) -> bool), a held file it calls the same as its
+    content stands untouched though its bytes differ - a declared latitude, never a guess.
     Returns (written, unchanged, renamed, pruned_names)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -29,7 +31,8 @@ def reconcile(out_dir, files: dict, identity=None) -> tuple:
     pruned = []
     for name, content in files.items():
         target = out_dir / name
-        if target.is_file() and (target.read_bytes() if isinstance(content, bytes) else target.read_text()) == content:
+        held = (target.read_bytes() if isinstance(content, bytes) else target.read_text()) if target.is_file() else None
+        if held is not None and (held == content or (same is not None and same(name, held, content))):
             unchanged += 1
             continue
         target.parent.mkdir(parents=True, exist_ok=True)

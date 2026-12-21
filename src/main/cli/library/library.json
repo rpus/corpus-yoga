@@ -55,7 +55,9 @@
     "done",
     "a view the record holds shows line {n} other than the rerun",
     "a command whose answer differs from the record changed it",
-    "the rerun leaves no file at its path"
+    "the rerun leaves no file at its path",
+    "other members",
+    "member {member} differs"
   ],
   "target": "src/main/cli/library/library.py",
   "calculus": "project",

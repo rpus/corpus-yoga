@@ -92,7 +92,8 @@
     "claude.ai serves it - the capture takes it once corpus-yoga browser fetch lists it",
     "claude.ai answered {status} {message}",
     "no answer within the wait",
-    "rerun {n} revision(s) - against the reading, {compared}"
+    "rerun {n} revision(s) - against the reading, {compared}",
+    "against what rerun/ held, {same} the same bytes, {within} the same up to the declared latitude, {other} other"
   ],
   "target": "src/main/cli/browser/browser.sh",
   "calculus": "capture",

@@ -2475,6 +2475,44 @@ def check_rebuild_reruns_each_refused_revision(run) -> None:
         None if got == want else f'rerun {got!r}, where {want!r}', check='rebuild.reruns_each_refused_revision')
 
 
+@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyond_the_declared_latitude',))
+def check_library_rerun_differs_beyond_the_declared_latitude(run) -> None:
+    """Two makings of a file are the same up to the latitude rsc/sandbox/sandbox.json declares for
+    its kind, and differ by anything else (issues/1318): an .xlsx whose zip members' times alone
+    differ is the same, one whose member's content or extra field differs is not, and a .tex
+    whose bytes differ is not; folder.reconcile leaves a held file it is told is the same
+    untouched. Over planted zips and a planted folder."""
+    import io
+    import tempfile
+    import zipfile
+
+    def zipped(stamp, text, extra=b''):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, 'w') as archive:
+            member = zipfile.ZipInfo('xl/sheet1.xml', date_time=stamp)
+            member.extra = extra
+            archive.writestr(member, text)
+        return out.getvalue()
+    early, late = (2026, 3, 1, 12, 0, 0), (2026, 12, 21, 14, 2, 48)
+    try:
+        import folder
+        import rerun
+        got: dict[str, object] = {'times': rerun.difference(zipped(early, 'a'), zipped(late, 'a'), 'w.xlsx'),
+               'content': rerun.difference(zipped(early, 'a'), zipped(late, 'b'), 'w.xlsx'),
+               'extra': rerun.difference(zipped(early, 'a'), zipped(early, 'a', b'\x55\x54\x01\x00\x00'), 'w.xlsx'),
+               'text': rerun.difference(b'a', b'b', 'x.tex')}
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / 'w.xlsx').write_bytes(zipped(early, 'a'))
+            folder.reconcile(root, {'w.xlsx': zipped(late, 'a')}, same=lambda name, held, made: rerun.difference(held, made, name) is None)
+            got['held'] = (root / 'w.xlsx').read_bytes() == zipped(early, 'a')
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        got = {'error': repr(missing)}
+    want = {'times': None, 'content': 'member xl/sheet1.xml differs', 'extra': 'member xl/sheet1.xml differs', 'text': 'other bytes', 'held': True}
+    run('library: two makings are the same up to the declared latitude, and differ by anything else', got == want,
+        None if got == want else f'found {got!r}, where {want!r}', check='library.rerun_differs_beyond_the_declared_latitude')
+
+
 @check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))
 def check_library_rerun_names_uploads_as_the_sandbox(run) -> None:
     """A chat's uploads are staged under the names its sandbox gave them (issues/1318), by the rule

@@ -574,6 +574,7 @@ def main() -> int:
     import folder
     import library
     import publish
+    import rerun
     import sandbox
     pages = publish.here()
     tree = library.rebuilds(pages=pages)
@@ -590,9 +591,19 @@ def main() -> int:
     else:
         reruns, compared = library.chat_reruns(pages[1], sandbox.rerun_chat)
         root = library.rebuilt_root(library.OUTPUT, 'chat', library.RERUN)
-        folder.reconcile(root, {path.relative_to(root).as_posix(): data for path, data in reruns.items()})
+        files = {path.relative_to(root).as_posix(): data for path, data in reruns.items()}
+        held = {name: (root / name).read_bytes() for name in files if (root / name).is_file()}
+        why = {name: rerun.difference(before, files[name], name) for name, before in held.items()}
+        folder.reconcile(root, files, same=lambda name, before, data: rerun.difference(before, data, name) is None)
         said += '; ' + facts.phrase('rerun {n} revision(s) - against the reading, {compared}', n=len(reruns),
                                     compared=', '.join(f'{name} {n}' for name, n in compared.items()))
+        if held:
+            other = sorted(f'{name} ({differs})' for name, differs in why.items() if differs is not None)
+            identical = sum(1 for name, before in held.items() if before == files[name])
+            said += '; ' + facts.phrase('against what rerun/ held, {same} the same bytes, {within} the same up to the declared latitude, {other} other',
+                                        same=identical, within=len(held) - identical - len(other), other=len(other))
+            if other:
+                said += ' - ' + ', '.join(other)
     facts.report(None, facts.act('browser', 'rebuild') + ': DONE - ' + said)
     return 0
 

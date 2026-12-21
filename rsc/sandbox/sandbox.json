@@ -10,8 +10,10 @@
   "uploads": "/mnt/user-data/uploads",
   "home": "/home/claude",
   "shell": "/bin/sh",
+  "clock": "/usr/lib/aarch64-linux-gnu/faketime/libfaketime.so.1",
   "watched": ["/home/claude", "/mnt/user-data/outputs", "/tmp"],
   "unwatched": ["/home/claude/.npm-global", "/home/claude/.npm"],
+  "latitude": {".docx": "zip member time", ".xlsx": "zip member time", ".pptx": "zip member time"},
   "tool": {
     "create_file": {"does": "write", "path": "path", "text": "file_text"},
     "Write": {"does": "write", "path": "file_path", "text": "content"},

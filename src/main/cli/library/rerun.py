@@ -77,6 +77,32 @@ def uploads(conversation: dict, held: Path, into: Path) -> None:
                 (into / attachment['file_name']).write_text(attachment['extracted_content'])
 
 
+def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | None = None) -> str | None:
+    """What differs between two makings of a file beyond the latitude rsc/sandbox/sandbox.json
+    declares for its kind; None where nothing does. A zip member's time is a file's modification
+    time, which no sandbox holds fixed: under that latitude two zips are the same where their
+    members are, in order, by name, kind, attributes, extra field, comment and content."""
+    if held == made:
+        return None
+    latitude = latitude if latitude is not None else declared()['latitude']
+    if latitude.get(Path(name).suffix.lower()) != 'zip member time':
+        return facts.phrase('other bytes')
+    import io
+    import zipfile
+    try:
+        with zipfile.ZipFile(io.BytesIO(held)) as before, zipfile.ZipFile(io.BytesIO(made)) as after:
+            members = list(zip(before.infolist(), after.infolist()))
+            if len(before.infolist()) != len(after.infolist()) or before.comment != after.comment:
+                return facts.phrase('other members')
+            for old, new in members:
+                fields = ('filename', 'compress_type', 'external_attr', 'extra', 'comment')
+                if any(getattr(old, field) != getattr(new, field) for field in fields) or before.read(old) != after.read(new):
+                    return facts.phrase('member {member} differs', member=old.filename)
+    except (zipfile.BadZipFile, OSError):
+        return facts.phrase('other bytes')
+    return None
+
+
 @dataclass(frozen=True)
 class Answer:
     """What a command answered: its exit code (None where it ran out of time) and its output."""
