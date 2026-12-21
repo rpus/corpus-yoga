@@ -1,4 +1,4 @@
-run.py: code+schema 2308/2308
+run.py: code+schema 2309/2309
 
 
 check_reply_without_text: |
@@ -647,6 +647,9 @@ check_rebuild_deletes_only_what_it_no_longer_rebuilds: |
 
 check_memories_each_deposit_is_rendered: |
   ✓ memories.each_deposit_is_rendered
+
+check_memories_each_memory_file_is_markdown: |
+  ✓ memories.each_memory_file_is_markdown
 
 check_graft_is_a_mapping_or_a_list: |
   ✓ status.each_graft_is_a_mapping_or_a_list  (5/5)
@@ -1438,59 +1441,64 @@ stages:
     failures: 0
     tier: code
     line: "648"
+  check_memories_each_memory_file_is_markdown:
+    passes: 1
+    failures: 0
+    tier: code
+    line: "651"
   check_graft_is_a_mapping_or_a_list:
     passes: 5
     failures: 0
     tier: code
-    line: "651"
+    line: "654"
   check_each_unit_is_judged_where_its_run_writes:
     passes: 1
     failures: 0
     tier: code
-    line: "654"
+    line: "657"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "657"
+    line: "660"
   check_reference:
     passes: 21
     failures: 0
     tier: schema
-    line: "660"
+    line: "663"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "666"
+    line: "669"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "672"
+    line: "675"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "675"
+    line: "678"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "680"
+    line: "683"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "683"
+    line: "686"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "697"
+    line: "700"
 
-checks[code+schema]: 380 types, 2308/2308 invocations passing
-checks[code]: 321 types, 1335/1335 invocations passing
+checks[code+schema]: 381 types, 2309/2309 invocations passing
+checks[code]: 322 types, 1336/1336 invocations passing
 checks[schema]: 59 types, 973/973 invocations passing
 
-dev gate: PASS - code+schema 2308/2308 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2309/2309 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
