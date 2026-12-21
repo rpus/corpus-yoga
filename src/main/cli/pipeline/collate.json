@@ -25,7 +25,7 @@
     "machine-name.txt"
   ],
   "w": [
-    "cache/pipeline",
+    "cache/pipeline/run",
     "data/output/claude/chat/exported-doc",
     "data/output/claude/code/published-page",
     "data/output/markdown/claude",

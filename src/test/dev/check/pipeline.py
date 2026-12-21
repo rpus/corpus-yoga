@@ -95,13 +95,13 @@ def check_declared_families_judge(run) -> None:
     'cache_io.pipeline_tags_match',
     'cache_io.read_implies_writer',
     'cache_io.registry_parses',
-    'cache_io.subtree_named_for_its_writer',
+    'cache_io.stands_at_its_writers_verb',
     'cache_io.pipeline_cache_is_the_registrys',
     'cache_io.every_written_cache_is_registered',
 ))
 def check_cache_io(run) -> None:
     """The declared cache/ IO registry (rsc/cache_io.csv) must not lie: it parses, it
-    covers every pipeline's gen root (so clean and rebuild know the pipelines),
+    covers every pipeline's gen root (so rebuild knows the pipelines),
     and — the catastrophe guard — no subtree is READ with no WRITER. A cache/ path
     the machinery consumes but nothing produces breaks the 'cache/ is reproducible
     from data/input/' contract: a fresh clone, or `corpus-yoga cache clean`, would strand the
@@ -124,6 +124,9 @@ def check_cache_io(run) -> None:
         if tagged != set(PIPELINES) else None, check='cache_io.pipeline_tags_match')
 
     commands = {c['command'] for c in cli.commands()}
+    import importlib
+    layout = importlib.import_module('layout.layout')
+    named = layout.commands()
     for r in rows:
         # read-but-not-written: the catastrophe (see docstring).
         read_no_writer = bool(r['read_by']) and not r['written_by']
@@ -136,15 +139,15 @@ def check_cache_io(run) -> None:
                       if not _cache_io_resolves(e, commands)]
         run(f'cache_io: {r["cache_path"]}: producers/readers resolve', not unresolved,
             f'unresolved: {", ".join(unresolved)}' if unresolved else None, check='cache_io.paths_resolve')
-        # A subtree is the command that writes it (issues/1181), as logs/<command>/ is: every writer's
-        # command is the subtree's name, and a subtree no command writes is named for no command.
-        subtree = r['cache_path'].split('/')[1]
-        writers = {e.split()[1] for e in r['written_by'] if e.startswith('corpus-yoga ')}
-        named = writers == {subtree} if r['written_by'] else subtree not in commands
-        run(f'cache_io: {r["cache_path"]}: the subtree is named for the command that writes it', named,
-            None if named else (f'written by corpus-yoga {", ".join(sorted(writers))}, named {subtree}' if r['written_by']
-                                else f'no command writes it, and corpus-yoga {subtree} is a command'),
-            check='cache_io.subtree_named_for_its_writer')
+        # Each level of the cache holds names of one kind, taken from the command tree (issues/1333):
+        # cache/<command>/<verb>/ is what that verb writes, so a command, a verb and a pipeline
+        # sharing a name never share an address.
+        segments = r['cache_path'].split('/')
+        writers = {tuple(e.split()[1:3]) for e in r['written_by'] if e.startswith('corpus-yoga ')}
+        typed = len(segments) >= 3 and segments[2] in named.get(segments[1], set()) and writers == {tuple(segments[1:3])}
+        run(f'cache_io: {r["cache_path"]}: stands at cache/<command>/<verb>/ of the verb that writes it', typed,
+            None if typed else f'written by {", ".join(" ".join(w) for w in sorted(writers)) or "no command"}, standing at {"/".join(segments[1:3])}',
+            check='cache_io.stands_at_its_writers_verb')
 
     # Every store's cache is a row of the registry, tagged with its pipeline, and every tagged row a
     # store's cache (issues/1181, issues/1192): the cache each unit's output stands under, at its
@@ -158,9 +161,7 @@ def check_cache_io(run) -> None:
         None if stored == registered else f'the stores cache at {stored}, where the registry says {registered}', check='cache_io.pipeline_cache_is_the_registrys')
 
     # Every cache path a command declares it writes is a row of the registry, or stands above or
-    # beneath one: a subtree absent from it is what corpus-yoga cache clean removes as residue.
-    import importlib
-    layout = importlib.import_module('layout.layout')
+    # beneath one, so that no cache a verb writes goes undescribed.
     paths = [r['cache_path'] for r in rows]
     unregistered = sorted({f'corpus-yoga {act} w:{path}' for act, effect, path in layout.effects()
                            if effect == 'w' and path.startswith('cache/')
@@ -242,7 +243,7 @@ def check_run_reads_one_unit(run) -> None:
         for root in ('data', 'cache'):
             for path in sorted((room / root).rglob('*')):
                 relative = path.relative_to(room).as_posix()
-                if path.is_file() and not relative.startswith(('data/input/', 'cache/python/')):
+                if path.is_file() and not relative.startswith('data/input/'):
                     found[relative] = b'' if '/validation/' in relative else path.read_bytes()
         return found
 
@@ -323,9 +324,9 @@ def check_plan_says_map_or_reduce(run) -> None:
 
 @check(tier='code', on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/corpus.py'], says=('pipeline.unit_cache_at_its_input_address',))
 def check_unit_cache_address(run) -> None:
-    """Each unit's run output stands at the unit's own input address under cache/pipeline (issues/1192):
+    """Each unit's run output stands at the unit's own input address under cache/pipeline/run (issues/1192):
     for a unit of every store, in python and the shell alike, its cache is its path under the input tree,
-    a session's .jsonl dropped, re-rooted at cache/pipeline - so that a unit's input and what the run
+    a session's .jsonl dropped, re-rooted at cache/pipeline/run - so that a unit's input and what the run
     derived from it are one relative path under two roots."""
     import corpus
     import tier
@@ -340,8 +341,8 @@ def check_unit_cache_address(run) -> None:
         shell_side = Path(shell_side).relative_to(tier.DATA_ROOT).as_posix() if shell_side.startswith('/') else '?'
         key = f'{store.pipeline}/{store.provider}'
         said[key] = sorted({python_side, shell_side})
-        want[key] = [('cache/pipeline' / unit.with_suffix('') if unit.suffix == '.jsonl' else Path('cache/pipeline') / unit).as_posix()]
-    run("pipeline: each unit's run output stands at its own input address under cache/pipeline, in python and the shell alike",
+        want[key] = [('cache/pipeline/run' / unit.with_suffix('') if unit.suffix == '.jsonl' else Path('cache/pipeline/run') / unit).as_posix()]
+    run("pipeline: each unit's run output stands at its own input address under cache/pipeline/run, in python and the shell alike",
         said == want, None if said == want else f'it resolves as {said}, where {want}', check='pipeline.unit_cache_at_its_input_address')
 
 
@@ -390,7 +391,7 @@ def check_browser_run_renders(run) -> None:
         (unit / 'apiConversation.json').write_text(json.dumps(capture))
         run_script = str(room / 'src' / 'main' / 'browser' / 'run.sh')
         subprocess.run([run_script], cwd=room, env=environment, capture_output=True, text=True, timeout=300)
-        rendered = room / 'cache' / 'pipeline' / 'claude' / 'chat' / 'API-capture' / uuid / 'conversation.md'
+        rendered = room / 'cache' / 'pipeline' / 'run' / 'claude' / 'chat' / 'API-capture' / uuid / 'conversation.md'
         held = rendered.read_text() if rendered.is_file() else None
         subprocess.run([run_script, '--collate'], cwd=room, env=environment, capture_output=True, text=True, timeout=300)
         name = '1-a_chat'
@@ -497,7 +498,7 @@ def check_collate_keeps_no_record_of_an_emptied_store(run) -> None:
         _plant_doc_version(store / DOC_UUID / 'rev-3', {'aaaaaaaa-0001': ([], {})})
         status = [str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'pipeline' / 'status.py')]
         browser = str(room / 'src' / 'main' / 'browser' / 'run.sh')
-        record = room / 'cache' / 'pipeline' / 'claude' / 'chat' / 'exported-doc' / 'collated.json'
+        record = room / 'cache' / 'pipeline' / 'run' / 'claude' / 'chat' / 'exported-doc' / 'collated.json'
         subprocess.run([browser], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
         subprocess.run([browser, '--collate'], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
         recorded = record.is_file()
@@ -587,7 +588,7 @@ def check_export_run_renders(run) -> None:
         (exports / batch / 'conversations.json').write_text(json.dumps([conversation]))
         run_script = str(room / 'src' / 'main' / 'export' / 'run.sh')
         ran = subprocess.run([run_script, '--input', str(exports)], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
-        cache = room / 'cache' / 'pipeline' / 'claude' / 'chat' / 'bulk-export' / batch
+        cache = room / 'cache' / 'pipeline' / 'run' / 'claude' / 'chat' / 'bulk-export' / batch
         rendered = cache / 'rendered' / f'{name}.md'
         held = rendered.read_text() if rendered.is_file() else None
         subprocess.run([run_script, '--input', str(exports), '--collate'], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
@@ -628,7 +629,7 @@ def check_agent_run_renders(run) -> None:
         stores = str(room / 'data' / 'input' / '<provider>' / 'code' / 'machine-transport')
         ran = subprocess.run([run_script, '--input', stores], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
         said = (ran.stdout + ran.stderr).replace(str(room), '<room>').strip().splitlines()
-        rendered = room / 'cache' / 'pipeline' / 'claude' / 'code' / 'machine-transport' / 'a-machine' / 'a-project' / session / 'conversation.md'
+        rendered = room / 'cache' / 'pipeline' / 'run' / 'claude' / 'code' / 'machine-transport' / 'a-machine' / 'a-project' / session / 'conversation.md'
         held = rendered.read_text() if rendered.is_file() else None
         subprocess.run([run_script, '--input', stores, '--collate'], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
         deposited = room / 'data' / 'output' / 'markdown' / 'claude' / 'code' / 'conversations' / '1-a_code_chat.md'

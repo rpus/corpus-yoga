@@ -5,10 +5,9 @@ cache/ is the cache tier: every LIVE subtree is written and/or read by the
 machinery. This registry declares, per cache/ subtree, WHO writes it (its
 producer command) and WHO reads it (machinery consumers, or `external:<who>`
 for a human/browser/shell). Paths are REPO-RELATIVE (`cache/…`), the real thing
-you can cd to or rm. Two consumers share it:
+you can cd to or rm. What is residue is never read from it: rsc/layout.csv types each level of
+the cache (issues/1333), and orphans() keeps what a row of it types. One consumer reads it:
 
-  clean  — a cache/ subtree ABSENT from the registry is residue (neither written
-           nor read): removable (corpus-yoga cache clean).
   check  — `corpus-yoga test run`'s check_cache_io blocks the catastrophe: a path READ with
            no WRITER (a cache/ dependency nothing produces) breaks the "cache/ is
            reproducible from data/input/" contract. Written-but-not-read is fine (a
@@ -18,6 +17,7 @@ you can cd to or rm. Two consumers share it:
 STDLIB-ONLY.
 """
 import csv
+import importlib
 import os
 from pathlib import Path
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
@@ -63,18 +63,12 @@ def rows() -> list[dict]:
         return out
 
 
-def owned_paths() -> set[str]:
-    """The repo-relative subtrees (`cache/…`) the machinery writes and/or reads —
-    clean's keep-set; anything else on disk is residue."""
-    return {r['cache_path'] for r in rows()}
-
-
 def pipelines() -> set[str]:
     """The pipeline names the registry tags — cross-checked against PIPELINES."""
     return {r['pipeline'] for r in rows() if r['pipeline']}
 
 
-BYTECODE = 'cache/python'   # where every python the launcher starts keeps its bytecode (src/import_roots.sh, issues/1052)
+BYTECODE = 'pycache'   # where every python the launcher starts keeps its bytecode (src/import_roots.sh, issues/1052)
 
 
 def stale_bytecode(prefix: Path) -> list[Path]:
@@ -102,19 +96,20 @@ def stale_bytecode(prefix: Path) -> list[Path]:
 
 
 def orphans(root: Path) -> list[Path]:
-    """The cache/ entries the machinery neither writes nor reads (issues/865): an entry is
-    kept when it is owned (declared in rsc/cache_io.csv), inside an owned subtree (never
-    descended into), or an ancestor of one (descended to reach the owned child); every
-    other entry is an orphan, returned without descending. Paths compare repo-relative,
-    matching the registry's cache_path. The status names them and the cleaner removes them."""
-    owned = owned_paths()
+    """The cache/ entries no row of rsc/layout.csv types (issues/865, issues/1333): an entry is kept
+    where the row it stands under is deeper than cache/ - cache/<command>/<verb>/ for a verb the
+    command tree holds - descended into where only a deeper row could type it, and otherwise an
+    orphan, returned without descending. The status names them and the cleaner removes them."""
+    layout = importlib.import_module('layout.layout')
+    declared, named = layout.rows(), layout.commands()
     found: list[Path] = []
 
     def visit(d: Path) -> None:
-        rel = d.relative_to(REPO).as_posix()
-        if rel in owned:
+        rel = (Path('cache') / d.relative_to(root)).as_posix()
+        row = layout.row_of(rel, declared, named)
+        if row is not None and len(row.segments) > 1:
             return
-        if any(o.startswith(rel + '/') for o in owned):
+        if d.is_dir() and not d.is_symlink() and layout.leads_to(rel, declared, named):
             for child in sorted(d.iterdir()):
                 visit(child)
             return

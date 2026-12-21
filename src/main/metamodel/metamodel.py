@@ -1,16 +1,16 @@
 """
 metamodel.py — per-schema definition catalogues, candidates for rsc/metamodel/metamodel.json.
-Output: cache/metamodel/catalogue/<family's address under rsc/schema>/v{N}.json for each
+Output: cache/metamodel/derive/catalogue/<family's address under rsc/schema>/v{N}.json for each
 versioned schema, keyed as rsc/metamodel/metamodel.json keys a family (issues/672), so two providers'
 families of one name are two catalogues. rsc/metamodel/metamodel.json is hand-curated from these.
 
 `metamodel` is a NOUN: the catalogues. A bare invocation shows their current state and
 writes nothing (so there is no `status` verb — the bare noun IS the status). Only
-the `derive` verb writes: it brings cache/metamodel into agreement with the schemas, and
+the `derive` verb writes: it brings cache/metamodel/derive into agreement with the schemas, and
 re-running is silence (L1).
 
 Usage:
-    corpus-yoga metamodel         # status: which catalogues exist under cache/metamodel/catalogue/
+    corpus-yoga metamodel         # status: which catalogues exist under cache/metamodel/derive/catalogue/
     corpus-yoga metamodel derive    # (re-)generate every catalogue to agree with the schemas, and
                               # remove each one no schema version derives
 """
@@ -34,7 +34,7 @@ REPO = tier.REPO
 
 REPO_ROOT  = tier.REPO
 SCHEMA_DIR = REPO_ROOT / 'rsc' / 'schema'
-OUT_DIR    = tier.CACHE / 'metamodel'
+OUT_DIR    = tier.verb_cache('metamodel', 'derive')
 
 
 def _sorted_versions(schema_dir: Path) -> list[Path]:
@@ -148,7 +148,7 @@ def curation_report() -> tuple[Table, Join]:
 
 
 def derive() -> None:
-    """The verb: bring cache/metamodel into agreement with the schemas by (re-)generating
+    """The verb: bring cache/metamodel/derive into agreement with the schemas by (re-)generating
     every catalogue. Idempotent (L1) — the ONLY path here that writes."""
     written = removed = 0
     for name, schema, target in _catalogues():
@@ -191,7 +191,7 @@ def render_collision_worksheet() -> None:
         return   # content-keyed (issues/494): current means no write and nothing said
     path.write_bytes(buf.getvalue().encode())   # bytes: csv's CRLF must survive the compare
     proposed = sum(1 for r in rows if r['relationship'])
-    print(f'  ✓ cache/metamodel/shared_name_candidates.csv ({len(rows)} undisposed, '
+    print(f'  ✓ cache/metamodel/derive/shared_name_candidates.csv ({len(rows)} undisposed, '
           f'{proposed} with a machine proposal)')
 
 
@@ -204,14 +204,14 @@ class Catalogue:
 
 @dataclass
 class Status:
-    catalogue: Catalogue = facts.named('cache/metamodel/catalogue')
+    catalogue: Catalogue = facts.named('cache/metamodel/derive/catalogue')
     table: Table = facts.named('rsc/metamodel/metamodel.json')
     join: Join = facts.named('rsc/metamodel/join.csv')
 
 
 def status() -> None:
     """The bare-noun default: show current state, write nothing. Reports which
-    catalogues cache/metamodel/ already holds and which a derive would still mint,
+    catalogues cache/metamodel/derive/ already holds and which a derive would still mint,
     offering no act: the catalogues are a reading aid for a schema mint, which an agent
     makes in its worktree (rsc/schema/WORKFLOW.md), then the metamodel.json disposal queue."""
     present, missing = [], []

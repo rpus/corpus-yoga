@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rsc/migration/1052.sh - python's bytecode stands under tmp/cache/python (issues/1052): each
+# rsc/migration/1052.sh - python's bytecode stands apart from the sources (issues/1052): each
 # __pycache__ a room's src holds from before is discarded - python rebuilds what it needs
 # under the prefix - and each directory under src that held nothing else, the leaving of a
 # module moved or removed, is retired, the deepest first.

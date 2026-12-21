@@ -239,7 +239,7 @@ def shared_name_candidates() -> list[dict]:
     return rows
 
 
-WORKSHEET = tier.CACHE / 'metamodel' / 'shared_name_candidates.csv'
+WORKSHEET = tier.verb_cache('metamodel', 'derive') / 'shared_name_candidates.csv'
 
 
 def worksheet_rows() -> list[dict] | None:

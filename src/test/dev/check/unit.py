@@ -791,12 +791,12 @@ def check_effective_acts(run) -> None:
             f'again said {again.stdout!r}; the index holds {index.read_text()!r}', check='migration.merge_records_are_stripped')
 
 
-@check(tier='code', says=('python.bytecode_stands_under_tmp_cache', 'migration.bytecode_leaves_src', 'cache.stale_bytecode_is_named'),
+@check(tier='code', says=('python.bytecode_stands_under_pycache', 'migration.bytecode_leaves_src', 'cache.stale_bytecode_is_named'),
        on=['src/import_roots.sh', 'src/run_python_script.sh', 'corpus-yoga', 'rsc/migration', 'src/main/cli/cache', 'rsc/cache_io.csv'])
 def check_bytecode(run) -> None:
-    """Python's bytecode stands under cache/python, never beside the sources (issues/1052): every
-    python the launcher starts is given that prefix; rsc/migration/1052.sh discards the bytecode
-    a room's src already holds and retires each directory that held nothing else; and bytecode
+    """Python's bytecode stands under pycache, never beside the sources nor in the cache (issues/1052,
+    issues/1333): every python the launcher starts is given that prefix; rsc/migration/1052.sh
+    discards the bytecode a room's src already holds and retires each directory that held nothing else; and bytecode
     under the prefix whose source no longer stands is an orphan the cache names. The fixtures are
     synthetic: a checkout with a src of its own, and a prefix under a temporary root."""
     import os
@@ -807,11 +807,11 @@ def check_bytecode(run) -> None:
     import cache_io
     asked = subprocess.run([str(REPO_ROOT / 'src' / 'run_python_script.sh'), '-c', 'import sys; print(sys.pycache_prefix)'],
                            capture_output=True, text=True, cwd=REPO_ROOT, env={**os.environ, 'CORPUS_YOGA_VENV': sys.prefix}, timeout=60)
-    prefix = (REPO_ROOT / 'cache' / 'python').as_posix()
+    prefix = (REPO_ROOT / 'pycache').as_posix()
     given = asked.stdout.strip() == prefix
-    run('python: every python the launcher starts keeps its bytecode under cache/python', given,
+    run('python: every python the launcher starts keeps its bytecode under pycache', given,
         None if given else f'sys.pycache_prefix is {asked.stdout.strip() or asked.stderr.strip()[:120]!r}, where the prefix is {prefix}',
-        check='python.bytecode_stands_under_tmp_cache')
+        check='python.bytecode_stands_under_pycache')
 
     with tempfile.TemporaryDirectory() as tmp:
         checkout = Path(tmp) / 'checkout'
@@ -1133,6 +1133,41 @@ def check_effect_lines_and_unprojected_page(run) -> None:
         check='report.an_effect_line_names_a_declared_act')
 
 
+@check(tier='code', says=('migration.no_step_touches_the_cache',), on=['rsc/migration/step.sh'])
+def check_migration_leaves_the_cache(run) -> None:
+    """No migration moves or discards anything under a cache (issues/1333): every subtree there is
+    rebuildable, so what a former layout left is residue for corpus-yoga cache clean. Each step
+    rsc/migration/step.sh declares refuses a path with a cache segment - the room's, the stage's
+    or a former tmp/cache - before it looks at what stands there, with a planted file at each, and
+    leaves it standing. The fixture is synthetic: one script per step, in a room of its own."""
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    steps = {'move': ('{path}', 'elsewhere'), 'fold': ('{path}', 'elsewhere'), 'discard': ('{path}',), 'dispose': ('{path}',),
+             'strip': ('{path}', 'x'), 'sever': ('{path}',), 'retire': ('{path}',)}
+    paths = ('cache/site/a', 'stage/cache/pipeline/a', 'tmp/cache/python/a', 'stage/scratch/tmp/cache/a')
+    wrong = []
+    with tempfile.TemporaryDirectory() as tmp:
+        checkout = Path(tmp)
+        (checkout / 'rsc' / 'migration').mkdir(parents=True)
+        shutil.copy2(REPO_ROOT / 'rsc' / 'migration' / 'step.sh', checkout / 'rsc' / 'migration' / 'step.sh')
+        for path in paths:
+            (checkout / path).mkdir(parents=True)
+            (checkout / path / 'held').write_text('planted\n')
+        for step, arguments in steps.items():
+            for path in paths:
+                script = checkout / 'rsc' / 'migration' / '9999.sh'
+                called = ' '.join(argument.format(path=path) for argument in arguments)
+                script.write_text(f'#!/usr/bin/env bash\nset -euo pipefail\nsource "${{BASH_SOURCE[0]%/*}}/step.sh"\n{step} {called}\n')
+                script.chmod(0o755)
+                got = subprocess.run([str(script), '--apply'], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
+                if got.returncode == 0 or 'FAIL' not in got.stderr or not (checkout / path / 'held').is_file():
+                    wrong.append(f'{step} {called}: exit {got.returncode}, said {(got.stdout + got.stderr).strip()!r}')
+    run('migration: every step rsc/migration/step.sh declares refuses a path under a cache, and leaves it standing', not wrong,
+        '; '.join(wrong) or None, check='migration.no_step_touches_the_cache')
+
+
 @check(tier='code', says=('migration.scripts_run_in_merge_order',), on=['src/main/cli/migration', 'rsc/migration'])
 def check_migration_merge_order(run) -> None:
     """The scripts under rsc/migration have one order, merge order (issues/1094): rsc/migration/1063.sh,
@@ -1182,8 +1217,7 @@ def check_migration_merge_order(run) -> None:
 @check(tier='code', says=('migration.every_script_changes_nothing_twice',), on=['rsc/migration', 'src/main/cli/migration'])
 def check_migration_idempotent(run) -> None:
     """Every script under rsc/migration changes nothing when it runs a second time (issues/1093): a
-    room planted with what each script moves - a merge record in a live memory index, caches at
-    their former names, bytecode under src, a raise body at its former home, an agent memory
+    room planted with what each script moves - a merge record in a live memory index, bytecode under src, a raise body at its former home, an agent memory
     folder in the store and the stage - applied in merge order, then applied again: the second
     pass prints no step, exits as the first did, and changes no file. The fixture is synthetic."""
     import importlib.util
@@ -1208,7 +1242,6 @@ def check_migration_idempotent(run) -> None:
         (checkout / 'ext/mnt/claude/code/machine-transport/room').symlink_to(projects)
         planted = {f'{projects}/-p/memory/MEMORY.md': '- [a fact](a.md)\n<!-- merge: from home-room -->\n',
                    f'{projects}/-p/cccccccc.jsonl': '{}\n',
-                   f'{checkout}/tmp/cache/chat-capture/x.json': '{}', f'{checkout}/tmp/cache/model/y.json': '{}',
                    f'{checkout}/src/__pycache__/a.cpython-314.pyc': '', f'{checkout}/src/main/gone/__pycache__/b.cpython-314.pyc': '',
                    f'{checkout}/tmp/forge/raise/body.md': 'a body\n',
                    f'{checkout}/data/input/claude/code/machine-transport/room/p/memory/x.md': 'a fact\n',
@@ -1362,11 +1395,9 @@ def check_session_continued_apart(run) -> None:
 def check_roots_migration(run) -> None:
     """A room's machine-local files, laid out before issues/1170 under tmp/, take the roots named for
     what they hold by rsc/migration/1170.sh, even where the new code has already written beside
-    them: the cache, the logs and the stage fold into cache, logs and stage; each provider's chat
-    listing moves to fetch/<provider>/chat/listing.json and upstream's references to
-    fetch/reference; a stage scratch's cache moves beside its data; the dead runs' working files and
-    the bytecode python rebuilds are discarded, the new code having written the same bytecode beside
-    them; a red settle's evidence the forge kept moves beside the record of the act that kept it - the
+    them: the logs and the stage fold into logs and stage; each provider's chat listing moves to
+    fetch/<provider>/chat/listing.json and upstream's references to fetch/reference; a stage
+    scratch's logs move beside its data; every cache stays where it stands (issues/1333); a red settle's evidence the forge kept moves beside the record of the act that kept it - the
     latest whose stamp is not after the worktree's - named by that act's stamp, as the logs noun reads
     it; and tmp keeps what lasts one run. The fixture is synthetic: a checkout holding a
     planted room of the old layout, with a log and bytecode the new code wrote."""
@@ -1400,11 +1431,13 @@ def check_roots_migration(run) -> None:
         bare, applied, again = ran(), ran('--apply'), ran()
         left = sorted(p.relative_to(checkout).as_posix() for p in checkout.rglob('*')
                       if p.is_file() and p.relative_to(checkout).parts[0] != 'rsc')
-        want = sorted([under('cache', 'agent', 'a.json'), under('cache', 'python', 'n.pyc'), under('fetch', 'claude', 'chat', 'listing.json'),
+        want = sorted([under('tmp', 'cache', 'scratch', 'rows.1.abcdef'), under('tmp', 'cache', 'agent', 'a.json'),
+                       under('tmp', 'cache', 'python', 'n.pyc'), under('tmp', 'cache', 'python', 'old.pyc'),
+                       under('cache', 'python', 'n.pyc'), under('fetch', 'claude', 'chat', 'listing.json'),
                        under('fetch', 'reference', 'mcp', 's.json'), under('logs', 'forge', 'merge', '2026-11-24T222840Z', 'run.log'),
                        under('logs', 'forge', 'merge', '2026-11-24T222840Z.log'), under('logs', 'forge', 'merge', '2026-11-24T222900Z.log'),
                        under('logs', 'migration', 'apply', 'now.log'), under('logs', 'pipeline', 'run', 'a.log'),
-                       under('stage', 'usr', 'input', 'u.json'), under('stage', 'usr', 'scratch', 'cache', 'v.json'), under('tmp', 'forge', 'merge', 'w', 'f')])
+                       under('stage', 'usr', 'input', 'u.json'), under('stage', 'usr', 'scratch', 'tmp', 'cache', 'v.json'), under('tmp', 'forge', 'merge', 'w', 'f')])
         moved = (bare.returncode == 0 and bare.stdout.strip() != '' and applied.returncode == 0 and again.stdout == '' and left == want)
         run("migration: rsc/migration/1170.sh moves a room's files to the roots named for what they hold - bare the steps, applied, again nothing",
             moved, None if moved else f'bare said {bare.stdout!r} {bare.stderr!r}; applied said {applied.stdout!r} {applied.stderr!r}; '
@@ -1464,8 +1497,9 @@ def check_stage_layout_migration(run) -> None:
     """A room's stage, laid out before issues/1163 with its input at stage/input and the last
     rehearsal's run under stage/scratch, its data/input a link to that input, takes the
     checkout's layout by rsc/migration/1163.sh: the input folded into stage/data/input, the
-    run's output, cache and logs moved to stage/data/output, stage/cache and stage/logs, its
-    working files and the link discarded, and the rehearsal record left where it stands. The
+    run's output and logs moved to stage/data/output and stage/logs, its working files and the
+    link discarded, its cache left where it stands (issues/1333), and the rehearsal record left
+    where it stands. The
     fixture is synthetic: a checkout holding a planted room of the old layout."""
     import os
     import shutil
@@ -1495,7 +1529,7 @@ def check_stage_layout_migration(run) -> None:
         left = sorted(p.relative_to(checkout).as_posix() for p in checkout.rglob('*')
                       if (p.is_file() or p.is_symlink() or not any(p.iterdir())) and p.relative_to(checkout).parts[0] != 'rsc')
         want = sorted([under('stage', 'data', 'input', 'claude', 'chat', 'API-capture', 'u', 'apiConversation.json'),
-                       under('stage', 'data', 'output', 'markdown', 'm.md'), under('stage', 'cache', 'v.json'),
+                       under('stage', 'data', 'output', 'markdown', 'm.md'), under('stage', 'scratch', 'cache', 'v.json'),
                        under('stage', 'logs', 'pipeline', 'run', 'r.log'), under('stage', 'rehearsal.json')])
         moved = (bare.returncode == 0 and bare.stdout.strip() != '' and applied.returncode == 0 and again.stdout == '' and left == want)
         run("migration: rsc/migration/1163.sh lays the stage out as the checkout is - bare the steps, applied, again nothing",
@@ -1503,51 +1537,12 @@ def check_stage_layout_migration(run) -> None:
             f'again said {again.stdout!r}; the room holds {left}', check='migration.stage_mirrors_the_checkout')
 
 
-@check(tier='code', says=('migration.cache_named_for_its_writer',), on=['rsc/migration'])
-def check_cache_migration(run) -> None:
-    """A room's pipeline caches, laid out before issues/1181 as cache/<pipeline>, take the address
-    of the command that writes them, cache/pipeline/<pipeline>, by rsc/migration/1181.sh - the
-    room's and the stage's alike - folded where the new code has already written, and every other
-    subtree left where it stands. The fixture is synthetic: a checkout holding a planted room."""
-    import os
-    import shutil
-    import subprocess
-    import tempfile
-    def under(*parts: str) -> str:
-        return '/'.join(parts)
-    with tempfile.TemporaryDirectory() as tmp:
-        checkout = Path(tmp) / 'checkout'
-        for part in ('rsc/migration/step.sh', 'rsc/migration/1181.sh'):
-            (checkout / part).parent.mkdir(parents=True, exist_ok=True)
-            if (REPO_ROOT / part).is_file():
-                shutil.copy2(REPO_ROOT / part, checkout / part)
-        for held in (under('cache', 'browser', 'claude', 'u', 'matrix.md'), under('cache', 'export', 'data-1', 'json', 'c.json'),
-                     under('cache', 'agent', 'claude', 'm', 'p', 's', 'session.json'), under('cache', 'pipeline', 'agent', 'claude', 'm', 'p', 't', 'session.json'),
-                     under('cache', 'metamodel', 'catalogue', 'x.json'), under('stage', 'cache', 'browser', 'gemini', 'g', 'matrix.md')):
-            (checkout / held).parent.mkdir(parents=True, exist_ok=True)
-            (checkout / held).write_text('planted\n')
-        script = checkout / 'rsc/migration/1181.sh'
-        def ran(*flags: str) -> subprocess.CompletedProcess:
-            if not script.is_file():
-                return subprocess.CompletedProcess([str(script)], 127, '', 'rsc/migration/1181.sh is absent')
-            return subprocess.run([str(script), *flags], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
-        bare, applied, again = ran(), ran('--apply'), ran()
-        left = sorted(p.relative_to(checkout).as_posix() for p in checkout.rglob('*')
-                      if p.is_file() and p.relative_to(checkout).parts[0] != 'rsc')
-        want = sorted([under('cache', 'pipeline', 'browser', 'claude', 'u', 'matrix.md'), under('cache', 'pipeline', 'export', 'data-1', 'json', 'c.json'),
-                       under('cache', 'pipeline', 'agent', 'claude', 'm', 'p', 's', 'session.json'), under('cache', 'pipeline', 'agent', 'claude', 'm', 'p', 't', 'session.json'),
-                       under('cache', 'metamodel', 'catalogue', 'x.json'), under('stage', 'cache', 'pipeline', 'browser', 'gemini', 'g', 'matrix.md')])
-        moved = (bare.returncode == 0 and bare.stdout.strip() != '' and applied.returncode == 0 and again.stdout == '' and left == want)
-        run("migration: rsc/migration/1181.sh moves a room's pipeline caches under cache/pipeline, the stage's alike - bare the steps, applied, again nothing",
-            moved, None if moved else f'bare said {bare.stdout!r} {bare.stderr!r}; applied said {applied.stdout!r} {applied.stderr!r}; '
-            f'again said {again.stdout!r}; the room holds {left}', check='migration.cache_named_for_its_writer')
-
-
 @check(tier='code', says=('migration.indexing_judgement_retired',), on=['rsc/migration'])
 def check_indexing_judgement_migration(run) -> None:
-    """A room's indexing judgement - the accepted headwords, the rejected concepts and the candidate
-    list - retires with it by rsc/migration/1189.sh (issues/1189), each counted in lines and bytes on
-    the line before it goes, every other indexing file left where it stands. The fixture is
+    """A room's indexing judgement - the accepted headwords and the rejected concepts - retires with
+    it by rsc/migration/1189.sh (issues/1189), each counted in lines and bytes on the line before it
+    goes, every other indexing file left where it stands, the cache's candidate list among them
+    (issues/1333). The fixture is
     synthetic: a checkout holding a planted room."""
     import os
     import shutil
@@ -1572,55 +1567,12 @@ def check_indexing_judgement_migration(run) -> None:
             return subprocess.run([str(script), *flags], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
         bare, applied, again = ran(), ran('--apply'), ran()
         left = sorted(p.relative_to(checkout).as_posix() for p in checkout.rglob('*') if p.is_file() and p.relative_to(checkout).parts[0] != 'rsc')
-        counted = bare.stdout.count(' - 1 line(s), 8 bytes') == 3
+        counted = bare.stdout.count(' - 1 line(s), 8 bytes') == 2
         moved = (bare.returncode == 0 and counted and applied.returncode == 0 and again.stdout == ''
-                 and left == [under('data', 'output', 'indexing', 'inferred-semantic-concepts.json')])
+                 and left == sorted([under('cache', 'indexing', 'candidate-semantic-concepts.txt'), under('data', 'output', 'indexing', 'inferred-semantic-concepts.json')]))
         run("migration: rsc/migration/1189.sh disposes of the indexing judgement's records, each counted first - bare the steps, applied, again nothing",
             moved, None if moved else f'bare said {bare.stdout!r} {bare.stderr!r}; applied said {applied.stdout!r} {applied.stderr!r}; '
             f'again said {again.stdout!r}; the room holds {left}', check='migration.indexing_judgement_retired')
-
-
-@check(tier='code', says=('migration.unit_cache_at_its_input_address',), on=['rsc/migration'])
-def check_unit_cache_migration(run) -> None:
-    """A room's pipeline caches, laid out before issues/1192 beneath each pipeline's name, take each
-    unit's own input address under cache/pipeline by rsc/migration/1192.sh - browser's claude and
-    gemini captures, agent's claude and gemini sessions, export's batches - the room's and the stage's
-    alike, folded where the new code has already written. The fixture is synthetic: a planted room."""
-    import os
-    import shutil
-    import subprocess
-    import tempfile
-    def under(*parts: str) -> str:
-        return '/'.join(parts)
-    moves = [(under('browser', 'claude', 'u', 'matrix.md'), under('claude', 'chat', 'API-capture', 'u', 'matrix.md')),
-             (under('browser', 'gemini', 'g', 'matrix.md'), under('gemini', 'chat', 'DOM-capture', 'g', 'matrix.md')),
-             (under('agent', 'claude', 'm', 'p', 's', 'session.json'), under('claude', 'code', 'machine-transport', 'm', 'p', 's', 'session.json')),
-             (under('agent', 'gemini', 'm', 'p', 's', 'session.json'), under('gemini', 'code', 'machine-transport', 'm', 'p', 's', 'session.json')),
-             (under('export', 'data-1', 'json', 'c.json'), under('claude', 'chat', 'bulk-export', 'data-1', 'json', 'c.json'))]
-    with tempfile.TemporaryDirectory() as tmp:
-        checkout = Path(tmp) / 'checkout'
-        for part in ('rsc/migration/step.sh', 'rsc/migration/1192.sh'):
-            (checkout / part).parent.mkdir(parents=True, exist_ok=True)
-            if (REPO_ROOT / part).is_file():
-                shutil.copy2(REPO_ROOT / part, checkout / part)
-        for root in ('cache/pipeline', 'stage/cache/pipeline'):
-            for old, _ in moves:
-                (checkout / root / old).parent.mkdir(parents=True, exist_ok=True)
-                (checkout / root / old).write_text('planted\n')
-        (checkout / 'cache' / 'metamodel').mkdir(parents=True)
-        (checkout / 'cache' / 'metamodel' / 'x.json').write_text('planted\n')
-        script = checkout / 'rsc/migration/1192.sh'
-        def ran(*flags: str) -> subprocess.CompletedProcess:
-            if not script.is_file():
-                return subprocess.CompletedProcess([str(script)], 127, '', 'rsc/migration/1192.sh is absent')
-            return subprocess.run([str(script), *flags], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
-        bare, applied, again = ran(), ran('--apply'), ran()
-        left = sorted(p.relative_to(checkout).as_posix() for p in checkout.rglob('*') if p.is_file() and p.relative_to(checkout).parts[0] != 'rsc')
-        want = sorted([f'{root}/{new}' for root in ('cache/pipeline', 'stage/cache/pipeline') for _, new in moves] + ['cache/metamodel/x.json'])
-        moved = (bare.returncode == 0 and bare.stdout.strip() != '' and applied.returncode == 0 and again.stdout == '' and left == want)
-        run("migration: rsc/migration/1192.sh moves each unit's run output to its own input address under cache/pipeline, the stage's alike - bare the steps, applied, again nothing",
-            moved, None if moved else f'bare said {bare.stdout!r} {bare.stderr!r}; applied said {applied.stdout!r} {applied.stderr!r}; '
-            f'again said {again.stdout!r}; the room holds {left}', check='migration.unit_cache_at_its_input_address')
 
 
 @check(tier='code', says=('stage.clean_leaves_no_spent_stage',), on=['src/main/corpus.py', 'src/main/cli/stage', 'src/main/cleaner.py'])

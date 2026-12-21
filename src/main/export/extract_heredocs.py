@@ -10,8 +10,8 @@ bash_tool commands, i.e. patterns of the form:
 
 Groups output by conversation under:
 
-    cache/pipeline/claude/chat/bulk-export/<batch>/extracted_heredocs/<ordinal>-<slug>/outputs/<filename>   ← /mnt/user-data/outputs/
-    cache/pipeline/claude/chat/bulk-export/<batch>/extracted_heredocs/<ordinal>-<slug>/working/<filename>   ← /home/claude/
+    cache/pipeline/run/claude/chat/bulk-export/<batch>/extracted_heredocs/<ordinal>-<slug>/outputs/<filename>   ← /mnt/user-data/outputs/
+    cache/pipeline/run/claude/chat/bulk-export/<batch>/extracted_heredocs/<ordinal>-<slug>/working/<filename>   ← /home/claude/
 
 where <ordinal>-<slug> is the canonical conversation name from markdown_projection.ordered().
 The durable library data/output/artifacts/claude/chat/downloaded/ is keyed by identity instead (<ordinal>-<slug>-<uuid8>,

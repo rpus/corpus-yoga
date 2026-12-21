@@ -18,7 +18,7 @@ from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import facts  # the one printer of a status's facts (issues/753)
 import spell
-from cache_io import BYTECODE, human, orphans, size_of, stale_bytecode  # the registry, and what it does not own (issues/865)
+from cache_io import BYTECODE, human, orphans, size_of, stale_bytecode  # what no row of rsc/layout.csv types (issues/865, issues/1333)
 
 HERE = Path(__file__).resolve().parent
 REPO = tier.REPO
@@ -33,9 +33,9 @@ class Tree:
 
 @dataclass
 class Orphan:
-    """An entry under cache that no current step writes or reads, with the act that removes it."""
+    """An entry under cache that no row of rsc/layout.csv types, with the act that removes it."""
     size: str
-    why: str = facts.phrase('no current step writes or reads it')
+    why: str = facts.phrase('no row of rsc/layout.csv types it')
     act: facts.Would | None = None
 
 

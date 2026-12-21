@@ -6,7 +6,7 @@
 #   src/main/export/audit_files.sh --export  <path-to-export>
 #   src/main/export/audit_files.sh --exports <path-to-exports>
 #
-# Output: cache/pipeline/claude/chat/bulk-export/<export>/audit_queries/
+# Output: cache/pipeline/run/claude/chat/bulk-export/<export>/audit_queries/
 
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

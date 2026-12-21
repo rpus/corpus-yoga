@@ -88,6 +88,6 @@
     "data/output/markdown",
     "rsc/sandbox/sandbox.json",
     "rsc/naming/sandbox_upload_names.csv",
-    "cache/browser/rerun"
+    "cache/browser/rebuild"
   ]
 }

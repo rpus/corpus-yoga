@@ -7,7 +7,7 @@ tool calls,.
 
 Group output by conversation under:
 
-    cache/pipeline/claude/chat/bulk-export/<batch>/extracted_files/<ordinal>-<slug>/<path_from_tool>
+    cache/pipeline/run/claude/chat/bulk-export/<batch>/extracted_files/<ordinal>-<slug>/<path_from_tool>
 
 where <ordinal>-<slug> is the canonical conversation name from markdown_projection.ordered()
 (created_at order, 1-based) — the same name used by the atomised json/ and the timeline.

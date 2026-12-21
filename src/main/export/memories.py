@@ -10,7 +10,7 @@ keying (cf. library.py):
 
     data/output/memories/<batch snapshot time, ISO-8601 UTC>.json   (verbatim memories.json)
 
-Per pipeline collate, every batch's archived memory state (cache/pipeline/claude/chat/bulk-export/<batch>/memories/,
+Per pipeline collate, every batch's archived memory state (cache/pipeline/run/claude/chat/bulk-export/<batch>/memories/,
 written by archive_components.py) is deposited under its batch timestamp unless
 the nearest earlier deposit already carries identical content — so an unchanged
 memory costs nothing, a rewrite is preserved forever, and a reverted-then-back
@@ -28,7 +28,7 @@ export.
 
 Usage (a step of the export collate's tail, src/main/export/run.sh's run_tail, after the per-batch steps):
     src/run_python_script.sh src/main/export/memories.py \
-      [--export-cache cache/pipeline/claude/chat/bulk-export] [--memories-output data/output/memories] \
+      [--export-cache cache/pipeline/run/claude/chat/bulk-export] [--memories-output data/output/memories] \
       [--markdown data/output/markdown/claude/chat/memories]
 """
 import csv

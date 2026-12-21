@@ -222,7 +222,7 @@ def check_committed_tree(run) -> None:
     fact, so the shape is /Users/ alone. The declared machine names in
     rsc/machine/machines.csv are vocabulary, not machine facts (the one exemption).
     Committed files only: code tier."""
-    roots = ['cache', 'data', 'ext', 'fetch', 'logs', 'stage', 'tmp', 'machine-name.txt']
+    roots = ['cache', 'data', 'ext', 'fetch', 'logs', 'pycache', 'stage', 'tmp', 'machine-name.txt']
     tracked = subprocess.run(['git', '-C', str(REPO_ROOT), 'ls-files', '--cached', '--'] + roots,
                              capture_output=True, text=True).stdout.split()
     unignored = [r for r in roots
@@ -516,6 +516,46 @@ def check_table_widths(run) -> None:
         uneven += [f'{rel}:{number} holds {len(row)} of {len(rows[0])}' for number, row in enumerate(rows, 1) if row and len(row) != len(rows[0])]
     run(f"tree: every row of a tracked table holds its header's fields ({len(tables) - 1} tables)",
         not uneven, '; '.join(uneven) or None, check='tree.a_table_row_holds_its_header_fields')
+
+
+@check(tier='code', says=('cache.levels_name_a_command_and_its_verb', 'cache.clean_keeps_what_the_layout_types'),
+       on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])
+def check_cache_clean(run) -> None:
+    """corpus-yoga cache offers to remove whatever stands where no row of rsc/layout.csv types it
+    (issues/1333): in a scratch checkout holding a verb's own address, the pipeline run's, and what
+    a former layout left - a command's level with no verb, a verb's name no command holds, a
+    pipeline's name where a verb stands - it names the residue as orphans, and nothing typed."""
+    import importlib
+    import shutil
+    import tempfile
+    layout = importlib.import_module('layout.layout')
+    named = layout.commands()
+    untyped = [row.path for row in layout.rows() if row.segments[0] == 'cache' and len(row.segments) > 1
+               and not (len(row.segments) >= 3 and (row.segments[1:3] == ('<command>', '<verb>') or row.segments[2] in named.get(row.segments[1], set())))]
+    run('cache: every row of rsc/layout.csv beneath cache/ stands at cache/<command>/<verb>/', not untyped,
+        f'{", ".join(untyped)} stand(s) at no command and verb' if untyped else None, check='cache.levels_name_a_command_and_its_verb')
+    planted = {'cache/browser/rebuild/a': False, 'cache/pipeline/run/claude/a': False, 'cache/site/data.json': True,
+               'cache/browser/rerun/a': True, 'cache/pipeline/agent/a': True, 'cache/no-such-command/a': True}
+    with tempfile.TemporaryDirectory() as scratch:
+        room = Path(scratch).resolve()
+        subprocess.run(['git', 'init', '-q', str(room)], check=True, env=planted_environment())
+        for name in ('src', 'rsc', 'corpus-yoga', 'pyrightconfig.json'):
+            (room / name).symlink_to(REPO_ROOT / name)
+        shutil.copy(REPO_ROOT / '.gitignore', room / '.gitignore')
+        for path in planted:
+            (room / path).parent.mkdir(parents=True, exist_ok=True)
+            (room / path).write_text('held\n')
+        environment = {name: value for name, value in os.environ.items() if not name.startswith('CORPUS_YOGA_') and not name.startswith('GIT_')}
+        environment |= {'CORPUS_YOGA_ROOT': str(room), 'CORPUS_YOGA_VENV': sys.prefix}
+        said = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'cache' / 'cache.py')],
+                              capture_output=True, text=True, env=environment, timeout=120)
+    named = {line.strip().rstrip(':') for line in said.stdout.split('orphans:', 1)[-1].split('now:', 1)[0].splitlines()
+             if line.startswith('  ') and not line.startswith('    ')} if 'orphans:' in said.stdout else set()
+    wrong = sorted(path for path, residue in planted.items() if residue != any(path == n or path.startswith(n + '/') for n in named))
+    ok = said.returncode == 0 and not wrong
+    run('cache: corpus-yoga cache names as orphans what no row of rsc/layout.csv types, and nothing it types',
+        ok, None if ok else (f'the status failed: {said.stderr.strip()[-200:]}' if said.returncode else f'misjudged {wrong}; it named {sorted(named)}'),
+        check='cache.clean_keeps_what_the_layout_types')
 
 
 @check(tier='code', says=('layout.effects_stand_under_a_row', 'layout.gitignore_anchors_the_roots', 'layout.status_names_the_undeclared'),

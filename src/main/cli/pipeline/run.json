@@ -35,11 +35,11 @@
     "machine-name.txt"
   ],
   "w": [
-    "cache/pipeline/claude/chat/API-capture",
-    "cache/pipeline/gemini/chat/DOM-capture",
-    "cache/pipeline/claude/chat/bulk-export",
-    "cache/pipeline/claude/code/machine-transport",
-    "cache/pipeline/gemini/code/machine-transport",
+    "cache/pipeline/run/claude/chat/API-capture",
+    "cache/pipeline/run/gemini/chat/DOM-capture",
+    "cache/pipeline/run/claude/chat/bulk-export",
+    "cache/pipeline/run/claude/code/machine-transport",
+    "cache/pipeline/run/gemini/code/machine-transport",
     "stage/rehearsal.json",
     "stage/data/output",
     "stage/cache",

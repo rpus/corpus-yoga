@@ -22,9 +22,9 @@ stage/logs/,machine-local,the rehearsal's run's record,until the next rehearsal 
 stage/tmp/,machine-local,"the rehearsal's run's working files",until the run ends
 stage/rehearsal.json,machine-local,the rehearsal record - what the last rehearsal saw and judged,until the next rehearsal replaces it
 cache/,machine-local,what the commands derive from the committed tree and the store,until each producer rebuilds it
-cache/python/,machine-local,"the bytecode of every module a python the launcher starts imports, never beside the sources",until python writes it again
-cache/pipeline/,machine-local,"each unit's run output, at that unit's input address",until corpus-yoga pipeline run rebuilds it
-cache/<command>/,machine-local,"what a command derives from the committed tree and the store, named for the command that writes it",until that command rebuilds it
+cache/<command>/<verb>/,machine-local,"what a verb derives from the committed tree and the store, at the verb's own address",until that verb rebuilds it
+cache/pipeline/run/,machine-local,"each unit's run output, at that unit's input address",until corpus-yoga pipeline run rebuilds it
 logs/,machine-local,each act's record,until corpus-yoga logs clean removes it
 logs/<command>/<verb>/,machine-local,"each act's record, stamped",until corpus-yoga logs clean removes it
+pycache/,machine-local,"the bytecode of every module a python the launcher starts imports, never beside the sources",until python writes it again
 tmp/,machine-local,"what lasts one run - each working file, directory or worktree a run keeps, empty when nothing runs",until the run ends

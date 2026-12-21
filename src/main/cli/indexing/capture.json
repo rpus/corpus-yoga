@@ -32,7 +32,7 @@
     "rsc/site/index.template.html"
   ],
   "w": [
-    "cache/indexing",
+    "cache/indexing/capture",
     "data/output/indexing/capture"
   ]
 }

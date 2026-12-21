@@ -61,7 +61,7 @@ def api_by_uuid(captures_dir):
 
 def bulk_by_uuid(batch_dir):
     """The bulk side, read from the per-conversation json/ pieces project_markdown atomised out of
-    the array (cache/pipeline/claude/chat/bulk-export/<batch>/json/) -- the 24 MB array itself is never re-read here."""
+    the array (cache/pipeline/run/claude/chat/bulk-export/<batch>/json/) -- the 24 MB array itself is never re-read here."""
     json_dir = tier.cache_of(batch_dir) / 'json'
     if not json_dir.is_dir():
         sys.exit(f"no atomised json/ at {json_dir}; "

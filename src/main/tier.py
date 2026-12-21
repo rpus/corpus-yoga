@@ -78,20 +78,26 @@ LOGS = REPO / 'logs' / 'test' / 'run' / os.environ[GATE_CHECK] if os.environ.get
 
 
 def datum_address(rel: Path) -> Path:
-    """An input's address under cache/pipeline, from its path under the input tree: the path
+    """An input's address under cache/pipeline/run, from its path under the input tree: the path
     itself, a session's .jsonl dropped - src/main/tier.sh's cache_of derives the same."""
     return rel.with_suffix('') if rel.suffix == '.jsonl' else rel
 
 
+def verb_cache(command: str, verb: str) -> Path:
+    """What a verb derives is kept at cache/<command>/<verb>/ (issues/1333): every level of the
+    cache names a command or one of its verbs, so no two kinds of name share an address."""
+    return CACHE / command / verb
+
+
 def cache_of(path) -> Path:
-    """What the run derives from an input lives at the input's own address under cache/pipeline
+    """What the run derives from an input lives at the input's own address under cache/pipeline/run
     (issues/1192): the path under the input tree - the store's, or the stage's - re-rooted, so
     that an input and its outputs are one relative path under two roots."""
     path = Path(path)
     for root in (DATA / 'input', STAGE_INPUT):
         for under, base in ((path, root), (path.resolve(), root.resolve())):
             if under.is_relative_to(base):
-                return CACHE / 'pipeline' / datum_address(under.relative_to(base))
+                return verb_cache('pipeline', 'run') / datum_address(under.relative_to(base))
     raise ValueError(f'{path} is under no input tree')
 
 

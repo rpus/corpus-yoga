@@ -111,7 +111,7 @@ corpus-yoga pipeline run agent   data/input/claude/code/machine-transport/<machi
 
 (agent converts each `.jsonl` before validating, so its runnable item is the project.)
 
-Read the validation log in `cache/pipeline/<provider>/<channel>/<capture>/<unit>/validation/<schema>/vN.log` - the unit's own input address under `cache/pipeline/`.
+Read the validation log in `cache/pipeline/run/<provider>/<channel>/<capture>/<unit>/validation/<schema>/vN.log` - the unit's own input address under `cache/pipeline/run/`.
 
 A log, and the rehearsal's record, hold one fault per datum: the validator stops at the
 first. The survey holds every fault of every datum of the union - each fault admitted in a
@@ -361,7 +361,7 @@ read through the parser generated from `rsc/rpus/grammar/TypeScript` into the fl
 shape upstream's generator would give it, one stated rule per TypeScript form
 (`src/main/mcp/generation.py`), composed over the extends clauses and tagged by
 the categories `src/main/mcp/extraction.py` reads (issues/581, issues/595; the two tables
-faced under `cache/mcp/`, `rsc/cache_io.csv`) - and from the hand-written tables
+faced under `cache/mcp/derive/`, `rsc/cache_io.csv`) - and from the hand-written tables
 beside the version file: `rsc/schema/mcp/2026-07-28/mcpMessage/description.csv` (house
 text for the definitions schema.ts leaves without a JSDoc),
 `rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv` (the definitions no message
@@ -379,7 +379,7 @@ from the constant schema.ts exports). Every definition's description ends with i
 layer, the bare `corpus-yoga mcp` reports the partition and the additions, and a
 definition the rule cannot place, or an addition row that fits neither reading,
 refuses the derivation. The derive also writes the factoring's two faces under
-`cache/mcp/` (`src/main/mcp/face.py`, issues/605): the consumer face, every
+`cache/mcp/derive/` (`src/main/mcp/face.py`, issues/605): the consumer face, every
 definition flat and open, which a party validates what it receives against, and
 the producer face, flat and closed, which it validates what it sends against -
 each holding its law by construction, and each held derivable and valid draft-04
@@ -414,7 +414,7 @@ from committed files only:
 - **leisurely, advisory → `join.csv`**: the naive name scan (definition names in
   ≥2 families' latest versions) surfaces SHARED NAMES — the question, of which
   `name_collision` (the false friend) is one possible answer — and `corpus-yoga metamodel derive`
-  renders them pre-filled at `cache/metamodel/shared_name_candidates.csv` (path cells
+  renders them pre-filled at `cache/metamodel/derive/shared_name_candidates.csv` (path cells
   computed; `identical` proposed where the shapes are structurally equal, editable);
   a human disposes each by pasting the row into `join.csv` with its
   `relationship` kind, so an "ignore" is a row too and zero means disposed. The kinds

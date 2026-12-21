@@ -3,16 +3,16 @@ archive_components.py — copy the non-conversation components of a bulk export
 (memories.json, projects/, users.json) verbatim into the batch's cache/ directory.
 
 A bulk export is a synchronised snapshot of FOUR components. The pipeline
-derives everything conversations-related into cache/pipeline/claude/chat/bulk-export/<batch>/ (json/,
+derives everything conversations-related into cache/pipeline/run/claude/chat/bulk-export/<batch>/ (json/,
 markdown/, extracted_*, presentation/), but the other three components used to
 exist only inside data/input/. Copying them beside the derived content makes the cache
 batch directory the complete processed record of the snapshot — one root to
 read, index, or serve any component. Copies are byte-verbatim: these are
 data, not projections (bulk exports are the only log of chat memories).
 
-    cache/pipeline/claude/chat/bulk-export/<batch>/memories/memories.json
-    cache/pipeline/claude/chat/bulk-export/<batch>/projects/<uuid>.json
-    cache/pipeline/claude/chat/bulk-export/<batch>/users/users.json
+    cache/pipeline/run/claude/chat/bulk-export/<batch>/memories/memories.json
+    cache/pipeline/run/claude/chat/bulk-export/<batch>/projects/<uuid>.json
+    cache/pipeline/run/claude/chat/bulk-export/<batch>/users/users.json
 
 This stage owns those three subtrees (wiped and rewritten each run). A missing
 component in the export is reported and skipped, not an error (older export

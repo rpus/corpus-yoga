@@ -10,7 +10,7 @@
     "data/output/artifacts/claude/chat/downloaded"
   ],
   "w": [
-    "cache/site",
+    "cache/site/build",
     "data/output/site"
   ]
 }
