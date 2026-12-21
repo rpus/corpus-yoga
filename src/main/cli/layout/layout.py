@@ -118,28 +118,48 @@ def _tracked_at(directory: str) -> set[str]:
     return {Path(p).parts[depth] for p in listed if len(Path(p).parts) > depth}
 
 
+def _parents(declared: list[Row]) -> list[str]:
+    """Each directory whose children are declared, one by one - the root, and the parent of each row
+    whose parent holds no placeholder."""
+    return [''] + sorted({'/'.join(r.segments[:-1]) for r in declared if len(r.segments) > 1
+                          and not any(s.startswith('<') for s in r.segments[:-1])})
+
+
+def stands_declared(path: str, declared: list[Row] | None = None, named: dict[str, set[str]] | None = None) -> bool:
+    """Whether a repo-relative path stands where rsc/layout.csv says: each of its leading entries that
+    stands in a directory whose children are declared is named by a row of its own depth, unless git
+    tracks it or an unanchored pattern ignores it - beneath which git, not the table, says."""
+    declared = rows() if declared is None else declared
+    named = commands() if named is None else named
+    parents = set(_parents(declared))
+    patterns = _unanchored()
+    segments = path.strip('/').split('/')
+    for depth in range(1, len(segments) + 1):
+        parent = '/'.join(segments[:depth - 1])
+        if parent not in parents:
+            continue
+        entry = segments[depth - 1]
+        if entry in _tracked_at(parent) or any(fnmatch.fnmatch(entry, p) for p in patterns):
+            return True
+        row = row_of('/'.join(segments[:depth]), declared, named)
+        if row is None or len(row.segments) < depth:
+            return False
+    return row_of(path, declared, named) is not None
+
+
 def undeclared(declared: list[Row] | None = None, named: dict[str, set[str]] | None = None) -> list[str]:
     """Each repo-relative path that stands at the root, or directly within a declared directory whose
     children are declared, and that no row names - neither tracked by git nor ignored by an
     unanchored pattern."""
     declared = rows() if declared is None else declared
     named = commands() if named is None else named
-    patterns = _unanchored()
-    parents = [''] + sorted({'/'.join(r.segments[:-1]) for r in declared if len(r.segments) > 1
-                             and not any(s.startswith('<') for s in r.segments[:-1])})
     found = []
-    for parent in parents:
+    for parent in _parents(declared):
         where = REPO / parent if parent else REPO
         if not where.is_dir():
             continue
-        tracked = _tracked_at(parent)
-        for entry in sorted(where.iterdir()):
-            rel = f'{parent}/{entry.name}' if parent else entry.name
-            if entry.name in tracked or any(fnmatch.fnmatch(entry.name, p) for p in patterns):
-                continue
-            row = row_of(rel, declared, named)
-            if row is None or len(row.segments) < len(rel.split('/')):
-                found.append(rel)
+        found += [rel for entry in sorted(where.iterdir())
+                  if not stands_declared(rel := f'{parent}/{entry.name}' if parent else entry.name, declared, named)]
     return found
 
 

@@ -131,14 +131,28 @@ def _bare(path: str) -> str:
     return path if head in TRACKED_DOT or head in _IGNORED_ROOTS else path.lstrip('./')
 
 
+def pinned() -> set[str]:
+    """Every file an upstream reference project holds verbatim, as its provenance.csv pins it,
+    and each provenance.csv: upstream's words, and the rows naming them - their paths name
+    upstream's tree, never this repository's."""
+    import csv
+    out = set()
+    for provenance in sorted((REPO_ROOT / 'rsc' / 'reference').glob('*/provenance.csv')):
+        out.add(provenance.relative_to(REPO_ROOT).as_posix())
+        with provenance.open(newline='') as fh:
+            out |= {f'{provenance.parent.relative_to(REPO_ROOT).as_posix()}/{row["lineage"]}/{row["file"]}' for row in csv.DictReader(fh)}
+    return out
+
+
 def repo_files() -> list[Path]:
     """Return all scannable source files in the repo."""
     result = []
+    upstream = pinned()
     for f in REPO_ROOT.rglob('*'):
         if not f.is_file():
             continue
         rel = f.relative_to(REPO_ROOT)
-        if str(rel) in SKIP_FILES:
+        if str(rel) in SKIP_FILES or rel.as_posix() in upstream:
             continue
         parts = rel.parts
         if any(part in SKIP_DIRS or (part.startswith('.') and part not in TRACKED_DOT) for part in parts):

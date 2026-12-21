@@ -1,0 +1,22 @@
+{
+  "help": "build the image of rsc/sandbox's current content, tagged by its digest, for corpus-yoga browser rebuild's rerun - Ubuntu 24.04 at the digest its Dockerfile pins, the packages a chat's sandbox held, and the skills rsc/reference/skills holds at their pins",
+  "would": "would build",
+  "modality": "MAY",
+  "args": [],
+  "r": [
+    "rsc/sandbox",
+    "rsc/reference/skills"
+  ],
+  "x": [
+    "docker"
+  ],
+  "sends": {
+    "image-build": {
+      "runs": "docker build",
+      "refused": "fails",
+      "does": [
+        "pulls ubuntu:24.04 at its pinned digest from Docker Hub, installs packages from Ubuntu's archive, PyPI and npm"
+      ]
+    }
+  }
+}

@@ -49,7 +49,17 @@
     "not standing",
     "other bytes",
     "no longer rebuilt",
-    "no Write of the file before the publish, or a call between them names it"
+    "no Write of the file before the publish, or a call between them names it",
+    "an edit the rerun finds its old text {n} times for, which the record answers as {answered}",
+    "failed",
+    "done",
+    "a view the record holds shows line {n} other than the rerun",
+    "a command whose answer differs from the record changed it",
+    "the rerun leaves no file at its path",
+    "other members",
+    "member {member} differs",
+    "never rerun here",
+    "rerun from other inputs"
   ],
   "target": "src/main/cli/library/library.py",
   "calculus": "project",
@@ -75,6 +85,9 @@
     "fetch/claude/artifact/listing.json",
     "data/output/claude/chat/rebuilt",
     "data/output/claude/code/rebuilt",
-    "data/output/markdown"
+    "data/output/markdown",
+    "rsc/sandbox/sandbox.json",
+    "rsc/naming/sandbox_upload_names.csv",
+    "cache/browser/rerun"
   ]
 }

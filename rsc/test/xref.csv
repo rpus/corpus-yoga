@@ -84,7 +84,8 @@ pyrightconfig.json,16,path_str,src/main/cli/agent,Y,"""src/main/cli/agent"","
 pyrightconfig.json,17,path_str,src/main/cli/server,Y,"""src/main/cli/server"","
 pyrightconfig.json,18,path_str,src/main/agent,Y,"""src/main/agent"","
 pyrightconfig.json,19,path_str,src/main/metamodel,Y,"""src/main/metamodel"","
-pyrightconfig.json,22,path_str,src/main/grammar,Y,"""src/main/grammar"","
+pyrightconfig.json,21,path_str,src/main/sandbox,Y,"""src/main/sandbox"","
+pyrightconfig.json,23,path_str,src/main/grammar,Y,"""src/main/grammar"","
 rsc/CALCULUS.md,18,doc,src/main/cli/cli.py,Y,for the corpus-yoga CLI's command table (`calculus_terms()` in `src/main/cli/cli.py`;
 rsc/CALCULUS.md,78,doc,src/main/export/atoms.py,Y,equality of snapshots. (`src/main/export/atoms.py` atomisers.)
 rsc/CALCULUS.md,84,doc,src/main/export/atoms.py,Y,"principle*; user-stated, 2026-07-05). (`src/main/export/atoms.py`, the export's measure; `src/main/corpus.py`'s one read"
@@ -126,7 +127,7 @@ rsc/cache_io.csv,6,path_str,src/test/dev/run.py,Y,"cache/pipeline/claude/chat/up
 rsc/cache_io.csv,7,path_str,src/test/dev/run.py,Y,"cache/pipeline/claude/chat/presented-file,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each revision of "
 rsc/cache_io.csv,8,path_str,src/test/dev/run.py,Y,"cache/pipeline/claude/chat/download-refusal,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each answer cla"
 rsc/cache_io.csv,9,path_str,src/test/dev/run.py,Y,"cache/pipeline/claude/code/download-refusal,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each answer cla"
-rsc/cache_io.csv,17,path_str,src/test/dev/run.py,Y,"cache/test,,corpus-yoga test run,src/test/dev/run.py,per-section replay cache (subject stat-hash + recorded contribution"
+rsc/cache_io.csv,18,path_str,src/test/dev/run.py,Y,"cache/test,,corpus-yoga test run,src/test/dev/run.py,per-section replay cache (subject stat-hash + recorded contribution"
 rsc/layout.csv,3,path_str,src,Y,"src/,committed,the code,as long as git holds it - clone again"
 rsc/layout.csv,5,path_str,rsc,Y,"rsc/,committed,the declarations, registries and expectations the code reads,as long as git holds it - clone again"
 rsc/machine/README.md,15,doc,src/main/machine.py,Y,"`src/main/machine.py` reads both and is a library, not a command: `machines()` and"
@@ -691,8 +692,15 @@ rsc/reference/mcp/2026-07-28/CHANGELOG.md,21,history,rsc/schema/mcp/mcpMessage/u
 rsc/reference/mcp/README.md,17,doc,src/main/mcp/derivation.json,Y,family re-derived (`src/main/mcp/derivation.json` names the lineage). The dev gate
 rsc/reference/mcp/README.md,24,doc,rsc/schema/mcp/2026-07-28/mcpMessage,Y,"`rsc/schema/mcp/2026-07-28/mcpMessage` from it, and `corpus-yoga mcp reproduce` witnesses"
 rsc/reference/mcp/generate.md,39,doc,src/main/mcp/reproduce.sh,Y,`corpus-yoga mcp reproduce` (`src/main/mcp/reproduce.sh`) runs upstream's own
+rsc/reference/skills/README.md,8,doc,rsc/sandbox/Dockerfile,Y,"the skills held. The image `rsc/sandbox/Dockerfile` builds copies them, changelogs left out, so"
+rsc/reference/skills/README.md,15,doc,rsc/reference/skills/docx/scripts/office/unpack.py,Y,`rsc/reference/skills/docx/scripts/office/unpack.py` and its `pack.py` - which the held chats
+rsc/reference/skills/README.md,36,doc,rsc/sandbox/README.md,Y,3. Follow `rsc/sandbox/README.md`'s steps from the build: the rerun's counts decide.
 rsc/rpus/documenter.json,2,$schema,rsc/rpus/documenter.json,Y,"""$schema"": ""./documenter.json"","
 rsc/rpus/documenter.json,2,path_str,rsc/rpus/documenter.json,Y,"""$schema"": ""./documenter.json"","
+rsc/sandbox/README.md,41,doc,rsc/reference/skills,Y,"| skills | `rsc/reference/skills`, held at the last upstream commit holding `rsc/reference/skills/docx/scripts/office/un"
+rsc/sandbox/README.md,41,doc,rsc/reference/skills/docx/scripts/office/unpack.py,Y,"| skills | `rsc/reference/skills`, held at the last upstream commit holding `rsc/reference/skills/docx/scripts/office/un"
+rsc/sandbox/README.md,61,doc,rsc/reference/skills/README.md,Y,"2. Change the line (or the pin, as `rsc/reference/skills/README.md` says), here and in the"
+rsc/sandbox/sandbox.json,3,path_str,rsc/sandbox/Dockerfile,Y,"""dockerfile"": ""rsc/sandbox/Dockerfile"","
 rsc/schema/WORKFLOW.md,22,doc,src/main/corpus.py,Y,"`src/main/corpus.py`) lets it replace the held one, the held copy where the relation"
 rsc/schema/WORKFLOW.md,24,doc,src/main/export/atoms.py,Y,"contains by its kind's measure (an export's atoms, `src/main/export/atoms.py`, held whole"
 rsc/schema/WORKFLOW.md,25,doc,src/main/corpus.py,Y,within a later export; `held_twice` in `src/main/corpus.py` names it). Every datum of the
@@ -1023,7 +1031,7 @@ src/main/cli/agent/pull.json,26,path_str,rsc/naming/checkout_paths.csv,Y,"""rsc/
 src/main/cli/agent/transport.py,24,comment,rsc/provider/providers.csv,Y,The registry (rsc/provider/providers.csv) declares a provider; the adapter's
 src/main/cli/agent/transport.py,99,comment,rsc/naming/checkout_paths.csv,Y,"rsc/naming/checkout_paths.csv declares them, ~ read as this machine's home (issues/1058)."
 src/main/cli/browser/account.py,276,comment,src/main/browser/pipeline.json,Y,(src/main/browser/pipeline.json) whose unit is called so - the one home of its address.
-src/main/cli/browser/browser.json,96,path_str,src/main/cli/browser/browser.sh,Y,"""target"": ""src/main/cli/browser/browser.sh"","
+src/main/cli/browser/browser.json,98,path_str,src/main/cli/browser/browser.sh,Y,"""target"": ""src/main/cli/browser/browser.sh"","
 src/main/cli/browser/browser.sh,30,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/cli/browser/browser.sh,32,comment,src/main/cli/parse_argv.sh,Y,# shellcheck source=src/main/cli/parse_argv.sh
 src/main/cli/browser/browser.sh,34,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
@@ -1040,6 +1048,8 @@ src/main/cli/browser/capture.sh,17,comment,src/main/cli/browser/capture.sh,Y,#  
 src/main/cli/browser/capture.sh,18,comment,src/main/cli/browser/capture.sh,Y,#   src/main/cli/browser/capture.sh --provider gemini --id <id>
 src/main/cli/browser/capture.sh,24,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/cli/browser/capture.sh,56,call,src/main/cli/browser/capture.py,Y,"caffeinate -dim ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/capture.py"" \"
+src/main/cli/browser/rebuild.json,13,path_str,rsc/sandbox,Y,"""rsc/sandbox"","
+src/main/cli/browser/rebuild.json,14,path_str,rsc/naming/sandbox_upload_names.csv,Y,"""rsc/naming/sandbox_upload_names.csv"""
 src/main/cli/calculus/calculus.json,4,path_str,rsc/CALCULUS.md,Y,"""target"": ""rsc/CALCULUS.md"","
 src/main/cli/cli.py,4,comment,src/main/cli/README.md,Y,Two curated tables are the interface (format: src/main/cli/README.md): src/main/cli/
 src/main/cli/cli.py,14,comment,rsc/CALCULUS.md,Y,The table also speaks the calculus: each row cites the rsc/CALCULUS.md
@@ -1106,8 +1116,12 @@ src/main/cli/layout/layout.json,19,path_str,src/main/cli/layout/layout.py,Y,"""t
 src/main/cli/layout/layout.json,23,path_str,rsc/layout.csv,Y,"""rsc/layout.csv"","
 src/main/cli/layout/layout.py,2,comment,rsc/layout.csv,Y,"layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.csv declares them"
 src/main/cli/layout/layout.py,8,comment,rsc/layout.csv,Y,"rsc/layout.csv is the layout's one home: a row per directory (or file), its tier, what it holds and"
-src/main/cli/library/library.json,54,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
+src/main/cli/layout/layout.py,129,comment,rsc/layout.csv,Y,Whether a repo-relative path stands where rsc/layout.csv says: each of its leading entries that
+src/main/cli/library/library.json,64,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
+src/main/cli/library/library.json,89,path_str,rsc/sandbox/sandbox.json,Y,"""rsc/sandbox/sandbox.json"","
+src/main/cli/library/library.json,90,path_str,rsc/naming/sandbox_upload_names.csv,Y,"""rsc/naming/sandbox_upload_names.csv"","
 src/main/cli/library/library.py,48,comment,rsc/naming/library_dir_vintages.csv,Y,rsc/naming/library_dir_vintages.csv.
+src/main/cli/library/rerun.py,81,comment,rsc/sandbox/sandbox.json,Y,What differs between two makings of a file beyond the latitude rsc/sandbox/sandbox.json
 src/main/cli/mcp/derive.json,8,path_str,src/main/mcp/derivation.json,Y,"""src/main/mcp/derivation.json"","
 src/main/cli/mcp/mcp.json,27,path_str,src/main/mcp/mcp.py,Y,"""target"": ""src/main/mcp/mcp.py"","
 src/main/cli/mcp/mcp.json,32,path_str,src/main/mcp/derivation.json,Y,"""src/main/mcp/derivation.json"","
@@ -1156,9 +1170,16 @@ src/main/cli/readings.md,11,doc,rsc/schema/indexing/semanticConcepts,Y,- `inferr
 src/main/cli/readings.md,14,doc,rsc/schema/indexing/chatCategories,Y,- `inferred-chat-categories.json` — `rsc/schema/indexing/chatCategories/`; id-keyed so
 src/main/cli/readings.md,15,doc,rsc/site/index.template.html,Y,identity survives renumbering; the palette is authored in `rsc/site/index.template.html`.
 src/main/cli/reference/fetch.json,7,path_str,rsc/reference,Y,"""rsc/reference"""
-src/main/cli/reference/reference.json,12,path_str,src/main/reference/reference.py,Y,"""target"": ""src/main/reference/reference.py"","
-src/main/cli/reference/reference.json,16,path_str,rsc/reference,Y,"""rsc/reference"","
+src/main/cli/reference/reference.json,13,path_str,src/main/reference/reference.py,Y,"""target"": ""src/main/reference/reference.py"","
+src/main/cli/reference/reference.json,17,path_str,rsc/reference,Y,"""rsc/reference"","
 src/main/cli/root.schema.json,30,$ref,src/main/cli/argument.schema.json,Y,"""$ref"": ""argument.schema.json"""
+src/main/cli/sandbox/build.json,7,path_str,rsc/sandbox,Y,"""rsc/sandbox"","
+src/main/cli/sandbox/build.json,8,path_str,rsc/reference/skills,Y,"""rsc/reference/skills"""
+src/main/cli/sandbox/prune.json,7,path_str,rsc/sandbox,Y,"""rsc/sandbox"","
+src/main/cli/sandbox/prune.json,8,path_str,rsc/reference/skills,Y,"""rsc/reference/skills"""
+src/main/cli/sandbox/sandbox.json,15,path_str,src/main/sandbox/sandbox.py,Y,"""target"": ""src/main/sandbox/sandbox.py"","
+src/main/cli/sandbox/sandbox.json,18,path_str,rsc/sandbox,Y,"""rsc/sandbox"","
+src/main/cli/sandbox/sandbox.json,19,path_str,rsc/reference/skills,Y,"""rsc/reference/skills"""
 src/main/cli/server/ensure-assets.json,7,path_str,src/main/cli/server/serve_assets.txt,Y,"""src/main/cli/server/serve_assets.txt"""
 src/main/cli/server/serve_markdown.py,31,comment,src/main/cli/status/status.sh,Y,source shared by ensure_assets (fetch) and src/main/cli/status/status.sh (report).
 src/main/cli/server/serve_markdown.py,25,comment,src/main/cli/status/status.sh,Y,# visible and src/main/cli/status/status.sh can report against the same source.
@@ -1412,6 +1433,7 @@ src/main/reply.py,16,comment,src/main/reply.py,Y,src/run_python_script.sh src/ma
 src/main/report.sh,4,comment,src/main/reply.py,Y,"# status read after the act and the effect (src/main/reply.py); where no launcher asked - an inner invocation, a step of"
 src/main/report.sh,5,comment,src/main/facts.py,Y,"# verb - the effect line is printed as the last line. Through src/main/facts.py, so that"
 src/main/requirement.sh,2,comment,src/requirements.txt,Y,"# requirement.sh — what the venv holds of src/requirements.txt, read from each installed"
+src/main/sandbox/sandbox.py,2,comment,rsc/sandbox/sandbox.json,Y,"sandbox.py - the container a chat's calls are rerun in (issues/1318), as rsc/sandbox/sandbox.json"
 src/main/schema_fragment.py,6,comment,src/run_python_script.sh,Y,"src/run_python_script.sh src/main/schema_fragment.py ""#/definitions/MessageFile"" rsc/schema/export/claude/conversations/"
 src/main/schema_fragment.py,6,comment,src/main/schema_fragment.py,Y,"src/run_python_script.sh src/main/schema_fragment.py ""#/definitions/MessageFile"" rsc/schema/export/claude/conversations/"
 src/main/schema_occurrences.py,7,comment,src/run_python_script.sh,Y,"src/run_python_script.sh src/main/schema_occurrences.py ""#/definitions/MessageFile"" \"
@@ -1487,131 +1509,131 @@ src/test/dev/check/join.py,132,path_str,rsc/schema,Y,"@check(tier='schema', on=[
 src/test/dev/check/join.py,132,path_str,rsc/metamodel,Y,"@check(tier='schema', on=['rsc/schema', 'rsc/metamodel', 'src'], says=("
 src/test/dev/check/join.py,36,comment,src/main/latest.py,Y,# resolved against its latest version or lineage (src/main/latest.py). No per-column
 src/test/dev/check/pipeline.py,75,path_str,rsc/schema/agent,Y,schema_root = 'rsc/schema/agent/'
-src/test/dev/check/pipeline.py,102,comment,rsc/cache_io.csv,Y,"The declared cache/ IO registry (rsc/cache_io.csv) must not lie: it parses, it"
-src/test/dev/check/pipeline.py,162,comment,src/main/export/accumulate.py,Y,The shared accumulate operation (src/main/export/accumulate.py) obeys
-src/test/dev/check/pipeline.py,163,comment,rsc/CALCULUS.md,Y,the contract rsc/CALCULUS.md states: deposit iff
-src/test/dev/check/pipeline.py,1242,comment,src/main/cli/browser/claude/doc.py,Y,"A captured Doc version as src/main/cli/browser/claude/doc.py writes it: the read answer, the"
-src/test/dev/check/pipeline.py,1460,comment,src/main/cli/browser/claude/page.py,Y,A captured page version as src/main/cli/browser/claude/page.py writes it: the open request's
+src/test/dev/check/pipeline.py,103,comment,rsc/cache_io.csv,Y,"The declared cache/ IO registry (rsc/cache_io.csv) must not lie: it parses, it"
+src/test/dev/check/pipeline.py,174,comment,src/main/export/accumulate.py,Y,The shared accumulate operation (src/main/export/accumulate.py) obeys
+src/test/dev/check/pipeline.py,175,comment,rsc/CALCULUS.md,Y,the contract rsc/CALCULUS.md states: deposit iff
+src/test/dev/check/pipeline.py,1254,comment,src/main/cli/browser/claude/doc.py,Y,"A captured Doc version as src/main/cli/browser/claude/doc.py writes it: the read answer, the"
+src/test/dev/check/pipeline.py,1472,comment,src/main/cli/browser/claude/page.py,Y,A captured page version as src/main/cli/browser/claude/page.py writes it: the open request's
 src/test/dev/check/pipeline.py,19,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/browser', 'src/main/export', 'src/main/agent'], says=("
 src/test/dev/check/pipeline.py,19,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/browser', 'src/main/export', 'src/main/agent'], says=("
 src/test/dev/check/pipeline.py,19,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/browser', 'src/main/export', 'src/main/agent'], says=("
 src/test/dev/check/pipeline.py,19,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/browser', 'src/main/export', 'src/main/agent'], says=("
 src/test/dev/check/pipeline.py,93,path_str,rsc/cache_io.csv,Y,"@check(tier='code', on=['src', 'rsc/cache_io.csv'], says=("
-src/test/dev/check/pipeline.py,205,path_str,src/main,Y,"@check(tier='code', on=['src/main'], says=('pipeline.run_reads_one_unit',))"
-src/test/dev/check/pipeline.py,265,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/declared_parser.py', 'src/main/cli/cli.py'], says=('pipeline.rehea"
-src/test/dev/check/pipeline.py,265,path_str,src/declared_parser.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/declared_parser.py', 'src/main/cli/cli.py'], says=('pipeline.rehea"
-src/test/dev/check/pipeline.py,265,path_str,src/main/cli/cli.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/declared_parser.py', 'src/main/cli/cli.py'], says=('pipeline.rehea"
-src/test/dev/check/pipeline.py,294,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/steps.sh', 'src/main/browser', 'src/main/export', 'src/main/a"
-src/test/dev/check/pipeline.py,294,path_str,src/main/steps.sh,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/steps.sh', 'src/main/browser', 'src/main/export', 'src/main/a"
-src/test/dev/check/pipeline.py,294,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/steps.sh', 'src/main/browser', 'src/main/export', 'src/main/a"
-src/test/dev/check/pipeline.py,294,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/steps.sh', 'src/main/browser', 'src/main/export', 'src/main/a"
-src/test/dev/check/pipeline.py,294,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/steps.sh', 'src/main/browser', 'src/main/export', 'src/main/a"
-src/test/dev/check/pipeline.py,312,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/corpus.py'], says=('pipeline.unit_cache_at_its"
-src/test/dev/check/pipeline.py,312,path_str,src/main/tier.sh,Y,"@check(tier='code', on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/corpus.py'], says=('pipeline.unit_cache_at_its"
-src/test/dev/check/pipeline.py,312,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/corpus.py'], says=('pipeline.unit_cache_at_its"
-src/test/dev/check/pipeline.py,357,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/browser', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('p"
-src/test/dev/check/pipeline.py,357,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/browser', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('p"
-src/test/dev/check/pipeline.py,357,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/browser', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('p"
-src/test/dev/check/pipeline.py,402,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py'], says=('pipeline.status_offers_collate_"
-src/test/dev/check/pipeline.py,402,path_str,src/main/validation_audit.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py'], says=('pipeline.status_offers_collate_"
-src/test/dev/check/pipeline.py,446,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.st"
-src/test/dev/check/pipeline.py,446,path_str,src/main/validation_audit.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.st"
-src/test/dev/check/pipeline.py,446,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.st"
-src/test/dev/check/pipeline.py,473,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.co"
-src/test/dev/check/pipeline.py,473,path_str,src/main/validation_audit.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.co"
-src/test/dev/check/pipeline.py,473,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.co"
-src/test/dev/check/pipeline.py,503,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/corpus.py'], says=('pipeline."
-src/test/dev/check/pipeline.py,503,path_str,src/main/validation_audit.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/corpus.py'], says=('pipeline."
-src/test/dev/check/pipeline.py,503,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/corpus.py'], says=('pipeline."
-src/test/dev/check/pipeline.py,520,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/browser', 'src/main/validation_audit.py', 'src/main/project_markdown.py'], says=('pipe"
-src/test/dev/check/pipeline.py,520,path_str,src/main/validation_audit.py,Y,"@check(tier='code', on=['src/main/browser', 'src/main/validation_audit.py', 'src/main/project_markdown.py'], says=('pipe"
-src/test/dev/check/pipeline.py,520,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/browser', 'src/main/validation_audit.py', 'src/main/project_markdown.py'], says=('pipe"
-src/test/dev/check/pipeline.py,554,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/export', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('pi"
-src/test/dev/check/pipeline.py,554,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/export', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('pi"
-src/test/dev/check/pipeline.py,554,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/export', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('pi"
-src/test/dev/check/pipeline.py,599,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/agent', 'src/main/markdown_projection.py'], says=('pipeline.agent_run_renders_each_ses"
-src/test/dev/check/pipeline.py,599,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/agent', 'src/main/markdown_projection.py'], says=('pipeline.agent_run_renders_each_ses"
-src/test/dev/check/pipeline.py,643,path_str,src/main/cli/browser/capture.py,Y,"'src/main/cli/browser/capture.py resolves no prefix: the id typed is the id used', check='capture.prefix_resolves_to_one"
-src/test/dev/check/pipeline.py,631,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('capture.prefix_resolves_to_one',), on=['src/main/cli/browser/capture.py'])"
-src/test/dev/check/pipeline.py,677,path_str,src/main/cli/browser/account.py,Y,'src/main/cli/browser/account.py reads no artifact listing: bare corpus-yoga browser says nothing of the account\'s arti
-src/test/dev/check/pipeline.py,654,path_str,src/main/cli/browser/account.py,Y,"@check(tier='code', says=('browser.artifact_listing_is_sorted',), on=['src/main/cli/browser/account.py', 'src/main/cli/b"
-src/test/dev/check/pipeline.py,654,path_str,src/main/cli/browser/status.py,Y,"@check(tier='code', says=('browser.artifact_listing_is_sorted',), on=['src/main/cli/browser/account.py', 'src/main/cli/b"
-src/test/dev/check/pipeline.py,713,path_str,src/main/cli/browser/account.py,Y,"on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py', 'src/main/cli/browser/fetch.py', 'src/main/hel"
-src/test/dev/check/pipeline.py,713,path_str,src/main/cli/browser/capture.py,Y,"on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py', 'src/main/cli/browser/fetch.py', 'src/main/hel"
-src/test/dev/check/pipeline.py,713,path_str,src/main/cli/browser/fetch.py,Y,"on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py', 'src/main/cli/browser/fetch.py', 'src/main/hel"
-src/test/dev/check/pipeline.py,713,path_str,src/main/held.py,Y,"on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py', 'src/main/cli/browser/fetch.py', 'src/main/hel"
-src/test/dev/check/pipeline.py,714,path_str,src/main/cli/library/library.py,Y,'src/main/cli/library/library.py'])
-src/test/dev/check/pipeline.py,799,path_str,src/main/cli/browser/account.py,Y,"@check(tier='code', says=('browser.page_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli"
-src/test/dev/check/pipeline.py,799,path_str,src/main/cli/browser/capture.json,Y,"@check(tier='code', says=('browser.page_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli"
-src/test/dev/check/pipeline.py,856,path_str,src/main/cli/browser/account.py,Y,"@check(tier='code', says=('browser.uncaptured_listed',), on=['src/main/cli/browser/account.py', 'src/main/cli/status/sta"
-src/test/dev/check/pipeline.py,856,path_str,src/main/cli/status/status.sh,Y,"@check(tier='code', says=('browser.uncaptured_listed',), on=['src/main/cli/browser/account.py', 'src/main/cli/status/sta"
-src/test/dev/check/pipeline.py,939,path_str,src/main/cli/browser/claude/page.py,Y,"'src/main/cli/browser/claude/page.py writes no captured version', check='browser.page_capture_keeps_no_token')"
-src/test/dev/check/pipeline.py,922,path_str,src/main/cli/browser/claude,Y,"@check(tier='code', says=('browser.page_capture_keeps_no_token',), on=['src/main/cli/browser/claude'])"
-src/test/dev/check/pipeline.py,958,path_str,src/main/cli/browser/claude,Y,"@check(tier='code', says=('browser.page_capture_writes_nothing_held',), on=['src/main/cli/browser/claude'])"
-src/test/dev/check/pipeline.py,1115,path_str,src/main/cli/browser/claude/doc.py,Y,"'src/main/cli/browser/claude/doc.py captures no Doc', check='browser.doc_capture_writes_each_tab')"
-src/test/dev/check/pipeline.py,1084,path_str,src/main/cli/browser/claude,Y,"on=['src/main/cli/browser/claude', 'src/main/cli/browser/capture.json'])"
-src/test/dev/check/pipeline.py,1084,path_str,src/main/cli/browser/capture.json,Y,"on=['src/main/cli/browser/claude', 'src/main/cli/browser/capture.json'])"
-src/test/dev/check/pipeline.py,1182,path_str,src/main/cli/browser/account.py,Y,"@check(tier='code', says=('browser.doc_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli/"
-src/test/dev/check/pipeline.py,1182,path_str,src/main/cli/browser/capture.json,Y,"@check(tier='code', says=('browser.doc_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli/"
-src/test/dev/check/pipeline.py,1264,path_str,src/main/browser/pipeline.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
-src/test/dev/check/pipeline.py,1264,path_str,src/main/corpus.py,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
-src/test/dev/check/pipeline.py,1264,path_str,src/main/cli/browser/promote.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
-src/test/dev/check/pipeline.py,1307,path_str,rsc/schema/browser/claude,Y,"absent = [f'rsc/schema/browser/claude/{family} holds no version' for family, path in schema.items() if path is None]"
-src/test/dev/check/pipeline.py,1293,path_str,src/main/browser/claude,Y,"on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
-src/test/dev/check/pipeline.py,1293,path_str,rsc/schema/browser/claude,Y,"on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
-src/test/dev/check/pipeline.py,1358,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,1358,path_str,src/main/browser/run.sh,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,1358,path_str,src/main/cli/library/library.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,1412,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/cli/pipeline/collate.json', 'src/main/folder.py'])"
-src/test/dev/check/pipeline.py,1412,path_str,src/main/cli/pipeline/collate.json,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/cli/pipeline/collate.json', 'src/main/folder.py'])"
-src/test/dev/check/pipeline.py,1412,path_str,src/main/folder.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/cli/pipeline/collate.json', 'src/main/folder.py'])"
-src/test/dev/check/pipeline.py,1472,path_str,src/main/browser/pipeline.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
-src/test/dev/check/pipeline.py,1472,path_str,src/main/corpus.py,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
-src/test/dev/check/pipeline.py,1472,path_str,src/main/cli/browser/promote.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
-src/test/dev/check/pipeline.py,1510,path_str,rsc/schema/browser/claude/openResponse,Y,"False, 'rsc/schema/browser/claude/openResponse holds no version', check='page.open_response_judged')"
-src/test/dev/check/pipeline.py,1499,path_str,src/main/browser/claude,Y,"@check(tier='code', says=('page.open_response_judged',), on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
-src/test/dev/check/pipeline.py,1499,path_str,rsc/schema/browser/claude,Y,"@check(tier='code', says=('page.open_response_judged',), on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
-src/test/dev/check/pipeline.py,1528,path_str,src/main/cli/library/library.py,Y,"@check(tier='code', says=('library.folder_named_as_its_channel_file',), on=['src/main/cli/library/library.py', 'src/main"
-src/test/dev/check/pipeline.py,1528,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', says=('library.folder_named_as_its_channel_file',), on=['src/main/cli/library/library.py', 'src/main"
-src/test/dev/check/pipeline.py,1549,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])"
-src/test/dev/check/pipeline.py,1585,path_str,src/main/cli/browser/claude/api.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
-src/test/dev/check/pipeline.py,1585,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
-src/test/dev/check/pipeline.py,1585,path_str,src/main/validate.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
-src/test/dev/check/pipeline.py,1585,path_str,rsc/schema/browser/claude,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
-src/test/dev/check/pipeline.py,1678,path_str,src/main/corpus.py,Y,"@check(tier='code', says=('promote.id_takes_each_unit_of_its_id',), on=['src/main/corpus.py'])"
-src/test/dev/check/pipeline.py,1714,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('browser.capture_ends_counting_files_not_fetched',), on=['src/main/cli/browser/capture.py'])"
-src/test/dev/check/pipeline.py,1742,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('browser.capture_ends_counting_versions_asked',), on=['src/main/cli/browser/capture.py'])"
-src/test/dev/check/pipeline.py,1771,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_takes_only_its_own_download',), on=['src/main/safari.py'])"
-src/test/dev/check/pipeline.py,1807,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
-src/test/dev/check/pipeline.py,1807,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/page_declaration.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/compare_sources.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/frontier.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/present_corpus.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/rekey_chats.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/corpus_shape.sh,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1922,path_str,src/main/compare_pages.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1963,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,1963,path_str,src/main/browser/run.sh,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,1963,path_str,src/main/cli/library/library.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,2075,path_str,src/main/cli/library/publish.py,Y,on=['src/main/cli/library/publish.py'])
-src/test/dev/check/pipeline.py,2108,path_str,src/main/cli/library/publish.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,2108,path_str,src/main/cli/browser/capture.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,2108,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,2266,path_str,src/main/cli/library/revision.py,Y,on=['src/main/cli/library/revision.py'])
-src/test/dev/check/pipeline.py,2297,path_str,src/main/cli/library/revision.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,2297,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,2297,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,1288,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
-src/test/dev/check/pipeline.py,1495,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
-src/test/dev/check/pipeline.py,761,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py reads no stage beside the store, or no file the library lacks ({e})', check='browser.c"
-src/test/dev/check/pipeline.py,835,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py reads no held version of a page ({e})', check='browser.page_standing_offers_capture')"
-src/test/dev/check/pipeline.py,1218,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py offers no Doc a capture ({e})', check='browser.doc_standing_offers_capture')"
+src/test/dev/check/pipeline.py,217,path_str,src/main,Y,"@check(tier='code', on=['src/main'], says=('pipeline.run_reads_one_unit',))"
+src/test/dev/check/pipeline.py,277,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/declared_parser.py', 'src/main/cli/cli.py'], says=('pipeline.rehea"
+src/test/dev/check/pipeline.py,277,path_str,src/declared_parser.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/declared_parser.py', 'src/main/cli/cli.py'], says=('pipeline.rehea"
+src/test/dev/check/pipeline.py,277,path_str,src/main/cli/cli.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/declared_parser.py', 'src/main/cli/cli.py'], says=('pipeline.rehea"
+src/test/dev/check/pipeline.py,306,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/steps.sh', 'src/main/browser', 'src/main/export', 'src/main/a"
+src/test/dev/check/pipeline.py,306,path_str,src/main/steps.sh,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/steps.sh', 'src/main/browser', 'src/main/export', 'src/main/a"
+src/test/dev/check/pipeline.py,306,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/steps.sh', 'src/main/browser', 'src/main/export', 'src/main/a"
+src/test/dev/check/pipeline.py,306,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/steps.sh', 'src/main/browser', 'src/main/export', 'src/main/a"
+src/test/dev/check/pipeline.py,306,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/steps.sh', 'src/main/browser', 'src/main/export', 'src/main/a"
+src/test/dev/check/pipeline.py,324,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/corpus.py'], says=('pipeline.unit_cache_at_its"
+src/test/dev/check/pipeline.py,324,path_str,src/main/tier.sh,Y,"@check(tier='code', on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/corpus.py'], says=('pipeline.unit_cache_at_its"
+src/test/dev/check/pipeline.py,324,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/corpus.py'], says=('pipeline.unit_cache_at_its"
+src/test/dev/check/pipeline.py,369,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/browser', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('p"
+src/test/dev/check/pipeline.py,369,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/browser', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('p"
+src/test/dev/check/pipeline.py,369,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/browser', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('p"
+src/test/dev/check/pipeline.py,414,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py'], says=('pipeline.status_offers_collate_"
+src/test/dev/check/pipeline.py,414,path_str,src/main/validation_audit.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py'], says=('pipeline.status_offers_collate_"
+src/test/dev/check/pipeline.py,458,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.st"
+src/test/dev/check/pipeline.py,458,path_str,src/main/validation_audit.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.st"
+src/test/dev/check/pipeline.py,458,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.st"
+src/test/dev/check/pipeline.py,485,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.co"
+src/test/dev/check/pipeline.py,485,path_str,src/main/validation_audit.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.co"
+src/test/dev/check/pipeline.py,485,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.co"
+src/test/dev/check/pipeline.py,515,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/corpus.py'], says=('pipeline."
+src/test/dev/check/pipeline.py,515,path_str,src/main/validation_audit.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/corpus.py'], says=('pipeline."
+src/test/dev/check/pipeline.py,515,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/corpus.py'], says=('pipeline."
+src/test/dev/check/pipeline.py,532,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/browser', 'src/main/validation_audit.py', 'src/main/project_markdown.py'], says=('pipe"
+src/test/dev/check/pipeline.py,532,path_str,src/main/validation_audit.py,Y,"@check(tier='code', on=['src/main/browser', 'src/main/validation_audit.py', 'src/main/project_markdown.py'], says=('pipe"
+src/test/dev/check/pipeline.py,532,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/browser', 'src/main/validation_audit.py', 'src/main/project_markdown.py'], says=('pipe"
+src/test/dev/check/pipeline.py,566,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/export', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('pi"
+src/test/dev/check/pipeline.py,566,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/export', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('pi"
+src/test/dev/check/pipeline.py,566,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/export', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('pi"
+src/test/dev/check/pipeline.py,611,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/agent', 'src/main/markdown_projection.py'], says=('pipeline.agent_run_renders_each_ses"
+src/test/dev/check/pipeline.py,611,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/agent', 'src/main/markdown_projection.py'], says=('pipeline.agent_run_renders_each_ses"
+src/test/dev/check/pipeline.py,655,path_str,src/main/cli/browser/capture.py,Y,"'src/main/cli/browser/capture.py resolves no prefix: the id typed is the id used', check='capture.prefix_resolves_to_one"
+src/test/dev/check/pipeline.py,643,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('capture.prefix_resolves_to_one',), on=['src/main/cli/browser/capture.py'])"
+src/test/dev/check/pipeline.py,689,path_str,src/main/cli/browser/account.py,Y,'src/main/cli/browser/account.py reads no artifact listing: bare corpus-yoga browser says nothing of the account\'s arti
+src/test/dev/check/pipeline.py,666,path_str,src/main/cli/browser/account.py,Y,"@check(tier='code', says=('browser.artifact_listing_is_sorted',), on=['src/main/cli/browser/account.py', 'src/main/cli/b"
+src/test/dev/check/pipeline.py,666,path_str,src/main/cli/browser/status.py,Y,"@check(tier='code', says=('browser.artifact_listing_is_sorted',), on=['src/main/cli/browser/account.py', 'src/main/cli/b"
+src/test/dev/check/pipeline.py,725,path_str,src/main/cli/browser/account.py,Y,"on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py', 'src/main/cli/browser/fetch.py', 'src/main/hel"
+src/test/dev/check/pipeline.py,725,path_str,src/main/cli/browser/capture.py,Y,"on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py', 'src/main/cli/browser/fetch.py', 'src/main/hel"
+src/test/dev/check/pipeline.py,725,path_str,src/main/cli/browser/fetch.py,Y,"on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py', 'src/main/cli/browser/fetch.py', 'src/main/hel"
+src/test/dev/check/pipeline.py,725,path_str,src/main/held.py,Y,"on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py', 'src/main/cli/browser/fetch.py', 'src/main/hel"
+src/test/dev/check/pipeline.py,726,path_str,src/main/cli/library/library.py,Y,'src/main/cli/library/library.py'])
+src/test/dev/check/pipeline.py,811,path_str,src/main/cli/browser/account.py,Y,"@check(tier='code', says=('browser.page_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli"
+src/test/dev/check/pipeline.py,811,path_str,src/main/cli/browser/capture.json,Y,"@check(tier='code', says=('browser.page_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli"
+src/test/dev/check/pipeline.py,868,path_str,src/main/cli/browser/account.py,Y,"@check(tier='code', says=('browser.uncaptured_listed',), on=['src/main/cli/browser/account.py', 'src/main/cli/status/sta"
+src/test/dev/check/pipeline.py,868,path_str,src/main/cli/status/status.sh,Y,"@check(tier='code', says=('browser.uncaptured_listed',), on=['src/main/cli/browser/account.py', 'src/main/cli/status/sta"
+src/test/dev/check/pipeline.py,951,path_str,src/main/cli/browser/claude/page.py,Y,"'src/main/cli/browser/claude/page.py writes no captured version', check='browser.page_capture_keeps_no_token')"
+src/test/dev/check/pipeline.py,934,path_str,src/main/cli/browser/claude,Y,"@check(tier='code', says=('browser.page_capture_keeps_no_token',), on=['src/main/cli/browser/claude'])"
+src/test/dev/check/pipeline.py,970,path_str,src/main/cli/browser/claude,Y,"@check(tier='code', says=('browser.page_capture_writes_nothing_held',), on=['src/main/cli/browser/claude'])"
+src/test/dev/check/pipeline.py,1127,path_str,src/main/cli/browser/claude/doc.py,Y,"'src/main/cli/browser/claude/doc.py captures no Doc', check='browser.doc_capture_writes_each_tab')"
+src/test/dev/check/pipeline.py,1096,path_str,src/main/cli/browser/claude,Y,"on=['src/main/cli/browser/claude', 'src/main/cli/browser/capture.json'])"
+src/test/dev/check/pipeline.py,1096,path_str,src/main/cli/browser/capture.json,Y,"on=['src/main/cli/browser/claude', 'src/main/cli/browser/capture.json'])"
+src/test/dev/check/pipeline.py,1194,path_str,src/main/cli/browser/account.py,Y,"@check(tier='code', says=('browser.doc_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli/"
+src/test/dev/check/pipeline.py,1194,path_str,src/main/cli/browser/capture.json,Y,"@check(tier='code', says=('browser.doc_standing_offers_capture',), on=['src/main/cli/browser/account.py', 'src/main/cli/"
+src/test/dev/check/pipeline.py,1276,path_str,src/main/browser/pipeline.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
+src/test/dev/check/pipeline.py,1276,path_str,src/main/corpus.py,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
+src/test/dev/check/pipeline.py,1276,path_str,src/main/cli/browser/promote.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
+src/test/dev/check/pipeline.py,1319,path_str,rsc/schema/browser/claude,Y,"absent = [f'rsc/schema/browser/claude/{family} holds no version' for family, path in schema.items() if path is None]"
+src/test/dev/check/pipeline.py,1305,path_str,src/main/browser/claude,Y,"on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
+src/test/dev/check/pipeline.py,1305,path_str,rsc/schema/browser/claude,Y,"on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
+src/test/dev/check/pipeline.py,1370,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,1370,path_str,src/main/browser/run.sh,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,1370,path_str,src/main/cli/library/library.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,1424,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/cli/pipeline/collate.json', 'src/main/folder.py'])"
+src/test/dev/check/pipeline.py,1424,path_str,src/main/cli/pipeline/collate.json,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/cli/pipeline/collate.json', 'src/main/folder.py'])"
+src/test/dev/check/pipeline.py,1424,path_str,src/main/folder.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/cli/pipeline/collate.json', 'src/main/folder.py'])"
+src/test/dev/check/pipeline.py,1484,path_str,src/main/browser/pipeline.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
+src/test/dev/check/pipeline.py,1484,path_str,src/main/corpus.py,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
+src/test/dev/check/pipeline.py,1484,path_str,src/main/cli/browser/promote.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
+src/test/dev/check/pipeline.py,1522,path_str,rsc/schema/browser/claude/openResponse,Y,"False, 'rsc/schema/browser/claude/openResponse holds no version', check='page.open_response_judged')"
+src/test/dev/check/pipeline.py,1511,path_str,src/main/browser/claude,Y,"@check(tier='code', says=('page.open_response_judged',), on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
+src/test/dev/check/pipeline.py,1511,path_str,rsc/schema/browser/claude,Y,"@check(tier='code', says=('page.open_response_judged',), on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
+src/test/dev/check/pipeline.py,1540,path_str,src/main/cli/library/library.py,Y,"@check(tier='code', says=('library.folder_named_as_its_channel_file',), on=['src/main/cli/library/library.py', 'src/main"
+src/test/dev/check/pipeline.py,1540,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', says=('library.folder_named_as_its_channel_file',), on=['src/main/cli/library/library.py', 'src/main"
+src/test/dev/check/pipeline.py,1561,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])"
+src/test/dev/check/pipeline.py,1597,path_str,src/main/cli/browser/claude/api.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
+src/test/dev/check/pipeline.py,1597,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
+src/test/dev/check/pipeline.py,1597,path_str,src/main/validate.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
+src/test/dev/check/pipeline.py,1597,path_str,rsc/schema/browser/claude,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
+src/test/dev/check/pipeline.py,1690,path_str,src/main/corpus.py,Y,"@check(tier='code', says=('promote.id_takes_each_unit_of_its_id',), on=['src/main/corpus.py'])"
+src/test/dev/check/pipeline.py,1726,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('browser.capture_ends_counting_files_not_fetched',), on=['src/main/cli/browser/capture.py'])"
+src/test/dev/check/pipeline.py,1754,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('browser.capture_ends_counting_versions_asked',), on=['src/main/cli/browser/capture.py'])"
+src/test/dev/check/pipeline.py,1783,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_takes_only_its_own_download',), on=['src/main/safari.py'])"
+src/test/dev/check/pipeline.py,1819,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
+src/test/dev/check/pipeline.py,1819,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/page_declaration.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/compare_sources.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/frontier.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/present_corpus.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/rekey_chats.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/corpus_shape.sh,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1934,path_str,src/main/compare_pages.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1975,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,1975,path_str,src/main/browser/run.sh,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,1975,path_str,src/main/cli/library/library.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,2087,path_str,src/main/cli/library/publish.py,Y,on=['src/main/cli/library/publish.py'])
+src/test/dev/check/pipeline.py,2120,path_str,src/main/cli/library/publish.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,2120,path_str,src/main/cli/browser/capture.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,2120,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,2278,path_str,src/main/cli/library/revision.py,Y,on=['src/main/cli/library/revision.py'])
+src/test/dev/check/pipeline.py,2309,path_str,src/main/cli/library/revision.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,2309,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,2309,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,1300,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
+src/test/dev/check/pipeline.py,1507,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
+src/test/dev/check/pipeline.py,773,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py reads no stage beside the store, or no file the library lacks ({e})', check='browser.c"
+src/test/dev/check/pipeline.py,847,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py reads no held version of a page ({e})', check='browser.page_standing_offers_capture')"
+src/test/dev/check/pipeline.py,1230,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py offers no Doc a capture ({e})', check='browser.doc_standing_offers_capture')"
 src/test/dev/check/room.py,122,comment,rsc/machine/tool.csv,Y,"rsc/machine/tool.csv holds a row for every program a declaration runs, and only for those:"
 src/test/dev/check/room.py,811,comment,rsc/provider/providers.csv,Y,"The provider registry (rsc/provider/providers.csv) parses, and every"
 src/test/dev/check/room.py,849,comment,rsc/test/prepare-commit-msg-hook.sh,Y,rsc/test/prepare-commit-msg-hook.sh - and no code; every commit is made in a `git worktree add` of it
@@ -1778,6 +1800,9 @@ src/test/dev/check/unit.py,1466,comment,rsc/migration/1163.sh,Y,"checkout's layo
 src/test/dev/check/unit.py,1509,comment,rsc/migration/1181.sh,Y,"of the command that writes them, cache/pipeline/<pipeline>, by rsc/migration/1181.sh - the"
 src/test/dev/check/unit.py,1549,comment,rsc/migration/1189.sh,Y,"list - retires with it by rsc/migration/1189.sh (issues/1189), each counted in lines and bytes on"
 src/test/dev/check/unit.py,1586,comment,rsc/migration/1192.sh,Y,unit's own input address under cache/pipeline by rsc/migration/1192.sh - browser's claude and
+src/test/dev/check/unit.py,2527,comment,rsc/sandbox/sandbox.json,Y,Two makings of a file are the same up to the latitude rsc/sandbox/sandbox.json declares for
+src/test/dev/check/unit.py,2566,comment,rsc/naming/sandbox_upload_names.csv,Y,rsc/naming/sandbox_upload_names.csv holds: each space and each dot before the last dot becomes
+src/test/dev/check/unit.py,2599,comment,rsc/sandbox/sandbox.json,Y,"sandbox.started builds from rsc/sandbox/sandbox.json, without docker."
 src/test/dev/check/unit.py,303,path_str,src/main/cli/stage/stage.py,Y,why = ('src/main/cli/stage/stage.py has no promote' if promote is None else
 src/test/dev/check/unit.py,12,path_str,src/main/rehearsal.py,Y,"@check(tier='code', on=['src/main/rehearsal.py', 'src/main/rehearsal.schema.json', 'src/main/corpus.py', 'src/main/tier."
 src/test/dev/check/unit.py,12,path_str,src/main/rehearsal.schema.json,Y,"@check(tier='code', on=['src/main/rehearsal.py', 'src/main/rehearsal.schema.json', 'src/main/corpus.py', 'src/main/tier."
@@ -1904,15 +1929,26 @@ src/test/dev/check/unit.py,2264,path_str,src/main/cli/library,Y,"@check(tier='co
 src/test/dev/check/unit.py,2264,path_str,src/main/cli/browser/rebuild.json,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/rebuild.json'], says=('rebuild.remakes_its_folders"
 src/test/dev/check/unit.py,2331,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/markdown_projection.py'], says=('rebuild.deletes_only_what_it_"
 src/test/dev/check/unit.py,2331,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/markdown_projection.py'], says=('rebuild.deletes_only_what_it_"
-src/test/dev/check/unit.py,2363,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
-src/test/dev/check/unit.py,2363,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
-src/test/dev/check/unit.py,2410,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py'], says=('memories.each_memory_file_is_markdown',))"
-src/test/dev/check/unit.py,2438,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
-src/test/dev/check/unit.py,2472,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2472,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2472,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2472,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2472,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2395,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rerun_untrusts_what_a_diverging_call_changed',))"
+src/test/dev/check/unit.py,2441,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('rebuild.reruns_each_refused_revision',))"
+src/test/dev/check/unit.py,2478,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.offers_each_owed_rerun',))"
+src/test/dev/check/unit.py,2525,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
+src/test/dev/check/unit.py,2525,path_str,src/main/folder.py,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
+src/test/dev/check/unit.py,2525,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
+src/test/dev/check/unit.py,2563,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))"
+src/test/dev/check/unit.py,2563,path_str,rsc/naming,Y,"@check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))"
+src/test/dev/check/unit.py,2579,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/sandbox'], says=('sandbox.names_each_orphaned_image',))"
+src/test/dev/check/unit.py,2595,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
+src/test/dev/check/unit.py,2595,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
+src/test/dev/check/unit.py,2616,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
+src/test/dev/check/unit.py,2616,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
+src/test/dev/check/unit.py,2663,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py'], says=('memories.each_memory_file_is_markdown',))"
+src/test/dev/check/unit.py,2691,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
+src/test/dev/check/unit.py,2725,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2725,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2725,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2725,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2725,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
 src/test/dev/check/unit.py,35,path_str,src/main/rehearsal.py,Y,'src/main/rehearsal.py does not exist: a rehearsal leaves stamped directories under stage/rehearsal '
 src/test/dev/check/unit.py,396,path_str,src/main/corpus.py,Y,"None if not prescribed else f'src/main/corpus.py prints {prescribed[0]}', check='stage.states_are_told_apart')"
 src/test/dev/check/unit.py,743,path_str,src/main/facts.py,Y,"None if effective else 'src/main/facts.py has no would(line, found)' if built is None else f'would gave {built!r}; {empt"
@@ -2005,11 +2041,11 @@ src/test/dev/xref.py,6,comment,rsc/test/xref.csv,Y,are the header of rsc/test/xr
 src/test/dev/xref.py,10,comment,rsc/test/xref.csv,Y,"awk -F, '$5==""N""' rsc/test/xref.csv    # the stale references"
 src/test/dev/xref.py,40,path_str,rsc/test/run.log,Y,"SKIP_FILES = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
 src/test/dev/xref.py,40,path_str,rsc/test/xref.csv,Y,"SKIP_FILES = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
-src/test/dev/xref.py,627,comment,rsc/test/xref.csv,Y,owns the write to rsc/test/xref.csv there (issues/249's check/render/gate
+src/test/dev/xref.py,641,comment,rsc/test/xref.csv,Y,owns the write to rsc/test/xref.csv there (issues/249's check/render/gate
 src/test/dev/xref.py,28,comment,rsc/layout.csv,Y,"# The machine-local roots to skip, as rsc/layout.csv declares them - the layout's one home,"
 src/test/dev/xref.py,50,comment,src/requirements.txt,Y,"# The third-party half comes from the DECLARATION, src/requirements.txt. Its hand-written"
-src/test/dev/xref.py,349,comment,src/main/cli/pipeline/pipeline.sh,Y,# trailing /.. hops (src/main/cli/pipeline/pipeline.sh anchors REPO_ROOT at its parent)
-src/test/dev/xref.py,444,comment,rsc/schema/WORKFLOW.md,Y,"# A changelog is a record, its entries frozen by intent (rsc/schema/WORKFLOW.md) and its dated"
+src/test/dev/xref.py,363,comment,src/main/cli/pipeline/pipeline.sh,Y,# trailing /.. hops (src/main/cli/pipeline/pipeline.sh anchors REPO_ROOT at its parent)
+src/test/dev/xref.py,458,comment,rsc/schema/WORKFLOW.md,Y,"# A changelog is a record, its entries frozen by intent (rsc/schema/WORKFLOW.md) and its dated"
 src/test/usr/agent/debug_code_session_record.py,7,comment,rsc/schema/WORKFLOW.md,Y,cause. Equivalent to running the validation workflow from rsc/schema/WORKFLOW.md steps 1–3
 src/test/usr/agent/debug_code_session_record.py,14,comment,src/test/usr/agent/debug_code_session_record.py,Y,python src/test/usr/agent/debug_code_session_record.py data/input/claude/code/machine-transport/{machine}/{project-slug}
 src/test/usr/agent/debug_code_session_record.py,17,comment,src/test/usr/agent/debug_code_session_record.py,Y,python src/test/usr/agent/debug_code_session_record.py data/input/claude/code/machine-transport/{machine}/{project-slug}
@@ -2035,20 +2071,16 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,rsc/reference/JSONSchema/README.md,Y,
 ,,,rsc/reference/JSONSchema/draft-04/CHANGELOG.md,Y,
 ,,,rsc/reference/mcp/2024-11-05/CHANGELOG.md,Y,
-,,,rsc/reference/mcp/2024-11-05/schema.json,Y,
-,,,rsc/reference/mcp/2024-11-05/schema.ts,Y,
 ,,,rsc/reference/mcp/2025-03-26/CHANGELOG.md,Y,
-,,,rsc/reference/mcp/2025-03-26/schema.json,Y,
-,,,rsc/reference/mcp/2025-03-26/schema.ts,Y,
 ,,,rsc/reference/mcp/2025-06-18/CHANGELOG.md,Y,
-,,,rsc/reference/mcp/2025-06-18/schema.json,Y,
-,,,rsc/reference/mcp/2025-06-18/schema.ts,Y,
 ,,,rsc/reference/mcp/2025-11-25/CHANGELOG.md,Y,
-,,,rsc/reference/mcp/2025-11-25/schema.json,Y,
-,,,rsc/reference/mcp/2025-11-25/schema.ts,Y,
 ,,,rsc/reference/mcp/2026-07-28/CHANGELOG.md,Y,
-,,,rsc/reference/mcp/2026-07-28/schema.json,Y,
 ,,,rsc/reference/mcp/README.md,Y,
+,,,rsc/reference/skills/docx/CHANGELOG.md,Y,
+,,,rsc/reference/skills/frontend-design/CHANGELOG.md,Y,
+,,,rsc/reference/skills/pdf/CHANGELOG.md,Y,
+,,,rsc/reference/skills/reference.json,Y,
+,,,rsc/reference/skills/xlsx/CHANGELOG.md,Y,
 ,,,rsc/rpus/grammar/JSONSchema/imports/JSON.g4,Y,
 ,,,rsc/rpus/grammar/TypeScript/TypeScriptLexer.g4,Y,
 ,,,rsc/rpus/grammar/TypeScript/TypeScriptParser.g4,Y,
@@ -2144,6 +2176,7 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,src/main/cli/indexing/indexing.json,Y,
 ,,,src/main/cli/layout/layout.json,Y,
 ,,,src/main/cli/library/library.json,Y,
+,,,src/main/cli/library/rerun.py,Y,
 ,,,src/main/cli/mcp/derive.json,Y,
 ,,,src/main/cli/mcp/mcp.json,Y,
 ,,,src/main/cli/memories/deposit.json,Y,
@@ -2161,6 +2194,9 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,src/main/cli/pipeline/run.json,Y,
 ,,,src/main/cli/pipeline/status.py,Y,
 ,,,src/main/cli/reference/fetch.json,Y,
+,,,src/main/cli/sandbox/build.json,Y,
+,,,src/main/cli/sandbox/prune.json,Y,
+,,,src/main/cli/sandbox/sandbox.json,Y,
 ,,,src/main/cli/server/build.json,Y,
 ,,,src/main/cli/server/ensure-assets.json,Y,
 ,,,src/main/cli/server/serve_markdown.py,Y,

@@ -1,0 +1,10 @@
+{
+  "upstream": "https://github.com/anthropics/skills",
+  "lineage_folder": "https://api.github.com/repos/anthropics/skills/contents/skills",
+  "lineages": [
+    "docx",
+    "frontend-design",
+    "pdf",
+    "xlsx"
+  ]
+}

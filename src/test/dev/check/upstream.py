@@ -86,7 +86,7 @@ def check_reference(run) -> None:
         run(f'reference: {name}: provenance.csv pins its files', bool(rows),
             None if rows else f'add {provenance.relative_to(REPO_ROOT)} (lineage, file, url, pin, sha256)',
             check='reference.provenance_declared')
-        held = [d.name for d in lineages(project)]
+        held = sorted(d.name for d in project.iterdir() if d.is_dir())
         declared = sorted({r['lineage'] for r in rows})
         undeclared = [d for d in held if d not in declared]
         unheld = [d for d in declared if d not in held]
@@ -94,7 +94,7 @@ def check_reference(run) -> None:
             not undeclared and not unheld,
             None if not undeclared and not unheld else
             '; '.join([f'{project.relative_to(REPO_ROOT)}/{d} has no provenance.csv row' for d in undeclared]
-                      + [f'provenance.csv names {d} but {project.relative_to(REPO_ROOT)}/{d}/schema.json is absent - '
+                      + [f'provenance.csv names {d} but {project.relative_to(REPO_ROOT)}/{d} is absent - '
                          'corpus-yoga reference fetch records it under fetch/reference, and a commit copies it in' for d in unheld]),
             check='reference.lineage_declared')
         for row in rows:

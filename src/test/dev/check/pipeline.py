@@ -97,6 +97,7 @@ def check_declared_families_judge(run) -> None:
     'cache_io.registry_parses',
     'cache_io.subtree_named_for_its_writer',
     'cache_io.pipeline_cache_is_the_registrys',
+    'cache_io.every_written_cache_is_registered',
 ))
 def check_cache_io(run) -> None:
     """The declared cache/ IO registry (rsc/cache_io.csv) must not lie: it parses, it
@@ -155,6 +156,17 @@ def check_cache_io(run) -> None:
     registered = sorted((r['pipeline'], r['cache_path']) for r in rows if r['pipeline'])
     run("cache_io: each store's cache is a registry row tagged with its pipeline, and each tagged row a store's cache", stored == registered,
         None if stored == registered else f'the stores cache at {stored}, where the registry says {registered}', check='cache_io.pipeline_cache_is_the_registrys')
+
+    # Every cache path a command declares it writes is a row of the registry, or stands above or
+    # beneath one: a subtree absent from it is what corpus-yoga cache clean removes as residue.
+    import importlib
+    layout = importlib.import_module('layout.layout')
+    paths = [r['cache_path'] for r in rows]
+    unregistered = sorted({f'corpus-yoga {act} w:{path}' for act, effect, path in layout.effects()
+                           if effect == 'w' and path.startswith('cache/')
+                           and not any(path == p or path.startswith(p + '/') or p.startswith(path + '/') for p in paths)})
+    run('cache_io: every cache path a declaration writes is a row of rsc/cache_io.csv, or above or beneath one', not unregistered,
+        '; '.join(unregistered) or None, check='cache_io.every_written_cache_is_registered')
 
 
 @check(tier='code', says=('accumulate.trajectory_contract',), on=['src'])
