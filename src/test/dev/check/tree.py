@@ -522,7 +522,7 @@ def check_table_widths(run) -> None:
        on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])
 def check_layout(run) -> None:
     """A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
-    declaration writes, consumes or reads stands under a row of it; .gitignore anchors exactly the
+    declaration writes, consumes or reads is named by a row of it, as the undeclared are found; .gitignore anchors exactly the
     machine-local roots it declares, in their order, one line each and nothing more; and in a scratch
     checkout holding a declared directory, an undeclared one at the root and a cache/ directory no
     command names, corpus-yoga layout names the two undeclared and not the declared."""
@@ -531,8 +531,8 @@ def check_layout(run) -> None:
     import tempfile
     layout = importlib.import_module('layout.layout')
     declared, named = layout.rows(), layout.commands()
-    stray = sorted({f'corpus-yoga {act} {effect}:{path}' for act, effect, path in layout.effects() if layout.row_of(path, declared, named) is None})
-    run('layout: every path a declaration writes, consumes or reads stands under a row of rsc/layout.csv',
+    stray = sorted({f'corpus-yoga {act} {effect}:{path}' for act, effect, path in layout.effects() if not layout.stands_declared(path, declared, named)})
+    run('layout: every path a declaration writes, consumes or reads is named by a row of rsc/layout.csv, as corpus-yoga layout reads it',
         not stray, '; '.join(stray) or None, check='layout.effects_stand_under_a_row')
     anchored = [line.strip() for line in (REPO_ROOT / '.gitignore').read_text().splitlines() if line.strip().startswith('/')]
     want = [f'/{root}' for root in layout.roots(declared)]

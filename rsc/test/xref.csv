@@ -1116,6 +1116,7 @@ src/main/cli/layout/layout.json,19,path_str,src/main/cli/layout/layout.py,Y,"""t
 src/main/cli/layout/layout.json,23,path_str,rsc/layout.csv,Y,"""rsc/layout.csv"","
 src/main/cli/layout/layout.py,2,comment,rsc/layout.csv,Y,"layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.csv declares them"
 src/main/cli/layout/layout.py,8,comment,rsc/layout.csv,Y,"rsc/layout.csv is the layout's one home: a row per directory (or file), its tier, what it holds and"
+src/main/cli/layout/layout.py,129,comment,rsc/layout.csv,Y,Whether a repo-relative path stands where rsc/layout.csv says: each of its leading entries that
 src/main/cli/library/library.json,64,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
 src/main/cli/library/library.json,89,path_str,rsc/sandbox/sandbox.json,Y,"""rsc/sandbox/sandbox.json"","
 src/main/cli/library/library.json,90,path_str,rsc/naming/sandbox_upload_names.csv,Y,"""rsc/naming/sandbox_upload_names.csv"","
