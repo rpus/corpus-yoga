@@ -226,16 +226,19 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
     return out
 
 
-REBUILT = 'rebuilt'
+REBUILT, RERUN = 'rebuilt', 'rerun'
+COMPARED = {(True, True, True): 'the same', (True, True, False): 'other', (True, False, False): 'read alone',
+            (False, True, False): 'rerun alone', (False, False, False): 'neither'}   # by (read, rerun, same bytes)
 UNCAPTURABLE = 'uncapturable'
 REFUSAL = '.txt'
 ERROR = '.error.txt'   # appended to the path a revision the record cannot rebuild would stand at, holding why
 
 
-def rebuilt_root(output: Path, side: str) -> Path:
+def rebuilt_root(output: Path, side: str, strategy: str = REBUILT) -> Path:
     """Where corpus-yoga browser rebuild remakes its revisions for one side - a chat's, or a Claude
-    Code session's - one folder per conversation or session (issues/1313)."""
-    return output / side / REBUILT
+    Code session's - one folder per conversation or session (issues/1313), by the strategy that
+    rebuilds them: the record read, or its calls rerun (issues/1318)."""
+    return output / side / strategy
 
 
 def folder_name(uuid: str, dressing: dict[str, str]) -> str:
@@ -244,10 +247,11 @@ def folder_name(uuid: str, dressing: dict[str, str]) -> str:
     return f'{dressing[uuid]}-{uuid[:8]}' if uuid in dressing else uuid[:8]
 
 
-def rebuilt_at(output: Path, side: str, uuid: str, own: str, text: str | None, dressing: dict[str, str]) -> Path:
+def rebuilt_at(output: Path, side: str, uuid: str, own: str, text: str | bytes | None, dressing: dict[str, str],
+               strategy: str = REBUILT) -> Path:
     """Where a revision stands in the rebuild's folders: at its own name where the record rebuilds
     it, else at that name with .error.txt appended."""
-    path = rebuilt_root(output, side) / folder_name(uuid, dressing) / own
+    path = rebuilt_root(output, side, strategy) / folder_name(uuid, dressing) / own
     return path if text is not None else path.with_name(path.name + ERROR)
 
 
@@ -648,6 +652,31 @@ def chat_rebuilds(dressing: dict[str, str], captures: Path = CAPTURES, exports: 
             text = placing.rebuilt.text if placing.rebuilt is not None else None
             out[rebuilt_at(output, 'chat', uuid, placing.own, text, dressing)] = text if text is not None else f'{unrebuilt_why(placing)}\n'
     return out
+
+
+def chat_reruns(dressing: dict[str, str], rerun_chat, captures: Path = CAPTURES, exports: Path = EXPORTS,
+                captured: Path = INPUT, output: Path = OUTPUT) -> tuple[dict[Path, bytes], dict[str, int]]:
+    """Each revision chat_rebuilds writes, with what the second strategy writes for it (issues/1318):
+    its bytes as the chat's calls rerun leave them, at rerun/<chat>/<stem>-v<n><ext>, else why
+    not, at that path with .error.txt appended; and how the two strategies compare - both give it
+    with the same bytes, both with other bytes, the reading alone, the rerun alone, neither.
+    `rerun_chat` reruns one conversation's record, the chats taken one at a time."""
+    import rerun
+    out: dict[Path, bytes] = {}
+    compared = {name: 0 for name in COMPARED.values()}
+    for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
+        read = reading(uuid, title, handings, None, captures, captured=captured, staged=None)
+        wanted = [placing for placing in read.placings() if not placing.level and placing.refused]
+        record = record_of(uuid, captures) if wanted else None
+        given = rerun_chat(record, species_dir(captured, UPLOADED, uuid)) if record is not None else {}
+        for placing in wanted:
+            text = placing.rebuilt.text if placing.rebuilt is not None else None
+            got = given.get(placing.handing.uuid) if placing.handing.uuid else None
+            data = got.data if got is not None else None
+            why = got.why if got is not None else facts.phrase('no call the record holds writes its text')
+            out[rebuilt_at(output, 'chat', uuid, placing.own, data, dressing, RERUN)] = data if data is not None else f'{why}\n'.encode()
+            compared[COMPARED[(text is not None, data is not None, text is not None and data is not None and text.encode() == data)]] += 1
+    return out, compared
 
 
 def rebuilds(captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT, output: Path = OUTPUT,

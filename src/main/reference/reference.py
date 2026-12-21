@@ -18,8 +18,11 @@ reference.lineage_changelog.
 A project's reference.json names `upstream`; with `lineage_listing` (a GitHub
 contents URL of the directory whose dated subdirectories are the lineages) and
 `files` (what each lineage holds), the lineages are upstream's to list and the pin
-is the newest upstream commit touching the file; without a listing, the lineages
-are the provenance rows' and the pin is the URL's etag.
+is the newest upstream commit touching the file; with `lineage_folder` (a GitHub
+contents URL of the directory holding them) and `lineages` (the subdirectories
+held), each lineage is every file upstream holds beneath it and the pin is the
+newest upstream commit touching the lineage - one request per lineage, never one per
+file; without either, the lineages are the provenance rows' and the pin is the URL's etag.
 
 Usage:
     corpus-yoga reference         # status: what is held, and what the last fetch found against it
@@ -39,7 +42,6 @@ import facts  # the one printer of a status's facts (issues/753)
 import spell
 import tier  # the tiers, one home (issues/702)
 import send  # every read of upstream is a send the declaration names (issues/1022)
-from latest import lineages
 
 REPO = tier.REPO
 
@@ -48,6 +50,11 @@ FETCH = tier.FETCH / 'reference'   # what the last fetch recorded of upstream, b
 COLUMNS = ('lineage', 'file', 'url', 'pin', 'sha256')
 DATED = re.compile(r'\d{4}-\d{2}-\d{2}')
 GITHUB_CONTENTS = re.compile(r'https://api\.github\.com/repos/([^/]+)/([^/]+)/contents/(.+)')
+
+
+def held_lineages(project: Path) -> list[str]:
+    """Every lineage a project holds: each directory beneath it."""
+    return sorted(d.name for d in project.iterdir() if d.is_dir()) if project.is_dir() else []
 
 
 def projects() -> list[Path]:
@@ -103,6 +110,13 @@ def wanted(project: Path) -> list[dict]:
     lineages by the declared files where a listing is declared, else the held rows."""
     decl = declaration(project)
     listing = decl.get('lineage_listing')
+    if decl.get('lineage_folder'):
+        owner, repo, path = _github(decl['lineage_folder'])
+        body, _ = _get(f'https://api.github.com/repos/{owner}/{repo}/git/trees/main?recursive=1')
+        return [{'lineage': lineage, 'file': entry['path'].removeprefix(f'{path}/{lineage}/'),
+                 'url': f'https://raw.githubusercontent.com/{owner}/{repo}/refs/heads/main/{entry["path"]}'}
+                for lineage in decl['lineages'] for entry in json.loads(body)['tree']
+                if entry['type'] == 'blob' and entry['path'].startswith(f'{path}/{lineage}/')]
     if not listing:
         return [{'lineage': r['lineage'], 'file': r['file'], 'url': r['url']} for r in rows(project)]
     owner, repo, path = _github(listing)
@@ -113,9 +127,14 @@ def wanted(project: Path) -> list[dict]:
             for lineage in upstream_lineages(listing) for file in files]
 
 
-def _pin(project: Path, item: dict, headers: dict) -> str:
+def _pin(project: Path, item: dict, headers: dict, pinned: dict[str, str]) -> str:
     decl = declaration(project)
     listing = decl.get('lineage_listing')
+    if decl.get('lineage_folder'):
+        if item['lineage'] not in pinned:
+            owner, repo, path = _github(decl['lineage_folder'])
+            pinned[item['lineage']] = upstream_commit(owner, repo, f'{path}/{item["lineage"]}')
+        return pinned[item['lineage']]
     if listing:
         owner, repo, path = _github(listing)
         return upstream_commit(owner, repo, f'{path}/{item["lineage"]}/{item["file"]}')
@@ -125,12 +144,13 @@ def _pin(project: Path, item: dict, headers: dict) -> str:
 
 def drift(project: Path, fetched: Path) -> dict[str, str] | None:
     """What the last fetch found of upstream against what the project pins, by file: missing
-    here, or drifted from its pin; None where no fetch has recorded what upstream holds.
-    Reads the two records; sends nothing."""
+    here, drifted from its pin, or gone upstream; None where no fetch has recorded what upstream
+    holds. Reads the two records; sends nothing."""
     if not (fetched / 'fetched.csv').is_file():
         return None
     held = {(r['lineage'], r['file']): r for r in rows(project)}
-    lines: dict[str, str] = {}
+    found_upstream = {(r['lineage'], r['file']) for r in rows(fetched, 'fetched.csv')}
+    lines: dict[str, str] = {f'{lineage}/{file}': facts.phrase('gone upstream') for lineage, file in sorted(held) if (lineage, file) not in found_upstream}
     for found in rows(fetched, 'fetched.csv'):
         row = held.get((found['lineage'], found['file']))
         if row is None:
@@ -165,7 +185,7 @@ def status() -> int:
     out: dict[str, Project] = {}
     for project in projects():
         name = project.name
-        item = Project(lineages_held=[d.name for d in lineages(project)], pinned_files=len(rows(project)))
+        item = Project(lineages_held=held_lineages(project), pinned_files=len(rows(project)))
         lines = drift(project, FETCH / name)
         if lines is None:
             unfetched += 1
@@ -190,6 +210,7 @@ def fetch() -> int:
     for project in projects():
         into = FETCH / project.name
         table: list[dict] = []
+        pinned: dict[str, str] = {}
         for item in wanted(project):
             body, headers = _get(item['url'], 'upstream-raw')
             item = {**item, 'bytes': body}
@@ -197,7 +218,7 @@ def fetch() -> int:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(body)
             table.append({'lineage': item['lineage'], 'file': item['file'], 'url': item['url'],
-                          'pin': _pin(project, item, headers), 'sha256': hashlib.sha256(body).hexdigest()})
+                          'pin': _pin(project, item, headers, pinned), 'sha256': hashlib.sha256(body).hexdigest()})
         into.mkdir(parents=True, exist_ok=True)
         write_rows(into, table, 'fetched.csv')
         print(f'  ✓ {(into / "fetched.csv").relative_to(tier.DATA_ROOT)} (' + facts.phrase('{n} file(s) of {project} as upstream publishes them', n=len(table), project=project.name) + ')')

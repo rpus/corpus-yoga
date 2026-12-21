@@ -14,7 +14,7 @@
       "runs": "urllib.request.urlopen",
       "refused": "fails",
       "does": [
-        "lists the dated lineage directories upstream publishes, and reads the newest commit touching each fetched file - the pin - for a project that declares a lineage listing; a project without one is pinned by the file's etag, or its sha256 where upstream sends none"
+        "lists the dated lineage directories upstream publishes, and reads the newest commit touching each fetched file - the pin - for a project that declares a lineage listing; lists the tree upstream holds beneath each declared lineage, and reads the newest commit touching each lineage - the pin - for a project that declares a lineage folder; a project without one is pinned by the file's etag, or its sha256 where upstream sends none"
       ]
     },
     "upstream-raw": {

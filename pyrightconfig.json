@@ -18,6 +18,7 @@
     "src/main/agent",
     "src/main/metamodel",
     "src/main/mcp",
+    "src/main/sandbox",
     "src/test/dev",
     "src/main/grammar",
     "src/gen/grammar/TypeScript"

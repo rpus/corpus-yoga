@@ -2360,6 +2360,158 @@ def check_rebuild_deletes_only_what_it_no_longer_rebuilds(run) -> None:
         None if whole else f'found {found!r}', check='rebuild.deletes_only_what_it_no_longer_rebuilds')
 
 
+class PlantedSandbox:
+    """A sandbox held in memory for the dev gate: each command's answer and the files it leaves,
+    as the planting scripts them - no container, no docker."""
+
+    def __init__(self, scripted: dict) -> None:
+        self.files: dict[str, bytes] = {}
+        self.scripted = scripted
+
+    def write(self, path: str, data: bytes) -> None:
+        self.files[path] = data
+
+    def read(self, path: str) -> bytes | None:
+        return self.files.get(path)
+
+    def copy(self, source: str, target: str) -> None:
+        if source in self.files:
+            self.files[target] = self.files[source]
+
+    def run(self, command: str, epoch: int | None, merged: bool):
+        answer, leaves = self.scripted[command]
+        for path, data in leaves.items():
+            if data is None:
+                self.files.pop(path, None)
+            else:
+                self.files[path] = data
+        return answer
+
+    def tree(self) -> dict[str, str]:
+        import hashlib
+        return {path: hashlib.sha256(data).hexdigest() for path, data in self.files.items()}
+
+
+@check(tier='code', on=['src/main/cli/library'], says=('library.rerun_untrusts_what_a_diverging_call_changed',))
+def check_library_rerun_untrusts_what_a_diverging_call_changed(run) -> None:
+    """The second rebuild strategy reruns a chat's calls in a sandbox, the record its oracle call by
+    call (issues/1318): a file a write gives is exact; one a command whose answer matches the
+    record's made is consistent; each file a command whose answer differs changed is untrusted, a
+    matched command later changing it trusts it no more, and a later write of its whole text trusts
+    it again; an edit whose old text the rerun finds otherwise than the record says untrusts its
+    file. Over a planted record in an in-memory sandbox: a.txt written then edited where the rerun
+    finds no old text, b.txt made by a matched command then changed by a diverging one, c.txt made
+    by the diverging command and then written whole."""
+    home = '/home/claude'
+
+    def use(at, name, uid, **inp):
+        return {'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at}
+
+    def done(uid, said='ok', handed=()):
+        return {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False,
+                'content': [{'type': 'text', 'text': said}] + [{'type': 'local_resource', 'file_path': path, 'uuid': file} for path, file in handed]}
+
+    answered = lambda code: json.dumps({'returncode': code, 'stdout': '', 'stderr': ''})   # noqa: E731
+    record = {'uuid': 'c7cccccc-0000-4000-8000-000000000007', 'name': 'seventh', 'chat_messages': [
+        {'uuid': 'a1', 'parent_message_uuid': None, 'sender': 'assistant', 'created_at': '2026-03-01T00:00:00Z', 'content': [
+            use('2026-03-01T00:00:01Z', 'create_file', 'c1', path=f'{home}/a.txt', file_text='one\n'), done('c1', handed=[(f'{home}/a.txt', 'ua1')]),
+            use('2026-03-01T00:00:02Z', 'bash_tool', 'b1', command='make b'), done('b1', answered(0), [(f'{home}/b.txt', 'ub1')]),
+            use('2026-03-01T00:00:03Z', 'bash_tool', 'b2', command='make c'), done('b2', answered(0), [(f'{home}/c.txt', 'uc1')]),
+            use('2026-03-01T00:00:04Z', 'bash_tool', 'b3', command='touch b'), done('b3', answered(0), [(f'{home}/b.txt', 'ub2')]),
+            use('2026-03-01T00:00:05Z', 'create_file', 'c2', path=f'{home}/c.txt', file_text='sea\n'), done('c2', handed=[(f'{home}/c.txt', 'uc2')]),
+            use('2026-03-01T00:00:06Z', 'str_replace', 'r1', path=f'{home}/a.txt', old_str='zzz', new_str='q'), done('r1', handed=[(f'{home}/a.txt', 'ua2')])]}]}
+    try:
+        import rerun
+        box = PlantedSandbox({
+            'make b': (rerun.Answer(0, b'', b''), {f'{home}/b.txt': b'bee\n'}),
+            'make c': (rerun.Answer(1, b'', b'no rule\n'), {f'{home}/c.txt': b'wrong\n', f'{home}/b.txt': b'bent\n'}),
+            'touch b': (rerun.Answer(0, b'', b''), {f'{home}/b.txt': b'bent again\n'})})
+        given, _ = rerun.rerun(record, box)
+        got = {uuid: (made.data, made.evidence, made.why) for uuid, made in given.items()}
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        got = {'error': repr(missing)}
+    diverged = 'a command whose answer differs from the record changed it'
+    want = {'ua1': (b'one\n', 'exact', None), 'ub1': (b'bee\n', 'consistent', None), 'uc1': (None, None, diverged),
+            'ub2': (None, None, diverged), 'uc2': (b'sea\n', 'exact', None),
+            'ua2': (None, None, 'an edit the rerun finds its old text 0 times for, which the record answers as done')}
+    run('library: the rerun untrusts each file a diverging call changed, and trusts a whole write again', got == want,
+        None if got == want else f'rerun {got!r}, where {want!r}', check='library.rerun_untrusts_what_a_diverging_call_changed')
+
+
+@check(tier='code', on=['src/main/cli/library'], says=('rebuild.reruns_each_refused_revision',))
+def check_rebuild_reruns_each_refused_revision(run) -> None:
+    """corpus-yoga browser rebuild's second strategy writes, for each revision whose refusal
+    data/input holds, its bytes as the chat's calls rerun leave them at
+    rerun/<chat>/<stem>-v<n><ext>, else why not at that path with .error.txt appended, and counts
+    it against the reading (issues/1318). Over the planted record of
+    check_library_rebuilds_from_the_record, x-v1.tex, x-v4.tex and x-v1.pdf refused, rerun in an
+    in-memory sandbox: x-v1.tex the same bytes both ways, x-v4.tex untrusted by the edit that finds
+    nothing, x-v1.pdf left by no call."""
+    import tempfile
+    session = planted_session()
+    conversation = session['uuid']
+    try:
+        import library
+        import rerun
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            (root / 'captures' / conversation).mkdir(parents=True)
+            (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(session))
+            refused = root / 'captured' / 'claude' / 'chat' / 'download-refusal' / conversation
+            refused.mkdir(parents=True)
+            for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
+                (refused / f'{own}.txt').write_text('answered: 404 Missing files\n')
+            output = root / 'output'
+            given, compared = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
+                                                   root / 'captures', root / 'exports', root / 'captured', output)
+            folder = output / 'chat' / 'rerun' / f'001-planted_chat-{conversation[:8]}'
+            got = ({path.relative_to(folder).as_posix(): data for path, data in given.items()}, compared)
+    except (ImportError, AttributeError, TypeError, KeyError, ValueError) as missing:
+        got = ({'error': repr(missing)}, {})
+    want = ({'x-v1.tex': b'a\nb\n', 'x-v4.tex.error.txt': b'an edit the rerun finds its old text 0 times for, which the record answers as done\n',
+             'x-v1.pdf.error.txt': b'the rerun leaves no file at its path\n'},
+            {'the same': 1, 'other': 0, 'read alone': 0, 'rerun alone': 0, 'neither': 2})
+    run('rebuild: each refused revision is rerun into rerun/<chat>/, and counted against the reading', got == want,
+        None if got == want else f'rerun {got!r}, where {want!r}', check='rebuild.reruns_each_refused_revision')
+
+
+@check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))
+def check_library_rerun_names_uploads_as_the_sandbox(run) -> None:
+    """A chat's uploads are staged under the names its sandbox gave them (issues/1318), by the rule
+    rsc/naming/sandbox_upload_names.csv holds: each space and each dot before the last dot becomes
+    an underscore - Screenshot 2026-03-31 at 18.11.20.png is listed as
+    Screenshot_2026-03-31_at_18_11_20.png in chat c233a466's ls."""
+    names = {'Screenshot 2026-03-31 at 18.11.20.png': 'Screenshot_2026-03-31_at_18_11_20.png', 'IMG_0825.jpeg': 'IMG_0825.jpeg'}
+    try:
+        import rerun
+        got = {name: rerun.upload_name(name) for name in names}
+    except (ImportError, AttributeError) as missing:
+        got = {'error': repr(missing)}
+    run('library: an upload is staged under the name its sandbox gave it', got == names,
+        None if got == names else f'named {got!r}, where {names!r}', check='library.rerun_names_uploads_as_the_sandbox')
+
+
+@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))
+def check_sandbox_sends_nothing(run) -> None:
+    """The container a chat's calls are rerun in has no network, drops every capability, and mounts
+    one folder - the chat's uploads, read-only (issues/1318): read from the docker command
+    sandbox.started builds from rsc/sandbox/sandbox.json, without docker."""
+    try:
+        import sandbox
+        argv = sandbox.started(Path('/staged'), image='image')
+        pairs = list(zip(argv, argv[1:]))
+        mounts = [value for flag, value in pairs if flag in ('--volume', '-v', '--mount')]
+        problems = [problem for problem, holds in (
+            ('a network other than none', ('--network', 'none') not in pairs or sum(flag in ('--network', '--net') for flag in argv) != 1),
+            ('capabilities kept', ('--cap-drop', 'ALL') not in pairs or any(flag == '--cap-add' for flag in argv)),
+            ('a mount other than the uploads, read-only', mounts != ['/staged:/mnt/user-data/uploads:ro']),
+            ('privilege', any(flag.startswith('--privileged') for flag in argv))) if holds]
+    except (ImportError, AttributeError, KeyError, TypeError) as missing:
+        problems = [repr(missing)]
+    run('sandbox: the rerun container has no network, no capabilities and one read-only mount', not problems,
+        None if not problems else f'the container is started with {", ".join(problems)}', check='sandbox.sends_nothing')
+
+
 @check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_is_rendered',))
 def check_memories_each_deposit_is_rendered(run) -> None:
     """The collate's memory rendering writes one markdown file for each deposit the memories store

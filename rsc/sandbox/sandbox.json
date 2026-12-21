@@ -1,0 +1,27 @@
+{
+  "image": "corpus-yoga-sandbox",
+  "dockerfile": "rsc/sandbox/Dockerfile",
+  "platform": "linux/arm64",
+  "network": "none",
+  "isolation": ["--cap-drop", "ALL", "--security-opt", "no-new-privileges"],
+  "memory": "2g",
+  "processes": 512,
+  "seconds": 180,
+  "uploads": "/mnt/user-data/uploads",
+  "home": "/home/claude",
+  "shell": "/bin/sh",
+  "watched": ["/home/claude", "/mnt/user-data/outputs", "/tmp"],
+  "unwatched": ["/home/claude/.npm-global", "/home/claude/.npm"],
+  "tool": {
+    "create_file": {"does": "write", "path": "path", "text": "file_text"},
+    "Write": {"does": "write", "path": "file_path", "text": "content"},
+    "str_replace": {"does": "edit", "path": "path", "old": "old_str", "new": "new_str"},
+    "Edit": {"does": "edit", "path": "file_path", "old": "old_string", "new": "new_string", "every": "replace_all"},
+    "view": {"does": "view", "path": "path"},
+    "Read": {"does": "view", "path": "file_path"},
+    "present_files": {"does": "present", "paths": "filepaths"},
+    "SendUserFile": {"does": "present", "paths": "files"},
+    "bash_tool": {"does": "run", "command": "command", "answer": "streams"},
+    "Bash": {"does": "run", "command": "command", "answer": "merged", "failed": "Exit code {code}\n", "suffix": "\nShell cwd was reset to /home/claude"}
+  }
+}

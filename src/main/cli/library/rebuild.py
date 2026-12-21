@@ -29,6 +29,7 @@ from pathlib import PurePosixPath
 
 from declared_parser import verb_parser
 import facts
+import spell
 
 HOME = '/home/claude'
 HEREDOC = re.compile(r"""(?<!<)<<(?!<)-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n(.*?)^[ \t]*\2[ \t]*(?:\n|\Z)""", re.S | re.M)
@@ -517,8 +518,10 @@ def viewed(sandbox: Sandbox, path: str, result: str) -> None:
             return
 
 
-def rebuilt(conversation: dict) -> dict[str, Rebuilt]:
-    """Each file the conversation's record hands over, by the file's uuid, as the replay rebuilds it."""
+def ordered(conversation: dict) -> list[tuple[dict, dict]]:
+    """Each tool result the record holds, with the call it answers, in the order the calls were
+    made: the call's start_timestamp, else its message's created_at - one sandbox serves every
+    branch."""
     calls: dict[str, dict] = {}
     events: list[tuple[str, int, dict]] = []
     for message in conversation.get('chat_messages') or []:
@@ -533,11 +536,14 @@ def rebuilt(conversation: dict) -> dict[str, Rebuilt]:
         use = block if block.get('type') == 'tool_use' else calls.get(block.get('tool_use_id') or '', {})
         return (use.get('start_timestamp') or at, 0 if block is use else 1, seq)
 
+    return [(calls.get(block.get('tool_use_id') or '', {}), block) for _, _, block in sorted(events, key=when)
+            if block.get('type') == 'tool_result']
+
+
+def rebuilt(conversation: dict) -> dict[str, Rebuilt]:
+    """Each file the conversation's record hands over, by the file's uuid, as the replay rebuilds it."""
     sandbox, out = Sandbox(), {}
-    for _, _, block in sorted(events, key=when):
-        if block.get('type') == 'tool_use':
-            continue
-        use = calls.get(block.get('tool_use_id') or '', {})
+    for use, block in ordered(conversation):
         given = use.get('input') or {}
         if not block.get('is_error'):
             if use.get('name') == 'create_file' and given.get('path') is not None and given.get('file_text') is not None:
@@ -565,14 +571,28 @@ def rebuilt(conversation: dict) -> dict[str, Rebuilt]:
 def main() -> int:
     """corpus-yoga browser rebuild: its folders remade whole from what data/input holds."""
     verb_parser('browser', 'rebuild').parse_args()
+    import folder
     import library
-    tree = library.rebuilds()
+    import publish
+    import sandbox
+    pages = publish.here()
+    tree = library.rebuilds(pages=pages)
     library.write_rebuilds(tree)
     made = [path for path in tree if not path.name.endswith(library.ERROR)]
     named = [path for path in tree if path.name.endswith(library.ERROR)]
     said = facts.phrase('rebuilt {n} revision(s) in {conversations} conversation(s)', n=len(made), conversations=len({path.parent for path in made}))
     if named:
         said += '; ' + facts.phrase('named {n} the record cannot rebuild, each at its path with {suffix} appended', n=len(named), suffix=library.ERROR)
+    if not sandbox.answers():
+        said += '; ' + facts.phrase('no rerun - no docker daemon answers here')
+    elif not sandbox.stands():
+        said += '; ' + facts.phrase('no rerun - the sandbox image is not built here') + ' - ' + spell.line('sandbox', 'build')
+    else:
+        reruns, compared = library.chat_reruns(pages[1], sandbox.rerun_chat)
+        root = library.rebuilt_root(library.OUTPUT, 'chat', library.RERUN)
+        folder.reconcile(root, {path.relative_to(root).as_posix(): data for path, data in reruns.items()})
+        said += '; ' + facts.phrase('rerun {n} revision(s) - against the reading, {compared}', n=len(reruns),
+                                    compared=', '.join(f'{name} {n}' for name, n in compared.items()))
     facts.report(None, facts.act('browser', 'rebuild') + ': DONE - ' + said)
     return 0
 
