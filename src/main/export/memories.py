@@ -131,6 +131,20 @@ def deposit(states, lib_dir):
     return deposits, conflicts
 
 
+def field(value) -> list[str]:
+    """A deposit's field as markdown lines: a string as itself; memory files, each under a heading
+    of its path and the time it was updated, its content as the deposit holds it; any other value
+    as JSON in a fence."""
+    if isinstance(value, str):
+        return [value.rstrip(), '']
+    if isinstance(value, list) and value and all(isinstance(f, dict) and {'path', 'content'} <= f.keys() for f in value):
+        lines = []
+        for f in value:
+            lines += [f"### {f['path']}" + (f" - updated {f['updated_at']}" if f.get('updated_at') else ''), '', str(f['content']).rstrip(), '']
+        return lines
+    return ['```json', json.dumps(value, indent=2, ensure_ascii=False), '```', '']
+
+
 def rendered(deposits) -> dict[str, str]:
     """Each deposit's markdown, by the name it is written under, <stamp>.md. Sections appear only
     where the format forces them (several accounts, several memory fields)."""
@@ -148,7 +162,7 @@ def rendered(deposits) -> dict[str, str]:
             for name, value in sorted(fields.items()):
                 if len(fields) > 1:
                     out += [f'## {name}', '']
-                out += [str(value).rstrip(), '']
+                out += field(value)
         files[f'{f.stem}.md'] = '\n'.join(out).rstrip() + '\n'
     return files
 
