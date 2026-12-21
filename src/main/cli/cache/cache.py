@@ -33,9 +33,10 @@ class Tree:
 
 @dataclass
 class Orphan:
-    """An entry under cache that no row of rsc/layout.csv types, with the act that removes it."""
+    """An entry under cache that no row of rsc/layout.csv types, or a directory holding no file one
+    types, with the act that removes it."""
     size: str
-    why: str = facts.phrase('no row of rsc/layout.csv types it')
+    why: str
     act: facts.Would | None = None
 
 
@@ -54,8 +55,8 @@ def status_facts() -> Status:
     """The bare-noun default as facts: the state, nothing written."""
     cache = tier.CACHE
     subs = sorted(p.name for p in cache.iterdir() if p.is_dir()) if cache.is_dir() else []
-    found = {rel: Orphan(human(size_of(p)), act=facts.Would(spell.line('cache', 'clean'), {rel: 1}))
-             for p in orphans(cache) for rel in (p.relative_to(REPO).as_posix(),)}
+    found = {rel: Orphan(human(size_of(p)), why, facts.Would(spell.line('cache', 'clean'), {rel: 1}))
+             for p, why in orphans(cache) for rel in (p.relative_to(REPO).as_posix(),)}
     found.update({rel: Orphan(human(size_of(p)), facts.phrase('bytecode whose source no longer stands'), facts.Would(spell.line('cache', 'clean'), {rel: 1}))
                   for p in stale_bytecode(REPO / BYTECODE) for rel in (p.relative_to(REPO).as_posix(),)})
     out = Status(Tree(subs or 'none'), found,

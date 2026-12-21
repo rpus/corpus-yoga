@@ -3,13 +3,14 @@
   "standing": true,
   "phrase": [
     "no row of rsc/layout.csv types it",
+    "it holds no file a row of rsc/layout.csv types",
     "bytecode whose source no longer stands",
     "{n} subtree(s) present",
     "{n} subtree(s) present, {orphans} orphan(s)",
     "{verb} is no verb it takes - {verbs} (bare is the status; corpus-yoga cache <verb> -h says its flags)"
   ],
   "explanation": {
-    "orphans": "each entry under cache that no row of rsc/layout.csv types, by its path, with its size, corpus-yoga cache clean, in now, removing it - what a former layout or a renamed verb left - and, under pycache, bytecode whose source no longer stands",
+    "orphans": "each entry under cache that no row of rsc/layout.csv types, and each directory holding no file one types, by its path, with its size, corpus-yoga cache clean, in now, removing it - what a former layout or a renamed verb left - and, under pycache, bytecode whose source no longer stands",
     "now": "the room's standing as the cache reads it - the cleaner, what it would do, and each orphan it would remove by path; the workflow's step, which remedies nothing. none where nothing under cache is an orphan"
   },
   "target": "src/main/cli/cache/cache.py",

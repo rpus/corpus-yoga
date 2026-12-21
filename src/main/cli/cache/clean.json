@@ -1,5 +1,5 @@
 {
-  "help": "remove the orphaned cache/ entries the status names - those no row of rsc/layout.csv types, and bytecode whose source no longer stands; prints what it will remove, what it did remove, what to run next, and the verdict",
+  "help": "remove the orphaned cache/ entries the status names - those no row of rsc/layout.csv types, the directories holding no file one types, and bytecode whose source no longer stands; prints what it will remove, what it did remove, what to run next, and the verdict",
   "would": "would remove",
   "modality": "MAY",
   "args": [],

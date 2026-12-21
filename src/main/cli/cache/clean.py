@@ -44,9 +44,9 @@ def _dispose(path: Path) -> str | None:
 def entries() -> list[cleaner.Entry]:
     """Everything the janitor acts on: each orphan by its path, with its size."""
     return [cleaner.Entry('orphan', p.relative_to(REPO).as_posix(),
-                          {'orphan': 'no row of rsc/layout.csv types it', 'size': human(size_of(p))},
+                          {'orphan': why, 'size': human(size_of(p))},
                           lambda p=p: _dispose(p), p.relative_to(REPO).as_posix())
-            for p in orphans(CACHE)] + [
+            for p, why in orphans(CACHE)] + [
         cleaner.Entry('orphan', p.relative_to(REPO).as_posix(),
                       {'orphan': 'bytecode whose source no longer stands', 'size': human(size_of(p))},
                       lambda p=p: _dispose(p), p.relative_to(REPO).as_posix())

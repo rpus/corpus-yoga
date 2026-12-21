@@ -18,6 +18,7 @@ STDLIB-ONLY.
 """
 import csv
 import importlib
+import facts
 import os
 from pathlib import Path
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
@@ -95,30 +96,28 @@ def stale_bytecode(prefix: Path) -> list[Path]:
     return found
 
 
-def orphans(root: Path) -> list[Path]:
-    """The cache/ entries no row of rsc/layout.csv types (issues/865, issues/1333): an entry is kept
-    where the row it stands under is deeper than cache/ - cache/<command>/<verb>/ for a verb the
-    command tree holds - descended into where only a deeper row could type it, and otherwise an
-    orphan, returned without descending. The status names them and the cleaner removes them."""
+def orphans(root: Path) -> list[tuple[Path, str]]:
+    """The cache/ entries to remove (issues/865, issues/1333), with why: an entry no row of
+    rsc/layout.csv types is an orphan, returned without
+    descending, and a directory a row types, or that leads to one - cache/<command>/<verb>/ for a
+    verb the command tree holds - is descended into and is an orphan whole where it holds no file
+    kept, so that an empty directory, or one holding only orphans, goes in one removal and leaves
+    no empty level behind. The status names them and the cleaner removes them."""
     layout = importlib.import_module('layout.layout')
     declared, named = layout.rows(), layout.commands()
-    found: list[Path] = []
 
-    def visit(d: Path) -> None:
+    def visit(d: Path) -> tuple[list[tuple[Path, str]], bool]:
         rel = (Path('cache') / d.relative_to(root)).as_posix()
         row = layout.row_of(rel, declared, named)
-        if row is not None and len(row.segments) > 1:
-            return
-        if d.is_dir() and not d.is_symlink() and layout.leads_to(rel, declared, named):
-            for child in sorted(d.iterdir()):
-                visit(child)
-            return
-        found.append(d)
+        typed = row is not None and len(row.segments) > 1
+        if d.is_dir() and not d.is_symlink() and (typed or layout.leads_to(rel, declared, named)):
+            found = [visit(child) for child in sorted(d.iterdir())]
+            if not any(kept for _, kept in found):
+                return [(d, facts.phrase('it holds no file a row of rsc/layout.csv types'))], False
+            return [orphan for within, _ in found for orphan in within], True
+        return ([], True) if typed else ([(d, facts.phrase('no row of rsc/layout.csv types it'))], False)
 
-    if root.is_dir():
-        for child in sorted(root.iterdir()):
-            visit(child)
-    return found
+    return [orphan for child in sorted(root.iterdir()) for orphan in visit(child)[0]] if root.is_dir() else []
 
 
 def size_of(path: Path) -> int:
