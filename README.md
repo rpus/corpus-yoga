@@ -87,12 +87,12 @@ Inputs are typed `data/input/<provider>/<channel>/<capture>/` — providers `cla
 `gemini` have channels `chat`, `code` and captures `bulk-export`, `API-capture`,
 `DOM-capture`, `machine-transport`, and claude's chat has `exported-doc`, every captured version of
 each claude.ai Doc, which the browser pipeline judges beside the API captures, and whose collate
-copies each version into the artifacts library, at
-`data/output/artifacts/claude/chat/exported-doc/<chat>/<doc uuid>/<version>/`, the folder of the
+copies each version to
+`data/output/claude/chat/exported-doc/<chat>/<doc uuid>/<version>/`, the folder of the
 chat that minted the Doc, named as its folder under `downloaded/` is; and claude's code has
 `published-page`, every captured version of each page Claude Code published on claude.ai, which
 the browser pipeline judges by its `openResponse.json`, and whose collate copies each version into
-`data/output/artifacts/claude/code/published-page/<session>/<page uuid>/<live>/`, the folder of
+`data/output/claude/code/published-page/<session>/<page uuid>/<live>/`, the folder of
 the held session one of whose `Artifact` results says it published the page; `github` has
 `forge` and `gh-CLI`. The readable corpus is
 `data/output/markdown/<provider>/<channel>/`, and the pipelines never read

@@ -1357,7 +1357,7 @@ def _place_artifact():
 @check(tier='code', says=('doc.placed_in_its_minting_chat', 'doc.unminted_placed_nowhere', 'doc.placing_again_changes_nothing'),
        on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])
 def check_doc_placed(run) -> None:
-    """The browser pipeline's collate copies each held Doc version into the library folder of the
+    """The browser pipeline's collate copies each held Doc version into the folder of the
     chat that minted it, making the folder where none stands, each tab under its name and each
     drawing's files beside it, the version's records left in the store; a Doc no held chat mints
     is placed nowhere, and said; and a second collate changes nothing (issues/1283). Held over a
@@ -1396,7 +1396,7 @@ def check_doc_placed(run) -> None:
     folder = f'007-a_chat-{chat[:8]}/{DOC_UUID}/rev-3'
     want = sorted([f'{folder}/Tab aaaaaaaa-0001.md', f'{folder}/Tab aaaaaaaa-0002.md', f'{folder}/widget/{widget}.jsx', f'{folder}/img/{widget}.png'])
     placed = stepped and found.get('held') == want
-    run("doc: the collate copies each held Doc version into the library folder of the chat that minted it, each tab under its name", placed,
+    run("doc: the collate copies each held Doc version into the folder of the chat that minted it, each tab under its name", placed,
         None if placed else ('the browser collate runs no place_doc step' if not stepped else f'found {found}, where the library holds {want}'),
         check='doc.placed_in_its_minting_chat')
     unplaced = found.get('unplaced') or {}
@@ -1406,6 +1406,51 @@ def check_doc_placed(run) -> None:
     again = found.get('untouched') is True and all('already' in each for each in (found.get('again') or {'': ''}).values())
     run('doc: a second collate over the same store changes nothing', again,
         None if again else f'found {found}, where the second placing writes no file', check='doc.placing_again_changes_nothing')
+
+
+@check(tier='code', says=('placed.under_data_output_claude', 'placed.removes_what_no_version_gives'),
+       on=['src/main/browser/claude/place_artifact.py', 'src/main/cli/pipeline/collate.json', 'src/main/folder.py'])
+def check_placed_under_data_output_claude(run) -> None:
+    """The collate places each held Doc version under data/output/claude/chat/exported-doc and each
+    held page version under data/output/claude/code/published-page, and declares it writes nothing
+    under data/output/artifacts; placing again writes only the files whose bytes differ and removes
+    each file no held version gives, with the folders it leaves empty (issues/1323). Over a planted
+    store, a planted minting chat, and a stale version standing in the placed folder."""
+    import json
+    import tempfile
+    chat = 'c0c0c0c0-0000-4000-8000-000000000000'
+    batch = json.dumps({'verdict': 'allow', 'created': {'verdict': 'allow', 'minted': DOC_UUID, 'bound': True}})
+    conversation = {'uuid': chat, 'name': 'a chat', 'chat_messages': [{'content': [
+        {'type': 'tool_result', 'name': 'mcp__Claude_Docs__batch', 'content': [{'type': 'text', 'text': batch}]}]}]}
+    place_artifact = _place_artifact()
+    data = place_artifact.tier.DATA
+    roots = {unit: place_artifact.library_of(unit).relative_to(data).as_posix() for unit in ('version', 'live')}
+    written = json.loads((SRC / 'main' / 'cli' / 'pipeline' / 'collate.json').read_text())['w']
+    found: dict = {'roots': roots, 'artifacts written': sorted(w for w in written if w.startswith('data/output/artifacts'))}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        store, captures, library = root / 'store', root / 'captures', root / 'library'
+        _plant_doc_version(store / DOC_UUID / 'rev-3', {'aaaaaaaa-0001': ([], {})})
+        (captures / chat).mkdir(parents=True)
+        (captures / chat / f'{chat}.json').write_text(json.dumps(conversation))
+        kind = place_artifact.KINDS['version']
+        minting = place_artifact.minters(captures, root / 'exports')
+        place_artifact.place(store, kind, minting, {chat: '007-a_chat'}, library)
+        kept = {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}
+        stale = library / f'007-a_chat-{chat[:8]}' / 'e0e0e0e0-0000-4000-8000-000000000000' / 'rev-1' / 'Tab.md'
+        stale.parent.mkdir(parents=True)
+        stale.write_text('a version the store no longer holds\n')
+        place_artifact.place(store, kind, minting, {chat: '007-a_chat'}, library)
+        found['stale removed'] = not stale.exists() and not stale.parent.parent.exists()
+        found['kept untouched'] = bool(kept) and kept == {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}
+    want = {'version': 'output/claude/chat/exported-doc', 'live': 'output/claude/code/published-page'}
+    under = found['roots'] == want and found['artifacts written'] == []
+    run('placed: the collate places each Doc version and page version under data/output/claude, and writes nothing under data/output/artifacts', under,
+        None if under else f"found {found['roots']} and writes {found['artifacts written']}, where the roots are {want} and nothing under data/output/artifacts is written",
+        check='placed.under_data_output_claude')
+    removes = found['stale removed'] is True and found['kept untouched'] is True
+    run('placed: placing again removes each file no held version gives, with its emptied folders, and rewrites no unchanged file', removes,
+        None if removes else f'found {found}', check='placed.removes_what_no_version_gives')
 
 
 PAGE_UUID, PAGE_LIVE = 'cd7245ba-0000-4000-8000-000000000000', '1788715024-77cd'
@@ -1917,7 +1962,7 @@ def check_turn_count_one_home(run) -> None:
 @check(tier='code', says=('page.placed_in_its_publishing_session', 'page.unpublished_placed_nowhere', 'page.placing_again_changes_nothing'),
        on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])
 def check_page_placed(run) -> None:
-    """The browser pipeline's collate copies each held page version into the library folder of the
+    """The browser pipeline's collate copies each held page version into the folder of the
     Claude Code session one of whose Artifact results says it published the page, at either of the
     page's addresses - its uuid under claude.ai/code/artifact/, or the slug its viewerPath names under
     claude.ai/artifact/ - each file the answer lists at its path, the answer left in the store; a page
@@ -1966,7 +2011,7 @@ def check_page_placed(run) -> None:
     folder = f'16-a_session-{session[:8]}'
     want = sorted([f'{folder}/{PAGE_UUID}/{PAGE_LIVE}/index.html', f'{folder}/{slugged}/{PAGE_LIVE}/index.html'])
     placed = stepped and found.get('held') == want
-    run("page: the collate copies each held page version into the library folder of the session that published it, at either address", placed,
+    run("page: the collate copies each held page version into the folder of the session that published it, at either address", placed,
         None if placed else ('the browser collate runs no place_page step' if not stepped else f'found {found}, where the library holds {want}'),
         check='page.placed_in_its_publishing_session')
     unplaced = found.get('unplaced') or {}

@@ -112,7 +112,7 @@ def write_markdown(named_convs, out_dir):
     <name>.md in out_dir (the frontmatter is dressing, outside the schema; the summaries
     link becomes a named bullet in the body's source list). Nothing skipped --
     invalid/degenerate convs are written and flagged, with WHY: an unwalkable tree
-    projects to a fragment that would otherwise still validate. Reconciles rather than wiping (reconcile_dir):
+    projects to a fragment that would otherwise still validate. Reconciles rather than wiping (folder.reconcile):
     unchanged renders keep their mtime, renamed/removed convs' files are the orphans it
     prunes. Returns (n_ok, n_bad, n_empty)."""
     n_ok = n_bad = n_empty = 0
