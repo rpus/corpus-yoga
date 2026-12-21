@@ -2407,6 +2407,34 @@ def check_memories_each_deposit_is_rendered(run) -> None:
         None if whole else f'found {found!r}', check='memories.each_deposit_is_rendered')
 
 
+@check(tier='code', on=['src/main/export/memories.py'], says=('memories.each_memory_file_is_markdown',))
+def check_memories_each_memory_file_is_markdown(run) -> None:
+    """The collate writes each memory file a snapshot holds as markdown (issues/1327): under
+    memory_files, each file under a heading of its path and the time it was updated, its content
+    as the deposit holds it, and no field of a deposit as Python's repr. Over one planted deposit
+    holding two memory files and a field of another shape."""
+    import contextlib
+    import io
+    import tempfile
+    import memories
+    files = [{'path': '/memories/a.md', 'content': '# A\n\nfirst line\nsecond line\n', 'updated_at': '2026-11-11T00:21:29+00:00'},
+             {'path': '/memories/b/c.md', 'content': '---\nname: c\n---\n\nbody of c', 'updated_at': '2026-12-07T10:00:00+00:00'}]
+    with tempfile.TemporaryDirectory() as scratch:
+        store, out = Path(scratch) / 'memories', Path(scratch) / 'markdown'
+        store.mkdir()
+        (store / '2026-12-08T161907Z.json').write_text(json.dumps(
+            {'account_uuid': 'a', 'conversations_memory': 'remembered', 'memory_files': files, 'other': {'n': [1, 2]}}))
+        with contextlib.redirect_stdout(io.StringIO()):
+            memories.render(sorted(store.glob('*.json')), out)
+        text = (out / '2026-12-08T161907Z.md').read_text()
+    found = {'headed': [f"### {f['path']} - updated {f['updated_at']}" in text.splitlines() for f in files],
+             'content as held': [f['content'].rstrip() in text for f in files],
+             'repr': [token for token in ("[{'", "{'", "\\n") if token in text]}
+    whole = found == {'headed': [True, True], 'content as held': [True, True], 'repr': []}
+    run('memories: each memory file a snapshot holds is written as markdown, and no field as a repr', whole,
+        None if whole else f'found {found!r} in {text!r}', check='memories.each_memory_file_is_markdown')
+
+
 @check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))
 def check_graft_is_a_mapping_or_a_list(run) -> None:
     """Each spot corpus-yoga status grafts into its short report is a field its noun's status
