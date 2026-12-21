@@ -24,7 +24,7 @@ import json
 import sys
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
-from markdown_projection import FACTS, RENDERINGS, deposit, turn_extent, conv_id
+from markdown_projection import FACTS, RENDERINGS, deposit, disagreement, turn_extent, conv_id
 
 REPO_ROOT = tier.REPO
 
@@ -106,7 +106,7 @@ def main():
     # re-upload of the whole tree each run). Identity is conv_id (issues/419): a
     # renumbered ordering renames every output, and 27 renames once printed as
     # '27 pruned' — indistinguishable from a purge in the one line that mattered.
-    deposit(out, files, f'gemini: {len(files)} scrape(s)', identity=conv_id, note=' (anchored)',
+    deposit(out, files, f'gemini: {len(files)} scrape(s)', identity=conv_id, refuses=disagreement, note=' (anchored)',
             because='its capture departed from data/input/gemini/chat/DOM-capture/')
     print(f'rendered {len(files)} scrapes to {out} ({n_bad} invalid)')
     return 1 if n_bad else 0

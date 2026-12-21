@@ -1377,9 +1377,10 @@ def check_reply(run) -> None:
     lines_said = replied.getvalue().splitlines()
     body = lines_said[:-1]
     same = body == status_said and lines_said[-1:] == ['logs clean: DONE - did remove nothing']
-    differs = next((i for i, (a, b) in enumerate(zip(body, status_said), 1) if a != b), min(len(body), len(status_said)) + 1)
+    import difflib
+    differs = [line for line in difflib.unified_diff(body, status_said, 'the reply', 'the status', n=1, lineterm='')][2:]
     run("reply: an act's reply is the bare status before its effect line", same,
-        None if same else f'the reply has {len(body)} line(s) before its effect where the status has {len(status_said)}; they differ from line {differs}',
+        None if same else f'the reply has {len(body)} line(s) before its effect where the status has {len(status_said)}; they differ: {differs!r}',
         check='reply.is_the_bare_status')
 
 

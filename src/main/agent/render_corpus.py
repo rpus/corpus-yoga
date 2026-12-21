@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import corpus
-from markdown_projection import FACTS, RENDERED, REPO, assign_name, deposit
+from markdown_projection import FACTS, RENDERED, REPO, assign_name, deposit, disagreement
 
 REPO_ROOT = tier.REPO
 
@@ -75,7 +75,7 @@ def render_provider(provider: str, cache: Path, out: Path) -> int:
     for i, c in enumerate(convs, 1):
         name = assign_name(c['title'] or c['session_id'][:8], c['session_id'], seen)
         files[f'{i:0{width}d}-{name}.md'] = (c['at'] / RENDERED).read_text()
-    deposit(out, files, f'{provider}/code: {len(files)} session(s)',
+    deposit(out, files, f'{provider}/code: {len(files)} session(s)', refuses=disagreement,
             because='its session left the store')
     return len(files)
 

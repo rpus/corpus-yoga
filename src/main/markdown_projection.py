@@ -490,21 +490,22 @@ def reconcile_dir(out_dir, files: dict, identity=None) -> tuple:
     return written, unchanged, renamed, pruned
 
 
-def deposit(out_dir, files, label, *, identity=None, because='its source departed',
+def deposit(out_dir, files, label, *, identity=None, refuses=None, because='its source departed',
             note='', file=None):
     """Reconcile `files` into out_dir and narrate the ONE deposit shape (pull/426):
     '<label> to <dir><note> — W written, U unchanged[, R renamed by the new
     ordering], P pruned', each true prune named with the caller's because. The
     renamed segment appears only under an identity — an identity-less deposit
-    cannot distinguish a rename, and must not imply it tried. The four corpus
+    cannot distinguish a rename, and must not imply it tried. `refuses`, where
+    given, says why a file may not be written - `disagreement`, for the renders
+    of conversations - and a file it refuses stands as it was, or is not
+    written. The four corpus
     renders once carried four drifting copies of this coda; siblings share one
     shape, and the shape is the concept the renders share: derive, deposit,
     say what changed and why."""
     out_dir = Path(out_dir)
     for name, md in list(files.items()):
-        # a render whose turn counts and headings disagree is refused where it is written (issues/1001):
-        # the file stands as it was, or is not written
-        why = disagreement(md)
+        why = refuses(md) if refuses is not None else None
         if why is not None:
             print(f'  REFUSED: {name}: {why} - the projection is left as it stands', file=file)
             held = out_dir / name
