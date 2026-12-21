@@ -10,6 +10,7 @@
 /fetch
 /logs
 /machine-name.txt
+/pycache
 /src/gen
 /stage
 /tmp

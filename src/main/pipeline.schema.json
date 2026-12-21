@@ -55,7 +55,7 @@
     "provider": {
       "type": "object",
       "minProperties": 1,
-      "description": "The providers the pipeline reads, each a row of rsc/provider/providers.csv with a mechanism directory of its name beside the declaration, and each with its stores, every directory its capture writes, and the globs that select its data under each: a provider writes a session as its harness does, a file or a directory. Present exactly when input carries <provider>; each store's cache is its input address under cache/pipeline, the provider a segment of it.",
+      "description": "The providers the pipeline reads, each a row of rsc/provider/providers.csv with a mechanism directory of its name beside the declaration, and each with its stores, every directory its capture writes, and the globs that select its data under each: a provider writes a session as its harness does, a file or a directory. Present exactly when input carries <provider>; each store's cache is its input address under cache/pipeline/run, the provider a segment of it.",
       "additionalProperties": {
         "type": "array",
         "minItems": 1,
@@ -148,7 +148,7 @@
             "subject_depth": {
               "type": "integer",
               "minimum": 1,
-              "description": "How many path components under the store's cache root - its input address under cache/pipeline - name one subject: one where a unit is a conversation's directory, two where it is a version within a Doc's."
+              "description": "How many path components under the store's cache root - its input address under cache/pipeline/run - name one subject: one where a unit is a conversation's directory, two where it is a version within a Doc's."
             },
             "identity_depth": {
               "type": "integer",
@@ -164,7 +164,7 @@
     "subject_depth": {
       "type": "integer",
       "minimum": 1,
-      "description": "How many path components under the store's cache root - its input address under cache/pipeline - name one subject, where the pipeline reads one store; a provider's store declares its own."
+      "description": "How many path components under the store's cache root - its input address under cache/pipeline/run - name one subject, where the pipeline reads one store; a provider's store declares its own."
     },
     "identity_depth": {
       "type": "integer",

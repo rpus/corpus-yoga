@@ -23,7 +23,7 @@
     "cache"
   ],
   "w": [
-    "cache/test",
+    "cache/test/run",
     "logs/test",
     "rsc/test/run.log",
     "rsc/test/xref.csv"

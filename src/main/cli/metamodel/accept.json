@@ -23,6 +23,6 @@
   ],
   "w": [
     "rsc/metamodel/join.csv",
-    "cache/metamodel"
+    "cache/metamodel/derive"
   ]
 }

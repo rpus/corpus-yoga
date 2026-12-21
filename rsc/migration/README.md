@@ -7,6 +7,10 @@ tier, which iCloud carries, so that one room's move reaches the others and their
 the same script finds nothing left to move. The script here named for the causing
 issue carries that move, as the steps rsc/migration/step.sh declares.
 
+A cache is never moved: the verb that writes it rebuilds it, so what a former layout left
+under a cache is residue `corpus-yoga cache clean` removes, and every step refuses a path
+under one.
+
 `corpus-yoga migration` says what each script would do, and its `now:` names the
 command that does it.
 

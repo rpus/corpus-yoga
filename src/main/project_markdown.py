@@ -1,10 +1,10 @@
 """
 project_markdown.py — Render conversations to flat markdown, one <name>.md per conversation,
 from either source:
-  browser-capture  cache/pipeline/claude/chat/API-capture/<uuid>/                    (named <ordinal>-<slug>;
+  browser-capture  cache/pipeline/run/claude/chat/API-capture/<uuid>/                    (named <ordinal>-<slug>;
                                                                                the run's renderings,
                                                                                src/main/browser/claude/render.py)
-  bulk-export      cache/pipeline/claude/chat/bulk-export/<batch>/rendered/<name>.md               (the run's renderings
+  bulk-export      cache/pipeline/run/claude/chat/bulk-export/<batch>/rendered/<name>.md               (the run's renderings
                                                                                of the atomised pieces,
                                                                                src/main/export/render.py)
 
@@ -19,7 +19,7 @@ Usage (output defaults per pipeline/batch; --out overrides):
   src/run_python_script.sh src/main/project_markdown.py \
     --api-capture data/input/claude/chat/API-capture              # -> data/output/markdown/claude/chat/conversations/
   src/run_python_script.sh src/main/project_markdown.py \
-    --bulk-export data/input/claude/chat/bulk-export/<batch>                       # -> cache/pipeline/claude/chat/bulk-export/<batch>/markdown/
+    --bulk-export data/input/claude/chat/bulk-export/<batch>                       # -> cache/pipeline/run/claude/chat/bulk-export/<batch>/markdown/
 """
 import argparse
 import json

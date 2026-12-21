@@ -1,6 +1,6 @@
 """
 render_corpus.py — place every session the run rendered
-(cache/pipeline/<provider>/code/machine-transport/<machine>/<project>/<session>/conversation.md, with
+(cache/pipeline/run/<provider>/code/machine-transport/<machine>/<project>/<session>/conversation.md, with
 facts.json beside it, src/main/agent/render.py) in the served corpus, each provider's under its own
 root: data/output/markdown/<provider>/code/conversations/<ordinal>-<slug>.md. Machines dedupe: the
 same session held by several machines is placed once, from its maximal copy.

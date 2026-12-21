@@ -15,7 +15,7 @@
 # `git add -p` hunk destroys it with nothing to restore from. The artifacts it rewrites
 # (run.log, xref.csv) are yours to stage; stale, it refuses and says so.
 #
-# Sections replay from cache/test/ when their declared SUBJECT (the files they
+# Sections replay from cache/test/run/ when their declared SUBJECT (the files they
 # read) is stat-unchanged (issues/68). run.py checks (tree -> results; a check writes no
 # artifacts), then renders every surface — the committed log, the terminal report,
 # the machine-local copy, and the xref table — as a pure function of the results.

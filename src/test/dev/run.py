@@ -75,13 +75,13 @@ GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/che
 ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv'}
 # the cache's own home: inside cache, which subject scans must skip -
 # without this exclusion every run would dirty the sections that read it
-CACHE_PREFIX = 'cache/test'
+CACHE_PREFIX = 'cache/test/run'
 SCHEMA = ['rsc/schema']
 MODEL = ['rsc/metamodel']   # the cross-family model: the table, its schema, the join, its kinds, the rejections
 
 SUBJECTS: dict[str, list[str] | str] = {d.name: d.on for d in CHECKS if d.on is not None}   # each check's declared paths (issues/1023)
 
-SECTION_CACHE = REPO_ROOT / 'cache' / 'test' / 'sections.json'
+SECTION_CACHE = REPO_ROOT / 'cache' / 'test' / 'run' / 'sections.json'
 
 
 def _tree_files():

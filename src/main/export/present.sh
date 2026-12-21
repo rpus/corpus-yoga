@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The BATCH presenter: one export's presentation under its own directory
-# (cache/pipeline/claude/chat/bulk-export/<batch>/presentation — an export artifact, honestly filed).
+# (cache/pipeline/run/claude/chat/bulk-export/<batch>/presentation — an export artifact, honestly filed).
 # The corpus page is src/main/present_corpus.py's (corpus-yoga site build).
 # Run from the repo root, e.g.:
 #   src/main/export/present.sh --export data/input/claude/chat/bulk-export/data-2026-04-07-07-52-05-batch-0000

@@ -77,7 +77,7 @@ provider_of() {
 }
 
 # store_cache <provider>: the provider's store root as its declaration states it, re-rooted under
-# cache/pipeline (issues/1192) - every session's cache beneath it at the session's own address
+# cache/pipeline/run (issues/1192) - every session's cache beneath it at the session's own address
 store_cache() {
   cache_of "$(resolve_input "$(tier_path "$(jq -r .input "$SCRIPT_DIR/pipeline.json")")" "$SCRIPT_DIR/pipeline.json" "$1")"
 }

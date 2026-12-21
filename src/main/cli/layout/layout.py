@@ -84,6 +84,15 @@ def row_of(path: str, declared: list[Row] | None = None, named: dict[str, set[st
     return max(under, key=lambda r: (len(r.segments), not any(s.startswith('<') for s in r.segments))) if under else None
 
 
+def leads_to(path: str, declared: list[Row] | None = None, named: dict[str, set[str]] | None = None) -> bool:
+    """Whether some row names a deeper path beginning with this one - a directory to descend
+    into, where the row it stands under is too shallow to type it."""
+    declared = rows() if declared is None else declared
+    named = commands() if named is None else named
+    segments = tuple(path.strip('/').split('/'))
+    return any(len(r.segments) > len(segments) and _matches(r.segments[:len(segments)], segments, named) for r in declared)
+
+
 def effects() -> list[tuple[str, str, str]]:
     """Each declared effect on a repo path: (the act, its effect - w, consumes or r - the path)."""
     found = []
@@ -119,10 +128,12 @@ def _tracked_at(directory: str) -> set[str]:
 
 
 def _parents(declared: list[Row]) -> list[str]:
-    """Each directory whose children are declared, one by one - the root, and the parent of each row
-    whose parent holds no placeholder."""
-    return [''] + sorted({'/'.join(r.segments[:-1]) for r in declared if len(r.segments) > 1
-                          and not any(s.startswith('<') for s in r.segments[:-1])})
+    """Each directory whose children are declared, one by one - the root, and for each row the
+    directory its first placeholder stands in, or its parent where it holds none."""
+    def parent(r: Row) -> str:
+        held = [at for at, s in enumerate(r.segments) if s.startswith('<')]
+        return '/'.join(r.segments[:held[0] if held else -1])
+    return [''] + sorted({parent(r) for r in declared if len(r.segments) > 1} - {''})
 
 
 def stands_declared(path: str, declared: list[Row] | None = None, named: dict[str, set[str]] | None = None) -> bool:
@@ -142,7 +153,7 @@ def stands_declared(path: str, declared: list[Row] | None = None, named: dict[st
         if entry in _tracked_at(parent) or any(fnmatch.fnmatch(entry, p) for p in patterns):
             return True
         row = row_of('/'.join(segments[:depth]), declared, named)
-        if row is None or len(row.segments) < depth:
+        if (row is None or len(row.segments) < depth) and not leads_to('/'.join(segments[:depth]), declared, named):
             return False
     return row_of(path, declared, named) is not None
 

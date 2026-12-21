@@ -25,7 +25,7 @@ lists, and one without the record reads complete: the bulk export <X> is data-<X
 manifest.json within it, in the stage and the store alike (issues/1204). Promotion copies
 the members, the record with them. One selection names the stage's units, the
 audit's subjects (src/main/validation_audit.py) and the datum's cache address,
-cache/pipeline/<the store's input>/<subject> - the unit's input address (issues/1192) - the subject being the name of the datum the steps
+cache/pipeline/run/<the store's input>/<subject> - the unit's input address (issues/1192) - the subject being the name of the datum the steps
 read. A file no declaration selects is a unit of its own, measured by its bytes and
 validated by nothing.
 
@@ -138,7 +138,7 @@ class Unit:
         validation: what the rehearsal record reduces from."""
         if self.pipeline is None:
             return None
-        return tier.STAGE_CACHE / 'pipeline' / self.store / Path(*self.subject)
+        return tier.STAGE_CACHE / 'pipeline' / 'run' / self.store / Path(*self.subject)
 
 
 def pipelines() -> dict[str, dict]:
@@ -208,7 +208,7 @@ def store_cache(pipeline: str, provider: str | None = None) -> Path:
 
 
 def store_cache_of(store: Path) -> Path:
-    """A store's cache root: its input, relative to the input tree, re-rooted under cache/pipeline
+    """A store's cache root: its input, relative to the input tree, re-rooted under cache/pipeline/run
     (issues/1192), every unit's run output beneath it at the unit's own address."""
     return tier.cache_of(tier.DATA / 'input' / store)
 
@@ -1016,7 +1016,7 @@ def shadow(unit: Unit) -> Path | None:
     it - what only the unit feeds, and goes with it (issues/744)."""
     if unit.pipeline is None:
         return None
-    return tier.CACHE / 'pipeline' / unit.store / Path(*unit.subject)
+    return tier.verb_cache('pipeline', 'run') / unit.store / Path(*unit.subject)
 
 
 def orphaned_shadows() -> list[Path]:
@@ -1029,7 +1029,7 @@ def orphaned_shadows() -> list[Path]:
         depths[u.store] = len(u.subject)
     out: list[Path] = []
     for store, depth in sorted(depths.items()):
-        root = tier.CACHE / 'pipeline' / store
+        root = tier.verb_cache('pipeline', 'run') / store
         if not root.is_dir():
             continue
         out += [d for d in sorted(root.glob('/'.join(['*'] * depth))) if d.is_dir() and d not in shadows]

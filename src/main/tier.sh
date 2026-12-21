@@ -70,7 +70,7 @@ record_of() {
 }
 
 # cache_of <input path>: what the run derives from an input lives at the input's own address under
-# cache/pipeline (issues/1192) - its path under the input tree, the store's or the stage's,
+# cache/pipeline/run (issues/1192) - its path under the input tree, the store's or the stage's,
 # re-rooted, a session's .jsonl dropped - as tier.py's cache_of.
 cache_of() {
   local path="$1" root real rel=''
@@ -80,7 +80,7 @@ cache_of() {
     case "$path" in "$real"/*) rel="${path#"$real"/}"; break ;; esac
   done
   [[ -n "$rel" ]] || { echo "cache_of: $path is under no input tree" >&2; return 1; }
-  echo "$CACHE_ROOT/pipeline/${rel%.jsonl}"
+  echo "$CACHE_ROOT/pipeline/run/${rel%.jsonl}"
 }
 
 tier_path() {

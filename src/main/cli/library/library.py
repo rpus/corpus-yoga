@@ -227,7 +227,7 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
 
 
 REBUILT, RERUN = 'rebuilt', 'rerun'
-RERUN_INPUTS = tier.CACHE / 'browser' / 'rerun'   # the digest of what each chat's last rerun read here, by the chat's uuid
+RERUN_INPUTS = tier.verb_cache('browser', 'rebuild')   # the digest of what each chat's last rerun read here, by the chat's uuid
 COMPARED = {(True, True, True): 'the same', (True, True, False): 'other', (True, False, False): 'read alone',
             (False, True, False): 'rerun alone', (False, False, False): 'neither'}   # by (read, rerun, same bytes)
 UNCAPTURABLE = 'uncapturable'

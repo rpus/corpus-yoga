@@ -1,9 +1,9 @@
 """
 query_files.py — Run the standard SQL queries against files_audit.csv.
 
-Loads cache/pipeline/claude/chat/bulk-export/<batch>/audit_queries/files_audit.csv into an in-memory SQLite
+Loads cache/pipeline/run/claude/chat/bulk-export/<batch>/audit_queries/files_audit.csv into an in-memory SQLite
 database and runs each of the five documented queries, writing results to
-cache/pipeline/claude/chat/bulk-export/<batch>/audit_queries/.
+cache/pipeline/run/claude/chat/bulk-export/<batch>/audit_queries/.
 
 Usage:
     python src/main/export/query_files.py --export  <path-to-export>

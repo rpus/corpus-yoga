@@ -5,10 +5,9 @@ cache/ is the cache tier: every LIVE subtree is written and/or read by the
 machinery. This registry declares, per cache/ subtree, WHO writes it (its
 producer command) and WHO reads it (machinery consumers, or `external:<who>`
 for a human/browser/shell). Paths are REPO-RELATIVE (`cache/…`), the real thing
-you can cd to or rm. Two consumers share it:
+you can cd to or rm. What is residue is never read from it: rsc/layout.csv types each level of
+the cache (issues/1333), and orphans() keeps what a row of it types. One consumer reads it:
 
-  clean  — a cache/ subtree ABSENT from the registry is residue (neither written
-           nor read): removable (corpus-yoga cache clean).
   check  — `corpus-yoga test run`'s check_cache_io blocks the catastrophe: a path READ with
            no WRITER (a cache/ dependency nothing produces) breaks the "cache/ is
            reproducible from data/input/" contract. Written-but-not-read is fine (a
@@ -18,6 +17,8 @@ you can cd to or rm. Two consumers share it:
 STDLIB-ONLY.
 """
 import csv
+import importlib
+import facts
 import os
 from pathlib import Path
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
@@ -63,18 +64,12 @@ def rows() -> list[dict]:
         return out
 
 
-def owned_paths() -> set[str]:
-    """The repo-relative subtrees (`cache/…`) the machinery writes and/or reads —
-    clean's keep-set; anything else on disk is residue."""
-    return {r['cache_path'] for r in rows()}
-
-
 def pipelines() -> set[str]:
     """The pipeline names the registry tags — cross-checked against PIPELINES."""
     return {r['pipeline'] for r in rows() if r['pipeline']}
 
 
-BYTECODE = 'cache/python'   # where every python the launcher starts keeps its bytecode (src/import_roots.sh, issues/1052)
+BYTECODE = 'pycache'   # where every python the launcher starts keeps its bytecode (src/import_roots.sh, issues/1052)
 
 
 def stale_bytecode(prefix: Path) -> list[Path]:
@@ -101,29 +96,28 @@ def stale_bytecode(prefix: Path) -> list[Path]:
     return found
 
 
-def orphans(root: Path) -> list[Path]:
-    """The cache/ entries the machinery neither writes nor reads (issues/865): an entry is
-    kept when it is owned (declared in rsc/cache_io.csv), inside an owned subtree (never
-    descended into), or an ancestor of one (descended to reach the owned child); every
-    other entry is an orphan, returned without descending. Paths compare repo-relative,
-    matching the registry's cache_path. The status names them and the cleaner removes them."""
-    owned = owned_paths()
-    found: list[Path] = []
+def orphans(root: Path) -> list[tuple[Path, str]]:
+    """The cache/ entries to remove (issues/865, issues/1333), with why: an entry no row of
+    rsc/layout.csv types is an orphan, returned without
+    descending, and a directory a row types, or that leads to one - cache/<command>/<verb>/ for a
+    verb the command tree holds - is descended into and is an orphan whole where it holds no file
+    kept, so that an empty directory, or one holding only orphans, goes in one removal and leaves
+    no empty level behind. The status names them and the cleaner removes them."""
+    layout = importlib.import_module('layout.layout')
+    declared, named = layout.rows(), layout.commands()
 
-    def visit(d: Path) -> None:
-        rel = d.relative_to(REPO).as_posix()
-        if rel in owned:
-            return
-        if any(o.startswith(rel + '/') for o in owned):
-            for child in sorted(d.iterdir()):
-                visit(child)
-            return
-        found.append(d)
+    def visit(d: Path) -> tuple[list[tuple[Path, str]], bool]:
+        rel = (Path('cache') / d.relative_to(root)).as_posix()
+        row = layout.row_of(rel, declared, named)
+        typed = row is not None and len(row.segments) > 1
+        if d.is_dir() and not d.is_symlink() and (typed or layout.leads_to(rel, declared, named)):
+            found = [visit(child) for child in sorted(d.iterdir())]
+            if not any(kept for _, kept in found):
+                return [(d, facts.phrase('it holds no file a row of rsc/layout.csv types'))], False
+            return [orphan for within, _ in found for orphan in within], True
+        return ([], True) if typed else ([(d, facts.phrase('no row of rsc/layout.csv types it'))], False)
 
-    if root.is_dir():
-        for child in sorted(root.iterdir()):
-            visit(child)
-    return found
+    return [orphan for child in sorted(root.iterdir()) for orphan in visit(child)[0]] if root.is_dir() else []
 
 
 def size_of(path: Path) -> int:

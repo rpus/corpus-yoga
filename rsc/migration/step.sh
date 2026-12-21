@@ -18,6 +18,16 @@ case "${1-}" in
   *) echo "usage: $MIGRATION [--apply]" >&2; exit 2 ;;
 esac
 
+# uncached <path>...: a step's paths, refused where any segment is a cache - the verb that writes
+# a cache rebuilds it, and what a former layout left there is corpus-yoga cache clean's residue.
+uncached() {
+  local path
+  for path in "$@"; do
+    [[ "/$path/" != */cache/* ]] \
+      || { echo "FAIL: $path stands under a cache - corpus-yoga cache clean removes what a former layout left there, and no migration moves it" >&2; exit 1; }
+  done
+}
+
 # stands <path>: whether something stands at the path once the steps stated above are taken -
 # bare, what they would have moved away or put there counted as done.
 stands() {
@@ -30,6 +40,7 @@ stands() {
 # move <from> <to>: a file or directory at a former address to its current one.
 move() {
   local from="$1" to="$2"
+  uncached "$from" "$to"
   stands "$from" || return 0
   if stands "$to"; then
     echo "FAIL: $from and $to both exist - resolve by hand, then run $MIGRATION again" >&2
@@ -43,6 +54,7 @@ move() {
 # other line kept as it stands.
 strip() {
   local file="$1" prefix="$2" n
+  uncached "$file"
   [[ -f "$file" ]] || return 0
   n="$(awk -v p="$prefix" 'index($0, p) == 1 { n++ } END { print n + 0 }' "$file")"
   (( n > 0 )) || return 0
@@ -51,16 +63,15 @@ strip() {
 }
 
 # discard <entry>: a file or directory of rebuildable derivations at a retired address,
-# removed with what it holds, its read-only directories made writable first; only under tmp/cache,
-# where every file is a derivation some verb rewrites, a __pycache__ under src, the bytecode python
-# rebuilds under tmp/cache/python (issues/1052), stage/dev, which every dev gate run made afresh
-# (issues/1171), or the working files of a finished rehearsal, stage/scratch/tmp and
-# stage/scratch/extent.json (issues/1163).
+# removed with what it holds, its read-only directories made writable first; only a __pycache__
+# under src (issues/1052), stage/dev, which every dev gate run made afresh (issues/1171), or the
+# working files of a finished rehearsal, stage/scratch/tmp and stage/scratch/extent.json (issues/1163).
 discard() {
   local entry="$1"
-  [[ "$entry" == tmp/cache/* || "$entry" == src/__pycache__ || "$entry" == src/*/__pycache__ || "$entry" == stage/dev \
+  uncached "$entry"
+  [[ "$entry" == src/__pycache__ || "$entry" == src/*/__pycache__ || "$entry" == stage/dev \
      || "$entry" == stage/scratch/tmp || "$entry" == stage/scratch/extent.json ]] \
-    || { echo "FAIL: discard $entry - only an entry under tmp/cache, a __pycache__ under src, stage/dev or a finished rehearsal's working files is discarded" >&2; exit 1; }
+    || { echo "FAIL: discard $entry - only a __pycache__ under src, stage/dev or a finished rehearsal's working files is discarded" >&2; exit 1; }
   [[ -e "$entry" && ! -L "$entry" ]] || return 0
   echo "rm -r $entry"
   if (( APPLY )); then chmod -R u+w "$entry" && rm -r "$entry"; else MOVED+=("$entry"); fi
@@ -69,6 +80,7 @@ discard() {
 # sever <link>: a symbolic link a retired layout made, removed; what it points at stands.
 sever() {
   local link="$1"
+  uncached "$link"
   [[ -L "$link" ]] || return 0
   echo "rm $link"
   if (( APPLY )); then rm "$link"; else MOVED+=("$link"); fi
@@ -81,7 +93,8 @@ sever() {
 # migration's log keeps.
 dispose() {
   local dir="$1" files bytes
-  if [[ "$dir" =~ ^data/output/indexing/(accepted|rejected)-semantic-concepts\.txt$ || "$dir" == cache/indexing/candidate-semantic-concepts.txt ]]; then
+  uncached "$dir"
+  if [[ "$dir" =~ ^data/output/indexing/(accepted|rejected)-semantic-concepts\.txt$ ]]; then
     # the indexing judgement's records, retired with it (issues/1189): a file, counted by its lines
     [[ -f "$dir" && ! -L "$dir" ]] || return 0
     echo "rm $dir - $(wc -l < "$dir" | tr -d ' ') line(s), $(wc -c < "$dir" | tr -d ' ') bytes"
@@ -103,6 +116,7 @@ dispose() {
 # directories at the former address are removed.
 fold() {
   local from="$1" to="$2" file rel gone n=0
+  uncached "$from" "$to"
   [[ -d "$from" && ! -L "$from" ]] || return 0
   while IFS= read -r -d '' file; do
     for gone in ${MOVED[@]+"${MOVED[@]}"}; do [[ "$file" == "$gone"/* ]] && continue 2; done
@@ -131,6 +145,7 @@ fold() {
 # any directory it shows, and rebuilds it.
 retire() {
   local dir="$1" entry moved
+  uncached "$dir"
   [[ -d "$dir" && ! -L "$dir" ]] || return 0
   for entry in "$dir"/* "$dir"/.[!.]*; do
     [[ -e "$entry" || -L "$entry" ]] || continue
