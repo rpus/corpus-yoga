@@ -40,20 +40,19 @@ declarations write and read each directory and what each machine-local root is o
 and names whatever stands where the declaration names nothing, which `corpus-yoga status` names too.
 
 A capture writes to `stage/data/input/`, at the address its unit will have under
-`data/input/` - and the claude browser capture, beside it, the files a conversation names into
-the artifacts library, `data/output/artifacts/claude/chat/downloaded/`, which it reads for what it
-lacks: each upload, and each revision of each file Claude handed over, at its own
-`<stem>-v<n><ext>`, and the answer claude.ai gave each it refused at
-`uncapturable/<stem>-v<n><ext>.txt`. `corpus-yoga library` says each conversation lacking a file in
-one line, and offers the capture that fetches what it lacks and `corpus-yoga browser rebuild`,
-which writes each refused revision the conversation's held record rebuilds at
-`rebuilt/<stem>-v<n><ext>`; with `--id`, one conversation's lacking revisions. A page a held
-Claude Code session published that claude.ai no longer serves - a page the account no longer
-holds, or an earlier version of one the store holds - is held the same way, in the session's
-folder under `data/output/artifacts/claude/code/downloaded/`: the n-th publish of a file in
-the session at `<stem>-v<n><ext>`, claude.ai's answer to the capture at
-`uncapturable/<stem>-v<n><ext>.txt`, and the version the session's record rebuilds at
-`rebuilt/<stem>-v<n><ext>`. The tiers are a declared contract (`src/main/tier.py`):
+`data/input/` - the claude browser capture, for a chat, each upload under
+`claude/chat/uploaded-file/<chat uuid>/`, each revision of each file Claude handed over under
+`claude/chat/presented-file/<chat uuid>/` at its own `<stem>-v<n><ext>`, and the answer claude.ai
+gave each it refused under `claude/chat/download-refusal/<chat uuid>/` at `<stem>-v<n><ext>.txt`.
+`corpus-yoga library` says each conversation lacking a file in one line, and offers the capture
+that fetches what it lacks and `corpus-yoga browser rebuild`, which reruns the chat's calls in a
+container that sends nothing and writes each refused revision at
+`data/output/claude/chat/rebuilt/<chat>/<stem>-v<n><ext>`, or why not at that path with
+`.error.txt` appended; with `--id`, one conversation's lacking revisions. A page a held Claude
+Code session published that claude.ai no longer serves - a page the account no longer holds, or
+an earlier version of one the store holds - has claude.ai's answer to its capture under
+`claude/code/download-refusal/<session uuid>/`, and `corpus-yoga browser rebuild` writes the
+version the session's record rebuilds at `data/output/claude/code/rebuilt/<session>/<stem>-v<n><ext>`. The tiers are a declared contract (`src/main/tier.py`):
 every script reads its data, cache, logs and tmp under one root, the checkout's, or the stage,
 `stage/`, laid out as the checkout is, when `CORPUS_YOGA_REHEARSAL` names a rehearsal's stamp, and
 `corpus-yoga pipeline run --stage-rehearsal` is the checkout's own code run under that name, its input
