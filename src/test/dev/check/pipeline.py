@@ -1466,6 +1466,61 @@ def check_placed_under_data_output_claude(run) -> None:
         None if removes else f'found {found}', check='placed.removes_what_no_version_gives')
 
 
+
+@check(tier='code', says=('placed.each_file_store_copied', 'placed.status_offers_collate_then_nothing'),
+       on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py',
+           'src/main/cli/browser/account.py', 'src/main/cli/pipeline/collate.json'])
+def check_file_store_copied(run) -> None:
+    """The collate copies each file of each file store the browser pipeline declares, held at
+    <store>/<conversation uuid>/<path>, to data/output under the store's address, at
+    <conversation folder>/<path>, and removes a copy no held file gives; the library status offers
+    the collate over each folder a copy is owed in, then nothing (issues/1348). Over planted stores
+    for two conversations - one the markdown names, one it does not - and a stale copy."""
+    import json
+    import os
+    import tempfile
+    import library
+    place_artifact = _place_artifact()
+    named, unnamed = 'c1c1c1c1-0000-4000-8000-000000000000', 'c2c2c2c2-0000-4000-8000-000000000000'
+    dressing = {named: '007-a_chat'}
+    declared = json.loads((SRC / 'main' / 'browser' / 'pipeline.json').read_text())['provider']['claude']
+    stores = {row['unit']: Path(row['input']).relative_to('data/input') for row in declared if row.get('input_glob') == '*/*'}
+    plan = subprocess.run([str(SRC / 'main' / 'browser' / 'run.sh'), '--plan', '--collate'], capture_output=True, text=True,
+                          env={**os.environ, 'CORPUS_YOGA_ROOT': str(REPO_ROOT)}).stdout
+    written = json.loads((SRC / 'main' / 'cli' / 'pipeline' / 'collate.json').read_text())['w']
+    found: dict = {'unstepped': [unit for unit in stores if f'place_{unit.replace("-", "_")} --unit {unit} --input' not in plan],
+                   'undeclared': [unit for unit, address in stores.items() if f'data/output/{address.as_posix()}' not in written]}
+    with tempfile.TemporaryDirectory() as scratch:
+        captured, output = Path(scratch) / 'input', Path(scratch) / 'output' / 'claude'
+        presented, uploaded = stores['presentation'], stores['upload']
+        (captured / presented / named / 'deep').mkdir(parents=True)
+        (captured / presented / named / 'a-v1.txt').write_text('a\n')
+        (captured / presented / named / 'deep' / 'b-v2.txt').write_text('b\n')
+        (captured / uploaded / unnamed).mkdir(parents=True)
+        (captured / uploaded / unnamed / 'c.png').write_bytes(b'c')
+        stale = output.parent / presented / f'007-a_chat-{named[:8]}' / 'gone-v1.txt'
+        stale.parent.mkdir(parents=True)
+        stale.write_text('a copy no held file gives\n')
+        try:
+            found['before'] = library.copies_owed(dressing, captured, output)
+            for address in stores.values():
+                place_artifact.place_files(captured / address, dressing, output.parent / address)
+            found['copied'] = sorted(path.relative_to(output.parent).as_posix() for path in output.parent.rglob('*') if path.is_file())
+            found['after'] = library.copies_owed(dressing, captured, output)
+        except Exception as error:   # noqa: BLE001 - the failure IS the finding
+            found['raised'] = f'{type(error).__name__}: {error}'
+    folder = f'{presented.as_posix()}/007-a_chat-{named[:8]}'
+    want = sorted([f'{folder}/a-v1.txt', f'{folder}/deep/b-v2.txt', f'{uploaded.as_posix()}/-{unnamed[:8]}/c.png'])
+    copied = found.get('copied') == want and not found['unstepped'] and not found['undeclared']
+    run('placed: the collate copies each file of each declared file store into its conversation\'s folder under the store\'s address, and removes a copy no held file gives', copied,
+        None if copied else f'found {found}, where the copies are {want}, each file store has its step and each its declared output', check='placed.each_file_store_copied')
+    before = found.get('before') or {}
+    offered = (sorted(sum(said.values()) for said in before.values()) == [1, 3] and found.get('after') == {}
+               and any('no held file gives it' in said for said in before.values()))
+    run('placed: the library status offers the collate over each folder a copy is owed in, then nothing', offered,
+        None if offered else f"found {found}, where two folders are owed - 2 not standing and 1 no held file gives beside them, 1 not standing - and none after", check='placed.status_offers_collate_then_nothing')
+
+
 PAGE_UUID, PAGE_LIVE = 'cd7245ba-0000-4000-8000-000000000000', '1788715024-77cd'
 
 
@@ -1681,7 +1736,7 @@ def check_capture_stages_files(run) -> None:
                 admitted[family] = validate.fault(str(picture), str(latest[-1])) if latest else 'no version'
             except Exception as error:   # noqa: BLE001 - the failure IS the finding
                 admitted[family] = f'{type(error).__name__}: {error}'
-    want_families = ['claude/downloadRefusal', 'claude/presentedFile', 'claude/uploadedFile']
+    want_families = ['claude/downloadRefusal', 'claude/presentedFile', 'claude/suggestedRevision', 'claude/uploadedFile']
     whole = families == want_families and all(value is None for value in admitted.values())
     run('validate: each family a species store declares admits any file, JSON or not, unread', whole,
         None if whole else f'the species stores declare {families}, where {want_families}; a PNG against each: {admitted}',

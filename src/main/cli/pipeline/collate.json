@@ -1,5 +1,5 @@
 {
-  "help": "the steps that read the whole corpus, after corpus-yoga pipeline run - every pipeline's or the one named - the markdown, each conversation named for its place among them all; each claude.ai Doc version, in the folder of the chat that minted it, beside each earlier revision of its tabs that the chat's Claude Docs connector calls replay to; each page Claude Code published, in the folder of the session that published it; each export batch read against the live captures and the paid indexing captures; the memories and summaries deposits; the agent cache against the stores and the agent corpus; then the audit of the validation outputs and the room's statuses",
+  "help": "the steps that read the whole corpus, after corpus-yoga pipeline run - every pipeline's or the one named - the markdown, each conversation named for its place among them all; each claude.ai Doc version, in the folder of the chat that minted it, beside each earlier revision of its tabs that the chat's Claude Docs connector calls replay to; each page Claude Code published, in the folder of the session that published it; each file a capture fetched or claude.ai's answer refusing it, in its conversation's folder under its store's name; each export batch read against the live captures and the paid indexing captures; the memories and summaries deposits; the agent cache against the stores and the agent corpus; then the audit of the validation outputs and the room's statuses",
   "would": "would collate",
   "modality": "MAY",
   "args": [
@@ -26,7 +26,12 @@
   ],
   "w": [
     "cache/pipeline/run",
+    "data/output/claude/chat/download-refusal",
     "data/output/claude/chat/exported-doc",
+    "data/output/claude/chat/presented-file",
+    "data/output/claude/chat/suggested-revision",
+    "data/output/claude/chat/uploaded-file",
+    "data/output/claude/code/download-refusal",
     "data/output/claude/code/published-page",
     "data/output/markdown/claude",
     "data/output/markdown/gemini",

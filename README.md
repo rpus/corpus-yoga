@@ -44,6 +44,9 @@ A capture writes to `stage/data/input/`, at the address its unit will have under
 `claude/chat/uploaded-file/<chat uuid>/`, each revision of each file Claude handed over under
 `claude/chat/presented-file/<chat uuid>/` at its own `<stem>-v<n><ext>`, and the answer claude.ai
 gave each it refused under `claude/chat/download-refusal/<chat uuid>/` at `<stem>-v<n><ext>.txt`.
+Once promoted, `corpus-yoga pipeline collate` copies each file of each of these stores to
+`data/output/` under the same address, in the chat's folder named for its place in the corpus -
+`data/output/claude/chat/presented-file/<chat>/<stem>-v<n><ext>` - as it does each Doc version.
 `corpus-yoga library` says each conversation lacking a file in one line, and offers the capture
 that fetches what it lacks and `corpus-yoga browser rebuild`, which reruns the chat's calls in a
 container that sends nothing and writes each refused revision at

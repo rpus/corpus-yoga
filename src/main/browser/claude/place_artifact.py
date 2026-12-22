@@ -5,7 +5,9 @@ data/output (data/output/<the store's address under data/input>):
   --unit version: each Doc version, under claude/chat/exported-doc/<chat folder>/<doc uuid>/<version>/
                   (issues/1283);
   --unit live:    each page version, under claude/code/published-page/<session folder>/<page uuid>/<live>/
-                  (issues/1265).
+                  (issues/1265);
+  --unit <a file store's unit>: each file the store holds at <conversation uuid>/<path>, under the
+                  store's address, at <conversation folder>/<path> (issues/1348).
 The conversation's folder is named by library.dir_for as its folder under downloaded/ is, and made
 where it does not stand. Placing makes the root hold exactly the held versions' copies: a file whose
 bytes stand is untouched, and a file no held version gives is removed. A version's records stay in
@@ -25,7 +27,7 @@ openResponse.json lists, at the path listed.
 A version no held conversation made, or more than one, is placed nowhere, and said.
 
 Usage:
-  src/run_python_script.sh src/main/browser/claude/place_artifact.py --unit version|live [--input <store>]
+  src/run_python_script.sh src/main/browser/claude/place_artifact.py --unit version|live|<a file store's unit> [--input <store>]
 """
 import argparse
 import json
@@ -173,6 +175,31 @@ def place(store: Path, kind: Kind, making: dict[str, set[str]], dressing: dict[s
     return Placed(dict(sorted(placed.items())) or None, unplaced or None, removed or None)
 
 
+def place_files(store: Path, dressing: dict[str, str], root: Path) -> Placed:
+    """Make root hold exactly a copy of each file the file store holds, in its conversation's folder
+    (issues/1348) - a file whose bytes stand untouched, one absent or differing written, one no held
+    file gives removed with the folders it leaves empty - and say each folder's outcome and each
+    file removed."""
+    files: dict[str, bytes] = {}
+    by_folder: dict[Path, list[bool]] = {}
+    for name, source in library.store_copies(store, dressing, root).items():
+        body = source.read_bytes()
+        files[name] = body
+        copy = root / name
+        by_folder.setdefault(root / PurePosixPath(name).parts[0], []).append(not (copy.is_file() and copy.read_bytes() == body))
+    placed: dict[str, str] = {}
+    for target, writes in sorted(by_folder.items()):
+        at = target.relative_to(tier.REPO) if target.is_relative_to(tier.REPO) else target
+        placed[str(at)] = (facts.phrase('placed - {written} of {count} files written', written=sum(writes), count=len(writes)) if any(writes)
+                           else facts.phrase('placed already - {count} files', count=len(writes)))
+    removed: dict[str, str] = {}
+    if files or root.is_dir():
+        _, _, _, gone = folder.reconcile(root, files)
+        shown = root.relative_to(tier.REPO) if root.is_relative_to(tier.REPO) else root
+        removed = {f'{shown}/{name}': facts.phrase('removed - no held file gives it') for name in gone}
+    return Placed(placed or None, None, removed or None)
+
+
 def place_docs(store: Path, captures: Path, exports: Path, dressing: dict[str, str], root: Path) -> Placed:
     """Place each held Doc version, and beside each Doc's versions, under rebuilt/, each earlier
     revision of its tabs the minting chat's record replays (issues/1343)."""
@@ -182,14 +209,18 @@ def place_docs(store: Path, captures: Path, exports: Path, dressing: dict[str, s
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument('--unit', required=True, choices=sorted(KINDS))
+    parser.add_argument('--unit', required=True, choices=sorted(KINDS) + account.file_units())
     parser.add_argument('--input')
     arguments = parser.parse_args()
-    kind = KINDS[arguments.unit]
     store = Path(arguments.input) if arguments.input else store_of(arguments.unit)
     dressing = library.dressing(tier.DATA / 'output' / 'markdown')
-    said = (place_docs(store, library.CAPTURES, library.EXPORTS, dressing, library_of(arguments.unit)) if arguments.unit == 'version'
-            else place(store, kind, kind.makers(), dressing, library_of(arguments.unit)))
+    if arguments.unit not in KINDS:
+        said = place_files(store, dressing, library_of(arguments.unit))
+    elif arguments.unit == 'version':
+        said = place_docs(store, library.CAPTURES, library.EXPORTS, dressing, library_of(arguments.unit))
+    else:
+        kind = KINDS[arguments.unit]
+        said = place(store, kind, kind.makers(), dressing, library_of(arguments.unit))
     facts.say(said)
     return 0
 

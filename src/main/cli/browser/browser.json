@@ -90,6 +90,7 @@
     "rebuilt - {written} of {count} files written",
     "rebuilt already - {count} files",
     "removed - no held version gives it",
+    "removed - no held file gives it",
     "not asked - {why}",
     "claude.ai serves it - the capture takes it once corpus-yoga browser fetch lists it",
     "claude.ai answered {status} {message}",
