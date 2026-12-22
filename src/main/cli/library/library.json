@@ -31,12 +31,8 @@
     "not rebuildable - {why}",
     "{name}, revision {n} of {of}",
     "none of the {n} revisions rebuilt",
-    "rebuilt {n} revision(s) in {conversations} conversation(s)",
+    "rebuilt {n} page version(s) in {sessions} session(s)",
     "no call the record holds writes its text",
-    "a command the replay cannot follow writes it",
-    "a command the replay cannot read names it",
-    "a view the record holds shows line {n} other than the replay",
-    "an edit claude.ai answered as done finds its old text {n} times - the record misses a call",
     "{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt",
     "{held} of {owed} earlier Doc revision(s) held - {rebuilt} rebuilt, {unrebuilt} the record cannot rebuild",
     "named {n} the record cannot rebuild, each at its path with {suffix} appended",
@@ -59,7 +55,8 @@
     "other members",
     "member {member} differs",
     "never rerun here",
-    "rerun from other inputs"
+    "rerun from other inputs",
+    "not what the last rerun here left"
   ],
   "target": "src/main/cli/library/library.py",
   "calculus": "project",

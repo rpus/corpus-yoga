@@ -19,8 +19,9 @@ mention of a person as `@<name>`, of a tab as its name, an embed as `*Diagram: <
 
 A tab's earlier revisions are written only where the replay is checked three ways: every revision
 up to the held one is made by a call the record holds, every h an answer gives matches the block
-the replay holds, and the last revision replayed equals the held version block for block. A
-revision the replay cannot vouch for is named at rebuilt/<chat>/<tab>-v<n>.md.error.txt, with why.
+the replay holds, and the last revision replayed equals the held version block for block, each at
+exported-doc/<chat>/<doc uuid>/rebuilt/<tab>-v<n>.md beside the Doc's held versions. A revision the
+replay cannot vouch for is named at that path with .error.txt appended, with why.
 """
 import datetime
 import hashlib

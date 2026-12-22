@@ -1,8 +1,8 @@
 """
 rerun.py - each file Claude handed over in a chat, as its own sandbox calls make it when rerun
-(issues/1318): the second rebuild strategy beside rebuild.py's reading.
+(issues/1318, issues/1335).
 
-A chat's calls - rebuild.ordered's order, one sandbox for every branch - are rerun in a fresh
+A chat's calls - in the order they were made, one sandbox for every branch - are rerun in a fresh
 sandbox per chat, its uploads in place: a write writes its text, an edit applies where its old text
 is found once, a present copies each file to the path its result hands it over at, and a command
 runs at its call's own time, SOURCE_DATE_EPOCH set to it. The record is the oracle, call by call: a
@@ -20,19 +20,62 @@ from __future__ import annotations
 
 import datetime
 import json
+import posixpath
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
 import facts
-import rebuild
 import tier
 
 DECLARATION = tier.REPO / 'rsc' / 'sandbox' / 'sandbox.json'
 NAMING = tier.REPO / 'rsc' / 'naming' / 'sandbox_upload_names.csv'
 EXACT, CONSISTENT = 'exact', 'consistent'
+HOME = '/home/claude'
+VIEWED = re.compile(r'^\s*(\d+)\t(.*)$')
 
+
+def absolute(path: str, working: str = HOME) -> str:
+    """A path a command names, as the sandbox resolves it from the working directory."""
+    return posixpath.normpath(path if path.startswith('/') else f'{working}/{path}')
+
+
+def said(block: dict) -> str:
+    """The text a tool result says."""
+    content = block.get('content')
+    if isinstance(content, str):
+        return content
+    return ''.join(item.get('text', '') for item in content or [] if isinstance(item, dict))
+
+
+def handed(block: dict) -> list[tuple[str, str | None]]:
+    """Each file a tool result hands over, by path and the file's uuid."""
+    out = [(item['file_path'], item.get('uuid')) for item in block.get('content') or []
+           if isinstance(item, dict) and item.get('type') == 'local_resource' and item.get('file_path')]
+    return out + [(delivered['path'], delivered.get('file_uuid')) for delivered in block.get('file_deliveries') or [] if delivered.get('path')]
+
+
+def ordered(conversation: dict) -> list[tuple[dict, dict]]:
+    """Each tool result the record holds, with the call it answers, in the order the calls were
+    made: the call's start_timestamp, else its message's created_at - one sandbox serves every
+    branch."""
+    calls: dict[str, dict] = {}
+    events: list[tuple[str, int, dict]] = []
+    for message in conversation.get('chat_messages') or []:
+        for block in message.get('content') or []:
+            if block.get('type') == 'tool_use':
+                calls[block.get('id') or ''] = block
+            if block.get('type') in ('tool_use', 'tool_result'):
+                events.append((message.get('created_at') or '', len(events), block))
+
+    def when(event: tuple[str, int, dict]) -> tuple[str, int, int]:
+        at, seq, block = event
+        use = block if block.get('type') == 'tool_use' else calls.get(block.get('tool_use_id') or '', {})
+        return (use.get('start_timestamp') or at, 0 if block is use else 1, seq)
+
+    return [(calls.get(block.get('tool_use_id') or '', {}), block) for _, _, block in sorted(events, key=when)
+            if block.get('type') == 'tool_result']
 
 def declared() -> dict:
     """The sandbox as rsc/sandbox/sandbox.json declares it."""
@@ -57,9 +100,9 @@ def prefixed_names(conversation: dict, name: str) -> set[str]:
     """Each name the conversation's calls give an upload by rule v2: its name after 8 hex digits."""
     rule = rules()['v2']
     pattern = re.compile(rule['pattern'].replace('{name}', re.escape(name)))
-    said = json.dumps([block.get('input') for message in conversation.get('chat_messages') or []
-                       for block in message.get('content') or [] if block.get('type') == 'tool_use'], ensure_ascii=False)
-    return {found.expand(rule['replacement'].replace('{name}', name.replace('\\', '\\\\'))) for found in pattern.finditer(said)}
+    inputs = json.dumps([block.get('input') for message in conversation.get('chat_messages') or []
+                         for block in message.get('content') or [] if block.get('type') == 'tool_use'], ensure_ascii=False)
+    return {found.expand(rule['replacement'].replace('{name}', name.replace('\\', '\\\\'))) for found in pattern.finditer(inputs)}
 
 
 def uploads(conversation: dict, held: Path, into: Path) -> None:
@@ -169,11 +212,11 @@ def epoch(use: dict) -> int | None:
 def recorded(use: dict, block: dict, how: dict) -> Answer | None:
     """The answer the record holds for a command, in the tool's form; None where it holds none
     the rerun can compare."""
-    said = rebuild.said(block)
+    text = said(block)
     if how.get('answer') == 'merged':
-        return Answer(None, said.removesuffix(how.get('suffix', '')).encode(), b'')
+        return Answer(None, text.removesuffix(how.get('suffix', '')).encode(), b'')
     try:
-        answer = json.loads(said)
+        answer = json.loads(text)
     except ValueError:
         return None
     if not isinstance(answer, dict) or 'returncode' not in answer:
@@ -196,16 +239,16 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
     `sandbox` leaves it, and what it found of the calls."""
     tools = tools if tools is not None else declared()['tool']
     state, tally, out = State(), Tally(), {}
-    for use, block in rebuild.ordered(conversation):
+    for use, block in ordered(conversation):
         how: dict = tools.get(use.get('name') or '') or {}
         given, failed = use.get('input') or {}, bool(block.get('is_error'))
         does = how.get('does')
         if does == 'write' and not failed and given.get(how['path']) and isinstance(given.get(how['text']), str):
-            path = rebuild.absolute(given[how['path']])
+            path = absolute(given[how['path']])
             sandbox.write(path, given[how['text']].encode())
             state.made(path, EXACT)
         elif does == 'edit' and given.get(how['path']):
-            path = rebuild.absolute(given[how['path']])
+            path = absolute(given[how['path']])
             held = sandbox.read(path)
             text = held.decode(errors='surrogateescape') if held is not None else None
             old, new = given.get(how['old'], ''), given.get(how['new'], '')
@@ -219,11 +262,11 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
                 state.spoil(path, facts.phrase('an edit the rerun finds its old text {n} times for, which the record answers as {answered}',
                                                n=found, answered=facts.phrase('failed') if failed else facts.phrase('done')))
         elif does == 'view' and not failed and given.get(how['path']):
-            path = rebuild.absolute(given[how['path']])
+            path = absolute(given[how['path']])
             held = sandbox.read(path)
             if held is not None:
                 lines = held.decode(errors='replace').split('\n')
-                for shown in filter(None, (rebuild.VIEWED.match(line) for line in rebuild.said(block).splitlines())):
+                for shown in filter(None, (VIEWED.match(line) for line in said(block).splitlines())):
                     n, text = int(shown.group(1)), shown.group(2)
                     if n > len(lines) or lines[n - 1] != text:
                         tally.views_otherwise += 1
@@ -231,10 +274,10 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
                         break
         elif does == 'present' and not failed:
             sources = [path for path in given.get(how['paths']) or [] if isinstance(path, str)]
-            targets = [path for path, _ in rebuild.handed(block)]
+            targets = [path for path, _ in handed(block)]
             if len(sources) == len(targets):
                 for source, target in zip(sources, targets):
-                    source, target = rebuild.absolute(source), rebuild.absolute(target)
+                    source, target = absolute(source), absolute(target)
                     if source != target:
                         sandbox.copy(source, target)
                         state.follow(source, target)
@@ -255,9 +298,9 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
                     tally.untrusting += 1
                     for path in changed:
                         state.spoil(path, facts.phrase('a command whose answer differs from the record changed it'))
-        for path, uuid in rebuild.handed(block):
+        for path, uuid in handed(block):
             if uuid:
-                path = rebuild.absolute(path)
+                path = absolute(path)
                 data = sandbox.read(path)
                 why = state.untrusted.get(path) if data is not None else facts.phrase('the rerun leaves no file at its path')
                 out[uuid] = Rerun(path, data if why is None else None, state.evidence.get(path, EXACT) if why is None else None, why)

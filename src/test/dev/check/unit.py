@@ -1840,7 +1840,8 @@ def check_library_refused_is_uncapturable(run) -> None:
     offers a capture of it, and the record is explained (issues/1270, issues/1273); the capture of
     what it lacks is offered over the stage's presented-file store, and the folder that lacks it
     is the store's (issues/1300). Over a planted capture that hands x.svg and y.txt over once each, x.svg refused,
-    its answer promoted into the store, and no call in the record writing its text."""
+    its answer promoted into the store, and the rerun's why it cannot remake x.svg standing in
+    the chat's folder of data/output/claude/chat/rebuilt (issues/1335)."""
     import importlib.util
     import tempfile
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
@@ -1861,9 +1862,12 @@ def check_library_refused_is_uncapturable(run) -> None:
         stores = {'captured': root / 'captured', 'staged': root / 'staged'}
         directory.mkdir(parents=True)
         (directory / 'x-v1.svg.txt').write_text(refusal)
+        remade = root / 'output' / 'chat' / 'rebuilt' / conversation[:8]
+        remade.mkdir(parents=True)
+        (remade / 'x-v1.svg.error.txt').write_text('the rerun leaves no file at its path\n')
         record, rebuilt = status.refusal_name('x-v1.svg'), status.rebuilt_name('x-v1.svg')
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), **stores)
-        asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', root / 'library', org='ORG', **stores)
+        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), output=root / 'output', **stores)
+        asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', root / 'library', org='ORG', output=root / 'output', dressed={}, **stores)
         lacking = status.lacking_of(root / 'captures', root / 'exports', **stores)
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
@@ -1872,7 +1876,7 @@ def check_library_refused_is_uncapturable(run) -> None:
     revisions = getattr(asked, 'uncapturable', None)
     standing = {uuid: revision.standing.found for uuid, revision in revisions.items()} if isinstance(revisions, dict) else revisions
     want_standing = {'u1': {record: '404 Missing files on 2026-12-14T12:20:00Z',
-                            rebuilt: 'not rebuildable - no call the record holds writes its text'}}
+                            rebuilt: 'not rebuildable - the rerun leaves no file at its path'}}
     still = sorted(asked.lacking) if isinstance(getattr(asked, 'lacking', None), dict) else getattr(asked, 'lacking', None)
     whole = (uncapturable == want_status and offered == {f'{root}/staged/claude/chat/presented-file/{conversation}/y-v1.txt': 1} and said.unexplained == status.facts.phrase('none')
              and standing == want_standing and still == ['u2'] and lacking == {conversation: {root / 'captured' / 'claude' / 'chat' / 'presented-file' / conversation: 1}})
@@ -2017,213 +2021,18 @@ def planted_session() -> dict:
             use('t08', 'str_replace', 'r2', path=out, old_str='c', new_str='d'), done('r2')]}]}
 
 
-@check(tier='code', on=['src/main/cli/library'], says=('library.rebuilds_from_the_record',))
-def check_library_rebuilds_from_the_record(run) -> None:
-    """Each revision of a text file Claude wrote in a chat is rebuilt from the conversation's held
-    record by replaying every call that writes it, on every branch, in the order the calls were made
-    - the sandbox is one machine whatever branch a message is on - checked against each view the
-    record holds; an edit answered as done that finds its old text nowhere, and a file no call
-    writes, leave the revision unrebuilt with the reason (issues/1273). Over a planted record: x.tex
-    written, edited, viewed and handed over twice, edited on a second branch made before the third
-    handover's, y.tex written by a heredoc and copied, an edit of x.tex that finds nothing, and a PDF."""
-    try:
-        import rebuild
-        got = {uuid: (made.text, made.why) for uuid, made in rebuild.rebuilt(planted_session()).items()}
-    except (ImportError, AttributeError, TypeError) as missing:
-        got = {'error': repr(missing)}
-    found = 'an edit claude.ai answered as done finds its old text 0 times - the record misses a call'
-    want = {'u1': ('a\nb\n', None), 'u2': ('a\nc\n', None), 'u3': ('a\nd\n', None), 'u4': ('fresh\n', None),
-            'u5': (None, found), 'u6': (None, 'no call the record holds writes its text')}
-    run('library: each revision is rebuilt by replaying every write in the order made, checked against each view', got == want,
-        None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuilds_from_the_record')
-
-
-@check(tier='code', on=['src/main/cli/library'], says=('library.rebuild_follows_copies',))
-def check_library_rebuild_follows_copies(run) -> None:
-    """The replay follows every copy the record makes: present_files copies each file it is given
-    to the path its result hands over, and cp copies a directory by -r, each file a wildcard
-    matches in its directory, and several sources into a directory (issues/1302). Over a planted
-    record: a.md written in a folder of Claude's home and handed over by present_files from there,
-    flat into its outputs; X.swift and Y.swift written in an App folder, copied by cp -r, Y.swift
-    rewritten and copied again by a wildcard; p.txt and q.txt copied into the outputs by one cp."""
-    def use(at, name, uid, **inp):
-        return {'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at}
-
-    def done(uid, handed=()):
-        return {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False,
-                'content': [{'type': 'text', 'text': 'ok'}] + [{'type': 'local_resource', 'file_path': path, 'uuid': file} for path, file in handed]}
-
-    home, out = '/home/claude', '/mnt/user-data/outputs'
-    heredoc = lambda path, text: f"cat > {path} << 'EOF'\n{text}\nEOF"   # noqa: E731
-    record = {'uuid': 'c6cccccc-0000-4000-8000-000000000006', 'name': 'sixth', 'chat_messages': [
-        {'uuid': 'a1', 'parent_message_uuid': None, 'sender': 'assistant', 'created_at': 't01', 'content': [
-            use('t01', 'create_file', 'c1', path=f'{home}/tree/docs/a.md', file_text='alpha\n'), done('c1'),
-            use('t02', 'present_files', 'p1', filepaths=[f'{home}/tree/docs/a.md']), done('p1', [(f'{out}/a.md', 'ua')]),
-            use('t03', 'bash_tool', 'b1', command=heredoc(f'{home}/App/X.swift', 'x') + '\n' + heredoc(f'{home}/App/Y.swift', 'y')), done('b1'),
-            use('t04', 'bash_tool', 'b2', command=f'cp -r {home}/App {out}/App'), done('b2'),
-            use('t05', 'present_files', 'p2', filepaths=[f'{out}/App/X.swift']), done('p2', [(f'{out}/App/X.swift', 'ux')]),
-            use('t06', 'bash_tool', 'b3', command=heredoc(f'{home}/App/Y.swift', 'y2') + f'\ncp {home}/App/*.swift {out}/App/'), done('b3'),
-            use('t07', 'present_files', 'p3', filepaths=[f'{out}/App/Y.swift']), done('p3', [(f'{out}/App/Y.swift', 'uy')]),
-            use('t08', 'bash_tool', 'b4', command=heredoc(f'{home}/p.txt', 'p') + '\n' + heredoc(f'{home}/q.txt', 'q') + f'\ncp {home}/p.txt {home}/q.txt {out}/'), done('b4'),
-            use('t09', 'present_files', 'p4', filepaths=[f'{out}/q.txt']), done('p4', [(f'{out}/q.txt', 'uq')])]}]}
-    try:
-        import rebuild
-        got = {uuid: (made.text, made.why) for uuid, made in rebuild.rebuilt(record).items()}
-    except (ImportError, AttributeError, TypeError) as missing:
-        got = {'error': repr(missing)}
-    want = {'ua': ('alpha\n', None), 'ux': ('x\n', None), 'uy': ('y2\n', None), 'uq': ('q\n', None)}
-    run('library: the replay follows present_files\' copy, cp -r, a wildcard and several sources', got == want,
-        None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuild_follows_copies')
-
-
-@check(tier='code', on=['src/main/cli/library'], says=('library.rebuild_reads_commands_as_the_shell',))
-def check_library_rebuild_reads_commands_as_the_shell(run) -> None:
-    """The replay reads a bash_tool command as the shell does - its quoting, its operators, its
-    comments and each heredoc - so that every write a command makes to a file is seen: one it can
-    follow is made, one it cannot leaves the text unknown, and no later handing is rebuilt with an
-    earlier one's bytes (issues/1302). Over a planted record: V.swift edited by a sed -i whose
-    script holds a ; inside its quotes, which the replay follows; M.swift written by a heredoc to cat whose redirect follows
-    it, under a comment holding an apostrophe, then appended to by a second; T.txt written by a
-    heredoc to tee; R.txt overwritten by a program's output beside a 2>&1; U.txt named by a
-    command whose quote never closes; S.py named by a python script given as a heredoc, which
-    writes it; P.txt and Q.txt named by python scripts given as a heredoc and by -c, which only
-    read them; H.txt given to G.py, a script file that only reads, and J.txt given to K.py, one
-    that writes and names itself, neither script rewritten by its run; A0.py rewritten by patch.py, a script file
-    naming it in its text, and B0.txt by rel.py, naming it relative to the directory cd moved to;
-    C0.txt edited by a sed after a cd, the file of its name in Claude's home untouched; D0.txt by a
-    sed after a cd inside a subshell; E0.txt named after a cd to a variable; F0.txt read by cat
-    in two process substitutions given to diff; D.tex named by pdflatex, which only reads it."""
-    def use(at, name, uid, **inp):
-        return {'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at}
-
-    def done(uid, handed=()):
-        return {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False,
-                'content': [{'type': 'text', 'text': 'ok'}] + [{'type': 'local_resource', 'file_path': path, 'uuid': file} for path, file in handed]}
-
-    home, out = '/home/claude', '/mnt/user-data/outputs'
-    record = {'uuid': 'c7cccccc-0000-4000-8000-000000000007', 'name': 'seventh', 'chat_messages': [
-        {'uuid': 'a1', 'parent_message_uuid': None, 'sender': 'assistant', 'created_at': 't01', 'content': [
-            use('t01', 'create_file', 'c1', path=f'{home}/V.swift', file_text='let a = filmA\n'), done('c1'),
-            use('t02', 'present_files', 'p1', filepaths=[f'{home}/V.swift']), done('p1', [(f'{home}/V.swift', 'v1')]),
-            use('t03', 'bash_tool', 'b1', command=f"sed -i 's/filmA/itemA/g; s/filmB/itemB/g' {home}/V.swift && grep -n itemA {home}/V.swift"), done('b1'),
-            use('t04', 'present_files', 'p2', filepaths=[f'{home}/V.swift']), done('p2', [(f'{home}/V.swift', 'v2')]),
-            use('t05', 'bash_tool', 'b2', command=f"# the model's file\ncat <<'EOF' > {home}/M.swift\nit's here\nEOF\ncat >> {home}/M.swift << EOF\nmore\nEOF"), done('b2'),
-            use('t06', 'present_files', 'p3', filepaths=[f'{home}/M.swift']), done('p3', [(f'{home}/M.swift', 'um')]),
-            use('t07', 'bash_tool', 'b3', command=f"tee {home}/T.txt << 'EOF' > /dev/null\nteed\nEOF"), done('b3'),
-            use('t08', 'present_files', 'p4', filepaths=[f'{home}/T.txt']), done('p4', [(f'{home}/T.txt', 'ut')]),
-            use('t09', 'create_file', 'c2', path=f'{home}/R.txt', file_text='r\n'), done('c2'),
-            use('t10', 'bash_tool', 'b4', command=f'python3 gen.py >{home}/R.txt 2>&1'), done('b4'),
-            use('t11', 'present_files', 'p5', filepaths=[f'{home}/R.txt']), done('p5', [(f'{home}/R.txt', 'ur')]),
-            use('t12', 'create_file', 'c3', path=f'{home}/U.txt', file_text='u\n'), done('c3'),
-            use('t13', 'bash_tool', 'b5', command=f'echo "unclosed > {home}/U.txt'), done('b5'),
-            use('t14', 'present_files', 'p6', filepaths=[f'{home}/U.txt']), done('p6', [(f'{home}/U.txt', 'uu')]),
-            use('t15', 'create_file', 'c4', path=f'{home}/S.py', file_text='s\n'), done('c4'),
-            use('t16', 'bash_tool', 'b6', command=f"python3 - << 'EOF'\nopen('{home}/S.py', 'w').write('t')\nEOF"), done('b6'),
-            use('t17', 'present_files', 'p7', filepaths=[f'{home}/S.py']), done('p7', [(f'{home}/S.py', 'us')]),
-            use('t18', 'create_file', 'c5', path=f'{home}/D.tex', file_text='d\n'), done('c5'),
-            use('t19', 'bash_tool', 'b7', command=f'cd {home} && pdflatex D.tex'), done('b7'),
-            use('t20', 'present_files', 'p8', filepaths=[f'{home}/D.tex']), done('p8', [(f'{home}/D.tex', 'ud')]),
-            use('t21', 'create_file', 'c6', path=f'{home}/P.txt', file_text='p\n'), done('c6'),
-            use('t22', 'bash_tool', 'b8', command=f"python3 << 'EOF'\nlines = open('{home}/P.txt').readlines()\nprint(len(lines))\nEOF"), done('b8'),
-            use('t23', 'present_files', 'p9', filepaths=[f'{home}/P.txt']), done('p9', [(f'{home}/P.txt', 'up')]),
-            use('t24', 'create_file', 'c7', path=f'{home}/Q.txt', file_text='q\n'), done('c7'),
-            use('t25', 'bash_tool', 'b9', command=f'python3 -c "print(open(\'{home}/Q.txt\').read())"'), done('b9'),
-            use('t26', 'present_files', 'p10', filepaths=[f'{home}/Q.txt']), done('p10', [(f'{home}/Q.txt', 'uq')]),
-            use('t27', 'create_file', 'c8', path=f'{home}/G.py', file_text='import sys\nprint(open(sys.argv[1]).read())\n'), done('c8'),
-            use('t28', 'create_file', 'c9', path=f'{home}/H.txt', file_text='h\n'), done('c9'),
-            use('t29', 'create_file', 'c10', path=f'{home}/K.py', file_text="# usage: python3 /home/claude/K.py <file>\nimport sys\nopen(sys.argv[1], 'w').write('k')\n"), done('c10'),
-            use('t30', 'create_file', 'c11', path=f'{home}/J.txt', file_text='j\n'), done('c11'),
-            use('t31', 'bash_tool', 'b10', command=f'cd {home} && python G.py H.txt 2>&1 && python3 K.py J.txt'), done('b10'),
-            use('t32', 'present_files', 'p11', filepaths=[f'{home}/G.py', f'{home}/H.txt', f'{home}/K.py', f'{home}/J.txt']),
-            done('p11', [(f'{home}/G.py', 'ug'), (f'{home}/H.txt', 'uh'), (f'{home}/K.py', 'uk'), (f'{home}/J.txt', 'uj')]),
-            use('t33', 'create_file', 'c12', path=f'{home}/A0.py', file_text='old\n'), done('c12'),
-            use('t34', 'create_file', 'c13', path=f'{home}/patch.py', file_text=f"s = open('{home}/A0.py').read()\nopen('{home}/A0.py', 'w').write(s.replace('old', 'new'))\n"), done('c13'),
-            use('t35', 'create_file', 'c14', path=f'{home}/B0.txt', file_text='b\n'), done('c14'),
-            use('t36', 'create_file', 'c15', path=f'{home}/rel.py', file_text="open('B0.txt', 'w').write('c')\n"), done('c15'),
-            use('t37', 'create_file', 'c16', path=f'{out}/C0.txt', file_text='c\n'), done('c16'),
-            use('t38', 'create_file', 'c17', path=f'{home}/C0.txt', file_text='h\n'), done('c17'),
-            use('t39', 'create_file', 'c18', path=f'{home}/D0.txt', file_text='x\n'), done('c18'),
-            use('t40', 'create_file', 'c19', path=f'{home}/E0.txt', file_text='e\n'), done('c19'),
-            use('t40b', 'create_file', 'c20', path=f'{out}/F0.txt', file_text='f\n'), done('c20'),
-            use('t40c', 'bash_tool', 'b13', command=f'diff <(cat -n {out}/F0.txt) <(sed -n 1p {out}/F0.txt) | head -3'), done('b13'),
-            use('t41', 'bash_tool', 'b11', command=f"cd {home} && python3 patch.py && python3 rel.py\ncd {out} && sed -i 's/c/d/' C0.txt"), done('b11'),
-            use('t42', 'bash_tool', 'b12', command=f"(cd {out}) && sed -i 's/x/y/' D0.txt\ncd $OUT && sed -i 's/e/f/' E0.txt"), done('b12'),
-            use('t43', 'present_files', 'p12', filepaths=[f'{home}/A0.py', f'{home}/patch.py', f'{home}/B0.txt', f'{out}/C0.txt', f'{home}/C0.txt', f'{home}/D0.txt', f'{home}/E0.txt', f'{out}/F0.txt']),
-            done('p12', [(f'{home}/A0.py', 'ua0'), (f'{home}/patch.py', 'upatch'), (f'{home}/B0.txt', 'ub0'), (f'{out}/C0.txt', 'uc0'), (f'{home}/C0.txt', 'uc0h'),
-                         (f'{home}/D0.txt', 'ud0'), (f'{home}/E0.txt', 'ue0'), (f'{out}/F0.txt', 'uf0')])]}]}
-    try:
-        import rebuild
-        got = {uuid: (made.text, made.why) for uuid, made in rebuild.rebuilt(record).items()}
-    except (ImportError, AttributeError, TypeError) as missing:
-        got = {'error': repr(missing)}
-    cannot = 'a command the replay cannot follow writes it'
-    want = {'v1': ('let a = filmA\n', None), 'v2': ('let a = itemA\n', None), 'um': ("it's here\nmore\n", None), 'ut': ('teed\n', None),
-            'ur': (None, cannot), 'uu': (None, 'a command the replay cannot read names it'), 'us': (None, cannot), 'ud': ('d\n', None),
-            'up': ('p\n', None), 'uq': ('q\n', None), 'ug': ('import sys\nprint(open(sys.argv[1]).read())\n', None), 'uh': ('h\n', None),
-            'uk': ("# usage: python3 /home/claude/K.py <file>\nimport sys\nopen(sys.argv[1], 'w').write('k')\n", None), 'uj': (None, cannot),
-            'ua0': (None, cannot), 'upatch': (f"s = open('{home}/A0.py').read()\nopen('{home}/A0.py', 'w').write(s.replace('old', 'new'))\n", None),
-            'ub0': (None, cannot), 'uc0': ('d\n', None), 'uc0h': ('h\n', None), 'ud0': ('y\n', None),
-            'ue0': (None, 'a command the replay cannot read names it'), 'uf0': ('f\n', None)}
-    run('library: the replay reads a command as the shell does - quotes, operators, comments, heredocs', got == want,
-        None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuild_reads_commands_as_the_shell')
-
-
-@check(tier='code', on=['src/main/cli/library'], says=('library.rebuild_follows_sed',))
-def check_library_rebuild_follows_sed(run) -> None:
-    """The replay follows a sed -i whose script is only s commands - each line of each file run
-    through them in order, as sed runs it - and gives up a file any other sed script edits
-    (issues/1302). Over a planted record: W.swift edited by two s commands joined by ;, one
-    escaping a dot, and a line the escaped dot keeps from matching; G.txt by -e scripts, one
-    with a group and its back-reference and one with & and another delimiter, its last line
-    without a newline; E.txt by -E with groups and +; L.txt by a command continued over lines by
-    backslashes, its quoted script holding a newline; B.txt by word boundaries; Z.txt by a d
-    command; N.txt by an s command that replaces only the second match."""
-    def use(at, name, uid, **inp):
-        return {'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at}
-
-    def done(uid, handed=()):
-        return {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False,
-                'content': [{'type': 'text', 'text': 'ok'}] + [{'type': 'local_resource', 'file_path': path, 'uuid': file} for path, file in handed]}
-
-    home = '/home/claude'
-    planted = {'W.swift': ('var filmA = 1\nlet x = vm.filmA\nvmXfilmA\n', "sed -i 's/var filmA/var itemA/g; s/vm\\.filmA/vm.itemA/g' W.swift && cat W.swift"),
-               'G.txt': ('ab ab\nend', "sed -i -e 's/\\(a\\)b/\\1c/' -e 's|end|[&]|' G.txt"),
-               'E.txt': ('x1 y22\n', "sed -E -i 's/([a-z])([0-9]+)/\\2\\1/g' E.txt"),
-               'L.txt': ('a.b x\n', "sed -i \\\n  's|a\\.b|c|g;\n   s|x|y|g' \\\n  L.txt\necho done"),
-               'B.txt': ('packed unpacked\n', "sed -i 's/\\bpacked\\b/raw/g' B.txt"),
-               'Z.txt': ('z\n', "sed -i '/z/d' Z.txt"),
-               'N.txt': ('aaa\n', "sed -i 's/a/b/2' N.txt")}
-    content = []
-    for n, (name, (text, line)) in enumerate(planted.items()):
-        content += [use(f't{n}a', 'create_file', f'c{n}', path=f'{home}/{name}', file_text=text), done(f'c{n}'),
-                    use(f't{n}b', 'bash_tool', f'b{n}', command=f'cd {home} && {line}'), done(f'b{n}'),
-                    use(f't{n}c', 'present_files', f'p{n}', filepaths=[f'{home}/{name}']), done(f'p{n}', [(f'{home}/{name}', name)])]
-    record = {'uuid': 'c8cccccc-0000-4000-8000-000000000008', 'name': 'eighth',
-              'chat_messages': [{'uuid': 'a1', 'parent_message_uuid': None, 'sender': 'assistant', 'created_at': 't0', 'content': content}]}
-    try:
-        import rebuild
-        got = {uuid: (made.text, made.why) for uuid, made in rebuild.rebuilt(record).items()}
-    except (ImportError, AttributeError, TypeError) as missing:
-        got = {'error': repr(missing)}
-    cannot = 'a command the replay cannot follow writes it'
-    want = {'W.swift': ('var itemA = 1\nlet x = vm.itemA\nvmXfilmA\n', None), 'G.txt': ('ac ab\n[end]', None),
-            'E.txt': ('1x 22y\n', None), 'L.txt': ('c y\n', None), 'B.txt': ('raw unpacked\n', None),
-            'Z.txt': (None, cannot), 'N.txt': (None, cannot)}
-    run('library: the replay follows a sed -i of s commands, line by line, and gives up any other', got == want,
-        None if got == want else f'rebuilt {got!r}, where {want!r}', check='library.rebuild_follows_sed')
-
-
 @check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/rebuild.json'], says=('rebuild.remakes_its_folders_from_data_input',))
 def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
-    """corpus-yoga browser rebuild remakes data/output/claude/chat/rebuilt/ whole from what data/input
-    holds (issues/1313): each revision whose refusal data/input holds, at rebuilt/<chat>/<stem>-v<n><ext>,
-    <chat> the chat's dressing then its uuid's first 8 characters, where the record rebuilds it, else at that path with .error.txt appended, holding why; a refusal
-    the stage alone holds rebuilds nothing; a file an earlier run left that it no longer rebuilds
-    goes, and one with other bytes is replaced; rerun, it writes the same bytes. The status offers
-    the rebuild over the chat's folder, read by content, then nothing. Over the planted record of
-    check_library_rebuilds_from_the_record held as an API capture, x-v1.tex, x-v4.tex and x-v1.pdf
-    refused in data/input, x-v2.tex refused in the stage alone, a wrong file in the chat's folder, and
-    a stale one in a folder named by the chat's whole uuid."""
+    """corpus-yoga browser rebuild remakes data/output/claude/chat/rebuilt/ whole by the rerun alone
+    (issues/1313, issues/1335): each revision whose refusal data/input holds, at
+    rebuilt/<chat>/<stem>-v<n><ext>, <chat> the chat's dressing then its uuid's first 8 characters,
+    as the rerun leaves it, else at that path with .error.txt appended, holding why; a refusal the
+    stage alone holds is rerun for nothing; a file an earlier run left that no refused revision
+    names goes, with its folder; rerun, it writes the same bytes. The status offers the rebuild over
+    the chat's folder, never rerun here, and over the stale folder, no longer rebuilt, then
+    nothing. Over the planted record of planted_session held as an API capture, x-v1.tex, x-v4.tex
+    and x-v1.pdf refused in data/input, x-v2.tex refused in the stage alone, and a stale file in a
+    folder named by the chat's whole uuid, rerun in an in-memory sandbox."""
     import importlib.util
     import tempfile
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
@@ -2235,11 +2044,12 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
     refusal = 'answered: 404 Missing files\naddress: https://claude.ai/api/organizations/ORG/files/u/contents\non: 2026-12-14T12:20:00Z\n'
     found: dict = {}
     try:
+        import rerun
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch).resolve()
             (root / 'captures' / conversation).mkdir(parents=True)
             (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(session))
-            captured, staged, output = root / 'captured', root / 'staged', root / 'output'
+            captured, staged, output, inputs = root / 'captured', root / 'staged', root / 'output', root / 'cache' / 'rebuild'
             for tree, owns in ((captured, ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf')), (staged, ('x-v2.tex',))):
                 refused = tree / 'claude' / 'chat' / 'download-refusal' / conversation
                 refused.mkdir(parents=True)
@@ -2248,34 +2058,38 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
             dressed = {conversation: '001-planted_chat'}
             folder = output / 'chat' / 'rebuilt' / f'001-planted_chat-{conversation[:8]}'
             unnamed = output / 'chat' / 'rebuilt' / conversation
-            for at, name, text in ((unnamed, 'old-v1.tex', 'stale'), (folder, 'x-v1.tex', 'wrong')):
-                at.mkdir(parents=True, exist_ok=True)
-                (at / name).write_text(text)
+            unnamed.mkdir(parents=True)
+            (unnamed / 'old-v1.tex').write_text('stale')
             stores = {'captured': captured, 'staged': staged, 'output': output}
-            facts_of = lambda: status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], dressed), **stores)  # noqa: E731
+            facts_of = lambda: status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], dressed),  # noqa: E731
+                                                   image='image-a', inputs=inputs, **stores)
             offered = {line: acts for line, acts in status.facts.now_of(facts_of()).get('MAY', {}).items()}
-            tree = status.rebuilds(root / 'captures', root / 'exports', captured, output, store=root / 'store', pages=([], dressed))
-            status.write_rebuilds(tree, output)
+
+            def rebuilt() -> None:
+                reruns, read = status.chat_reruns(dressed, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
+                                                  root / 'captures', root / 'exports', captured, output, image='image-a')
+                status.write_reruns(reruns, read, output, inputs)
+            rebuilt()
             found['written'] = {p.relative_to(folder).as_posix(): p.read_text() for p in sorted(folder.rglob('*')) if p.is_file()}
-            status.write_rebuilds(status.rebuilds(root / 'captures', root / 'exports', captured, output, store=root / 'store', pages=([], dressed)), output)
+            rebuilt()
             found['again'] = {p.relative_to(folder).as_posix(): p.read_text() for p in sorted(folder.rglob('*')) if p.is_file()}
             found['unnamed'] = unnamed.exists()
-            after = facts_of()
-            found['offered after'] = sorted(status.facts.now_of(after).get('MAY', {}))
-    except (AttributeError, TypeError, KeyError) as missing:
-        run('rebuild: its folders are remade whole from what data/input holds, and offered by content', False,
-            f'the rebuild remakes no folder under data/output/claude ({missing!r})', check='rebuild.remakes_its_folders_from_data_input')
+            found['beside'] = sorted(p.name for p in (output / 'chat').iterdir())
+            found['offered after'] = sorted(status.facts.now_of(facts_of()).get('MAY', {}))
+    except (ImportError, AttributeError, TypeError, KeyError, ValueError) as missing:
+        run('rebuild: its folders are remade whole by the rerun alone, and offered by content', False,
+            f'the rerun remakes no folder under data/output/claude/chat/rebuilt ({missing!r})', check='rebuild.remakes_its_folders_from_data_input')
         return
     rebuild_line = status.spell.line('browser', 'rebuild')
     phrase = status.facts.phrase
     got_offer = offered.get(rebuild_line)
     counts = next(iter(got_offer.values())) if isinstance(got_offer, dict) and got_offer else None
-    want_counts = {f'{folder}/': {phrase('not standing'): 2, phrase('other bytes'): 1}, f'{unnamed}/': {phrase('no longer rebuilt'): 1}}
-    why = 'an edit claude.ai answered as done finds its old text 0 times - the record misses a call'
-    want_written = {'x-v1.pdf.error.txt': 'no call the record holds writes its text\n', 'x-v1.tex': 'a\nb\n', 'x-v4.tex.error.txt': f'{why}\n'}
+    want_counts = {f'{folder}/': {phrase('never rerun here'): 3}, f'{unnamed}/': {phrase('no longer rebuilt'): 1}}
+    want_written = {'x-v1.pdf.error.txt': 'the rerun leaves no file at its path\n', 'x-v1.tex': 'a\nb\n',
+                    'x-v4.tex.error.txt': 'an edit the rerun finds its old text 0 times for, which the record answers as done\n'}
     whole = (counts == want_counts and found.get('written') == want_written and found.get('again') == want_written
-             and found.get('unnamed') is False and rebuild_line not in found.get('offered after', []))
-    run('rebuild: its folders are remade whole from what data/input holds, and offered by content', whole,
+             and found.get('unnamed') is False and found.get('beside') == ['rebuilt'] and rebuild_line not in found.get('offered after', []))
+    run('rebuild: its folders are remade whole by the rerun alone, and offered by content', whole,
         None if whole else f'offered {got_offer!r}, where {want_counts!r}; found {found!r}, where written {want_written!r}',
         check='rebuild.remakes_its_folders_from_data_input')
 
@@ -2286,8 +2100,8 @@ def check_rebuild_deletes_only_what_it_no_longer_rebuilds(run) -> None:
     a file it rebuilds to the same bytes stands untouched - the same inode, the same modification
     time - a file whose bytes change is written over in place, a file it no longer rebuilds goes,
     with a folder it leaves empty, and the side's folder itself stands throughout. Over a planted
-    tree of three files in two chats' folders, then the same tree with one file's text changed and
-    one chat's file dropped."""
+    tree of three files in two sessions' folders, then the same tree with one file's text changed and
+    one session's file dropped."""
     import importlib.util
     import tempfile
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
@@ -2297,7 +2111,7 @@ def check_rebuild_deletes_only_what_it_no_longer_rebuilds(run) -> None:
     found: dict = {}
     with tempfile.TemporaryDirectory() as scratch:
         output = Path(scratch).resolve() / 'output'
-        root = status.rebuilt_root(output, 'chat')
+        root = status.rebuilt_root(output, 'code')
         same, changed, dropped = root / '001-a-aaaaaaaa' / 'x-v1.tex', root / '001-a-aaaaaaaa' / 'y-v1.tex', root / '002-b-bbbbbbbb' / 'z-v1.tex'
         status.write_rebuilds({same: 'same\n', changed: 'before\n', dropped: 'gone\n'}, output)
         before = {'root': root.stat().st_ino, 'same': (same.stat().st_ino, same.stat().st_mtime_ns), 'changed': changed.stat().st_ino}
@@ -2392,13 +2206,12 @@ def check_library_rerun_untrusts_what_a_diverging_call_changed(run) -> None:
 
 @check(tier='code', on=['src/main/cli/library'], says=('rebuild.reruns_each_refused_revision',))
 def check_rebuild_reruns_each_refused_revision(run) -> None:
-    """corpus-yoga browser rebuild's second strategy writes, for each revision whose refusal
-    data/input holds, its bytes as the chat's calls rerun leave them at
-    rerun/<chat>/<stem>-v<n><ext>, else why not at that path with .error.txt appended, and counts
-    it against the reading (issues/1318). Over the planted record of
-    check_library_rebuilds_from_the_record, x-v1.tex, x-v4.tex and x-v1.pdf refused, rerun in an
-    in-memory sandbox: x-v1.tex the same bytes both ways, x-v4.tex untrusted by the edit that finds
-    nothing, x-v1.pdf left by no call."""
+    """corpus-yoga browser rebuild writes, for each revision whose refusal data/input holds, its
+    bytes as the chat's calls rerun leave them at rebuilt/<chat>/<stem>-v<n><ext>, else why not at
+    that path with .error.txt appended (issues/1318, issues/1335). Over the planted record of
+    planted_session, x-v1.tex, x-v4.tex and x-v1.pdf refused, rerun in an in-memory sandbox:
+    x-v1.tex written by its calls, x-v4.tex untrusted by the edit that finds nothing, x-v1.pdf left
+    by no call."""
     import tempfile
     session = planted_session()
     conversation = session['uuid']
@@ -2414,27 +2227,27 @@ def check_rebuild_reruns_each_refused_revision(run) -> None:
             for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
                 (refused / f'{own}.txt').write_text('answered: 404 Missing files\n')
             output = root / 'output'
-            given, compared, _ = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
-                                                      root / 'captures', root / 'exports', root / 'captured', output)
-            folder = output / 'chat' / 'rerun' / f'001-planted_chat-{conversation[:8]}'
-            got = ({path.relative_to(folder).as_posix(): data for path, data in given.items()}, compared)
+            given, _ = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
+                                           root / 'captures', root / 'exports', root / 'captured', output)
+            folder = output / 'chat' / 'rebuilt' / f'001-planted_chat-{conversation[:8]}'
+            got = {path.relative_to(folder).as_posix(): data for path, data in given.items()}
     except (ImportError, AttributeError, TypeError, KeyError, ValueError) as missing:
-        got = ({'error': repr(missing)}, {})
-    want = ({'x-v1.tex': b'a\nb\n', 'x-v4.tex.error.txt': b'an edit the rerun finds its old text 0 times for, which the record answers as done\n',
-             'x-v1.pdf.error.txt': b'the rerun leaves no file at its path\n'},
-            {'the same': 1, 'other': 0, 'read alone': 0, 'rerun alone': 0, 'neither': 2})
-    run('rebuild: each refused revision is rerun into rerun/<chat>/, and counted against the reading', got == want,
+        got = {'error': repr(missing)}
+    want = {'x-v1.tex': b'a\nb\n', 'x-v4.tex.error.txt': b'an edit the rerun finds its old text 0 times for, which the record answers as done\n',
+            'x-v1.pdf.error.txt': b'the rerun leaves no file at its path\n'}
+    run('rebuild: each refused revision is rerun into rebuilt/<chat>/', got == want,
         None if got == want else f'rerun {got!r}, where {want!r}', check='rebuild.reruns_each_refused_revision')
 
 
 @check(tier='code', on=['src/main/cli/library'], says=('library.offers_each_owed_rerun',))
 def check_library_offers_each_owed_rerun(run) -> None:
-    """The library's status offers corpus-yoga browser rebuild over each chat folder of rerun/ the
+    """The library's status offers corpus-yoga browser rebuild over each chat folder of rebuilt/ the
     rerun owes, where a sandbox image stands (issues/1318): never rerun here, where no rerun has
     recorded what it read; not standing, each refused revision whose file and .error.txt are both
     absent; rerun from other inputs, where the image, the record or an upload has changed since;
-    and no rerun offer where no image stands. Over the planted record of
-    check_library_rebuilds_from_the_record, x-v1.tex, x-v4.tex and x-v1.pdf refused."""
+    not what the last rerun here left, where a file in the folder has changed since (issues/1335);
+    nothing where the folder holds what it recorded; and no rerun offer where no image stands.
+    Over the planted record of planted_session, x-v1.tex, x-v4.tex and x-v1.pdf refused."""
     import tempfile
     session = planted_session()
     conversation = session['uuid']
@@ -2449,8 +2262,8 @@ def check_library_offers_each_owed_rerun(run) -> None:
             refused.mkdir(parents=True)
             for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
                 (refused / f'{own}.txt').write_text('answered: 404 Missing files\n')
-            output, inputs = root / 'output', root / 'cache' / 'rerun'
-            folder = output / 'chat' / 'rerun' / f'001-planted_chat-{conversation[:8]}'
+            output, inputs = root / 'output', root / 'cache' / 'rebuild'
+            folder = output / 'chat' / 'rebuilt' / f'001-planted_chat-{conversation[:8]}'
             line = library.spell.line('browser', 'rebuild')
 
             def offered(image):
@@ -2460,17 +2273,23 @@ def check_library_offers_each_owed_rerun(run) -> None:
                 return next(iter(acts.values()), {}).get(library.held.shown(folder))
             found['no image'] = offered(None)
             found['never'] = offered('image-a')
-            inputs.mkdir(parents=True)
-            (inputs / conversation).write_text(library.rerun_inputs(conversation, 'image-a', root / 'captures', root / 'captured') + '\n')
+            read = library.rerun_inputs(conversation, 'image-a', root / 'captures', root / 'captured')
             folder.mkdir(parents=True)
             (folder / 'x-v1.tex').write_text('a\nb\n')
             (folder / 'x-v4.tex.error.txt').write_text('why\n')
+            library.record_rerun(conversation, read, folder, inputs)
             found['absent'] = offered('image-a')
             found['other image'] = offered('image-b')
+            (folder / 'x-v1.pdf.error.txt').write_text('why\n')
+            library.record_rerun(conversation, read, folder, inputs)
+            found['as left'] = offered('image-a')
+            (folder / 'x-v1.tex').write_text('read\n')
+            found['altered'] = offered('image-a')
     except (ImportError, AttributeError, TypeError, KeyError) as missing:
         found = {'error': repr(missing)}
-    want = {'no image': None, 'never': {'never rerun here': 3}, 'absent': {'not standing': 1}, 'other image': {'rerun from other inputs': 3}}
-    run('library: the status offers each rerun owed - never rerun, not standing, from other inputs', found == want,
+    want = {'no image': None, 'never': {'never rerun here': 3}, 'absent': {'not standing': 1}, 'other image': {'rerun from other inputs': 3},
+            'as left': None, 'altered': {'not what the last rerun here left': 3}}
+    run('library: the status offers each rerun owed - never rerun, not standing, from other inputs, not as the rerun left it', found == want,
         None if found == want else f'offered {found!r}, where {want!r}', check='library.offers_each_owed_rerun')
 
 

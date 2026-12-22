@@ -56,17 +56,14 @@ from declared_parser import command_parser
 import facts
 import folder
 import held
-import rebuild
 import spell
 import tier  # the tiers, one home (issues/702)
 
 REPO = tier.REPO
 LIBRARY = tier.DATA / 'output' / 'artifacts' / 'claude' / 'chat' / 'downloaded'
-CODE_LIBRARY = LIBRARY.parent.parent / 'code' / 'downloaded'
 INPUT = tier.DATA / 'input'
 OUTPUT = tier.DATA / 'output' / 'claude'
 MARKDOWN = tier.DATA / 'output' / 'markdown'   # what the verbs remake from claude.ai's chats and sessions, each kind in its folder (issues/1301)
-SIDES = ('chat', 'code')
 UPLOADED, PRESENTED, REFUSED = 'uploaded-file', 'presented-file', 'download-refusal'   # the stores a capture keeps a conversation's files in, one per species
 
 
@@ -231,20 +228,17 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
     return out
 
 
-REBUILT, RERUN = 'rebuilt', 'rerun'
+REBUILT = 'rebuilt'
 RERUN_INPUTS = tier.verb_cache('browser', 'rebuild')   # the digest of what each chat's last rerun read here, by the chat's uuid
-COMPARED = {(True, True, True): 'the same', (True, True, False): 'other', (True, False, False): 'read alone',
-            (False, True, False): 'rerun alone', (False, False, False): 'neither'}   # by (read, rerun, same bytes)
 UNCAPTURABLE = 'uncapturable'
 REFUSAL = '.txt'
 ERROR = '.error.txt'   # appended to the path a revision the record cannot rebuild would stand at, holding why
 
 
-def rebuilt_root(output: Path, side: str, strategy: str = REBUILT) -> Path:
+def rebuilt_root(output: Path, side: str) -> Path:
     """Where corpus-yoga browser rebuild remakes its revisions for one side - a chat's, or a Claude
-    Code session's - one folder per conversation or session (issues/1313), by the strategy that
-    rebuilds them: the record read, or its calls rerun (issues/1318)."""
-    return output / side / strategy
+    Code session's - one folder per conversation or session (issues/1313)."""
+    return output / side / REBUILT
 
 
 def folder_name(uuid: str, dressing: dict[str, str]) -> str:
@@ -253,11 +247,10 @@ def folder_name(uuid: str, dressing: dict[str, str]) -> str:
     return f'{dressing[uuid]}-{uuid[:8]}' if uuid in dressing else uuid[:8]
 
 
-def rebuilt_at(output: Path, side: str, uuid: str, own: str, text: str | bytes | None, dressing: dict[str, str],
-               strategy: str = REBUILT) -> Path:
+def rebuilt_at(output: Path, side: str, uuid: str, own: str, text: str | bytes | None, dressing: dict[str, str]) -> Path:
     """Where a revision stands in the rebuild's folders: at its own name where the record rebuilds
     it, else at that name with .error.txt appended."""
-    path = rebuilt_root(output, side, strategy) / folder_name(uuid, dressing) / own
+    path = rebuilt_root(output, side) / folder_name(uuid, dressing) / own
     return path if text is not None else path.with_name(path.name + ERROR)
 
 
@@ -395,11 +388,31 @@ def organization() -> str | None:
 
 
 @dataclass(frozen=True)
+class Rebuilt:
+    """What the rerun left for one revision in its chat's folder of data/output/claude/chat/rebuilt:
+    its bytes, else why it cannot remake them."""
+    data: bytes | None
+    why: str | None
+
+
+def rebuilt_in(chat: Path | None) -> dict[str, Rebuilt]:
+    """Each revision the rerun left in a chat's folder, by its own name: its file's bytes, else the
+    why its .error.txt holds."""
+    out: dict[str, Rebuilt] = {}
+    for path in sorted(chat.iterdir()) if chat is not None and chat.is_dir() else []:
+        if path.is_file() and path.name.endswith(ERROR):
+            out.setdefault(path.name.removesuffix(ERROR), Rebuilt(None, path.read_text().strip()))
+        elif path.is_file():
+            out[path.name] = Rebuilt(path.read_bytes(), None)
+    return out
+
+
+@dataclass(frozen=True)
 class Placed:
     """One revision of a file handed over, against what its library directory holds: which
     revision of how many, the name its own is held under, whether the bare name is held, whether
-    a capture was refused it, how the record rebuilds it, and the names that hold it - its own,
-    the bare name of a file handed over once, its rebuilt name, or a file whose bytes it is."""
+    a capture was refused it, what the rerun left for it, and the names that hold it - its own,
+    the bare name of a file handed over once, the rerun's remaking, or a file whose bytes it is."""
     handing: Handing
     n: int
     of: int
@@ -407,12 +420,12 @@ class Placed:
     bare: bool
     level: bool
     refused: bool = False
-    rebuilt: rebuild.Rebuilt | None = None
+    rebuilt: Rebuilt | None = None
 
     @property
     def rebuildable(self) -> bool:
-        """Whether the held record rebuilds its text."""
-        return self.rebuilt is not None and self.rebuilt.text is not None
+        """Whether the rerun remade it."""
+        return self.rebuilt is not None and self.rebuilt.data is not None
 
     @property
     def wanted(self) -> bool:
@@ -421,25 +434,25 @@ class Placed:
 
     @property
     def to_rebuild(self) -> bool:
-        """Whether a rebuild would write it: refused, not held, and rebuilt by the record."""
-        return not self.level and self.refused and self.rebuildable
+        """Whether the rerun owes it: refused, not held, and nothing the rerun left stands for it."""
+        return not self.level and self.refused and self.rebuilt is None
 
     @property
     def lost(self) -> bool:
-        """Whether nothing holds it: refused, and the record does not rebuild it."""
-        return not self.level and self.refused and not self.rebuildable
+        """Whether nothing holds it: refused, and the rerun left why it cannot remake it."""
+        return not self.level and self.refused and self.rebuilt is not None and self.rebuilt.data is None
 
 
 def identified(store: Shelf, by_name: dict[str, list[Placed]]) -> dict[str, Placed | None]:
     """Each file the directory holds outside rebuilt/ and uncapturable/ whose bytes are a revision
-    the record rebuilds, by its path within the directory, with that revision - but for the bare
+    the rerun remade, by its path within the directory, with that revision - but for the bare
     name of a file handed over once, which is that revision by name; and each bare name of a file
     handed over more than once, with None where its bytes are none of them."""
     texts: dict[bytes, Placed] = {}
     for placings in by_name.values():
         for placing in placings:
-            if placing.rebuildable and placing.rebuilt is not None and placing.rebuilt.text is not None:
-                texts.setdefault(placing.rebuilt.text.encode(), placing)
+            if placing.rebuilt is not None and placing.rebuilt.data is not None:
+                texts.setdefault(placing.rebuilt.data, placing)
     sizes = {len(text) for text in texts}
     out: dict[str, Placed | None] = {}
     for within, path in store.files.items():
@@ -453,13 +466,13 @@ def identified(store: Shelf, by_name: dict[str, list[Placed]]) -> dict[str, Plac
     return out
 
 
-def placed(handings: list[Handing], store: Shelf, rebuilds: dict[str, rebuild.Rebuilt] | None = None) -> dict[str, list[Placed]]:
+def placed(handings: list[Handing], store: Shelf, rebuilds: dict[str, Rebuilt] | None = None) -> dict[str, list[Placed]]:
     """Each file one conversation handed over, by the name it is written under, as its revisions
     placed against what its library directory holds: numbered across every path that handed the
     name over, in the order they were handed over, since the library holds files by name; a
-    revision held at its own name, rebuilt, or identified by its bytes is level, and a bare name is
-    the one revision of a file handed over once; a revision whose refusal record stands was
-    refused."""
+    revision held at its own name, rebuilt, remade by the rerun - `rebuilds` what it left, by own
+    name - or identified by its bytes is level, and a bare name is the one revision of a file
+    handed over once; a revision whose refusal record stands was refused."""
     rebuilds = rebuilds or {}
     by_name: dict[str, list[Handing]] = {}
     for handing in handings:
@@ -468,8 +481,9 @@ def placed(handings: list[Handing], store: Shelf, rebuilds: dict[str, rebuild.Re
     for name, revisions in by_name.items():
         bare = name in store.names
         first[name] = [Placed(handing, n, len(revisions), revision_name(name, n), bare,
-                              revision_name(name, n) in store.names or revision_name(name, n) in store.rebuilt or bare and len(revisions) == 1,
-                              revision_name(name, n) in store.refused, rebuilds.get(handing.uuid) if handing.uuid else None)
+                              revision_name(name, n) in store.names or revision_name(name, n) in store.rebuilt or bare and len(revisions) == 1
+                              or (rebuilds.get(revision_name(name, n)) or Rebuilt(None, None)).data is not None,
+                              revision_name(name, n) in store.refused, rebuilds.get(revision_name(name, n)))
                        for n, handing in enumerate(revisions, 1)]
     known = {placing.own for found in identified(store, first).values() if found is not None for placing in [found]}
     return {name: [Placed(p.handing, p.n, p.of, p.own, p.bare, p.level or p.own in known, p.refused, p.rebuilt) for p in placings]
@@ -524,14 +538,14 @@ class Reading:
         return [placing for placing in self.placings() if placing.wanted]
 
     def lacking(self) -> list[Placed]:
-        """The revisions nothing holds that a capture would fetch or a rebuild would write."""
+        """The revisions nothing holds that a capture would fetch or the rerun owes."""
         return [placing for placing in self.placings() if placing.wanted or placing.to_rebuild]
 
     def to_rebuild(self) -> list[Placed]:
         return [placing for placing in self.placings() if placing.to_rebuild]
 
     def refused(self) -> list[Placed]:
-        """The revisions nothing holds, claude.ai refused, and the record does not rebuild."""
+        """The revisions nothing holds, claude.ai refused, and the rerun cannot remake."""
         return [placing for placing in self.placings() if placing.lost]
 
     def identified(self) -> dict[str, Placed | None]:
@@ -565,8 +579,8 @@ class Reading:
 
 
 def refused_revision(placing: Placed, read: Reading) -> Revision:
-    """A revision a capture was refused and the record does not rebuild, with the answer its
-    record holds and why the record does not rebuild it."""
+    """A revision a capture was refused and the rerun cannot remake, with the answer its record
+    holds and why the rerun cannot remake it."""
     record = refusal_name(placing.own)
     kept = read.store.files.get(record)
     handing = placing.handing
@@ -584,16 +598,17 @@ def record_of(uuid: str, captures: Path) -> dict | None:
 
 
 def reading(uuid: str, title: str, handings: list[Handing], library: Path | None, captures: Path = CAPTURES, kept: frozenset[str] = frozenset(),
-            captured: Path = INPUT, staged: Path | None = tier.STAGE_INPUT, record: dict | None = None) -> Reading:
+            captured: Path = INPUT, staged: Path | None = tier.STAGE_INPUT, record: dict | None = None, rebuilt: Path | None = None) -> Reading:
     """A conversation's handings against what it holds: the files a capture fetched and a promote
     took into the stores, the ones a capture has fetched into the stage - which a capture fetches no
     more and the promote takes - where `staged` is given, and its library directory where `library`
     is; `record` is the conversation's API capture where the caller holds it, else the one held
-    under `captures`."""
+    under `captures`; `rebuilt` is the chat's folder of data/output/claude/chat/rebuilt, whose
+    files the rerun left, where it is given."""
     directory = find(uuid, library) if library is not None else None
     store = shelf(directory, uuid, *(root for root in (captured, staged) if root is not None))
     record = record if record is not None else record_of(uuid, captures)
-    rebuilds = rebuild.rebuilt(record) if record is not None and handings else {}
+    rebuilds = rebuilt_in(rebuilt) if handings else {}
     folder = directory or (library / f'*-{uuid[:8]}' if library is not None else rebuilt_root(OUTPUT, 'chat') / uuid)
     return Reading(uuid, f'{uuid[:8]} {title}'.rstrip(), directory, folder, store, placed(handings, store, rebuilds), kept,
                    staged if staged is not None else tier.STAGE_INPUT, tuple(uploads_of(record)) if record is not None else ())
@@ -639,27 +654,6 @@ def capture_act(read: Reading, org: str | None) -> facts.Would | None:
     return facts.Would(spell.line('browser', 'capture', provider='claude', id=read.uuid), names) if names else None
 
 
-def unrebuilt_why(placing: Placed) -> str:
-    """Why the held record does not rebuild a revision."""
-    return placing.rebuilt.why if placing.rebuilt is not None and placing.rebuilt.why else facts.phrase('no call the record holds writes its text')
-
-
-def chat_rebuilds(dressing: dict[str, str], captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT,
-                  output: Path = OUTPUT) -> dict[Path, str]:
-    """Each revision of a chat a capture was refused - its refusal held in data/input, never the
-    stage's - with what the rebuild writes for it: the text the held record rebuilds, at
-    rebuilt/<chat>/<stem>-v<n><ext>, else why it does not, at that path with .error.txt appended."""
-    out: dict[Path, str] = {}
-    for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
-        read = reading(uuid, title, handings, None, captures, captured=captured, staged=None)
-        for placing in read.placings():
-            if placing.level or not placing.refused:
-                continue
-            text = placing.rebuilt.text if placing.rebuilt is not None else None
-            out[rebuilt_at(output, 'chat', uuid, placing.own, text, dressing)] = text if text is not None else f'{unrebuilt_why(placing)}\n'
-    return out
-
-
 def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Path = INPUT) -> str:
     """The digest of what a chat's rerun reads: the image, the chat's held record and each upload
     held for it - what the rerun's output is a function of."""
@@ -674,13 +668,33 @@ def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Pat
     return digest.hexdigest()
 
 
+def rerun_left(folder: Path) -> str:
+    """The digest of what a chat's folder of rebuilt/ holds: each file's name and bytes."""
+    import hashlib
+    digest = hashlib.sha256()
+    for path in sorted(folder.rglob('*')) if folder.is_dir() else []:
+        if path.is_file() and path.name != '.DS_Store':
+            digest.update(path.relative_to(folder).as_posix().encode() + b'\0' + path.read_bytes() + b'\0')
+    return digest.hexdigest()
+
+
+def record_rerun(uuid: str, read: str, folder: Path, inputs: Path = RERUN_INPUTS) -> None:
+    """Record what a chat's rerun here read, and what its folder of rebuilt/ held after it."""
+    inputs.mkdir(parents=True, exist_ok=True)
+    (inputs / uuid).write_text(f'{read}\n{rerun_left(folder)}\n')
+
+
 def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT,
                output: Path = OUTPUT, inputs: Path = RERUN_INPUTS, only: str | None = None) -> dict[Path, dict[str, int]]:
     """Each chat folder the rerun owes - of the chat `only` names, where it names one - with how
     many of its refused revisions, and why: never rerun here, where no rerun has recorded what it
     read; rerun from other inputs, where the image, the record or an upload has changed since;
-    else not standing, each whose file and .error.txt are both absent."""
+    not standing, each whose file and .error.txt are both absent; else not what the last rerun here
+    left, where the folder holds other files or bytes than it recorded; and each folder holding a
+    file no refused revision names, with how many, as no longer rebuilt."""
     out: dict[Path, dict[str, int]] = {}
+    root = rebuilt_root(output, 'chat')
+    named: set[Path] = set()
     for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
         if only is not None and uuid != only:
             continue
@@ -688,57 +702,76 @@ def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, 
         wanted = [placing for placing in read.placings() if not placing.level and placing.refused]
         if not wanted:
             continue
-        folder = rebuilt_root(output, 'chat', RERUN) / folder_name(uuid, dressing)
-        recorded = (inputs / uuid).read_text().strip() if (inputs / uuid).is_file() else None
+        folder = root / folder_name(uuid, dressing)
+        named.update(path for placing in wanted for path in (folder / placing.own, folder / (placing.own + ERROR)))
+        recorded = (inputs / uuid).read_text().split() if (inputs / uuid).is_file() else None
+        absent = sum(1 for placing in wanted if not (folder / placing.own).is_file() and not (folder / (placing.own + ERROR)).is_file())
         if recorded is None:
             out[folder] = {facts.phrase('never rerun here'): len(wanted)}
-        elif recorded != rerun_inputs(uuid, image, captures, captured):
+        elif recorded[0] != rerun_inputs(uuid, image, captures, captured):
             out[folder] = {facts.phrase('rerun from other inputs'): len(wanted)}
-        else:
-            absent = sum(1 for placing in wanted if not (folder / placing.own).is_file() and not (folder / (placing.own + ERROR)).is_file())
-            if absent:
-                out[folder] = {facts.phrase('not standing'): absent}
+        elif absent:
+            out[folder] = {facts.phrase('not standing'): absent}
+        elif recorded[1:] != [rerun_left(folder)]:
+            out[folder] = {facts.phrase('not what the last rerun here left'): len(wanted)}
+    within = root / folder_name(only, dressing) if only is not None else root
+    for path in sorted(within.rglob('*')) if within.is_dir() else []:
+        if path.is_file() and path.name != '.DS_Store' and path not in named:
+            said = out.setdefault(path.parent, {})
+            said[facts.phrase('no longer rebuilt')] = said.get(facts.phrase('no longer rebuilt'), 0) + 1
     return out
 
 
 def chat_reruns(dressing: dict[str, str], rerun_chat, captures: Path = CAPTURES, exports: Path = EXPORTS,
-                captured: Path = INPUT, output: Path = OUTPUT, image: str = '') -> tuple[dict[Path, bytes], dict[str, int], dict[str, str]]:
-    """Each revision chat_rebuilds writes, with what the second strategy writes for it (issues/1318):
-    its bytes as the chat's calls rerun leave them, at rerun/<chat>/<stem>-v<n><ext>, else why
-    not, at that path with .error.txt appended; and how the two strategies compare - both give it
-    with the same bytes, both with other bytes, the reading alone, the rerun alone, neither.
-    `rerun_chat` reruns one conversation's record, the chats taken one at a time; with each chat
-    rerun, the digest of what it read, by its uuid."""
+                captured: Path = INPUT, output: Path = OUTPUT, image: str = '') -> tuple[dict[Path, bytes], dict[str, tuple[str, Path]]]:
+    """Each revision of a chat a capture was refused - its refusal held in data/input, never the
+    stage's - with what the rerun writes for it (issues/1318, issues/1335): its bytes as the
+    chat's calls rerun leave them, at rebuilt/<chat>/<stem>-v<n><ext>, else why not, at that path
+    with .error.txt appended. `rerun_chat` reruns one conversation's record, the chats taken one at
+    a time; with each chat rerun, by its uuid, the digest of what it read and its folder."""
     out: dict[Path, bytes] = {}
-    compared = {name: 0 for name in COMPARED.values()}
-    read_inputs: dict[str, str] = {}
+    read_inputs: dict[str, tuple[str, Path]] = {}
     for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
         read = reading(uuid, title, handings, None, captures, captured=captured, staged=None)
         wanted = [placing for placing in read.placings() if not placing.level and placing.refused]
         record = record_of(uuid, captures) if wanted else None
         given = rerun_chat(record, species_dir(captured, UPLOADED, uuid)) if record is not None else {}
         if record is not None:
-            read_inputs[uuid] = rerun_inputs(uuid, image, captures, captured)
+            read_inputs[uuid] = (rerun_inputs(uuid, image, captures, captured), rebuilt_root(output, 'chat') / folder_name(uuid, dressing))
         for placing in wanted:
-            text = placing.rebuilt.text if placing.rebuilt is not None else None
             got = given.get(placing.handing.uuid) if placing.handing.uuid else None
             data = got.data if got is not None else None
             why = got.why if got is not None else facts.phrase('no call the record holds writes its text')
-            out[rebuilt_at(output, 'chat', uuid, placing.own, data, dressing, RERUN)] = data if data is not None else f'{why}\n'.encode()
-            compared[COMPARED[(text is not None, data is not None, text is not None and data is not None and text.encode() == data)]] += 1
-    return out, compared, read_inputs
+            out[rebuilt_at(output, 'chat', uuid, placing.own, data, dressing)] = data if data is not None else f'{why}\n'.encode()
+    return out, read_inputs
+
+
+def write_reruns(reruns: dict[Path, bytes], read_inputs: dict[str, tuple[str, Path]], output: Path = OUTPUT,
+                 inputs: Path = RERUN_INPUTS) -> dict[str, str | None]:
+    """Make the chat side's rebuilt folder hold exactly the rerun's files, in place - a file the
+    same up to the declared latitude standing untouched - and record what each chat's rerun read;
+    each file that stood before, by its path within the folder, with how the rerun's differs, or
+    None where it is the same up to the latitude."""
+    import rerun
+    root = rebuilt_root(output, 'chat')
+    files = {path.relative_to(root).as_posix(): data for path, data in reruns.items()}
+    before = {name: (root / name).read_bytes() for name in files if (root / name).is_file()}
+    why = {name: rerun.difference(held_bytes, files[name], name) for name, held_bytes in before.items()}
+    if files or root.is_dir():
+        folder.reconcile(root, files, same=lambda name, held_bytes, data: rerun.difference(held_bytes, data, name) is None)
+    for uuid, (digest, chat) in read_inputs.items():
+        record_rerun(uuid, digest, chat, inputs)
+    return why
 
 
 def rebuilds(captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT, output: Path = OUTPUT,
              store: Path | None = None, pages: tuple[list, dict[str, str]] | None = None) -> dict[Path, str]:
-    """Everything corpus-yoga browser rebuild writes, by path: each refused chat revision, and each
-    page version a session's record rebuilds; `pages` is what publish.here reads - the owed page
-    versions and the dressing that names each folder - read from the room where none is given."""
+    """What corpus-yoga browser rebuild writes without the rerun, by path: each page version a
+    session's record rebuilds; `pages` is what publish.here reads - the owed page versions and the
+    dressing that names each folder - read from the room where none is given."""
     import publish
     page_owing, dressed = pages if pages is not None else publish.here()
-    out = chat_rebuilds(dressed, captures, exports, captured, output)
-    out.update(publish.rebuilds(page_owing, dressed, output, captured))
-    return out
+    return publish.rebuilds(page_owing, dressed, output, captured)
 
 
 def rebuild_act(tree: dict[Path, str], output: Path = OUTPUT, within: Path | None = None,
@@ -758,24 +791,22 @@ def rebuild_act(tree: dict[Path, str], output: Path = OUTPUT, within: Path | Non
             note(path, facts.phrase('not standing'))
         elif path.read_bytes() != text.encode():
             note(path, facts.phrase('other bytes'))
-    for side in SIDES:
-        root = rebuilt_root(output, side)
-        for path in sorted(root.rglob('*')) if root.is_dir() else []:
-            if path.is_file() and path.name != '.DS_Store' and path not in tree and (within is None or path.is_relative_to(within)):
-                note(path, facts.phrase('no longer rebuilt'))
+    root = rebuilt_root(output, 'code')
+    for path in sorted(root.rglob('*')) if root.is_dir() else []:
+        if path.is_file() and path.name != '.DS_Store' and path not in tree and (within is None or path.is_relative_to(within)):
+            note(path, facts.phrase('no longer rebuilt'))
     return facts.Would(spell.line('browser', 'rebuild'), changes) if changes else None
 
 
 def write_rebuilds(tree: dict[Path, str], output: Path = OUTPUT) -> None:
-    """Make each side's rebuilt folder hold exactly the tree, in place: a file rebuilt to the same
-    bytes stands untouched, one with other bytes is written over, and one no longer rebuilt goes -
-    never the folder deleted and made again, which a synced folder answers with copies of the
-    deleted files beside the new ones."""
-    for side in SIDES:
-        root = rebuilt_root(output, side)
-        files = {path.relative_to(root).as_posix(): text for path, text in tree.items() if path.is_relative_to(root)}
-        if files or root.is_dir():
-            folder.reconcile(root, files)
+    """Make the code side's rebuilt folder hold exactly the tree, in place: a file rebuilt to the
+    same bytes stands untouched, one with other bytes is written over, and one no longer rebuilt
+    goes - never the folder deleted and made again, which a synced folder answers with copies of
+    the deleted files beside the new ones."""
+    root = rebuilt_root(output, 'code')
+    files = {path.relative_to(root).as_posix(): text for path, text in tree.items() if path.is_relative_to(root)}
+    if files or root.is_dir():
+        folder.reconcile(root, files)
 
 
 def unaddressed(read: Reading, org: str | None) -> bool:
@@ -804,9 +835,11 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     reads - the versions owed and the dressing - read from the room where none is given; `store`
     is the Doc store, the room's where none is given; `output` is where the rebuild remakes its
     revisions; `image` is the sandbox image standing here, the rerun owed only where one is."""
+    import publish
     import revision
     owing = revision.owed(captures, exports, store)
     kept = revision.kept_by_chat(owing)
+    page_owing, dressed = pages if pages is not None else publish.here()
     revisions = names = held_names = handing_conversations = 0
     lacking_by_conversation: dict[str, str] = {}
     refused_by_conversation: dict[str, str] = {}
@@ -815,7 +848,8 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     waits = False
     found: set[Path] = set()
     for uuid, (title, handings) in sorted(conversations(captures, exports).items(), key=lambda kv: kv[0]):
-        read = reading(uuid, title, handings, library, captures, kept.get(uuid, frozenset()), captured, staged)
+        read = reading(uuid, title, handings, library, captures, kept.get(uuid, frozenset()), captured, staged,
+                       rebuilt=rebuilt_root(output, 'chat') / folder_name(uuid, dressed))
         if read.directory is not None:
             found.add(read.directory)
         if read.by_name:
@@ -864,16 +898,13 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
             unexplained_by_conversation[uuid] = facts.phrase('{n} held - no record holds its conversation', n=len(unheld))
     if waits:
         acts.append(fetch_act())
-    import publish
-    page_owing, dressed = pages if pages is not None else publish.here()
     docs = revision.standing(owing, dressed, output)
     collating = revision.collate_act(owing, dressed, output)
     if collating is not None:
         acts.append(collating)
     published, page_acts = publish.standing(page_owing, dressed, output, captured, staged)
     acts += page_acts
-    tree = chat_rebuilds(dressed, captures, exports, captured, output)
-    tree.update(publish.rebuilds(page_owing, dressed, output, captured))
+    tree = publish.rebuilds(page_owing, dressed, output, captured)
     rebuilding = rebuild_act(tree, output, owed=rerun_owed(dressed, image, captures, exports, captured, output, inputs) if image else None)
     if rebuilding is not None:
         acts.append(rebuilding)
@@ -916,18 +947,17 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
     import revision
     owing = revision.owed(captures, exports, store)
     kept = revision.kept_by_chat(owing).get(named[0], frozenset())
-    read = reading(named[0], title, handings, library, captures, kept, captured, staged)
+    dressed = dressed if dressed is not None else dressing(MARKDOWN)
+    folder = rebuilt_root(output, 'chat') / folder_name(named[0], dressed)
+    read = reading(named[0], title, handings, library, captures, kept, captured, staged, rebuilt=folder)
     by = lambda placing: placing.handing.uuid or facts.phrase('no uuid in the record - {name} at {at}', name=placing.handing.name, at=placing.handing.at)  # noqa: E731
     revisions = {by(placing): lacking_revision(placing, org, read) for placing in read.lacking()}
     refused = {by(placing): refused_revision(placing, read) for placing in read.refused()}
     which = lambda placing: facts.phrase('{name}, revision {n} of {of}', name=placing.handing.name, n=placing.n, of=placing.of)  # noqa: E731
     known = {within: which(found) if found is not None else facts.phrase('none of the {n} revisions rebuilt', n=sum(p.rebuildable for p in read.by_name[Path(within).name]))
              for within, found in read.identified().items()}
-    dressed = dressed if dressed is not None else dressing(MARKDOWN)
-    folder = rebuilt_root(output, 'chat') / folder_name(named[0], dressed)
-    tree = chat_rebuilds(dressed, captures, exports, captured, output)
     acts = [act for act in (capture_act(read, org) or (fetch_act() if unaddressed(read, org) else None),
-                            rebuild_act(tree, output, folder, rerun_owed(dressed, image, captures, exports, captured, output, inputs, named[0]) if image else None))
+                            rebuild_act({}, output, folder, rerun_owed(dressed, image, captures, exports, captured, output, inputs, named[0]) if image else None))
             if act is not None]
     act = acts[0] if len(acts) == 1 else facts.Acts(tuple(acts)) if acts else None
     return Conversation(read.key, held.shown(read.folder), revisions or facts.phrase('none'), refused or None, known or None,
