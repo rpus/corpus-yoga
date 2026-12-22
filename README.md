@@ -48,7 +48,13 @@ gave each it refused under `claude/chat/download-refusal/<chat uuid>/` at `<stem
 that fetches what it lacks and `corpus-yoga browser rebuild`, which reruns the chat's calls in a
 container that sends nothing and writes each refused revision at
 `data/output/claude/chat/rebuilt/<chat>/<stem>-v<n><ext>`, or why not at that path with
-`.error.txt` appended; with `--id`, one conversation's lacking revisions. A page a held Claude
+`.error.txt` appended; with `--id`, one conversation's lacking revisions. The same rerun, over
+every chat whose held record - its API capture, else the bulk export's - holds a call it repeats,
+writes each file the chat's calls made or changed that its sandbox held at the chat's end: one
+under `/mnt/user-data/outputs/` at `data/output/claude/chat/sandbox-output/<chat>/<path>`, one
+under `/home/claude/` at `data/output/claude/chat/sandbox-working/<chat>/<path>`, any other at
+`data/output/claude/chat/unknown-kind/<chat>/<path>`, each whose bytes it cannot trust at its
+path with `.error.txt` appended. A page a held Claude
 Code session published that claude.ai no longer serves - a page the account no longer holds, or
 an earlier version of one the store holds - has claude.ai's answer to its capture under
 `claude/code/download-refusal/<session uuid>/`, and `corpus-yoga browser rebuild` writes the

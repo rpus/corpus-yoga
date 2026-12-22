@@ -229,6 +229,8 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
 
 
 REBUILT = 'rebuilt'
+SANDBOX_OUTPUT, SANDBOX_WORKING, UNKNOWN_KIND = 'sandbox-output', 'sandbox-working', 'unknown-kind'   # where the files a chat's sandbox held stand (issues/1314)
+RERUN_KINDS = (REBUILT, SANDBOX_OUTPUT, SANDBOX_WORKING, UNKNOWN_KIND)
 RERUN_INPUTS = tier.verb_cache('browser', 'rebuild')   # the digest of what each chat's last rerun read here, by the chat's uuid
 UNCAPTURABLE = 'uncapturable'
 REFUSAL = '.txt'
@@ -654,13 +656,14 @@ def capture_act(read: Reading, org: str | None) -> facts.Would | None:
     return facts.Would(spell.line('browser', 'capture', provider='claude', id=read.uuid), names) if names else None
 
 
-def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Path = INPUT) -> str:
-    """The digest of what a chat's rerun reads: the image, the chat's held record and each upload
-    held for it - what the rerun's output is a function of."""
+def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Path = INPUT, record: dict | None = None) -> str:
+    """The digest of what a chat's rerun reads: the image, the chat's held record - its API
+    capture's bytes where one is held, else `record`, the bulk export's - and each upload held for
+    it: what the rerun's output is a function of."""
     import hashlib
     digest = hashlib.sha256(image.encode() + b'\0')
-    record = captures / uuid / f'{uuid}.json'
-    digest.update(record.read_bytes() if record.is_file() else b'')
+    capture = captures / uuid / f'{uuid}.json'
+    digest.update(capture.read_bytes() if capture.is_file() else json.dumps(record, sort_keys=True).encode() if record is not None else b'')
     held_uploads = species_dir(captured, UPLOADED, uuid)
     for path in sorted(held_uploads.iterdir()) if held_uploads.is_dir() else []:
         if path.is_file():
@@ -668,99 +671,148 @@ def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Pat
     return digest.hexdigest()
 
 
-def rerun_left(folder: Path) -> str:
-    """The digest of what a chat's folder of rebuilt/ holds: each file's name and bytes."""
+def chat_folders(output: Path, uuid: str, dressing: dict[str, str]) -> list[Path]:
+    """Each folder the rerun remakes for a chat: its refused revisions', and its sandbox's files'."""
+    return [output / 'chat' / kind / folder_name(uuid, dressing) for kind in RERUN_KINDS]
+
+
+def chat_label(output: Path, uuid: str, dressing: dict[str, str]) -> Path:
+    """The chat's folders together, as the status names what the rerun owes the chat."""
+    return output / 'chat' / '*' / folder_name(uuid, dressing)
+
+
+def sandbox_at(output: Path, uuid: str, path: str, data: bytes | None, dressing: dict[str, str]) -> Path:
+    """Where a file the chat's sandbox held at its end stands: under sandbox-output/<chat>/ by its
+    path within the declared outputs folder, under sandbox-working/<chat>/ by its path within the
+    declared home, else under unknown-kind/<chat>/ by its whole path - at that path with
+    .error.txt appended where its bytes are untrusted."""
+    import rerun
+    said = rerun.declared()
+    kind, within = next(((kind, path[len(root) + 1:]) for kind, root in ((SANDBOX_OUTPUT, said['outputs']), (SANDBOX_WORKING, said['home']))
+                         if path.startswith(root + '/')), (UNKNOWN_KIND, path.lstrip('/')))
+    at = output / 'chat' / kind / folder_name(uuid, dressing) / within
+    return at if data is not None else at.with_name(at.name + ERROR)
+
+
+def rerun_left(folders: list[Path]) -> str:
+    """The digest of what a chat's folders hold: each file's kind of folder, name and bytes."""
     import hashlib
     digest = hashlib.sha256()
-    for path in sorted(folder.rglob('*')) if folder.is_dir() else []:
-        if path.is_file() and path.name != '.DS_Store':
-            digest.update(path.relative_to(folder).as_posix().encode() + b'\0' + path.read_bytes() + b'\0')
+    for chat in folders:
+        for path in sorted(chat.rglob('*')) if chat.is_dir() else []:
+            if path.is_file() and path.name != '.DS_Store':
+                digest.update(f'{chat.parent.name}/{path.relative_to(chat).as_posix()}'.encode() + b'\0' + path.read_bytes() + b'\0')
     return digest.hexdigest()
 
 
-def record_rerun(uuid: str, read: str, folder: Path, inputs: Path = RERUN_INPUTS) -> None:
-    """Record what a chat's rerun here read, and what its folder of rebuilt/ held after it."""
+def record_rerun(uuid: str, read: str, folders: list[Path], inputs: Path = RERUN_INPUTS) -> None:
+    """Record what a chat's rerun here read, and what its folders held after it."""
     inputs.mkdir(parents=True, exist_ok=True)
-    (inputs / uuid).write_text(f'{read}\n{rerun_left(folder)}\n')
+    (inputs / uuid).write_text(f'{read}\n{rerun_left(folders)}\n')
+
+
+def rerun_covers(captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT) -> dict[str, tuple[dict, list[Placed]]]:
+    """Each held chat the rerun covers, by its uuid: its record - the API capture where one is
+    held, else the bulk export's - with its refused revisions, each a revision a capture was
+    refused whose refusal data/input holds; a chat is covered where it has one, or where its record
+    holds a call the rerun repeats."""
+    import rerun
+    import revision
+    held_records = revision.records(captures, exports)
+    out: dict[str, tuple[dict, list[Placed]]] = {}
+    for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
+        record = held_records.get(uuid)
+        if record is None:
+            continue
+        read = reading(uuid, title, handings, None, captures, captured=captured, staged=None, record=record)
+        wanted = [placing for placing in read.placings() if not placing.level and placing.refused]
+        if wanted or rerun.touches(record):
+            out[uuid] = (record, wanted)
+    return out
 
 
 def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT,
                output: Path = OUTPUT, inputs: Path = RERUN_INPUTS, only: str | None = None) -> dict[Path, dict[str, int]]:
-    """Each chat folder the rerun owes - of the chat `only` names, where it names one - with how
-    many of its refused revisions, and why: never rerun here, where no rerun has recorded what it
-    read; rerun from other inputs, where the image, the record or an upload has changed since;
-    not standing, each whose file and .error.txt are both absent; else not what the last rerun here
-    left, where the folder holds other files or bytes than it recorded; and each folder holding a
-    file no refused revision names, with how many, as no longer rebuilt."""
+    """What the rerun owes each chat it covers - the chat `only` names, where it names one: never
+    rerun here, where no rerun has recorded what it read; rerun from other inputs, where the image,
+    the record or an upload has changed since; not standing, each refused revision whose file and
+    .error.txt are both absent from its folder of rebuilt/; else not what the last rerun here left,
+    where the chat's folders hold other files or bytes than it recorded; and each folder holding a
+    file the rerun no longer makes, with how many, as no longer rebuilt."""
     out: dict[Path, dict[str, int]] = {}
     root = rebuilt_root(output, 'chat')
     named: set[Path] = set()
-    for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
+    covered: set[str] = set()
+    for uuid, (record, wanted) in rerun_covers(captures, exports, captured).items():
         if only is not None and uuid != only:
             continue
-        read = reading(uuid, title, handings, None, captures, captured=captured, staged=None)
-        wanted = [placing for placing in read.placings() if not placing.level and placing.refused]
-        if not wanted:
-            continue
+        covered.add(folder_name(uuid, dressing))
         folder = root / folder_name(uuid, dressing)
+        label = chat_label(output, uuid, dressing)
         named.update(path for placing in wanted for path in (folder / placing.own, folder / (placing.own + ERROR)))
         recorded = (inputs / uuid).read_text().split() if (inputs / uuid).is_file() else None
         absent = sum(1 for placing in wanted if not (folder / placing.own).is_file() and not (folder / (placing.own + ERROR)).is_file())
         if recorded is None:
-            out[folder] = {facts.phrase('never rerun here'): len(wanted)}
-        elif recorded[0] != rerun_inputs(uuid, image, captures, captured):
-            out[folder] = {facts.phrase('rerun from other inputs'): len(wanted)}
+            out[label] = {facts.phrase('never rerun here'): 1}
+        elif recorded[0] != rerun_inputs(uuid, image, captures, captured, record):
+            out[label] = {facts.phrase('rerun from other inputs'): 1}
         elif absent:
             out[folder] = {facts.phrase('not standing'): absent}
-        elif recorded[1:] != [rerun_left(folder)]:
-            out[folder] = {facts.phrase('not what the last rerun here left'): len(wanted)}
-    within = root / folder_name(only, dressing) if only is not None else root
-    for path in sorted(within.rglob('*')) if within.is_dir() else []:
-        if path.is_file() and path.name != '.DS_Store' and path not in named:
-            said = out.setdefault(path.parent, {})
-            said[facts.phrase('no longer rebuilt')] = said.get(facts.phrase('no longer rebuilt'), 0) + 1
+        elif recorded[1:] != [rerun_left(chat_folders(output, uuid, dressing))]:
+            out[label] = {facts.phrase('not what the last rerun here left'): 1}
+    stale = facts.phrase('no longer rebuilt')
+    for kind in RERUN_KINDS:
+        within = output / 'chat' / kind
+        within = within / folder_name(only, dressing) if only is not None else within
+        for path in sorted(within.rglob('*')) if within.is_dir() else []:
+            chat = path.relative_to(output / 'chat' / kind).parts[0] if path.is_relative_to(output / 'chat' / kind) else ''
+            gone = path not in named if kind == REBUILT else chat not in covered
+            if path.is_file() and path.name != '.DS_Store' and gone:
+                said = out.setdefault(path.parent, {})
+                said[stale] = said.get(stale, 0) + 1
     return out
 
 
 def chat_reruns(dressing: dict[str, str], rerun_chat, captures: Path = CAPTURES, exports: Path = EXPORTS,
-                captured: Path = INPUT, output: Path = OUTPUT, image: str = '') -> tuple[dict[Path, bytes], dict[str, tuple[str, Path]]]:
-    """Each revision of a chat a capture was refused - its refusal held in data/input, never the
-    stage's - with what the rerun writes for it (issues/1318, issues/1335): its bytes as the
-    chat's calls rerun leave them, at rebuilt/<chat>/<stem>-v<n><ext>, else why not, at that path
-    with .error.txt appended. `rerun_chat` reruns one conversation's record, the chats taken one at
-    a time; with each chat rerun, by its uuid, the digest of what it read and its folder."""
+                captured: Path = INPUT, output: Path = OUTPUT, image: str = '') -> tuple[dict[Path, bytes], dict[str, tuple[str, list[Path]]]]:
+    """What the rerun writes for each chat it covers (issues/1318, issues/1335, issues/1314): each
+    refused revision's bytes as the chat's calls rerun leave them, at rebuilt/<chat>/<stem>-v<n><ext>,
+    and each file the chat's calls made or changed that its sandbox held at the chat's end, where
+    sandbox_at places it - each else why not, at that path with .error.txt appended. `rerun_chat`
+    reruns one conversation's record, the chats taken one at a time; with each chat rerun, by its
+    uuid, the digest of what it read and its folders."""
     out: dict[Path, bytes] = {}
-    read_inputs: dict[str, tuple[str, Path]] = {}
-    for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
-        read = reading(uuid, title, handings, None, captures, captured=captured, staged=None)
-        wanted = [placing for placing in read.placings() if not placing.level and placing.refused]
-        record = record_of(uuid, captures) if wanted else None
-        given = rerun_chat(record, species_dir(captured, UPLOADED, uuid)) if record is not None else {}
-        if record is not None:
-            read_inputs[uuid] = (rerun_inputs(uuid, image, captures, captured), rebuilt_root(output, 'chat') / folder_name(uuid, dressing))
+    read_inputs: dict[str, tuple[str, list[Path]]] = {}
+    for uuid, (record, wanted) in rerun_covers(captures, exports, captured).items():
+        result = rerun_chat(record, species_dir(captured, UPLOADED, uuid))
+        read_inputs[uuid] = (rerun_inputs(uuid, image, captures, captured, record), chat_folders(output, uuid, dressing))
         for placing in wanted:
-            got = given.get(placing.handing.uuid) if placing.handing.uuid else None
+            got = result.given.get(placing.handing.uuid) if placing.handing.uuid else None
             data = got.data if got is not None else None
             why = got.why if got is not None else facts.phrase('no call the record holds writes its text')
             out[rebuilt_at(output, 'chat', uuid, placing.own, data, dressing)] = data if data is not None else f'{why}\n'.encode()
+        for path, made in result.left.items():
+            out[sandbox_at(output, uuid, path, made.data, dressing)] = made.data if made.data is not None else f'{made.why}\n'.encode()
     return out, read_inputs
 
 
-def write_reruns(reruns: dict[Path, bytes], read_inputs: dict[str, tuple[str, Path]], output: Path = OUTPUT,
+def write_reruns(reruns: dict[Path, bytes], read_inputs: dict[str, tuple[str, list[Path]]], output: Path = OUTPUT,
                  inputs: Path = RERUN_INPUTS) -> dict[str, str | None]:
-    """Make the chat side's rebuilt folder hold exactly the rerun's files, in place - a file the
-    same up to the declared latitude standing untouched - and record what each chat's rerun read;
-    each file that stood before, by its path within the folder, with how the rerun's differs, or
-    None where it is the same up to the latitude."""
+    """Make each of the chat side's folders the rerun remakes hold exactly the rerun's files, in
+    place - a file the same up to the declared latitude standing untouched - and record what each
+    chat's rerun read; each file that stood before, by its path within the chat side, with how the
+    rerun's differs, or None where it is the same up to the latitude."""
     import rerun
-    root = rebuilt_root(output, 'chat')
-    files = {path.relative_to(root).as_posix(): data for path, data in reruns.items()}
-    before = {name: (root / name).read_bytes() for name in files if (root / name).is_file()}
-    why = {name: rerun.difference(held_bytes, files[name], name) for name, held_bytes in before.items()}
-    if files or root.is_dir():
-        folder.reconcile(root, files, same=lambda name, held_bytes, data: rerun.difference(held_bytes, data, name) is None)
-    for uuid, (digest, chat) in read_inputs.items():
-        record_rerun(uuid, digest, chat, inputs)
+    side = output / 'chat'
+    why: dict[str, str | None] = {}
+    for kind in RERUN_KINDS:
+        root = side / kind
+        files = {path.relative_to(root).as_posix(): data for path, data in reruns.items() if path.is_relative_to(root)}
+        why.update({f'{kind}/{name}': rerun.difference((root / name).read_bytes(), files[name], name) for name in files if (root / name).is_file()})
+        if files or root.is_dir():
+            folder.reconcile(root, files, same=lambda name, held_bytes, data: rerun.difference(held_bytes, data, name) is None)
+    for uuid, (digest, chats) in read_inputs.items():
+        record_rerun(uuid, digest, chats, inputs)
     return why
 
 

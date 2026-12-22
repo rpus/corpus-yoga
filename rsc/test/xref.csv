@@ -34,44 +34,44 @@ CONTRIBUTING.md,129,doc,src/test/dev/run.py,Y,"branches changing what a check *a
 CONTRIBUTING.md,130,doc,rsc/test,Y,"a schema file), where git makes you look at it, never inside `rsc/test/`. Since the"
 CONTRIBUTING.md,132,doc,rsc/test,Y,`rsc/test/` is syntactic; one outside it is real.
 README.md,37,doc,rsc/layout.csv,Y,"Where a checkout's files stand is declared once, in `rsc/layout.csv`: each directory, its tier,"
-README.md,55,doc,src/main/tier.py,Y,version the session's record rebuilds at `data/output/claude/code/rebuilt/<session>/<stem>-v<n><ext>`. The tiers are a d
-README.md,61,doc,src/main/rehearsal.py,Y,"`stage/rehearsal.json` (`src/main/rehearsal.py`, its shape"
-README.md,62,doc,src/main/rehearsal.schema.json,Y,"`src/main/rehearsal.schema.json`), which the next rehearsal replaces and every promote"
-README.md,112,doc,src/main/cli/README.md,Y,"- the command surface: `src/main/cli/` (one file per command, one per subcommand) — grammar and gates: `src/main/cli/REA"
-README.md,113,doc,rsc/CALCULUS.md,Y,"- the doctrine (operations, laws L1–L10): `rsc/CALCULUS.md` (`corpus-yoga calculus`)"
-README.md,114,doc,src/main,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,114,doc,rsc/schema/mcp/2026-07-28/mcpMessage,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,114,doc,src/main/mcp/derivation.json,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,114,doc,rsc/schema/WORKFLOW.md,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,114,doc,rsc/schema,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,114,doc,rsc/reference,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,115,doc,rsc/metamodel/metamodel.json,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,115,doc,rsc/metamodel/metamodel.schema.json,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,115,doc,rsc/metamodel/join.csv,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,115,doc,rsc/metamodel/join_kinds.csv,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,115,doc,rsc/metamodel/rejected.txt,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,115,doc,rsc/schema/WORKFLOW.md,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,116,doc,rsc/reference,Y,"- every upstream reference artefact: `rsc/reference/<project>/<lineage>/…`, byte-for-byte, every lineage upstream publis"
-README.md,117,doc,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
-README.md,117,doc,rsc/rpus/grammar/TypeScript,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
-README.md,117,doc,src/requirements.txt,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
-README.md,117,doc,rsc/rpus/documenter.json,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
-README.md,118,doc,rsc/naming/library_dir_vintages.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
-README.md,118,doc,rsc/naming/memory_deposit_vintages.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
-README.md,118,doc,rsc/naming/checkout_paths.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
-README.md,119,doc,rsc/migration,Y,"- the moves a rename owes the machine-local roots (data/output, ext/mnt - never a cache, which the verb that writes it r"
-README.md,120,doc,rsc/provider/providers.csv,Y,"- the provider registry: `rsc/provider/providers.csv` (the AI providers the repository knows, as data - what the commit "
-README.md,121,doc,rsc/machine/machines.csv,Y,- the machine registry: `rsc/machine/machines.csv`; this machine's binding to it: the gitignored `machine-name.txt` at t
-README.md,122,doc,src/main/stamp_signature.sh,Y,- commit trailers (the `Signature:` grammar): `src/main/stamp_signature.sh` (what the prepare-commit-msg hook runs to st
-README.md,123,doc,src/main/cli/forge/forge.csv,Y,"- the forge's merge settings (server-side, so declared here as data): `src/main/cli/forge/forge.csv`, the default branch"
-README.md,124,doc,src/test/dev/check,Y,"- the checks: `src/test/dev/check/`, run by `src/test/dev/run.py` (`corpus-yoga test run`); cross-references: `corpus-yo"
-README.md,124,doc,src/test/dev/run.py,Y,"- the checks: `src/test/dev/check/`, run by `src/test/dev/run.py` (`corpus-yoga test run`); cross-references: `corpus-yo"
-README.md,132,doc,src/main/cli/browser/capture.command,Y,(or the macOS Shortcut: `open -a Terminal src/main/cli/browser/capture.command`
-README.md,145,doc,rsc/machine/tool.csv,Y,"Python 3, and the programs `rsc/machine/tool.csv` lists - every program a verb's declaration runs, `jq`, `git`, `gh`, `j"
-README.md,146,doc,src/requirements.txt,Y,"shared venv (`~/venvs/general`, override via `CORPUS_YOGA_VENV=`) and installs `src/requirements.txt`,"
-README.md,166,doc,CONTRIBUTING.md,Y,settings: `./CONTRIBUTING.md`. The reader of this file holds the other gate already:
-README.md,173,doc,rsc/site,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
-README.md,173,doc,rsc/site/README.md,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
+README.md,61,doc,src/main/tier.py,Y,version the session's record rebuilds at `data/output/claude/code/rebuilt/<session>/<stem>-v<n><ext>`. The tiers are a d
+README.md,67,doc,src/main/rehearsal.py,Y,"`stage/rehearsal.json` (`src/main/rehearsal.py`, its shape"
+README.md,68,doc,src/main/rehearsal.schema.json,Y,"`src/main/rehearsal.schema.json`), which the next rehearsal replaces and every promote"
+README.md,118,doc,src/main/cli/README.md,Y,"- the command surface: `src/main/cli/` (one file per command, one per subcommand) — grammar and gates: `src/main/cli/REA"
+README.md,119,doc,rsc/CALCULUS.md,Y,"- the doctrine (operations, laws L1–L10): `rsc/CALCULUS.md` (`corpus-yoga calculus`)"
+README.md,120,doc,src/main,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,120,doc,rsc/schema/mcp/2026-07-28/mcpMessage,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,120,doc,src/main/mcp/derivation.json,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,120,doc,rsc/schema/WORKFLOW.md,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,120,doc,rsc/schema,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,120,doc,rsc/reference,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,121,doc,rsc/metamodel/metamodel.json,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,121,doc,rsc/metamodel/metamodel.schema.json,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,121,doc,rsc/metamodel/join.csv,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,121,doc,rsc/metamodel/join_kinds.csv,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,121,doc,rsc/metamodel/rejected.txt,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,121,doc,rsc/schema/WORKFLOW.md,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,122,doc,rsc/reference,Y,"- every upstream reference artefact: `rsc/reference/<project>/<lineage>/…`, byte-for-byte, every lineage upstream publis"
+README.md,123,doc,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
+README.md,123,doc,rsc/rpus/grammar/TypeScript,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
+README.md,123,doc,src/requirements.txt,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
+README.md,123,doc,rsc/rpus/documenter.json,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
+README.md,124,doc,rsc/naming/library_dir_vintages.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
+README.md,124,doc,rsc/naming/memory_deposit_vintages.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
+README.md,124,doc,rsc/naming/checkout_paths.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
+README.md,125,doc,rsc/migration,Y,"- the moves a rename owes the machine-local roots (data/output, ext/mnt - never a cache, which the verb that writes it r"
+README.md,126,doc,rsc/provider/providers.csv,Y,"- the provider registry: `rsc/provider/providers.csv` (the AI providers the repository knows, as data - what the commit "
+README.md,127,doc,rsc/machine/machines.csv,Y,- the machine registry: `rsc/machine/machines.csv`; this machine's binding to it: the gitignored `machine-name.txt` at t
+README.md,128,doc,src/main/stamp_signature.sh,Y,- commit trailers (the `Signature:` grammar): `src/main/stamp_signature.sh` (what the prepare-commit-msg hook runs to st
+README.md,129,doc,src/main/cli/forge/forge.csv,Y,"- the forge's merge settings (server-side, so declared here as data): `src/main/cli/forge/forge.csv`, the default branch"
+README.md,130,doc,src/test/dev/check,Y,"- the checks: `src/test/dev/check/`, run by `src/test/dev/run.py` (`corpus-yoga test run`); cross-references: `corpus-yo"
+README.md,130,doc,src/test/dev/run.py,Y,"- the checks: `src/test/dev/check/`, run by `src/test/dev/run.py` (`corpus-yoga test run`); cross-references: `corpus-yo"
+README.md,138,doc,src/main/cli/browser/capture.command,Y,(or the macOS Shortcut: `open -a Terminal src/main/cli/browser/capture.command`
+README.md,151,doc,rsc/machine/tool.csv,Y,"Python 3, and the programs `rsc/machine/tool.csv` lists - every program a verb's declaration runs, `jq`, `git`, `gh`, `j"
+README.md,152,doc,src/requirements.txt,Y,"shared venv (`~/venvs/general`, override via `CORPUS_YOGA_VENV=`) and installs `src/requirements.txt`,"
+README.md,172,doc,CONTRIBUTING.md,Y,settings: `./CONTRIBUTING.md`. The reader of this file holds the other gate already:
+README.md,179,doc,rsc/site,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
+README.md,179,doc,rsc/site/README.md,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
 pyrightconfig.json,7,path_str,src/main,Y,"""src/main"","
 pyrightconfig.json,8,path_str,src/main/browser,Y,"""src/main/browser"","
 pyrightconfig.json,9,path_str,src/main/export,Y,"""src/main/export"","
@@ -1026,7 +1026,7 @@ src/main/cli/agent/pull.json,26,path_str,rsc/naming/checkout_paths.csv,Y,"""rsc/
 src/main/cli/agent/transport.py,24,comment,rsc/provider/providers.csv,Y,The registry (rsc/provider/providers.csv) declares a provider; the adapter's
 src/main/cli/agent/transport.py,99,comment,rsc/naming/checkout_paths.csv,Y,"rsc/naming/checkout_paths.csv declares them, ~ read as this machine's home (issues/1058)."
 src/main/cli/browser/account.py,276,comment,src/main/browser/pipeline.json,Y,(src/main/browser/pipeline.json) whose unit is called so - the one home of its address.
-src/main/cli/browser/browser.json,100,path_str,src/main/cli/browser/browser.sh,Y,"""target"": ""src/main/cli/browser/browser.sh"","
+src/main/cli/browser/browser.json,101,path_str,src/main/cli/browser/browser.sh,Y,"""target"": ""src/main/cli/browser/browser.sh"","
 src/main/cli/browser/browser.sh,30,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/cli/browser/browser.sh,32,comment,src/main/cli/parse_argv.sh,Y,# shellcheck source=src/main/cli/parse_argv.sh
 src/main/cli/browser/browser.sh,34,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
@@ -1798,9 +1798,9 @@ src/test/dev/check/unit.py,1397,comment,rsc/migration/1170.sh,Y,"what they hold 
 src/test/dev/check/unit.py,1450,comment,rsc/migration/1171.sh,Y,"rsc/migration/1171.sh - its input, scratch and rehearsal record one level up - and stage/dev,"
 src/test/dev/check/unit.py,1499,comment,rsc/migration/1163.sh,Y,"checkout's layout by rsc/migration/1163.sh: the input folded into stage/data/input, the"
 src/test/dev/check/unit.py,1543,comment,rsc/migration/1189.sh,Y,"it by rsc/migration/1189.sh (issues/1189), each counted in lines and bytes on the line before it"
-src/test/dev/check/unit.py,2298,comment,rsc/sandbox/sandbox.json,Y,Two makings of a file are the same up to the latitude rsc/sandbox/sandbox.json declares for
-src/test/dev/check/unit.py,2337,comment,rsc/naming/sandbox_upload_names.csv,Y,rsc/naming/sandbox_upload_names.csv holds: each space and each dot before the last dot becomes
-src/test/dev/check/unit.py,2370,comment,rsc/sandbox/sandbox.json,Y,"sandbox.started builds from rsc/sandbox/sandbox.json, without docker."
+src/test/dev/check/unit.py,2383,comment,rsc/sandbox/sandbox.json,Y,Two makings of a file are the same up to the latitude rsc/sandbox/sandbox.json declares for
+src/test/dev/check/unit.py,2422,comment,rsc/naming/sandbox_upload_names.csv,Y,rsc/naming/sandbox_upload_names.csv holds: each space and each dot before the last dot becomes
+src/test/dev/check/unit.py,2455,comment,rsc/sandbox/sandbox.json,Y,"sandbox.started builds from rsc/sandbox/sandbox.json, without docker."
 src/test/dev/check/unit.py,303,path_str,src/main/cli/stage/stage.py,Y,why = ('src/main/cli/stage/stage.py has no promote' if promote is None else
 src/test/dev/check/unit.py,12,path_str,src/main/rehearsal.py,Y,"@check(tier='code', on=['src/main/rehearsal.py', 'src/main/rehearsal.schema.json', 'src/main/corpus.py', 'src/main/tier."
 src/test/dev/check/unit.py,12,path_str,src/main/rehearsal.schema.json,Y,"@check(tier='code', on=['src/main/rehearsal.py', 'src/main/rehearsal.schema.json', 'src/main/corpus.py', 'src/main/tier."
@@ -1914,28 +1914,31 @@ src/test/dev/check/unit.py,1957,path_str,src/main/cli/library,Y,"@check(tier='co
 src/test/dev/check/unit.py,1957,path_str,src/main/cli/browser,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser'], says=('library.holds_claudes_files_as_claudes',"
 src/test/dev/check/unit.py,2024,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/rebuild.json'], says=('rebuild.remakes_its_folders"
 src/test/dev/check/unit.py,2024,path_str,src/main/cli/browser/rebuild.json,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/rebuild.json'], says=('rebuild.remakes_its_folders"
-src/test/dev/check/unit.py,2097,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/markdown_projection.py'], says=('rebuild.deletes_only_what_it_"
-src/test/dev/check/unit.py,2097,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/markdown_projection.py'], says=('rebuild.deletes_only_what_it_"
-src/test/dev/check/unit.py,2161,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rerun_untrusts_what_a_diverging_call_changed',))"
-src/test/dev/check/unit.py,2207,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('rebuild.reruns_each_refused_revision',))"
-src/test/dev/check/unit.py,2242,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.offers_each_owed_rerun',))"
-src/test/dev/check/unit.py,2296,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
-src/test/dev/check/unit.py,2296,path_str,src/main/folder.py,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
-src/test/dev/check/unit.py,2296,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
-src/test/dev/check/unit.py,2334,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))"
-src/test/dev/check/unit.py,2334,path_str,rsc/naming,Y,"@check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))"
-src/test/dev/check/unit.py,2350,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/sandbox'], says=('sandbox.names_each_orphaned_image',))"
-src/test/dev/check/unit.py,2366,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
-src/test/dev/check/unit.py,2366,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
-src/test/dev/check/unit.py,2387,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
-src/test/dev/check/unit.py,2387,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
-src/test/dev/check/unit.py,2434,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py'], says=('memories.each_memory_file_is_markdown',))"
-src/test/dev/check/unit.py,2462,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
-src/test/dev/check/unit.py,2496,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2496,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2496,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2496,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2496,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2097,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/sandbox', 'rsc/sandbox'], says=('rebuild.remakes_each_sandbox_"
+src/test/dev/check/unit.py,2097,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/sandbox', 'rsc/sandbox'], says=('rebuild.remakes_each_sandbox_"
+src/test/dev/check/unit.py,2097,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/sandbox', 'rsc/sandbox'], says=('rebuild.remakes_each_sandbox_"
+src/test/dev/check/unit.py,2181,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/markdown_projection.py'], says=('rebuild.deletes_only_what_it_"
+src/test/dev/check/unit.py,2181,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/markdown_projection.py'], says=('rebuild.deletes_only_what_it_"
+src/test/dev/check/unit.py,2245,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.rerun_untrusts_what_a_diverging_call_changed',))"
+src/test/dev/check/unit.py,2291,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('rebuild.reruns_each_refused_revision',))"
+src/test/dev/check/unit.py,2326,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library'], says=('library.offers_each_owed_rerun',))"
+src/test/dev/check/unit.py,2381,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
+src/test/dev/check/unit.py,2381,path_str,src/main/folder.py,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
+src/test/dev/check/unit.py,2381,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyon"
+src/test/dev/check/unit.py,2419,path_str,src/main/cli/library,Y,"@check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))"
+src/test/dev/check/unit.py,2419,path_str,rsc/naming,Y,"@check(tier='code', on=['src/main/cli/library', 'rsc/naming'], says=('library.rerun_names_uploads_as_the_sandbox',))"
+src/test/dev/check/unit.py,2435,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/sandbox'], says=('sandbox.names_each_orphaned_image',))"
+src/test/dev/check/unit.py,2451,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
+src/test/dev/check/unit.py,2451,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
+src/test/dev/check/unit.py,2472,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
+src/test/dev/check/unit.py,2472,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
+src/test/dev/check/unit.py,2519,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py'], says=('memories.each_memory_file_is_markdown',))"
+src/test/dev/check/unit.py,2547,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
+src/test/dev/check/unit.py,2581,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2581,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2581,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2581,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2581,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
 src/test/dev/check/unit.py,35,path_str,src/main/rehearsal.py,Y,'src/main/rehearsal.py does not exist: a rehearsal leaves stamped directories under stage/rehearsal '
 src/test/dev/check/unit.py,396,path_str,src/main/corpus.py,Y,"None if not prescribed else f'src/main/corpus.py prints {prescribed[0]}', check='stage.states_are_told_apart')"
 src/test/dev/check/unit.py,743,path_str,src/main/facts.py,Y,"None if effective else 'src/main/facts.py has no would(line, found)' if built is None else f'would gave {built!r}; {empt"

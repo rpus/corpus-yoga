@@ -134,7 +134,7 @@ class Docker:
         return out
 
 
-def rerun_chat(record: dict, held: Path) -> dict[str, rerun.Rerun]:
+def rerun_chat(record: dict, held: Path) -> rerun.Result:
     """One chat's calls rerun in a fresh sandbox, its uploads - held under `held` - staged in a
     folder of their own and mounted read-only; the folder goes when the sandbox does."""
     import os
@@ -143,7 +143,7 @@ def rerun_chat(record: dict, held: Path) -> dict[str, rerun.Rerun]:
         os.chmod(staged, 0o755)
         rerun.uploads(record, held, Path(staged))
         with Docker(Path(staged)) as box:
-            return rerun.rerun(record, box)[0]
+            return rerun.rerun(record, box)
 
 
 def held() -> list[str]:

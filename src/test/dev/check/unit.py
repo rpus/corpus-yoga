@@ -2066,7 +2066,7 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
             offered = {line: acts for line, acts in status.facts.now_of(facts_of()).get('MAY', {}).items()}
 
             def rebuilt() -> None:
-                reruns, read = status.chat_reruns(dressed, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
+                reruns, read = status.chat_reruns(dressed, lambda record, held: rerun.rerun(record, PlantedSandbox({})),
                                                   root / 'captures', root / 'exports', captured, output, image='image-a')
                 status.write_reruns(reruns, read, output, inputs)
             rebuilt()
@@ -2084,14 +2084,98 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
     phrase = status.facts.phrase
     got_offer = offered.get(rebuild_line)
     counts = next(iter(got_offer.values())) if isinstance(got_offer, dict) and got_offer else None
-    want_counts = {f'{folder}/': {phrase('never rerun here'): 3}, f'{unnamed}/': {phrase('no longer rebuilt'): 1}}
+    want_counts = {f'{folder.parent.parent}/*/{folder.name}/': {phrase('never rerun here'): 1}, f'{unnamed}/': {phrase('no longer rebuilt'): 1}}
     want_written = {'x-v1.pdf.error.txt': 'the rerun leaves no file at its path\n', 'x-v1.tex': 'a\nb\n',
                     'x-v4.tex.error.txt': 'an edit the rerun finds its old text 0 times for, which the record answers as done\n'}
     whole = (counts == want_counts and found.get('written') == want_written and found.get('again') == want_written
-             and found.get('unnamed') is False and found.get('beside') == ['rebuilt'] and rebuild_line not in found.get('offered after', []))
+             and found.get('unnamed') is False and found.get('beside') == ['rebuilt', 'sandbox-output'] and rebuild_line not in found.get('offered after', []))
     run('rebuild: its folders are remade whole by the rerun alone, and offered by content', whole,
         None if whole else f'offered {got_offer!r}, where {want_counts!r}; found {found!r}, where written {want_written!r}',
         check='rebuild.remakes_its_folders_from_data_input')
+
+
+@check(tier='code', on=['src/main/cli/library', 'src/main/sandbox', 'rsc/sandbox'], says=('rebuild.remakes_each_sandbox_file',))
+def check_rebuild_remakes_each_sandbox_file(run) -> None:
+    """corpus-yoga browser rebuild writes each file a chat's calls made or changed that its sandbox
+    held at the chat's end, rerun from the chat's held record - its API capture, else the bulk
+    export's (issues/1314): a file under /mnt/user-data/outputs at sandbox-output/<chat>/<path>,
+    one under /home/claude at sandbox-working/<chat>/<path>, any other at unknown-kind/<chat>/<path>
+    by its whole path, and one whose bytes a diverging command left untrusted at its path with
+    .error.txt appended, holding why; a chat whose record holds no call the rerun repeats writes
+    nothing; rerun, the same bytes, and the status offers the rebuild over each chat it covers,
+    then nothing. Over a planted API capture whose calls write /mnt/user-data/outputs/a.txt,
+    /home/claude/w.py and /tmp/t.log and run a command that diverges and changes
+    /home/claude/b.txt; a planted bulk export whose one chat writes /mnt/user-data/outputs/e.txt and
+    whose other holds no call; in an in-memory sandbox."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
+    assert spec is not None and spec.loader is not None
+    status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(status)
+    home, outputs = '/home/claude', '/mnt/user-data/outputs'
+
+    def use(at, name, uid, **inp):
+        return {'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at}
+
+    def done(uid, said='ok'):
+        return {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False, 'content': [{'type': 'text', 'text': said}]}
+
+    def chat(uuid, name, blocks):
+        return {'uuid': uuid, 'name': name, 'chat_messages': [
+            {'uuid': f'{uuid[:2]}1', 'parent_message_uuid': None, 'sender': 'assistant', 'created_at': '2026-03-01T00:00:00Z', 'content': blocks}]}
+    answered = json.dumps({'returncode': 0, 'stdout': '', 'stderr': ''})
+    captured_chat = chat('c8cccccc-0000-4000-8000-000000000008', 'eighth', [
+        use('2026-03-01T00:00:01Z', 'create_file', 'c1', path=f'{outputs}/a.txt', file_text='a\n'), done('c1'),
+        use('2026-03-01T00:00:02Z', 'create_file', 'c2', path=f'{home}/w.py', file_text='w\n'), done('c2'),
+        use('2026-03-01T00:00:03Z', 'create_file', 'c3', path='/tmp/t.log', file_text='t\n'), done('c3'),
+        use('2026-03-01T00:00:04Z', 'bash_tool', 'b1', command='make b'), done('b1', answered)])
+    exported_chat = chat('c9cccccc-0000-4000-8000-000000000009', 'ninth', [
+        use('2026-03-01T00:00:01Z', 'create_file', 'c1', path=f'{outputs}/e.txt', file_text='e\n'), done('c1')])
+    quiet_chat = chat('cacccccc-0000-4000-8000-00000000000a', 'tenth', [{'type': 'text', 'text': 'no calls'}])
+    found: dict = {}
+    want_offer: dict | None = None
+    never = status.facts.phrase('never rerun here')
+    try:
+        import rerun
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            want_offer = {f'{root}/output/chat/*/{chat[:8]}/': {never: 1} for chat in (captured_chat['uuid'], exported_chat['uuid'])}
+            (root / 'captures' / captured_chat['uuid']).mkdir(parents=True)
+            (root / 'captures' / captured_chat['uuid'] / f'{captured_chat["uuid"]}.json').write_text(json.dumps(captured_chat))
+            (root / 'exports' / 'batch-1').mkdir(parents=True)
+            (root / 'exports' / 'batch-1' / 'conversations.json').write_text(json.dumps([exported_chat, quiet_chat]))
+            captured, output, inputs = root / 'captured', root / 'output', root / 'cache' / 'rebuild'
+
+            def box():
+                return PlantedSandbox({'make b': (rerun.Answer(1, b'', b'no rule\n'), {f'{home}/b.txt': b'bent\n'})})
+
+            def offered():
+                said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), captured=captured,
+                                           staged=root / 'staged', output=output, image='image-a', inputs=inputs)
+                acts = status.facts.now_of(said).get('MAY', {}).get(status.spell.line('browser', 'rebuild')) or {}
+                return next(iter(acts.values()), {})
+
+            def rebuilt():
+                reruns, read = status.chat_reruns({}, lambda record, held: rerun.rerun(record, box()), root / 'captures', root / 'exports',
+                                                  captured, output, image='image-a')
+                status.write_reruns(reruns, read, output, inputs)
+                return {p.relative_to(output / 'chat').as_posix(): p.read_text() for p in sorted((output / 'chat').rglob('*')) if p.is_file()}
+            found['offered first'] = offered()
+            found['written'] = rebuilt()
+            found['again'] = rebuilt()
+            found['offered last'] = offered()
+    except (ImportError, AttributeError, TypeError, KeyError, ValueError) as missing:
+        found = {'error': repr(missing)}
+    at = lambda kind, chat, name: f'{kind}/{chat[:8]}/{name}'  # noqa: E731
+    want = {at('sandbox-output', captured_chat['uuid'], 'a.txt'): 'a\n', at('sandbox-working', captured_chat['uuid'], 'w.py'): 'w\n',
+            at('unknown-kind', captured_chat['uuid'], 'tmp/t.log'): 't\n',
+            at('sandbox-working', captured_chat['uuid'], 'b.txt.error.txt'): 'a command whose answer differs from the record changed it\n',
+            at('sandbox-output', exported_chat['uuid'], 'e.txt'): 'e\n'}
+    whole = (found.get('written') == want and found.get('again') == want and found.get('offered first') == want_offer
+             and found.get('offered last') == {})
+    run("rebuild: each file a chat's sandbox held at its end is remade where the sandbox held it, from the API capture or else the bulk export", whole,
+        None if whole else f'found {found!r}, where written {want!r} and offered first {want_offer!r}', check='rebuild.remakes_each_sandbox_file')
 
 
 @check(tier='code', on=['src/main/cli/library', 'src/main/markdown_projection.py'], says=('rebuild.deletes_only_what_it_no_longer_rebuilds',))
@@ -2192,7 +2276,7 @@ def check_library_rerun_untrusts_what_a_diverging_call_changed(run) -> None:
             'make b': (rerun.Answer(0, b'', b''), {f'{home}/b.txt': b'bee\n'}),
             'make c': (rerun.Answer(1, b'', b'no rule\n'), {f'{home}/c.txt': b'wrong\n', f'{home}/b.txt': b'bent\n'}),
             'touch b': (rerun.Answer(0, b'', b''), {f'{home}/b.txt': b'bent again\n'})})
-        given, _ = rerun.rerun(record, box)
+        given = rerun.rerun(record, box).given
         got = {uuid: (made.data, made.evidence, made.why) for uuid, made in given.items()}
     except (ImportError, AttributeError, TypeError, KeyError) as missing:
         got = {'error': repr(missing)}
@@ -2227,10 +2311,10 @@ def check_rebuild_reruns_each_refused_revision(run) -> None:
             for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
                 (refused / f'{own}.txt').write_text('answered: 404 Missing files\n')
             output = root / 'output'
-            given, _ = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
+            given, _ = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: rerun.rerun(record, PlantedSandbox({})),
                                            root / 'captures', root / 'exports', root / 'captured', output)
             folder = output / 'chat' / 'rebuilt' / f'001-planted_chat-{conversation[:8]}'
-            got = {path.relative_to(folder).as_posix(): data for path, data in given.items()}
+            got = {path.relative_to(folder).as_posix(): data for path, data in given.items() if path.is_relative_to(folder)}
     except (ImportError, AttributeError, TypeError, KeyError, ValueError) as missing:
         got = {'error': repr(missing)}
     want = {'x-v1.tex': b'a\nb\n', 'x-v4.tex.error.txt': b'an edit the rerun finds its old text 0 times for, which the record answers as done\n',
@@ -2270,25 +2354,26 @@ def check_library_offers_each_owed_rerun(run) -> None:
                 said = library.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {conversation: '001-planted_chat'}),
                                             captured=root / 'captured', staged=root / 'staged', output=output, image=image, inputs=inputs)
                 acts = library.facts.now_of(said).get('MAY', {}).get(line) or {}
-                return next(iter(acts.values()), {}).get(library.held.shown(folder))
+                owed = next(iter(acts.values()), {})
+                return {**owed.get(library.held.shown(folder), {}), **owed.get(library.held.shown(folder.parent.parent / '*' / folder.name), {})} or None
             found['no image'] = offered(None)
             found['never'] = offered('image-a')
             read = library.rerun_inputs(conversation, 'image-a', root / 'captures', root / 'captured')
             folder.mkdir(parents=True)
             (folder / 'x-v1.tex').write_text('a\nb\n')
             (folder / 'x-v4.tex.error.txt').write_text('why\n')
-            library.record_rerun(conversation, read, folder, inputs)
+            library.record_rerun(conversation, read, [folder], inputs)
             found['absent'] = offered('image-a')
             found['other image'] = offered('image-b')
             (folder / 'x-v1.pdf.error.txt').write_text('why\n')
-            library.record_rerun(conversation, read, folder, inputs)
+            library.record_rerun(conversation, read, [folder], inputs)
             found['as left'] = offered('image-a')
             (folder / 'x-v1.tex').write_text('read\n')
             found['altered'] = offered('image-a')
     except (ImportError, AttributeError, TypeError, KeyError) as missing:
         found = {'error': repr(missing)}
-    want = {'no image': None, 'never': {'never rerun here': 3}, 'absent': {'not standing': 1}, 'other image': {'rerun from other inputs': 3},
-            'as left': None, 'altered': {'not what the last rerun here left': 3}}
+    want = {'no image': None, 'never': {'never rerun here': 1}, 'absent': {'not standing': 1}, 'other image': {'rerun from other inputs': 1},
+            'as left': None, 'altered': {'not what the last rerun here left': 1}}
     run('library: the status offers each rerun owed - never rerun, not standing, from other inputs, not as the rerun left it', found == want,
         None if found == want else f'offered {found!r}, where {want!r}', check='library.offers_each_owed_rerun')
 

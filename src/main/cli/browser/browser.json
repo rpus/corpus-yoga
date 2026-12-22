@@ -94,8 +94,9 @@
     "claude.ai serves it - the capture takes it once corpus-yoga browser fetch lists it",
     "claude.ai answered {status} {message}",
     "no answer within the wait",
-    "rerun {n} chat revision(s) in {chats} chat(s) - {remade} remade, {unremade} each at its path with {suffix} appended",
-    "against what rebuilt/ held, {same} the same up to the declared latitude, {other} other"
+    "rerun {chats} chat(s)",
+    "{kind}/ {made} made, {named} each at its path with {suffix} appended",
+    "against what the folders held, {same} the same up to the declared latitude, {other} other"
   ],
   "target": "src/main/cli/browser/browser.sh",
   "calculus": "capture",

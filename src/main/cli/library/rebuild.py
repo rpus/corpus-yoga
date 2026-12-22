@@ -31,13 +31,16 @@ def main() -> int:
     else:
         reruns, read_inputs = library.chat_reruns(pages[1], sandbox.rerun_chat, image=sandbox.tag())
         why = library.write_reruns(reruns, read_inputs)
-        remade = [path for path in reruns if not path.name.endswith(library.ERROR)]
-        said += '; ' + facts.phrase('rerun {n} chat revision(s) in {chats} chat(s) - {remade} remade, {unremade} each at its path with {suffix} appended',
-                                    n=len(reruns), chats=len({path.parent for path in reruns}), remade=len(remade),
-                                    unremade=len(reruns) - len(remade), suffix=library.ERROR)
+        said += '; ' + facts.phrase('rerun {chats} chat(s)', chats=len(read_inputs))
+        for kind in library.RERUN_KINDS:
+            made = [path for path in reruns if path.is_relative_to(library.OUTPUT / 'chat' / kind)]
+            if made:
+                named = sum(1 for path in made if path.name.endswith(library.ERROR))
+                said += ' - ' + facts.phrase('{kind}/ {made} made, {named} each at its path with {suffix} appended',
+                                             kind=kind, made=len(made) - named, named=named, suffix=library.ERROR)
         if why:
             other = sorted(f'{name} ({differs})' for name, differs in why.items() if differs is not None)
-            said += '; ' + facts.phrase('against what rebuilt/ held, {same} the same up to the declared latitude, {other} other',
+            said += '; ' + facts.phrase('against what the folders held, {same} the same up to the declared latitude, {other} other',
                                         same=len(why) - len(other), other=len(other))
             if other:
                 said += ' - ' + ', '.join(other)

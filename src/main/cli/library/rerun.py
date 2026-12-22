@@ -172,6 +172,15 @@ class Rerun:
     why: str | None
 
 
+@dataclass(frozen=True)
+class Result:
+    """One chat's rerun: each file its record hands over, by the file's uuid; what the rerun found
+    of the calls; and each file its calls made or changed that stands at the chat's end, by path."""
+    given: dict[str, Rerun]
+    tally: 'Tally'
+    left: dict[str, Rerun]
+
+
 @dataclass
 class Tally:
     """What the rerun found of the record's calls."""
@@ -234,9 +243,18 @@ def agrees(want: Answer, have: Answer, how: dict) -> bool:
     return want == have
 
 
-def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tuple[dict[str, Rerun], Tally]:
+def touches(conversation: dict, tools: dict | None = None) -> bool:
+    """Whether the conversation's record holds a call the sandbox declaration says writes, edits,
+    presents or runs - one the rerun repeats."""
+    tools = tools if tools is not None else declared()['tool']
+    return any(block.get('type') == 'tool_use' and (tools.get(block.get('name') or '') or {}).get('does') in ('write', 'edit', 'present', 'run')
+               for message in conversation.get('chat_messages') or [] for block in message.get('content') or [])
+
+
+def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> Result:
     """Each file the conversation's record hands over, by the file's uuid, as the rerun in
-    `sandbox` leaves it, and what it found of the calls."""
+    `sandbox` leaves it; what it found of the calls; and each file the calls made or changed that
+    stands at the chat's end, with its evidence, else why its bytes are untrusted."""
     tools = tools if tools is not None else declared()['tool']
     state, tally, out = State(), Tally(), {}
     for use, block in ordered(conversation):
@@ -304,4 +322,10 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
                 data = sandbox.read(path)
                 why = state.untrusted.get(path) if data is not None else facts.phrase('the rerun leaves no file at its path')
                 out[uuid] = Rerun(path, data if why is None else None, state.evidence.get(path, EXACT) if why is None else None, why)
-    return out, tally
+    standing = sandbox.tree()
+    left = {}
+    for path in sorted(state.evidence.keys() | state.untrusted.keys()):
+        if path in standing:
+            why = state.untrusted.get(path)
+            left[path] = Rerun(path, sandbox.read(path) if why is None else None, state.evidence.get(path) if why is None else None, why)
+    return Result(out, tally, left)
