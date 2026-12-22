@@ -53,12 +53,7 @@ holds, or an earlier version of one the store holds - is held the same way, in t
 folder under `data/output/artifacts/claude/code/downloaded/`: the n-th publish of a file in
 the session at `<stem>-v<n><ext>`, claude.ai's answer to the capture at
 `uncapturable/<stem>-v<n><ext>.txt`, and the version the session's record rebuilds at
-`rebuilt/<stem>-v<n><ext>`. Each earlier revision of a held claude.ai Doc's tab is held in the
-folder of the chat that minted the Doc, under `data/output/artifacts/claude/chat/downloaded/`:
-`corpus-yoga browser rebuild` writes it at `rebuilt/<tab name>-v<n>.md`, n the revision the
-Claude Docs connector gave it, where the chat's connector calls replay to it, and names one they
-cannot vouch for - an edit made in the Doc's editor among them - at
-`uncapturable/<tab name>-v<n>.md.txt`, with why. The tiers are a declared contract (`src/main/tier.py`):
+`rebuilt/<stem>-v<n><ext>`. The tiers are a declared contract (`src/main/tier.py`):
 every script reads its data, cache, logs and tmp under one root, the checkout's, or the stage,
 `stage/`, laid out as the checkout is, when `CORPUS_YOGA_REHEARSAL` names a rehearsal's stamp, and
 `corpus-yoga pipeline run --stage-rehearsal` is the checkout's own code run under that name, its input
@@ -89,7 +84,11 @@ Inputs are typed `data/input/<provider>/<channel>/<capture>/` — providers `cla
 each claude.ai Doc, which the browser pipeline judges beside the API captures, and whose collate
 copies each version to
 `data/output/claude/chat/exported-doc/<chat>/<doc uuid>/<version>/`, the folder of the
-chat that minted the Doc, named as its folder under `downloaded/` is; and claude's code has
+chat that minted the Doc, named as its folder under `downloaded/` is, and beside the versions
+writes each earlier revision of the Doc's tabs at `rebuilt/<tab name>-v<n>.md`, n the revision
+the Claude Docs connector gave it, where the chat's connector calls replay to it, and names one
+they cannot vouch for - an edit made in the Doc's editor among them - at that path with
+`.error.txt` appended, with why; and claude's code has
 `published-page`, every captured version of each page Claude Code published on claude.ai, which
 the browser pipeline judges by its `openResponse.json`, and whose collate copies each version into
 `data/output/claude/code/published-page/<session>/<page uuid>/<live>/`, the folder of

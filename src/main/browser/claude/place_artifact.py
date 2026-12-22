@@ -39,6 +39,7 @@ import folder
 import library
 import tier
 from publish import publishers, sessions_root
+import revision
 from revision import minters
 
 
@@ -125,13 +126,23 @@ class Placed:
     removed: dict[str, str] | None = None
 
 
-def place(store: Path, kind: Kind, making: dict[str, set[str]], dressing: dict[str, str], root: Path) -> Placed:
-    """Make root hold exactly each version the store holds, copied into its maker's folder - a file
-    whose bytes stand untouched, one absent or differing written, one no held version gives removed
-    with the folders it leaves empty - and say each version's outcome and each file removed."""
+def place(store: Path, kind: Kind, making: dict[str, set[str]], dressing: dict[str, str], root: Path,
+          derived: dict[str, bytes] | None = None) -> Placed:
+    """Make root hold exactly each version the store holds, copied into its maker's folder, and each
+    file `derived` gives, by its path under root - a file whose bytes stand untouched, one absent or
+    differing written, one neither gives removed with the folders it leaves empty - and say each
+    version's outcome, each derived folder's, and each file removed."""
     placed: dict[str, str] = {}
     unplaced: dict[str, str] = {}
-    files: dict[str, bytes] = {}
+    files: dict[str, bytes] = dict(derived or {})
+    by_folder: dict[Path, list[bool]] = {}
+    for name, body in sorted(files.items()):
+        copy = root / name
+        by_folder.setdefault(copy.parent, []).append(not (copy.is_file() and copy.read_bytes() == body))
+    for target, writes in by_folder.items():
+        at = target.relative_to(tier.REPO) if target.is_relative_to(tier.REPO) else target
+        placed[str(at)] = (facts.phrase('rebuilt - {written} of {count} files written', written=sum(writes), count=len(writes)) if any(writes)
+                           else facts.phrase('rebuilt already - {count} files', count=len(writes)))
     for version in sorted(store.glob('*/*/')) if store.is_dir() else []:
         artifact = version.parent.name
         label = f'{artifact} / {version.name}'
@@ -159,7 +170,14 @@ def place(store: Path, kind: Kind, making: dict[str, set[str]], dressing: dict[s
         _, _, _, gone = folder.reconcile(root, files)
         shown = root.relative_to(tier.REPO) if root.is_relative_to(tier.REPO) else root
         removed = {f'{shown}/{name}': facts.phrase('removed - no held version gives it') for name in gone}
-    return Placed(placed or None, unplaced or None, removed or None)
+    return Placed(dict(sorted(placed.items())) or None, unplaced or None, removed or None)
+
+
+def place_docs(store: Path, captures: Path, exports: Path, dressing: dict[str, str], root: Path) -> Placed:
+    """Place each held Doc version, and beside each Doc's versions, under rebuilt/, each earlier
+    revision of its tabs the minting chat's record replays (issues/1343)."""
+    owing = revision.owed(captures, exports, store)
+    return place(store, KINDS['version'], minters(captures, exports), dressing, root, revision.placed(owing, dressing, root))
 
 
 def main() -> int:
@@ -169,7 +187,9 @@ def main() -> int:
     arguments = parser.parse_args()
     kind = KINDS[arguments.unit]
     store = Path(arguments.input) if arguments.input else store_of(arguments.unit)
-    said = place(store, kind, kind.makers(), library.dressing(tier.DATA / 'output' / 'markdown'), library_of(arguments.unit))
+    dressing = library.dressing(tier.DATA / 'output' / 'markdown')
+    said = (place_docs(store, library.CAPTURES, library.EXPORTS, dressing, library_of(arguments.unit)) if arguments.unit == 'version'
+            else place(store, kind, kind.makers(), dressing, library_of(arguments.unit)))
     facts.say(said)
     return 0
 
