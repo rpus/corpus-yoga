@@ -1,7 +1,7 @@
 """
 files_from_output.py
 
-Produces the data-files JSON table, one row per file per chat, from what data/output/claude/chat
+Produces the data-files JSON table, one row per name per chat, from what data/output/claude/chat
 holds for each chat: every folder beneath it - each file store's copy (issues/1348), the rerun's
 rebuilt/, each Doc's exported-doc/ - holds one folder per chat, <ordinal>-<slug>-<uuid8>
 (src/main/cli/library/library.py). Used by present.sh and present_corpus.py to drive the
@@ -15,8 +15,8 @@ table is reported on stderr and omitted - never mis-numbered.
 
 Output columns: ["chat", "file"]
   chat  The chat's 1-based ordinal, so it joins to data-chats.chat.
-  file  <kind>/<path>: the folder beneath data/output/claude/chat, then the path within the chat's
-        folder there.
+  file  One name the chat's files share, whatever their folder, revision or extension, with the
+        extensions it is held under and how many files: `dialogue (.pdf .tex) x24` (name_of).
 
 Usage:
     python files_from_output.py <data/output/claude/chat> <data-chats.json>
@@ -25,8 +25,36 @@ Output is JSON written to stdout; pipe through format_table.py as normal.
 """
 
 import json
+import re
 import sys
+from collections import defaultdict
 from pathlib import Path
+
+REVISION = re.compile(r'-v\d+$')
+
+
+def name_of(path: Path) -> tuple[str, str]:
+    """A file's name, modulo its revision and extension, and its extension: up to three extensions
+    taken from the right until what remains ends in -v<n> - a revision's <stem>-v<n><ext>, a
+    refusal's <stem>-v<n><ext>.txt, or the rerun's <stem>-v<n><ext>.error.txt - the name that remainder less -v<n> and the extension the one
+    nearest it; else the base name less its last extension."""
+    stem, taken = path.name, []
+    for _ in range(3):
+        base, dot, extension = stem.rpartition('.')
+        if not dot or not base:
+            break
+        taken.insert(0, f'.{extension}')
+        stem = base
+        if REVISION.search(stem):
+            return REVISION.sub('', stem), taken[0]
+    base, dot, extension = path.name.rpartition('.')
+    return (base, f'.{extension}') if dot and base else (path.name, '')
+
+
+def line(name: str, extensions: set[str], count: int) -> str:
+    """One name's line of the tooltip."""
+    shown = ' '.join(sorted(extension for extension in extensions if extension))
+    return f'{name} ({shown}) x{count}' if shown else f'{name} x{count}'
 
 
 def main() -> None:
@@ -38,7 +66,7 @@ def main() -> None:
     column = {name: i for i, name in enumerate(chats['columns'])}
     ordinal_by_uuid8 = {row[column['uuid']][:8]: row[column['chat']] for row in chats['rows']}
 
-    rows: set[tuple[int, str]] = set()
+    held: dict[int, dict[str, tuple[set[str], list[str]]]] = defaultdict(dict)
     for kind in sorted(output.iterdir()) if output.is_dir() else []:
         for chat_dir in sorted(kind.iterdir()) if kind.is_dir() else []:
             if not chat_dir.is_dir():
@@ -49,9 +77,14 @@ def main() -> None:
                 continue
             for path in sorted(chat_dir.rglob('*')):
                 if path.is_file() and path.name != '.DS_Store':
-                    rows.add((ordinal, f'{kind.name}/{path.relative_to(chat_dir).as_posix()}'))
+                    name, extension = name_of(path)
+                    extensions, files = held[ordinal].setdefault(name, (set(), []))
+                    extensions.add(extension)
+                    files.append(f'{kind.name}/{path.relative_to(chat_dir).as_posix()}')
 
-    print(json.dumps({'columns': ['chat', 'file'], 'rows': [list(row) for row in sorted(rows)]}))
+    rows = [[ordinal, line(name, extensions, len(files))] for ordinal, names in sorted(held.items())
+            for name, (extensions, files) in sorted(names.items(), key=lambda item: item[0].lower())]
+    print(json.dumps({'columns': ['chat', 'file'], 'rows': rows}))
 
 
 if __name__ == '__main__':

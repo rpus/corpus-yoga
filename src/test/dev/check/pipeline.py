@@ -1526,11 +1526,12 @@ def check_file_store_copied(run) -> None:
        on=['src/main/cli', 'src/main/export/files_from_output.py', 'src/main/export/present.sh', 'src/main/present_corpus.py'])
 def check_no_command_touches_artifacts(run) -> None:
     """No command declares that it reads, writes or consumes data/output/artifacts, nor the stage's
-    copy of it; and the site's file list for each chat is every file data/output/claude/chat holds
-    for it, each folder beneath it alike, at <kind>/<path>, joined to the chat's ordinal by the
-    uuid8 its folder ends in (issues/1315). Over every command's declaration, and over a planted
-    data/output/claude/chat holding three kinds for one chat and a folder for a chat the table
-    does not hold."""
+    copy of it; and the site's file list for each chat is one line per name its files under
+    data/output/claude/chat share - each folder beneath it alike, modulo revision and extension -
+    with the extensions and how many files, joined to the chat's ordinal by the uuid8 its folder
+    ends in (issues/1315). Over every command's declaration, and over a planted
+    data/output/claude/chat holding one name as a revision, a rerun's why and a refusal, a dotted
+    name in a nested folder, an upload, and a folder for a chat the table does not hold."""
     import json
     import sys
     import tempfile
@@ -1547,7 +1548,8 @@ def check_no_command_touches_artifacts(run) -> None:
         None if not naming else f'declared: {naming}', check='output.no_command_reads_or_writes_artifacts')
     script = SRC / 'main' / 'export' / 'files_from_output.py'
     chat, stray = 'c5c5c5c5-0000-4000-8000-000000000000', 'e5e5e5e5-0000-4000-8000-000000000000'
-    planted = (('rebuilt', ('a-v1.pdf',)), ('download-refusal', ('b-v1.svg.txt',)), ('presented-file', ('deep', 'c-v2.py')))
+    planted = (('rebuilt', ('a-v1.pdf',)), ('rebuilt', ('a-v2.tex.error.txt',)), ('download-refusal', ('a-v2.tex.txt',)),
+               ('presented-file', ('deep', 'c.d-v2.py')), ('uploaded-file', ('notes.txt',)))
     found: dict = {}
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
@@ -1562,9 +1564,9 @@ def check_no_command_touches_artifacts(run) -> None:
         listed = subprocess.run([sys.executable, str(script), str(output), str(table)], capture_output=True, text=True) if script.is_file() else None
         found = {'listed': json.loads(listed.stdout) if listed is not None and listed.returncode == 0 else None,
                  'said': listed.stderr.strip() if listed is not None else f'{script.relative_to(REPO_ROOT)} stands nowhere'}
-    want = {'columns': ['chat', 'file'], 'rows': sorted([7, '/'.join((kind, *parts))] for kind, parts in planted)}
+    want = {'columns': ['chat', 'file'], 'rows': [[7, 'a (.pdf .tex) x3'], [7, 'c.d (.py) x1'], [7, 'notes (.txt) x1']]}
     listed_whole = found['listed'] == want and stray[:8] in found['said']
-    run("site: the file list for each chat is every file data/output/claude/chat holds for it, at <kind>/<path>", listed_whole,
+    run("site: the file list for each chat is one line per name its files under data/output/claude/chat share, modulo revision and extension", listed_whole,
         None if listed_whole else f'found {found}, where {want} and the stray folder said omitted', check='site.files_listed_from_each_chat_folder')
 
 
