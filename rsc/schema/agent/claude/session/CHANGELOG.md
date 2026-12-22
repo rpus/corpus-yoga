@@ -6,6 +6,47 @@ and git-ignored: each datum directory under `tmp/cache/` carries a `matrix.md` b
 
 ---
 
+## v37
+
+Claude Code's session of 2026-12-22 carries two shapes v36 did not admit. Reading-room's session
+c47d8eb9, staged by `corpus-yoga agent capture` on 2026-12-22 under Claude Code 2.1.332 to
+2.1.353, is refused at v36 by the rehearsal of 2026-12-22T202251Z at its record 77523
+(issues/1353). Surveyed whole - each record validated against v36 - it fails at 3 records:
+
+- a record type of its own, `declined-call`, at records 77523 and 77650, both naming one Bash
+  call the person declined at 2026-12-22T14:01:58.765Z, the second adding when the person wrote
+  and sent the reason;
+- a data-flow delta's `after` carrying `no_message`, true, at record 80199, the one delta whose
+  `total` exceeds the one before by its 179 entries exactly, where each of the other 9 exceeds it
+  by its entries less 1 or 2.
+
+The second fault contradicts v36's description of `delta`, which said every `total` exceeds the
+one before by its entries less 1 or 2; the description now names the exception.
+
+v37 adds a record type and an optional key, narrowing nothing, so every datum v36 admits, v37
+admits.
+
+### Replaces
+
+v36
+
+#### Restricted
+
+None.
+
+#### Relaxed
+
+- `Record`: gains the branch `DeclinedCallRecord` - `type` "declined-call", `sessionId` and
+  `call`, all required; no other key. `call` holds `id`, `name`, `fromHost`, `madeElsewhere`,
+  `at`, `input`, `message` and `markers`, all required, and `personWroteAt`, `personSentAt` and
+  `personPostedAtMs`, optional; no other key.
+- `DataFlowRecordsRecord`: a `delta`'s `after` admits an optional `no_message`, closed over true.
+
+#### Refactored
+
+- `DataFlowRecordsRecord`: the `delta` description names the delta whose `after` carries
+  `no_message`, and `total`'s observed range reaches 6,733. No validation effect.
+
 ## v36
 
 Claude Code's sessions of mid-December 2026 carry nine shapes v35 did not admit. The 10 sessions

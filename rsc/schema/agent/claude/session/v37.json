@@ -107,6 +107,9 @@
         },
         {
           "$ref": "#/definitions/CallStartedRecord"
+        },
+        {
+          "$ref": "#/definitions/DeclinedCallRecord"
         }
       ]
     },
@@ -1043,7 +1046,7 @@
           "description": "Empty on 1 of the 485 records, one entry on 479, two on 5."
         },
         "delta": {
-          "description": "On 7 of the data-flow-records records of reading-room's session c47d8eb9, staged 2026-12-22, none a snapshot, under Claude Code 2.1.351 to 2.1.353; absent on the others. Each total exceeds the one before by its record's entries less 1 or 2. Read as the record restating the entries after the one it names, the last one or two of them replaced, and total counting the entries once it is applied - a reading of seven records, which a total that falls without a snapshot between would contradict. Undeclared before v36.",
+          "description": "On 10 of the data-flow-records records of reading-room's session c47d8eb9, staged 2026-12-22, none a snapshot, under Claude Code 2.1.351 to 2.1.353; absent on the others. Each total exceeds the one before by its record's entries less 1 or 2, except on the one whose after carries no_message, where it exceeds it by its entries exactly. Read as the record restating the entries after the one it names, the last one or two of them replaced unless after carries no_message, and total counting the entries once it is applied - a reading of ten records, which a total that falls without a snapshot between would contradict. Undeclared before v36.",
           "type": "object",
           "required": [
             "after",
@@ -1064,6 +1067,13 @@
                 },
                 "tool_use_id": {
                   "$ref": "#/definitions/ToolUseId"
+                },
+                "no_message": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ],
+                  "description": "Observed once, true, in reading-room's session c47d8eb9 on 2026-12-22, on the delta whose total exceeds the one before by its 179 entries exactly. Read as the delta replacing none of the entries before it, which a no_message delta whose total exceeds the one before by fewer than its entries would contradict. Undeclared before v37."
                 }
               },
               "description": "The entry the record follows, by its tool use."
@@ -1071,7 +1081,7 @@
             "total": {
               "type": "integer",
               "minimum": 0,
-              "description": "Observed from 5,070 to 6,230."
+              "description": "Observed from 5,070 to 6,733."
             }
           }
         }
@@ -1163,6 +1173,97 @@
         "lastRowUuid": {
           "$ref": "#/definitions/UuidV4",
           "description": "The uuid of the last record written before the call; on all 1,578, the uuid of a record of the session."
+        }
+      }
+    },
+    "DeclinedCallRecord": {
+      "title": "DeclinedCallRecord",
+      "description": "A tool call the person declined, with the rejection the harness returned to the model, the person's reason within it; a second record of the same call adds when the person wrote and sent that reason. Observed twice in reading-room's session c47d8eb9, staged 2026-12-22 under Claude Code 2.1.353, both naming one Bash call declined at 2026-12-22T14:01:58.765Z, and in no session held before. A reading, which a declined-call record whose call the session reports as run would contradict. Undeclared before v37.",
+      "type": "object",
+      "required": [
+        "type",
+        "sessionId",
+        "call"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "declined-call"
+          ],
+          "description": "(discriminator)"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/UuidV4"
+        },
+        "call": {
+          "type": "object",
+          "description": "The call declined.",
+          "required": [
+            "id",
+            "name",
+            "fromHost",
+            "madeElsewhere",
+            "at",
+            "input",
+            "message",
+            "markers"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/ToolUseId",
+              "description": "The call, by the id of its tool_use block; on both records, the id of a tool_use block of the session."
+            },
+            "name": {
+              "type": "string",
+              "description": "The tool called. Observed value: Bash (2)."
+            },
+            "fromHost": {
+              "type": "boolean",
+              "description": "Observed true on both records."
+            },
+            "madeElsewhere": {
+              "type": "boolean",
+              "description": "Observed false on both records."
+            },
+            "at": {
+              "$ref": "#/definitions/Timestamp",
+              "description": "When the call was declined."
+            },
+            "input": {
+              "type": "object",
+              "description": "The call's input, as its tool_use block carries it."
+            },
+            "message": {
+              "type": "string",
+              "description": "The rejection the harness returned to the model, the person's reason within it."
+            },
+            "markers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Observed holding one string on both records."
+            },
+            "personWroteAt": {
+              "$ref": "#/definitions/Timestamp",
+              "description": "When the person wrote the reason; on the second record alone."
+            },
+            "personSentAt": {
+              "$ref": "#/definitions/Timestamp",
+              "description": "When the person sent the reason; on the second record alone."
+            },
+            "personPostedAtMs": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Read by its name as instants in milliseconds; observed empty, on the second record alone."
+            }
+          }
         }
       }
     },
