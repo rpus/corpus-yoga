@@ -7,7 +7,7 @@
     "rsc/site",
     "data/output/markdown",
     "data/output/indexing",
-    "data/output/artifacts/claude/chat/downloaded"
+    "data/output/claude/chat"
   ],
   "w": [
     "cache/site/build",

@@ -47,7 +47,6 @@ things — they are one thing at many times.
 | --- | --- | --- | --- | --- |
 | **append-only** | atom-subset: `A ⊑ B ⟺ atoms(A) ⊆ atoms(B)` | union, freshest-wins per unit | superseded ⇒ deletable | conversations (atoms = message uuids), sessions (atoms = records), captures |
 | **mutable document** | content equality ONLY — every distinct state is unique history | accumulate distinct states; same-key-different-content is a loud CONFLICT | deletable once its states are deposited (the licence) | `memories.json`, an agent's `memory/` folder |
-| **curated set** | n/a (grows by curation) | per-element union: move unique, drop byte-identical, CONFLICT on divergent | never (precious) | `data/output/artifacts/claude/chat/downloaded/` |
 | **derived** | n/a — regenerate | none needed: re-derive | always (rebuildable) | all of `cache/`, `data/output/markdown/` |
 
 The lifecycle roots follow from the classes: `data/input/` holds supplied inputs, `cache/`

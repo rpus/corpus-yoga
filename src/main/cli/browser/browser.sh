@@ -16,8 +16,8 @@
 #                                                            # that the held record rebuilds, under data/output/claude
 #
 #   A claude capture COMPLETES each conversation's record (issues/422): the JSON, and the file
-#   assets it names (uploads), deposited into data/output/artifacts/claude/chat/downloaded/
-#   when absent; what no handle names stays on check_harvested's report — by-hand, stated.
+#   assets it names, staged into the store of each one's kind under stage/data/input/claude/chat
+#   when absent.
 #   --id requires --provider (an id's shape cannot say whose it is); restrictions
 #   intersecting to nothing are reported, never defaulted around.
 #   CORPUS_YOGA_NO_SEND=1 refuses every outward call: a capture has no scratch form, so refusing

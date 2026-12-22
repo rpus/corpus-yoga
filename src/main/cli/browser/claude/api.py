@@ -107,7 +107,7 @@ def complete_files(conv_id, api_dir):
     if not j.is_file():
         return 0, 0, []
     conversation = json.loads(j.read_text())
-    read = reading(conv_id, '', handings_of(conversation, True), None, captured=INPUT, staged=tier.STAGE_INPUT, record=conversation)
+    read = reading(conv_id, '', handings_of(conversation, True), captured=INPUT, staged=tier.STAGE_INPUT, record=conversation)
     unaddressed = [placing for placing in read.wanted() if placing.handing.uuid is not None]
     org = organization() if unaddressed or any(upload.served for upload in read.uploads_lacking()) else None
     refused_dir = species_dir(read.staged, REFUSED, conv_id)

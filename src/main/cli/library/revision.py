@@ -461,14 +461,6 @@ def owed(captures: Path = library.CAPTURES, exports: Path = library.EXPORTS, sto
     return out
 
 
-def kept_by_chat(owing: list[Owed]) -> dict[str, frozenset[str]]:
-    """The paths within each chat's library folder that the Doc revisions it minted explain."""
-    out: dict[str, set[str]] = {}
-    for owe in owing:
-        out.setdefault(owe.chat, set()).update((library.rebuilt_name(owe.own), library.unvouched_name(owe.own)))
-    return {chat: frozenset(paths) for chat, paths in out.items()}
-
-
 def placed_root(output: Path = library.OUTPUT) -> Path:
     """Where pipeline collate places the held Doc versions under output: the store's address under
     data/input, less the provider output already names."""

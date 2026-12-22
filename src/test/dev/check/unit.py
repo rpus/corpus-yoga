@@ -1697,16 +1697,17 @@ def check_unclaimed_staged_entry(run) -> None:
 def check_library_handed_over(run) -> None:
     """Bare `corpus-yoga library` says each conversation that lacks a file handed over in one line, and the
     revisions it lacks as the work-list of the capture that fetches them, by the name each is written under -
-    <stem>-v<n><ext> in the conversation's library directory - and nowhere else (issues/1270, issues/1247); a
+    <stem>-v<n><ext> in the conversation's folder of the stage's presented-file store - and nowhere else (issues/1270, issues/1247); a
     missing organization once, as the fetch that records it. A revision held at its own name, or a file
     handed over once held by its bare name, is level and fetched by no capture. Asked after one conversation,
-    the library says its directory once and each revision it lacks by the file's uuid, with its name, which
+    the library says its folder once and each revision it lacks by the file's uuid, with its name, which
     revision of how many, when it was handed over, the address that serves it, and a standing mapping each
     name read there to what it holds: its own name, and the bare name - held, which revision unknown, for a
-    file handed over more than once (issues/1267). Over a planted store and library: a conversation's API
-    capture hands a path over twice by present_files and a second path by SendUserFile, its export repeating
-    the first and writing SendUserFile with no deliveries; a second conversation is held in the export alone,
-    with no library directory; the library holds the first path's bare name and its second revision."""
+    file handed over more than once (issues/1267). Over planted stores: a conversation's API capture hands a
+    path over twice by present_files and a second path by SendUserFile, its export repeating the first and
+    writing SendUserFile with no deliveries; a second conversation is held in the export alone, holding
+    nothing; the presented-file store holds the first path's bare name and its second revision, and a folder
+    for a conversation no record holds."""
     import importlib
     import importlib.util
     import tempfile
@@ -1730,8 +1731,9 @@ def check_library_handed_over(run) -> None:
         {'uuid': second, 'name': 'second', 'chat_messages': [message('t3', presented('/mnt/user-data/outputs/c.txt', 'u4'))]}]
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch).resolve()
-        library = root / 'library'
-        held_dir = library / f'1-first-{first[:8]}'
+        presented_store = root / 'captured' / 'claude' / 'chat' / 'presented-file'
+        held_dir = presented_store / first
+        gone = 'dddddddd-0000-4000-8000-000000000004'
         (root / 'captures' / first).mkdir(parents=True)
         (root / 'captures' / first / f'{first}.json').write_text(json.dumps(capture))
         (root / 'exports' / 'batch').mkdir(parents=True)
@@ -1739,13 +1741,13 @@ def check_library_handed_over(run) -> None:
         held_dir.mkdir(parents=True)
         for name in ('a.pdf', 'a-v2.pdf', 'upload.png'):
             (held_dir / name).write_text(name)
-        (library / '9-gone-dddddddd').mkdir()
-        (library / '9-gone-dddddddd' / 'x.txt').write_text('unheld')
+        (presented_store / gone).mkdir()
+        (presented_store / gone / 'x.txt').write_text('unheld')
         try:
             stores = {'captured': root / 'captured', 'staged': root / 'staged'}
-            said = status.status_facts(root / 'captures', root / 'exports', library, org='ORG', pages=([], {}), **stores)
-            unorganized = status.status_facts(root / 'captures', root / 'exports', library, org=None, pages=([], {}), **stores)
-            asked = {key: status.conversation_facts(prefix, root / 'captures', root / 'exports', library, org, **stores)
+            said = status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}), output=root / 'output', **stores)
+            unorganized = status.status_facts(root / 'captures', root / 'exports', org=None, pages=([], {}), output=root / 'output', **stores)
+            asked = {key: status.conversation_facts(prefix, root / 'captures', root / 'exports', org, output=root / 'output', dressed={}, **stores)
                      for key, prefix, org in (('first', first[:6], 'ORG'), ('second', second, 'ORG'), ('unorganized', first[:6], None))}
         except (TypeError, AttributeError) as e:
             run('library: each conversation lacking a file is said in one line, and the revisions it lacks as the capture\'s work-list', False,
@@ -1759,18 +1761,19 @@ def check_library_handed_over(run) -> None:
     want_lacking = {'c1aaaaaa first': phrase(lacks, missing_files=1, files=2, missing=2, revisions=3),
                     'c2bbbbbb second': phrase(lacks, missing_files=1, files=1, missing=1, revisions=1)}
     want_unexplained = {'c1aaaaaa first': phrase('{n} held, which no record explains', n=1),
-                        '9-gone-dddddddd': phrase('{n} held - no record holds its conversation', n=1)}
+                        gone: phrase('{n} held - no record holds its conversation', n=1)}
     want = {'library': want_library, 'lacking': want_lacking, 'unexplained': want_unexplained}
     got = plain(said)
     run('library: each conversation lacking a file is said in one line, and the revisions it lacks as the capture\'s work-list', got == want,
         None if got == want else f'it states {got!r}, where {want!r}', check='library.names_every_file_handed_over')
     capture_line = lambda conversation: spell.line('browser', 'capture', provider='claude', id=conversation)   # noqa: E731
     fetch_line = spell.line('browser', 'fetch', provider='claude')
-    offered = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
+    capturing = lambda line: line.startswith(spell.line('browser', 'capture', provider='claude'))   # noqa: E731
+    offered = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items() if capturing(line)}
     presented = f'{root}/staged/claude/chat/presented-file'
     want_offered = {capture_line(first): {f'{presented}/{first}/a-v1.pdf': 1, f'{presented}/{first}/b-v1.pdf': 1},
                     capture_line(second): {f'{presented}/{second}/c-v1.txt': 1}}
-    unorganized_offered = sorted(status.facts.now_of(unorganized).get('MAY', {}))
+    unorganized_offered = sorted(line for line in status.facts.now_of(unorganized).get('MAY', {}) if line != spell.line('pipeline', 'collate'))
     offers = offered == want_offered and unorganized_offered == [fetch_line] and plain(unorganized) == want
     run('library: the capture of each conversation lacking a revision is offered with the names it writes, and with no organization recorded, the fetch that records it', offers,
         None if offers else f'now: offered {offered!r}, where {want_offered!r}; with no organization {unorganized_offered!r} and {plain(unorganized)!r}',
@@ -1779,11 +1782,11 @@ def check_library_handed_over(run) -> None:
     revision = lambda name, n, of, at, uuid, standing: {'title': name, 'revision': phrase('{n} of {of}', n=n, of=of), 'handed over': at,   # noqa: E731
                                                         'address': address(uuid), 'standing': standing}
     want_asked = {
-        'first': {'conversation': 'c1aaaaaa first', 'folder': f'{held_dir}/',
+        'first': {'conversation': 'c1aaaaaa first', 'folder': f'{root}/output/chat/rebuilt/{first[:8]}/',
                   'lacking': {'u1': revision('a.pdf', 1, 2, 't1', 'u1', {'a-v1.pdf': phrase('nothing'), 'a.pdf': phrase('held, which revision unknown')}),
                               'u3': revision('b.pdf', 1, 1, 't2', 'u3', {'b-v1.pdf': phrase('nothing'), 'b.pdf': phrase('nothing')})},
                   'unexplained': ['upload.png']},
-        'second': {'conversation': 'c2bbbbbb second', 'folder': f'{library}/*-{second[:8]}/',
+        'second': {'conversation': 'c2bbbbbb second', 'folder': f'{root}/output/chat/rebuilt/{second[:8]}/',
                    'lacking': {'u4': revision('c.txt', 1, 1, 't3', 'u4', {'c-v1.txt': phrase('nothing'), 'c.txt': phrase('nothing')})}}}
     got_asked = {key: plain(asked[key]) for key in ('first', 'second')}
     unaddressed = plain(asked['unorganized'])
@@ -1800,10 +1803,9 @@ def check_library_numbers_by_name(run) -> None:
     """The revisions of a file handed over are numbered by the name they are written under, across
     every path the conversation handed that name over at, in the order they were handed over - so
     that two paths sharing a name never number the same <stem>-v<n><ext> - and a name is held at
-    any depth of the conversation's library directory, where a copy downloaded by hand may stand
-    in a folder of its own (issues/1270). Over a planted capture that hands README.md over at two
-    paths, three times in all, and x.txt once, with x.txt held only in a folder beneath the library
-    directory."""
+    any depth of the conversation's folder of a store (issues/1270). Over a planted capture that
+    hands README.md over at two paths, three times in all, and x.txt once, with x.txt held only in a
+    folder beneath the conversation's folder of the presented-file store."""
     import importlib.util
     import tempfile
     spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
@@ -1820,15 +1822,15 @@ def check_library_numbers_by_name(run) -> None:
         root = Path(scratch).resolve()
         (root / 'captures' / conversation).mkdir(parents=True)
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
-        beneath = root / 'library' / f'1-third-{conversation[:8]}' / 'kept'
+        beneath = root / 'captured' / 'claude' / 'chat' / 'presented-file' / conversation / 'kept'
         beneath.mkdir(parents=True)
         (beneath / 'x.txt').write_text('beneath')
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}),
+        said = status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}),
                                    captured=root / 'captured', staged=root / 'staged')
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     numbered = next(iter(acts.values()), None)
     want = {f'{root}/staged/claude/chat/presented-file/{conversation}/{name}': 1 for name in ('README-v1.md', 'README-v2.md', 'README-v3.md')}
-    run('library: the revisions of a name are numbered across every path that handed it over, and a name is held at any depth of the library directory',
+    run('library: the revisions of a name are numbered across every path that handed it over, and a name is held at any depth of a store',
         numbered == want, None if numbered == want else f'the capture would write {numbered!r}, where {want!r}', check='library.revisions_numbered_by_name')
 
 
@@ -1866,8 +1868,8 @@ def check_library_refused_is_uncapturable(run) -> None:
         remade.mkdir(parents=True)
         (remade / 'x-v1.svg.error.txt').write_text('the rerun leaves no file at its path\n')
         record, rebuilt = status.refusal_name('x-v1.svg'), status.rebuilt_name('x-v1.svg')
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), output=root / 'output', **stores)
-        asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', root / 'library', org='ORG', output=root / 'output', dressed={}, **stores)
+        said = status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}), output=root / 'output', **stores)
+        asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', org='ORG', output=root / 'output', dressed={}, **stores)
         lacking = status.lacking_of(root / 'captures', root / 'exports', **stores)
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
@@ -1910,7 +1912,7 @@ def check_library_offers_each_upload_the_capture_fetches(run) -> None:
         (root / 'captures' / conversation).mkdir(parents=True)
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
         stores = {'captured': root / 'captured', 'staged': root / 'staged'}
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), **stores)
+        said = status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}), **stores)
         lacking = status.lacking_of(root / 'captures', root / 'exports', **stores)
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
@@ -1945,7 +1947,7 @@ def check_library_numbers_each_repeated_upload(run) -> None:
         (root / 'captures' / conversation).mkdir(parents=True)
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
         stores = {'captured': root / 'captured', 'staged': root / 'staged'}
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), **stores)
+        said = status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}), **stores)
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     uploaded = f'{root}/staged/claude/chat/uploaded-file/{conversation}'
@@ -1979,7 +1981,7 @@ def check_library_holds_claudes_files_as_claudes(run) -> None:
         (root / 'captures' / conversation).mkdir(parents=True)
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
         stores = {'captured': root / 'captured', 'staged': root / 'staged'}
-        said = status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {}), **stores)
+        said = status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}), **stores)
     acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     staged = f'{root}/staged/claude/chat'
@@ -2061,7 +2063,7 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
             unnamed.mkdir(parents=True)
             (unnamed / 'old-v1.tex').write_text('stale')
             stores = {'captured': captured, 'staged': staged, 'output': output}
-            facts_of = lambda: status.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], dressed),  # noqa: E731
+            facts_of = lambda: status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], dressed),  # noqa: E731
                                                    image='image-a', inputs=inputs, **stores)
             offered = {line: acts for line, acts in status.facts.now_of(facts_of()).get('MAY', {}).items()}
 
@@ -2267,7 +2269,7 @@ def check_library_offers_each_owed_rerun(run) -> None:
             line = library.spell.line('browser', 'rebuild')
 
             def offered(image):
-                said = library.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], {conversation: '001-planted_chat'}),
+                said = library.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {conversation: '001-planted_chat'}),
                                             captured=root / 'captured', staged=root / 'staged', output=output, image=image, inputs=inputs)
                 acts = library.facts.now_of(said).get('MAY', {}).get(line) or {}
                 return next(iter(acts.values()), {}).get(library.held.shown(folder))

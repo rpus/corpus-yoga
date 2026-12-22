@@ -19,7 +19,6 @@
   "r": [
     "data/input",
     "data/output/indexing",
-    "data/output/artifacts",
     "cache",
     "rsc",
     "machine-name.txt"

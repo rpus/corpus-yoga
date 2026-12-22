@@ -9,14 +9,14 @@ machine-name.txt,machine-local,"this machine's name for itself, one rsc/machine/
 data/,machine-local,"the store and what is written from it; a link where the machine keeps them in shared storage",as long as its medium holds it
 data/added/,machine-local,"what the person adds by hand, which no command writes or reads",as long as its medium holds it
 data/input/,machine-local,the store - what the promotes write,as long as its medium holds it - each unit's capture is its one copy
-data/output/,machine-local,"what corpus-yoga pipeline collate and the deposits write from the store, and the artifacts library the run's extracts copy new files into",as long as its medium holds it - the one irreplaceable tier
+data/output/,machine-local,"what corpus-yoga pipeline collate, the rebuild, the paid captures and the deposits write from the store",as long as its medium holds it
 ext/,machine-local,links to what lives outside the checkout,as long as what each names
 fetch/,machine-local,what outside sources last returned,until a fetch remakes it
 fetch/<what>/,machine-local,what one outside source last returned,until a fetch remakes it
 stage/,machine-local,"what waits for promotion, laid out as the checkout is",until promoted and corpus-yoga stage clean removes it
 stage/data/,machine-local,the stage's data,as its parts say
 stage/data/input/,machine-local,what the captures write,until promoted and corpus-yoga stage clean removes it
-stage/data/output/,machine-local,what the rehearsal's run copies into the artifacts library,until the next rehearsal replaces it
+stage/data/output/,machine-local,"what the rehearsal's run writes under data/output, laid out as the checkout's",until the next rehearsal replaces it
 stage/cache/,machine-local,"the rehearsal's run, each unit's output at its input address",until the next rehearsal replaces it
 stage/logs/,machine-local,the rehearsal's run's record,until the next rehearsal replaces it
 stage/tmp/,machine-local,"the rehearsal's run's working files",until the run ends

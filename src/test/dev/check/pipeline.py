@@ -1521,6 +1521,53 @@ def check_file_store_copied(run) -> None:
         None if offered else f"found {found}, where two folders are owed - 2 not standing and 1 no held file gives beside them, 1 not standing - and none after", check='placed.status_offers_collate_then_nothing')
 
 
+
+@check(tier='code', says=('output.no_command_reads_or_writes_artifacts', 'site.files_listed_from_each_chat_folder'),
+       on=['src/main/cli', 'src/main/export/files_from_output.py', 'src/main/export/present.sh', 'src/main/present_corpus.py'])
+def check_no_command_touches_artifacts(run) -> None:
+    """No command declares that it reads, writes or consumes data/output/artifacts, nor the stage's
+    copy of it; and the site's file list for each chat is every file data/output/claude/chat holds
+    for it, each folder beneath it alike, at <kind>/<path>, joined to the chat's ordinal by the
+    uuid8 its folder ends in (issues/1315). Over every command's declaration, and over a planted
+    data/output/claude/chat holding three kinds for one chat and a folder for a chat the table
+    does not hold."""
+    import json
+    import sys
+    import tempfile
+    retired = ('data/output/artifacts', 'stage/data/output/artifacts')
+    naming: dict[str, list[str]] = {}
+    for declaration in sorted((SRC / 'main' / 'cli').glob('*/*.json')):
+        said = json.loads(declaration.read_text())
+        if not isinstance(said, dict):
+            continue
+        hits = [path for key in ('r', 'w', 'consumes') for path in said.get(key) or [] if isinstance(path, str) and path.startswith(retired)]
+        if hits:
+            naming[declaration.relative_to(REPO_ROOT).as_posix()] = hits
+    run('output: no command declares that it reads, writes or consumes data/output/artifacts', not naming,
+        None if not naming else f'declared: {naming}', check='output.no_command_reads_or_writes_artifacts')
+    script = SRC / 'main' / 'export' / 'files_from_output.py'
+    chat, stray = 'c5c5c5c5-0000-4000-8000-000000000000', 'e5e5e5e5-0000-4000-8000-000000000000'
+    planted = (('rebuilt', ('a-v1.pdf',)), ('download-refusal', ('b-v1.svg.txt',)), ('presented-file', ('deep', 'c-v2.py')))
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        output = root / 'chat'
+        for kind, parts in planted:
+            (output / kind / f'007-a_chat-{chat[:8]}').joinpath(*parts).parent.mkdir(parents=True, exist_ok=True)
+            (output / kind / f'007-a_chat-{chat[:8]}').joinpath(*parts).write_text(parts[-1])
+        (output / 'rebuilt' / f'-{stray[:8]}').mkdir(parents=True)
+        (output / 'rebuilt' / f'-{stray[:8]}' / 'z.txt').write_text('z')
+        table = root / 'data-chats.json'
+        table.write_text(json.dumps({'columns': ['chat', 'uuid'], 'rows': [[7, chat]]}))
+        listed = subprocess.run([sys.executable, str(script), str(output), str(table)], capture_output=True, text=True) if script.is_file() else None
+        found = {'listed': json.loads(listed.stdout) if listed is not None and listed.returncode == 0 else None,
+                 'said': listed.stderr.strip() if listed is not None else f'{script.relative_to(REPO_ROOT)} stands nowhere'}
+    want = {'columns': ['chat', 'file'], 'rows': sorted([7, '/'.join((kind, *parts))] for kind, parts in planted)}
+    listed_whole = found['listed'] == want and stray[:8] in found['said']
+    run("site: the file list for each chat is every file data/output/claude/chat holds for it, at <kind>/<path>", listed_whole,
+        None if listed_whole else f'found {found}, where {want} and the stray folder said omitted', check='site.files_listed_from_each_chat_folder')
+
+
 PAGE_UUID, PAGE_LIVE = 'cd7245ba-0000-4000-8000-000000000000', '1788715024-77cd'
 
 
@@ -1656,8 +1703,7 @@ def check_capture_stages_files(run) -> None:
     its species (issues/1300): the capture deposits each upload the record names that neither the
     stores nor the stage holds into stage/data/input/claude/chat/uploaded-file/<uuid>, each revision
     Claude presented into presented-file, and claude.ai's answer to a refused one into
-    download-refusal, and
-    writes nothing into the artifact library; and each family a species store declares restricts
+    download-refusal; and each family a species store declares restricts
     nothing, so the validator admits any file against it, JSON or not, unread. Held over the
     capture's file step in process, the fetch replaced by one that hands back a planted download or
     a refusal, and over a PNG's bytes against each family's latest version."""
@@ -1682,8 +1728,8 @@ def check_capture_stages_files(run) -> None:
     found: dict = {}
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
-        records, downloads, held, stage, output = (root / name for name in ('records', 'downloads', 'input', 'stage', 'library'))
-        for folder in (records, downloads, output):
+        records, downloads, held, stage = (root / name for name in ('records', 'downloads', 'input', 'stage'))
+        for folder in (records, downloads):
             folder.mkdir(parents=True)
         (records / f'{chat}.json').write_text(json.dumps(record))
         for at, name in ((held, 'held.png'), (stage, 'staged.png')):
@@ -1696,13 +1742,12 @@ def check_capture_stages_files(run) -> None:
                 return safari.Refused(404, 'Missing files')
             (downloads / name).write_text(f'fetched {name}')
             return downloads / name
-        kept = {name: getattr(library, name, None) for name in ('INPUT', 'LIBRARY')}
+        kept = {name: getattr(library, name, None) for name in ('INPUT',)}
         stage_input, fetch, organization = tier.STAGE_INPUT, api.safari_fetch_asset, library.organization
         setattr(api, 'safari_fetch_asset', fetched)
         setattr(library, 'organization', lambda: 'ORG')
         setattr(tier, 'STAGE_INPUT', stage)
         setattr(library, 'INPUT', held)
-        setattr(library, 'LIBRARY', output)
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 found['counted'] = api.complete_files(chat, records)[:2]
@@ -1716,12 +1761,11 @@ def check_capture_stages_files(run) -> None:
                 setattr(library, name, value)
         found['asked'] = sorted(asked)
         found['staged'] = sorted(p.relative_to(stage).as_posix() for p in stage.rglob('*') if p.is_file())
-        found['library'] = sorted(p.relative_to(output).as_posix() for p in output.rglob('*') if p.is_file())
     side = 'claude/chat'
     want = {'counted': (2, 1), 'asked': ['a-v1.pdf', 'b-v1.svg', 'new.png'],
             'staged': [f'{side}/download-refusal/{chat}/b-v1.svg.txt', f'{side}/presented-file/{chat}/a-v1.pdf',
-                       f'{side}/uploaded-file/{chat}/new.png', f'{side}/uploaded-file/{chat}/staged.png'], 'library': []}
-    run('browser: a capture deposits each file neither the stores nor the stage holds into the stage, in the store of its species, and nothing into the library',
+                       f'{side}/uploaded-file/{chat}/new.png', f'{side}/uploaded-file/{chat}/staged.png']}
+    run('browser: a capture deposits each file neither the stores nor the stage holds into the stage, in the store of its species',
         found == want, None if found == want else f'found {found}, where {want}', check='browser.capture_stages_files')
     schemas = REPO_ROOT / 'rsc' / 'schema' / 'browser' / 'claude'
     declared = json.loads((SRC / 'main' / 'browser' / 'pipeline.json').read_text())
@@ -2382,7 +2426,7 @@ def check_doc_revisions_placed(run) -> None:
         try:
             import library as shelves
             placing = _place_artifact()
-            status = lambda: shelves.status_facts(root / 'captures', root / 'exports', root / 'library', org='ORG', pages=([], dressed),  # noqa: E731
+            status = lambda: shelves.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], dressed),  # noqa: E731
                                                   store=root / 'store', captured=root / 'captured', staged=root / 'staged', output=output)
             before = status()
             found['said first'] = before.docs
