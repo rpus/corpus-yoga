@@ -126,8 +126,9 @@ rsc/cache_io.csv,5,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/cod
 rsc/cache_io.csv,6,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/chat/uploaded-file,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each file the "
 rsc/cache_io.csv,7,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/chat/presented-file,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each revision"
 rsc/cache_io.csv,8,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/chat/download-refusal,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each answer"
-rsc/cache_io.csv,9,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/code/download-refusal,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each answer"
-rsc/cache_io.csv,18,path_str,src/test/dev/run.py,Y,"cache/test/run,,corpus-yoga test run,src/test/dev/run.py,per-section replay cache (subject stat-hash + recorded contribu"
+rsc/cache_io.csv,9,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/chat/suggested-revision,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each copy"
+rsc/cache_io.csv,10,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/code/download-refusal,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each answer"
+rsc/cache_io.csv,19,path_str,src/test/dev/run.py,Y,"cache/test/run,,corpus-yoga test run,src/test/dev/run.py,per-section replay cache (subject stat-hash + recorded contribu"
 rsc/layout.csv,3,path_str,src,Y,"src/,committed,the code,as long as git holds it - clone again"
 rsc/layout.csv,5,path_str,rsc,Y,"rsc/,committed,the declarations, registries and expectations the code reads,as long as git holds it - clone again"
 rsc/machine/README.md,15,doc,src/main/machine.py,Y,"`src/main/machine.py` reads both and is a library, not a command: `machines()` and"
@@ -780,6 +781,7 @@ rsc/schema/browser/claude/presentedFile/CHANGELOG.md,5,history,rsc/schema/WORKFL
 rsc/schema/browser/claude/readResponse/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
 rsc/schema/browser/claude/readResponse/CHANGELOG.md,30,history,rsc/schema/export/claude/artifacts,Y,"The bulk export holds the same artifact in its artifacts family (`rsc/schema/export/claude/artifacts`),"
 rsc/schema/browser/claude/readResponse/CHANGELOG.md,31,history,rsc/metamodel/join.csv,Y,by an `id` equal to this answer's `artifact.slug`. `rsc/metamodel/join.csv` holds the
+rsc/schema/browser/claude/suggestedRevision/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
 rsc/schema/browser/claude/uploadedFile/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
 rsc/schema/browser/markdownConversation/CHANGELOG.md,6,history,src/main/markdown_projection.py,Y,"src/main/markdown_projection.py - and judges it as a family of the pipeline, with a"
 rsc/schema/browser/markdownConversation/CHANGELOG.md,9,history,rsc/schema/WORKFLOW.md,Y,always did (see `rsc/schema/WORKFLOW.md`).
@@ -2094,6 +2096,8 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,rsc/schema/browser/claude/presentedFile/v1.json,Y,
 ,,,rsc/schema/browser/claude/readResponse/CHANGELOG.md,Y,
 ,,,rsc/schema/browser/claude/readResponse/v1.json,Y,
+,,,rsc/schema/browser/claude/suggestedRevision/CHANGELOG.md,Y,
+,,,rsc/schema/browser/claude/suggestedRevision/v1.json,Y,
 ,,,rsc/schema/browser/claude/uploadedFile/CHANGELOG.md,Y,
 ,,,rsc/schema/browser/claude/uploadedFile/v1.json,Y,
 ,,,rsc/schema/browser/markdownConversation/CHANGELOG.md,Y,

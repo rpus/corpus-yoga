@@ -1736,7 +1736,7 @@ def check_capture_stages_files(run) -> None:
                 admitted[family] = validate.fault(str(picture), str(latest[-1])) if latest else 'no version'
             except Exception as error:   # noqa: BLE001 - the failure IS the finding
                 admitted[family] = f'{type(error).__name__}: {error}'
-    want_families = ['claude/downloadRefusal', 'claude/presentedFile', 'claude/uploadedFile']
+    want_families = ['claude/downloadRefusal', 'claude/presentedFile', 'claude/suggestedRevision', 'claude/uploadedFile']
     whole = families == want_families and all(value is None for value in admitted.values())
     run('validate: each family a species store declares admits any file, JSON or not, unread', whole,
         None if whole else f'the species stores declare {families}, where {want_families}; a PNG against each: {admitted}',

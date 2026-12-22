@@ -29,6 +29,7 @@
     "data/output/claude/chat/download-refusal",
     "data/output/claude/chat/exported-doc",
     "data/output/claude/chat/presented-file",
+    "data/output/claude/chat/suggested-revision",
     "data/output/claude/chat/uploaded-file",
     "data/output/claude/code/download-refusal",
     "data/output/claude/code/published-page",

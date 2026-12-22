@@ -1,4 +1,4 @@
-run.py: code+schema 2481/2481
+run.py: code+schema 2518/2518
 
 
 check_reply_without_text: |
@@ -54,9 +54,9 @@ check_declared_families_judge: |
 check_cache_io: |
   ✓ cache_io.registry_parses
   ✓ cache_io.pipeline_tags_match
-  ✓ cache_io.read_implies_writer  (17/17)
-  ✓ cache_io.paths_resolve  (17/17)
-  ✓ cache_io.stands_at_its_writers_verb  (17/17)
+  ✓ cache_io.read_implies_writer  (18/18)
+  ✓ cache_io.paths_resolve  (18/18)
+  ✓ cache_io.stands_at_its_writers_verb  (18/18)
   ✓ cache_io.pipeline_cache_is_the_registrys
   ✓ cache_io.every_written_cache_is_registered
 
@@ -286,54 +286,54 @@ check_forge_aim: |
   ✓ forge.rebase_concludes_in_the_tree_it_converged_on
 
 check_schema_layout: |
-  ✓ schema.family_mirrors_writer  (21/21)
-  ✓ schema.pipeline_schema_placed  (18/18)
+  ✓ schema.family_mirrors_writer  (22/22)
+  ✓ schema.pipeline_schema_placed  (19/19)
 
 check_keyword_roles: |
   ✓ schema.keyword_role_total
   ✓ schema.restrictions_keep_names
 
 check_schema_validity: |
-  ✓ schema.valid_json_with_schema  (21/21)
+  ✓ schema.valid_json_with_schema  (22/22)
 
 check_schema_meta_validity: |
-  ✓ schema.valid_against_meta_schema  (21/21)
+  ✓ schema.valid_against_meta_schema  (22/22)
 
 check_schema_single_version: |
-  ✓ schema.single_version  (21/21)
+  ✓ schema.single_version  (22/22)
 
 check_schema_changelogs: |
-  ✓ schema.changelog_replaces  (21/21)
-  ✓ schema.changelog_narrative  (21/21)
-  ✓ schema.changelog_no_todo  (21/21)
+  ✓ schema.changelog_replaces  (22/22)
+  ✓ schema.changelog_narrative  (22/22)
+  ✓ schema.changelog_no_todo  (22/22)
 
 check_versioned_schema_diagnostics: |
-  ✓ schema.has_versions  (21/21)
-  ✓ composition.base_not_used_directly  (21/21)
-  ✓ composition.discriminator_values_disjoint  (21/21)
-  ✓ composition.no_additional_properties_on_subtypes  (21/21)
-  ✓ composition.wrapper_has_five_fields  (21/21)
-  ✓ documentation.discriminator_fields_annotated  (21/21)
-  ✓ documentation.every_definition_has_title_and_description  (21/21)
-  ✓ documentation.null_only_fields_documented  (21/21)
-  ✓ documentation.open_set_enums_documented  (21/21)
-  ✓ empirical.nullable_fields_surveyed  (21/21)
-  ✓ empirical.oneOf_branches_evidenced  (21/21)
-  ✓ naming.property_keys_lowercase  (21/21)
-  ✓ naming.title_matches_key  (21/21)
-  ✓ naming.upper_camel_case  (21/21)
-  ✓ structure.all_definitions_reachable  (21/21)
-  ✓ structure.bfs_order  (21/21)
-  ✓ structure.definitions_at_bottom  (21/21)
-  ✓ structure.enum_refines_explicit_type  (21/21)
-  ✓ structure.field_order  (21/21)
-  ✓ structure.keywords_declared  (21/21)
-  ✓ structure.minItems_on_non_empty_arrays  (21/21)
-  ✓ structure.no_dangling_refs  (21/21)
-  ✓ structure.no_redundant_additional_properties_true  (21/21)
-  ✓ structure.pattern_constraints_enforced  (21/21)
-  ✓ structure.required_subset_of_properties  (21/21)
-  ✓ composition.base_schemas_closed  (20/20)
+  ✓ schema.has_versions  (22/22)
+  ✓ composition.base_not_used_directly  (22/22)
+  ✓ composition.discriminator_values_disjoint  (22/22)
+  ✓ composition.no_additional_properties_on_subtypes  (22/22)
+  ✓ composition.wrapper_has_five_fields  (22/22)
+  ✓ documentation.discriminator_fields_annotated  (22/22)
+  ✓ documentation.every_definition_has_title_and_description  (22/22)
+  ✓ documentation.null_only_fields_documented  (22/22)
+  ✓ documentation.open_set_enums_documented  (22/22)
+  ✓ empirical.nullable_fields_surveyed  (22/22)
+  ✓ empirical.oneOf_branches_evidenced  (22/22)
+  ✓ naming.property_keys_lowercase  (22/22)
+  ✓ naming.title_matches_key  (22/22)
+  ✓ naming.upper_camel_case  (22/22)
+  ✓ structure.all_definitions_reachable  (22/22)
+  ✓ structure.bfs_order  (22/22)
+  ✓ structure.definitions_at_bottom  (22/22)
+  ✓ structure.enum_refines_explicit_type  (22/22)
+  ✓ structure.field_order  (22/22)
+  ✓ structure.keywords_declared  (22/22)
+  ✓ structure.minItems_on_non_empty_arrays  (22/22)
+  ✓ structure.no_dangling_refs  (22/22)
+  ✓ structure.no_redundant_additional_properties_true  (22/22)
+  ✓ structure.pattern_constraints_enforced  (22/22)
+  ✓ structure.required_subset_of_properties  (22/22)
+  ✓ composition.base_schemas_closed  (21/21)
 
 check_validate_verdict: |
   ✓ validate.undeclared_type_names_the_union  (4/4)
@@ -782,7 +782,7 @@ stages:
     tier: code
     line: "49"
   check_cache_io:
-    passes: 55
+    passes: 58
     failures: 0
     tier: code
     line: "54"
@@ -1062,7 +1062,7 @@ stages:
     tier: code
     line: "275"
   check_schema_layout:
-    passes: 39
+    passes: 41
     failures: 0
     tier: schema
     line: "288"
@@ -1072,27 +1072,27 @@ stages:
     tier: schema
     line: "292"
   check_schema_validity:
-    passes: 21
+    passes: 22
     failures: 0
     tier: schema
     line: "296"
   check_schema_meta_validity:
-    passes: 21
+    passes: 22
     failures: 0
     tier: schema
     line: "299"
   check_schema_single_version:
-    passes: 21
+    passes: 22
     failures: 0
     tier: schema
     line: "302"
   check_schema_changelogs:
-    passes: 63
+    passes: 66
     failures: 0
     tier: schema
     line: "305"
   check_versioned_schema_diagnostics:
-    passes: 545
+    passes: 571
     failures: 0
     tier: schema
     line: "310"
@@ -1532,8 +1532,8 @@ stages:
     tier: code
     line: "715"
 
-checks[code+schema]: 388 types, 2481/2481 invocations passing
-checks[code]: 329 types, 1373/1373 invocations passing
-checks[schema]: 59 types, 1108/1108 invocations passing
+checks[code+schema]: 388 types, 2518/2518 invocations passing
+checks[code]: 329 types, 1376/1376 invocations passing
+checks[schema]: 59 types, 1142/1142 invocations passing
 
-dev gate: PASS - code+schema 2481/2481 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2518/2518 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate

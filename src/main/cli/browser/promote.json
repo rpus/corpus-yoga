@@ -30,6 +30,7 @@
     "stage/data/input/claude/chat/uploaded-file",
     "stage/data/input/claude/chat/presented-file",
     "stage/data/input/claude/chat/download-refusal",
+    "stage/data/input/claude/chat/suggested-revision",
     "stage/data/input/claude/code/download-refusal",
     "data/input/claude/chat/API-capture",
     "data/input/gemini/chat/DOM-capture",
@@ -38,6 +39,7 @@
     "data/input/claude/chat/uploaded-file",
     "data/input/claude/chat/presented-file",
     "data/input/claude/chat/download-refusal",
+    "data/input/claude/chat/suggested-revision",
     "data/input/claude/code/download-refusal",
     "stage/rehearsal.json"
   ],
@@ -49,6 +51,7 @@
     "data/input/claude/chat/uploaded-file",
     "data/input/claude/chat/presented-file",
     "data/input/claude/chat/download-refusal",
+    "data/input/claude/chat/suggested-revision",
     "data/input/claude/code/download-refusal"
   ],
   "x": [

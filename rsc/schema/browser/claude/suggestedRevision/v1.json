@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft-04/schema#",
+  "title": "SuggestedRevision",
+  "description": "Validates each data/input/claude/chat/suggested-revision/<chat uuid>/<file>: a copy of a file from a claude.ai chat that the person saved, put there by hand at <stem>-v<n><ext> under the revision it is suggested to be, beside a README.md that says why (issues/1348). The file is whatever the person saved, of any kind; this version restricts nothing, so it admits every file, and the validator reads none of its bytes."
+}
