@@ -6,6 +6,68 @@ and git-ignored: each datum directory under `tmp/cache/` carries a `matrix.md` b
 
 ---
 
+## v36
+
+Claude Code's sessions of mid-December 2026 carry nine shapes v35 did not admit. The 10 sessions
+reading-room's `corpus-yoga agent capture` staged on 2026-12-22, under Claude Code 2.1.332 to
+2.1.353, are refused at v35 by the rehearsal of 2026-12-22T100333Z (issues/1340). Surveyed whole -
+each fault admitted in a scratch copy of v35 and the sessions validated again, record by record,
+until none failed - the faults are:
+
+- a `session-owner` record's `via`, `"login"` on all 1,943 such records of sessions 02f1041c,
+  8c9825eb and c47d8eb9;
+- `entrypoint` `"sdk-cli"`, on 260 user, assistant and attachment records of the 9 staged
+  sessions other than c47d8eb9;
+- a record type of its own, `call-started`, 1,578 records of c47d8eb9 from
+  2026-12-17T14:12:02.553Z, each naming a tool call by the id of a tool_use block of the session;
+- a `data-flow-records` record's `delta`, on 7 records of c47d8eb9;
+- a tool-use data-flow entry's `touched`, on 32 entries of c47d8eb9;
+- a version-4 uuid as an MCP server's `id`, on the 4 entries whose server answers
+  `mcp__claude-vscode__*`;
+- a cache-control value without `ttl`, 6 values on two api-request records of 9fdd1e36;
+- an api-request-blob message whose content is an empty array, once in c47d8eb9;
+- an image block in a user turn's `toolUseResult` array, on 4 turns of 8c9825eb, 9699652d,
+  b3345f72 and c47d8eb9.
+
+What each key means is a reading, stated in the description that admits it with what would
+contradict it. One reading in issues/1340 met its contradiction in the survey: `delta.total` is
+not the count of the entries written before it (5,070 where 71,431 stand before); each `total`
+exceeds the one before by its record's entries less 1 or 2, and the reading admitted is that the
+record restates the entries after the one it names.
+
+Validated on reading-room, 2026-12-22: v35 refuses the 10 staged sessions, and v36 admits them,
+75,849 records, and the 28 sessions the store holds, 262,034 records. v36 adds optional keys, an
+enum value, a record type and two branches, and drops a requirement and a minimum, narrowing
+nothing, so every datum v35 admits, v36 admits.
+
+### Replaces
+
+v35
+
+#### Restricted
+
+None.
+
+#### Relaxed
+
+- `SessionOwnerRecord`: admits an optional `via`, closed over "login".
+- `Entrypoint`: gains the value "sdk-cli".
+- `Record`: gains the branch `CallStartedRecord` - `type` "call-started", `sessionId`,
+  `timestamp`, `toolUseId`, `name`, `input`, `promptUuid` and `lastRowUuid`, all required; no
+  other key.
+- `DataFlowRecordsRecord`: admits an optional `delta` - `after`, a tool use's `tool_name` and
+  `tool_use_id`, and `total`, a non-negative integer, both required; no other key.
+- `DataFlowToolUseEntry`: admits an optional `touched` - `action` closed over "read", `kind`
+  closed over "artifact", `id` a `UuidV4`, all required; no other key.
+- `McpServer`: `id` admits a `UuidV4` beside a `UuidV5`.
+- `CacheControlValue`: `ttl` is optional.
+- `ApiRequestMessageContent`: an array may be empty.
+- `UserTurnType`: a `toolUseResult` array's items admit an `ImageBlock` beside a `TextBlock`.
+
+#### Refactored
+
+None.
+
 ## v35
 
 A tool use's data-flow entry can name the MCP server that answered it. Reading-room's session
