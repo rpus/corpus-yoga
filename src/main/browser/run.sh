@@ -87,6 +87,17 @@ run_files() {
   done
 }
 
+# each file a capture fetched, copied into its conversation's folder under its store's address under
+# data/output (issues/1348) - run where nothing is held too, so that a copy no held file gives goes
+place_files() {
+  local unit root
+  for unit in $(file_units); do
+    root="$(file_root "$unit")"
+    [[ "${plan:-0}" == "1" ]] && root="<$unit-root>"
+    reduce step "place_${unit//-/_}" "$REPO_DIR/src/run_python_script.sh" "$SCRIPT_DIR/claude/place_artifact.py" --unit "$unit" --input "$root"
+  done
+}
+
 # each provider's steps run where that provider's captures stand (issues/965): a room
 # holding gemini's alone, or claude's alone, runs the one and skips the other
 held() {
@@ -140,6 +151,7 @@ collate_corpus() {
   # place_page: each page version copied into the folder of the session that published it (issues/1265)
   reduce step_if "$has_page" "where claude's page versions stand" place_page "$REPO_DIR/src/run_python_script.sh" \
     "$SCRIPT_DIR/claude/place_artifact.py" --unit live --input "$page_root"
+  place_files
   # audit: capture-health report against the fresh projections — findings
   # inform, never gate: severity attaches to the RECORD, and the record was already
   # schema-validated by the run

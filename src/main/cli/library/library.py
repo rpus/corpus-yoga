@@ -131,6 +131,45 @@ def canonical_dir(uuid: str, dressing: str, root: Path = LIBRARY) -> Path:
     return root / f'{dressing}-{uuid[:8]}'
 
 
+def store_copies(store: Path, dressing: dict[str, str], root: Path) -> dict[str, Path]:
+    """Each file a file store holds at <store>/<conversation uuid>/<path>, by where pipeline collate
+    copies it under root: <conversation folder>/<path>, the folder named as canonical_dir names it."""
+    out: dict[str, Path] = {}
+    for conversation in sorted(store.iterdir()) if store.is_dir() else []:
+        if not conversation.is_dir():
+            continue
+        within = canonical_dir(conversation.name, dressing.get(conversation.name, ''), root)
+        for path in sorted(conversation.rglob('*')):
+            if path.is_file() and path.name != '.DS_Store':
+                out[(within / path.relative_to(conversation)).relative_to(root).as_posix()] = path
+    return out
+
+
+def copies_owed(dressing: dict[str, str], captured: Path = INPUT, output: Path = OUTPUT) -> dict[str, dict[str, int]]:
+    """Each folder of each file store's copy under data/output whose files the collate would change
+    (issues/1348): how many copies are not standing, how many stand with other bytes, and how many
+    stand that no held file gives."""
+    import account
+    changes: dict[str, dict[str, int]] = {}
+    for unit in account.file_units():
+        address = account.declared_store(unit)
+        root = output.parent / address
+        copies = store_copies(captured / address, dressing, root)
+        for name, source in copies.items():
+            path = root / name
+            change = (facts.phrase('not standing') if not path.is_file() else
+                      facts.phrase('other bytes') if path.read_bytes() != source.read_bytes() else None)
+            if change is not None:
+                said = changes.setdefault(held.shown(root / Path(name).parts[0]), {})
+                said[change] = said.get(change, 0) + 1
+        for path in sorted(root.rglob('*')) if root.is_dir() else []:
+            if path.is_file() and path.name != '.DS_Store' and path.relative_to(root).as_posix() not in copies:
+                said = changes.setdefault(held.shown(root / path.relative_to(root).parts[0]), {})
+                gone = facts.phrase('no held file gives it')
+                said[gone] = said.get(gone, 0) + 1
+    return changes
+
+
 def dir_for(uuid: str, dressing: str, root: Path = LIBRARY) -> Path:
     """The library dir for this conversation, renamed to carry the CURRENT
     presentation dressing (the batch's "<ordinal>-<slug>" name) if it exists
@@ -900,8 +939,9 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
         acts.append(fetch_act())
     docs = revision.standing(owing, dressed, output)
     collating = revision.collate_act(owing, dressed, output)
-    if collating is not None:
-        acts.append(collating)
+    copying = copies_owed(dressed, captured, output)
+    if collating is not None or copying:
+        acts.append(facts.Would(spell.line('pipeline', 'collate'), {**(collating.acts_on if collating is not None else {}), **copying}))
     published, page_acts = publish.standing(page_owing, dressed, output, captured, staged)
     acts += page_acts
     tree = publish.rebuilds(page_owing, dressed, output, captured)

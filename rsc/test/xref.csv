@@ -34,44 +34,44 @@ CONTRIBUTING.md,129,doc,src/test/dev/run.py,Y,"branches changing what a check *a
 CONTRIBUTING.md,130,doc,rsc/test,Y,"a schema file), where git makes you look at it, never inside `rsc/test/`. Since the"
 CONTRIBUTING.md,132,doc,rsc/test,Y,`rsc/test/` is syntactic; one outside it is real.
 README.md,37,doc,rsc/layout.csv,Y,"Where a checkout's files stand is declared once, in `rsc/layout.csv`: each directory, its tier,"
-README.md,55,doc,src/main/tier.py,Y,version the session's record rebuilds at `data/output/claude/code/rebuilt/<session>/<stem>-v<n><ext>`. The tiers are a d
-README.md,61,doc,src/main/rehearsal.py,Y,"`stage/rehearsal.json` (`src/main/rehearsal.py`, its shape"
-README.md,62,doc,src/main/rehearsal.schema.json,Y,"`src/main/rehearsal.schema.json`), which the next rehearsal replaces and every promote"
-README.md,112,doc,src/main/cli/README.md,Y,"- the command surface: `src/main/cli/` (one file per command, one per subcommand) — grammar and gates: `src/main/cli/REA"
-README.md,113,doc,rsc/CALCULUS.md,Y,"- the doctrine (operations, laws L1–L10): `rsc/CALCULUS.md` (`corpus-yoga calculus`)"
-README.md,114,doc,src/main,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,114,doc,rsc/schema/mcp/2026-07-28/mcpMessage,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,114,doc,src/main/mcp/derivation.json,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,114,doc,rsc/schema/WORKFLOW.md,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,114,doc,rsc/schema,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,114,doc,rsc/reference,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
-README.md,115,doc,rsc/metamodel/metamodel.json,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,115,doc,rsc/metamodel/metamodel.schema.json,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,115,doc,rsc/metamodel/join.csv,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,115,doc,rsc/metamodel/join_kinds.csv,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,115,doc,rsc/metamodel/rejected.txt,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,115,doc,rsc/schema/WORKFLOW.md,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
-README.md,116,doc,rsc/reference,Y,"- every upstream reference artefact: `rsc/reference/<project>/<lineage>/…`, byte-for-byte, every lineage upstream publis"
-README.md,117,doc,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
-README.md,117,doc,rsc/rpus/grammar/TypeScript,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
-README.md,117,doc,src/requirements.txt,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
-README.md,117,doc,rsc/rpus/documenter.json,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
-README.md,118,doc,rsc/naming/library_dir_vintages.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
-README.md,118,doc,rsc/naming/memory_deposit_vintages.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
-README.md,118,doc,rsc/naming/checkout_paths.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
-README.md,119,doc,rsc/migration,Y,"- the moves a rename owes the machine-local roots (data/output, ext/mnt - never a cache, which the verb that writes it r"
-README.md,120,doc,rsc/provider/providers.csv,Y,"- the provider registry: `rsc/provider/providers.csv` (the AI providers the repository knows, as data - what the commit "
-README.md,121,doc,rsc/machine/machines.csv,Y,- the machine registry: `rsc/machine/machines.csv`; this machine's binding to it: the gitignored `machine-name.txt` at t
-README.md,122,doc,src/main/stamp_signature.sh,Y,- commit trailers (the `Signature:` grammar): `src/main/stamp_signature.sh` (what the prepare-commit-msg hook runs to st
-README.md,123,doc,src/main/cli/forge/forge.csv,Y,"- the forge's merge settings (server-side, so declared here as data): `src/main/cli/forge/forge.csv`, the default branch"
-README.md,124,doc,src/test/dev/check,Y,"- the checks: `src/test/dev/check/`, run by `src/test/dev/run.py` (`corpus-yoga test run`); cross-references: `corpus-yo"
-README.md,124,doc,src/test/dev/run.py,Y,"- the checks: `src/test/dev/check/`, run by `src/test/dev/run.py` (`corpus-yoga test run`); cross-references: `corpus-yo"
-README.md,132,doc,src/main/cli/browser/capture.command,Y,(or the macOS Shortcut: `open -a Terminal src/main/cli/browser/capture.command`
-README.md,145,doc,rsc/machine/tool.csv,Y,"Python 3, and the programs `rsc/machine/tool.csv` lists - every program a verb's declaration runs, `jq`, `git`, `gh`, `j"
-README.md,146,doc,src/requirements.txt,Y,"shared venv (`~/venvs/general`, override via `CORPUS_YOGA_VENV=`) and installs `src/requirements.txt`,"
-README.md,166,doc,CONTRIBUTING.md,Y,settings: `./CONTRIBUTING.md`. The reader of this file holds the other gate already:
-README.md,173,doc,rsc/site,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
-README.md,173,doc,rsc/site/README.md,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
+README.md,58,doc,src/main/tier.py,Y,version the session's record rebuilds at `data/output/claude/code/rebuilt/<session>/<stem>-v<n><ext>`. The tiers are a d
+README.md,64,doc,src/main/rehearsal.py,Y,"`stage/rehearsal.json` (`src/main/rehearsal.py`, its shape"
+README.md,65,doc,src/main/rehearsal.schema.json,Y,"`src/main/rehearsal.schema.json`), which the next rehearsal replaces and every promote"
+README.md,115,doc,src/main/cli/README.md,Y,"- the command surface: `src/main/cli/` (one file per command, one per subcommand) — grammar and gates: `src/main/cli/REA"
+README.md,116,doc,rsc/CALCULUS.md,Y,"- the doctrine (operations, laws L1–L10): `rsc/CALCULUS.md` (`corpus-yoga calculus`)"
+README.md,117,doc,src/main,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,117,doc,rsc/schema/mcp/2026-07-28/mcpMessage,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,117,doc,src/main/mcp/derivation.json,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,117,doc,rsc/schema/WORKFLOW.md,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,117,doc,rsc/schema,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,117,doc,rsc/reference,Y,- every data shape: `rsc/schema/<writer>/[<provider>/|<lineage>/]<family>/vN.json` - a family sits at the path of the co
+README.md,118,doc,rsc/metamodel/metamodel.json,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,118,doc,rsc/metamodel/metamodel.schema.json,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,118,doc,rsc/metamodel/join.csv,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,118,doc,rsc/metamodel/join_kinds.csv,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,118,doc,rsc/metamodel/rejected.txt,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,118,doc,rsc/schema/WORKFLOW.md,Y,"- the cross-family model: `rsc/metamodel/metamodel.json`, the table of shared types across the families (name, descripti"
+README.md,119,doc,rsc/reference,Y,"- every upstream reference artefact: `rsc/reference/<project>/<lineage>/…`, byte-for-byte, every lineage upstream publis"
+README.md,120,doc,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
+README.md,120,doc,rsc/rpus/grammar/TypeScript,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
+README.md,120,doc,src/requirements.txt,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
+README.md,120,doc,rsc/rpus/documenter.json,Y,"- the maintainer's own schema instruments, brought from the rpus repositories to read and judge the shapes above: `rsc/r"
+README.md,121,doc,rsc/naming/library_dir_vintages.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
+README.md,121,doc,rsc/naming/memory_deposit_vintages.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
+README.md,121,doc,rsc/naming/checkout_paths.csv,Y,"- naming vintages (as data): `rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`; the checko"
+README.md,122,doc,rsc/migration,Y,"- the moves a rename owes the machine-local roots (data/output, ext/mnt - never a cache, which the verb that writes it r"
+README.md,123,doc,rsc/provider/providers.csv,Y,"- the provider registry: `rsc/provider/providers.csv` (the AI providers the repository knows, as data - what the commit "
+README.md,124,doc,rsc/machine/machines.csv,Y,- the machine registry: `rsc/machine/machines.csv`; this machine's binding to it: the gitignored `machine-name.txt` at t
+README.md,125,doc,src/main/stamp_signature.sh,Y,- commit trailers (the `Signature:` grammar): `src/main/stamp_signature.sh` (what the prepare-commit-msg hook runs to st
+README.md,126,doc,src/main/cli/forge/forge.csv,Y,"- the forge's merge settings (server-side, so declared here as data): `src/main/cli/forge/forge.csv`, the default branch"
+README.md,127,doc,src/test/dev/check,Y,"- the checks: `src/test/dev/check/`, run by `src/test/dev/run.py` (`corpus-yoga test run`); cross-references: `corpus-yo"
+README.md,127,doc,src/test/dev/run.py,Y,"- the checks: `src/test/dev/check/`, run by `src/test/dev/run.py` (`corpus-yoga test run`); cross-references: `corpus-yo"
+README.md,135,doc,src/main/cli/browser/capture.command,Y,(or the macOS Shortcut: `open -a Terminal src/main/cli/browser/capture.command`
+README.md,148,doc,rsc/machine/tool.csv,Y,"Python 3, and the programs `rsc/machine/tool.csv` lists - every program a verb's declaration runs, `jq`, `git`, `gh`, `j"
+README.md,149,doc,src/requirements.txt,Y,"shared venv (`~/venvs/general`, override via `CORPUS_YOGA_VENV=`) and installs `src/requirements.txt`,"
+README.md,169,doc,CONTRIBUTING.md,Y,settings: `./CONTRIBUTING.md`. The reader of this file holds the other gate already:
+README.md,176,doc,rsc/site,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
+README.md,176,doc,rsc/site/README.md,Y,Pages for <https://rpus.co> live under `rsc/site/`; deploy per `rsc/site/README.md`.
 pyrightconfig.json,7,path_str,src/main,Y,"""src/main"","
 pyrightconfig.json,8,path_str,src/main/browser,Y,"""src/main/browser"","
 pyrightconfig.json,9,path_str,src/main/export,Y,"""src/main/export"","
@@ -923,8 +923,8 @@ src/main/browser/audit.py,4,comment,src/main/cli/browser/account.py,Y,(src/main/
 src/main/browser/audit.py,13,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/browser/audit.py
 src/main/browser/audit.py,13,comment,src/main/browser/audit.py,Y,src/run_python_script.sh src/main/browser/audit.py
 src/main/browser/audit.py,16,comment,src/main/tier.py,Y,"data/output/markdown - the checkout's, or the stage's in a rehearsal (src/main/tier.py)."
-src/main/browser/claude/place_artifact.py,28,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/browser/claude/place_artifact.py --unit version|live [--input <store>]
-src/main/browser/claude/place_artifact.py,28,comment,src/main/browser/claude/place_artifact.py,Y,src/run_python_script.sh src/main/browser/claude/place_artifact.py --unit version|live [--input <store>]
+src/main/browser/claude/place_artifact.py,30,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/browser/claude/place_artifact.py --unit version|live|<a file store's unit> [--input <s
+src/main/browser/claude/place_artifact.py,30,comment,src/main/browser/claude/place_artifact.py,Y,src/run_python_script.sh src/main/browser/claude/place_artifact.py --unit version|live|<a file store's unit> [--input <s
 src/main/browser/claude/render.py,7,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/browser/claude/render.py --api-capture <API-capture-root>
 src/main/browser/claude/render.py,7,comment,src/main/browser/claude/render.py,Y,src/run_python_script.sh src/main/browser/claude/render.py --api-capture <API-capture-root>
 src/main/browser/claude/render.py,8,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/browser/claude/render.py --capture <API-capture-root>/<uuid>
@@ -971,32 +971,33 @@ src/main/browser/run.sh,66,call,src/main/browser/claude/validate_artifact.sh,Y,"
 src/main/browser/run.sh,71,path_str,src/main/browser/pipeline.json,Y,"jq -r '.provider.claude[] | select(.input_glob == ""*/*"") | .unit' ""$SCRIPT_DIR/pipeline.json"""
 src/main/browser/run.sh,75,path_str,src/main/browser/pipeline.json,Y,"tier_path ""$(store_input ""$SCRIPT_DIR/pipeline.json"" claude ""$1"")"""
 src/main/browser/run.sh,86,call,src/main/browser/claude/validate_artifact.sh,Y,"map step_if ""$has"" ""where claude's $unit files stand"" ""validate_${unit//-/_}"" ""$SCRIPT_DIR/claude/validate_artifact.sh"" "
-src/main/browser/run.sh,106,call,src/main/browser/claude/validate.sh,Y,"map step_if ""$has_api"" ""where claude's API captures stand"" validate ""$SCRIPT_DIR/claude/validate.sh"" --api-capture ""$roo"
-src/main/browser/run.sh,108,call,src/main/browser/gemini/validate.sh,Y,"map step_if ""$has_dom"" ""where gemini's DOM captures stand"" validate_gemini ""$SCRIPT_DIR/gemini/validate.sh"" --dom-captur"
-src/main/browser/run.sh,110,call,src/main/browser/claude/validate_artifact.sh,Y,"map step_if ""$has_doc"" ""where claude's Doc versions stand"" validate_doc ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit"
-src/main/browser/run.sh,112,call,src/main/browser/claude/validate_artifact.sh,Y,"map step_if ""$has_page"" ""where claude's page versions stand"" validate_page ""$SCRIPT_DIR/claude/validate_artifact.sh"" --u"
-src/main/browser/run.sh,117,call,src/main/browser/claude/render.py,Y,"""$SCRIPT_DIR/claude/render.py"" --api-capture ""$root"""
-src/main/browser/run.sh,119,call,src/main/browser/gemini/render.py,Y,"""$SCRIPT_DIR/gemini/render.py"" --dom-capture ""$dom_root"""
-src/main/browser/run.sh,135,call,src/main/browser/gemini/project_markdown.py,Y,"""$SCRIPT_DIR/gemini/project_markdown.py"" --dom-capture ""$dom_root"""
-src/main/browser/run.sh,139,call,src/main/browser/claude/place_artifact.py,Y,"""$SCRIPT_DIR/claude/place_artifact.py"" --unit version --input ""$doc_root"""
-src/main/browser/run.sh,142,call,src/main/browser/claude/place_artifact.py,Y,"""$SCRIPT_DIR/claude/place_artifact.py"" --unit live --input ""$page_root"""
-src/main/browser/run.sh,148,call,src/main/browser/audit.py,Y,"reduce step_ok audit     ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/audit.py"""
-src/main/browser/run.sh,168,path_str,src/main/browser/pipeline.json,Y,"doc_root=""$(tier_path ""$(store_input ""$SCRIPT_DIR/pipeline.json"" claude version)"")"""
-src/main/browser/run.sh,169,path_str,src/main/browser/pipeline.json,Y,"page_root=""$(tier_path ""$(store_input ""$SCRIPT_DIR/pipeline.json"" claude live)"")"""
-src/main/browser/run.sh,170,path_str,src/main/browser,Y,"if [[ -n ""$capture_dir"" ]]; then"
-src/main/browser/run.sh,171,path_str,src/main/browser,Y,"if [[ -f ""$capture_dir"" ]]; then"
-src/main/browser/run.sh,172,path_str,src/main/browser,Y,"capture_dir=""$(cd ""$(dirname ""$capture_dir"")"" && pwd)/$(basename ""$capture_dir"")"""
-src/main/browser/run.sh,174,path_str,src/main/browser,Y,"capture_dir=""$(cd ""$capture_dir"" && pwd)"""
-src/main/browser/run.sh,176,path_str,src/main/browser,Y,"if [[ -d ""$doc_root"" && ""$capture_dir"" == ""$(cd ""$doc_root"" && pwd)""/* ]]; then"
-src/main/browser/run.sh,177,path_str,src/main/browser,Y,"run_one_doc ""$capture_dir"""
-src/main/browser/run.sh,178,path_str,src/main/browser,Y,"elif [[ -d ""$page_root"" && ""$capture_dir"" == ""$(cd ""$page_root"" && pwd)""/* ]]; then"
-src/main/browser/run.sh,179,path_str,src/main/browser,Y,"run_one_page ""$capture_dir"""
-src/main/browser/run.sh,184,path_str,src/main/browser,Y,"if [[ -d ""$root"" && ""$capture_dir"" == ""$(cd ""$root"" && pwd)""/* ]]; then"
-src/main/browser/run.sh,185,call,src/main/browser/claude/validate_artifact.sh,Y,"map step ""validate_${unit//-/_}"" ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit ""$unit"" --version ""$capture_dir"""
-src/main/browser/run.sh,185,call,src/main/browser,Y,"map step ""validate_${unit//-/_}"" ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit ""$unit"" --version ""$capture_dir"""
-src/main/browser/run.sh,189,path_str,src/main/browser,Y,"run_one ""$capture_dir"""
-src/main/browser/run.sh,194,path_str,src/main/browser/pipeline.json,Y,"api_root=""$(resolve_input ""$input_root"" ""$SCRIPT_DIR/pipeline.json"" claude)"""
-src/main/browser/run.sh,195,path_str,src/main/browser/pipeline.json,Y,"dom_root=""$(resolve_input ""$input_root"" ""$SCRIPT_DIR/pipeline.json"" gemini)"""
+src/main/browser/run.sh,97,call,src/main/browser/claude/place_artifact.py,Y,"reduce step ""place_${unit//-/_}"" ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/claude/place_artifact.py"" --unit ""$un"
+src/main/browser/run.sh,117,call,src/main/browser/claude/validate.sh,Y,"map step_if ""$has_api"" ""where claude's API captures stand"" validate ""$SCRIPT_DIR/claude/validate.sh"" --api-capture ""$roo"
+src/main/browser/run.sh,119,call,src/main/browser/gemini/validate.sh,Y,"map step_if ""$has_dom"" ""where gemini's DOM captures stand"" validate_gemini ""$SCRIPT_DIR/gemini/validate.sh"" --dom-captur"
+src/main/browser/run.sh,121,call,src/main/browser/claude/validate_artifact.sh,Y,"map step_if ""$has_doc"" ""where claude's Doc versions stand"" validate_doc ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit"
+src/main/browser/run.sh,123,call,src/main/browser/claude/validate_artifact.sh,Y,"map step_if ""$has_page"" ""where claude's page versions stand"" validate_page ""$SCRIPT_DIR/claude/validate_artifact.sh"" --u"
+src/main/browser/run.sh,128,call,src/main/browser/claude/render.py,Y,"""$SCRIPT_DIR/claude/render.py"" --api-capture ""$root"""
+src/main/browser/run.sh,130,call,src/main/browser/gemini/render.py,Y,"""$SCRIPT_DIR/gemini/render.py"" --dom-capture ""$dom_root"""
+src/main/browser/run.sh,146,call,src/main/browser/gemini/project_markdown.py,Y,"""$SCRIPT_DIR/gemini/project_markdown.py"" --dom-capture ""$dom_root"""
+src/main/browser/run.sh,150,call,src/main/browser/claude/place_artifact.py,Y,"""$SCRIPT_DIR/claude/place_artifact.py"" --unit version --input ""$doc_root"""
+src/main/browser/run.sh,153,call,src/main/browser/claude/place_artifact.py,Y,"""$SCRIPT_DIR/claude/place_artifact.py"" --unit live --input ""$page_root"""
+src/main/browser/run.sh,160,call,src/main/browser/audit.py,Y,"reduce step_ok audit     ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/audit.py"""
+src/main/browser/run.sh,180,path_str,src/main/browser/pipeline.json,Y,"doc_root=""$(tier_path ""$(store_input ""$SCRIPT_DIR/pipeline.json"" claude version)"")"""
+src/main/browser/run.sh,181,path_str,src/main/browser/pipeline.json,Y,"page_root=""$(tier_path ""$(store_input ""$SCRIPT_DIR/pipeline.json"" claude live)"")"""
+src/main/browser/run.sh,182,path_str,src/main/browser,Y,"if [[ -n ""$capture_dir"" ]]; then"
+src/main/browser/run.sh,183,path_str,src/main/browser,Y,"if [[ -f ""$capture_dir"" ]]; then"
+src/main/browser/run.sh,184,path_str,src/main/browser,Y,"capture_dir=""$(cd ""$(dirname ""$capture_dir"")"" && pwd)/$(basename ""$capture_dir"")"""
+src/main/browser/run.sh,186,path_str,src/main/browser,Y,"capture_dir=""$(cd ""$capture_dir"" && pwd)"""
+src/main/browser/run.sh,188,path_str,src/main/browser,Y,"if [[ -d ""$doc_root"" && ""$capture_dir"" == ""$(cd ""$doc_root"" && pwd)""/* ]]; then"
+src/main/browser/run.sh,189,path_str,src/main/browser,Y,"run_one_doc ""$capture_dir"""
+src/main/browser/run.sh,190,path_str,src/main/browser,Y,"elif [[ -d ""$page_root"" && ""$capture_dir"" == ""$(cd ""$page_root"" && pwd)""/* ]]; then"
+src/main/browser/run.sh,191,path_str,src/main/browser,Y,"run_one_page ""$capture_dir"""
+src/main/browser/run.sh,196,path_str,src/main/browser,Y,"if [[ -d ""$root"" && ""$capture_dir"" == ""$(cd ""$root"" && pwd)""/* ]]; then"
+src/main/browser/run.sh,197,call,src/main/browser/claude/validate_artifact.sh,Y,"map step ""validate_${unit//-/_}"" ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit ""$unit"" --version ""$capture_dir"""
+src/main/browser/run.sh,197,call,src/main/browser,Y,"map step ""validate_${unit//-/_}"" ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit ""$unit"" --version ""$capture_dir"""
+src/main/browser/run.sh,201,path_str,src/main/browser,Y,"run_one ""$capture_dir"""
+src/main/browser/run.sh,206,path_str,src/main/browser/pipeline.json,Y,"api_root=""$(resolve_input ""$input_root"" ""$SCRIPT_DIR/pipeline.json"" claude)"""
+src/main/browser/run.sh,207,path_str,src/main/browser/pipeline.json,Y,"dom_root=""$(resolve_input ""$input_root"" ""$SCRIPT_DIR/pipeline.json"" gemini)"""
 src/main/cli/README.md,3,doc,src/main/cli/cli.py,Y,This directory IS the terminal surface (machinery: `src/main/cli/cli.py`; launcher: the root
 src/main/cli/README.md,7,doc,src/main/cli/browser,Y,"`ls src/main/cli/browser/` is its verb list, and what a verb accepts is"
 src/main/cli/README.md,8,doc,src/main/cli/browser/capture.json,Y,"`cat src/main/cli/browser/capture.json` — no parser, no column headers, no join."
@@ -1026,7 +1027,7 @@ src/main/cli/agent/pull.json,26,path_str,rsc/naming/checkout_paths.csv,Y,"""rsc/
 src/main/cli/agent/transport.py,24,comment,rsc/provider/providers.csv,Y,The registry (rsc/provider/providers.csv) declares a provider; the adapter's
 src/main/cli/agent/transport.py,99,comment,rsc/naming/checkout_paths.csv,Y,"rsc/naming/checkout_paths.csv declares them, ~ read as this machine's home (issues/1058)."
 src/main/cli/browser/account.py,276,comment,src/main/browser/pipeline.json,Y,(src/main/browser/pipeline.json) whose unit is called so - the one home of its address.
-src/main/cli/browser/browser.json,100,path_str,src/main/cli/browser/browser.sh,Y,"""target"": ""src/main/cli/browser/browser.sh"","
+src/main/cli/browser/browser.json,101,path_str,src/main/cli/browser/browser.sh,Y,"""target"": ""src/main/cli/browser/browser.sh"","
 src/main/cli/browser/browser.sh,30,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/cli/browser/browser.sh,32,comment,src/main/cli/parse_argv.sh,Y,# shellcheck source=src/main/cli/parse_argv.sh
 src/main/cli/browser/browser.sh,34,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
@@ -1112,9 +1113,9 @@ src/main/cli/layout/layout.json,23,path_str,rsc/layout.csv,Y,"""rsc/layout.csv""
 src/main/cli/layout/layout.py,2,comment,rsc/layout.csv,Y,"layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.csv declares them"
 src/main/cli/layout/layout.py,8,comment,rsc/layout.csv,Y,"rsc/layout.csv is the layout's one home: a row per directory (or file), its tier, what it holds and"
 src/main/cli/layout/layout.py,140,comment,rsc/layout.csv,Y,Whether a repo-relative path stands where rsc/layout.csv says: each of its leading entries that
-src/main/cli/library/library.json,61,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
-src/main/cli/library/library.json,86,path_str,rsc/sandbox/sandbox.json,Y,"""rsc/sandbox/sandbox.json"","
-src/main/cli/library/library.json,87,path_str,rsc/naming/sandbox_upload_names.csv,Y,"""rsc/naming/sandbox_upload_names.csv"","
+src/main/cli/library/library.json,62,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
+src/main/cli/library/library.json,87,path_str,rsc/sandbox/sandbox.json,Y,"""rsc/sandbox/sandbox.json"","
+src/main/cli/library/library.json,88,path_str,rsc/naming/sandbox_upload_names.csv,Y,"""rsc/naming/sandbox_upload_names.csv"","
 src/main/cli/library/library.py,48,comment,rsc/naming/library_dir_vintages.csv,Y,rsc/naming/library_dir_vintages.csv.
 src/main/cli/library/rerun.py,124,comment,rsc/sandbox/sandbox.json,Y,What differs between two makings of a file beyond the latitude rsc/sandbox/sandbox.json
 src/main/cli/mcp/derive.json,8,path_str,src/main/mcp/derivation.json,Y,"""src/main/mcp/derivation.json"","
@@ -1508,7 +1509,7 @@ src/test/dev/check/pipeline.py,103,comment,rsc/cache_io.csv,Y,"The declared cach
 src/test/dev/check/pipeline.py,175,comment,src/main/export/accumulate.py,Y,The shared accumulate operation (src/main/export/accumulate.py) obeys
 src/test/dev/check/pipeline.py,176,comment,rsc/CALCULUS.md,Y,the contract rsc/CALCULUS.md states: deposit iff
 src/test/dev/check/pipeline.py,1255,comment,src/main/cli/browser/claude/doc.py,Y,"A captured Doc version as src/main/cli/browser/claude/doc.py writes it: the read answer, the"
-src/test/dev/check/pipeline.py,1473,comment,src/main/cli/browser/claude/page.py,Y,A captured page version as src/main/cli/browser/claude/page.py writes it: the open request's
+src/test/dev/check/pipeline.py,1528,comment,src/main/cli/browser/claude/page.py,Y,A captured page version as src/main/cli/browser/claude/page.py writes it: the open request's
 src/test/dev/check/pipeline.py,19,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/browser', 'src/main/export', 'src/main/agent'], says=("
 src/test/dev/check/pipeline.py,19,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/browser', 'src/main/export', 'src/main/agent'], says=("
 src/test/dev/check/pipeline.py,19,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/browser', 'src/main/export', 'src/main/agent'], says=("
@@ -1582,50 +1583,55 @@ src/test/dev/check/pipeline.py,1371,path_str,src/main/cli/library/library.py,Y,"
 src/test/dev/check/pipeline.py,1425,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/cli/pipeline/collate.json', 'src/main/folder.py'])"
 src/test/dev/check/pipeline.py,1425,path_str,src/main/cli/pipeline/collate.json,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/cli/pipeline/collate.json', 'src/main/folder.py'])"
 src/test/dev/check/pipeline.py,1425,path_str,src/main/folder.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/cli/pipeline/collate.json', 'src/main/folder.py'])"
-src/test/dev/check/pipeline.py,1485,path_str,src/main/browser/pipeline.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
-src/test/dev/check/pipeline.py,1485,path_str,src/main/corpus.py,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
-src/test/dev/check/pipeline.py,1485,path_str,src/main/cli/browser/promote.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
-src/test/dev/check/pipeline.py,1523,path_str,rsc/schema/browser/claude/openResponse,Y,"False, 'rsc/schema/browser/claude/openResponse holds no version', check='page.open_response_judged')"
-src/test/dev/check/pipeline.py,1512,path_str,src/main/browser/claude,Y,"@check(tier='code', says=('page.open_response_judged',), on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
-src/test/dev/check/pipeline.py,1512,path_str,rsc/schema/browser/claude,Y,"@check(tier='code', says=('page.open_response_judged',), on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
-src/test/dev/check/pipeline.py,1541,path_str,src/main/cli/library/library.py,Y,"@check(tier='code', says=('library.folder_named_as_its_channel_file',), on=['src/main/cli/library/library.py', 'src/main"
-src/test/dev/check/pipeline.py,1541,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', says=('library.folder_named_as_its_channel_file',), on=['src/main/cli/library/library.py', 'src/main"
-src/test/dev/check/pipeline.py,1562,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])"
-src/test/dev/check/pipeline.py,1598,path_str,src/main/cli/browser/claude/api.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
-src/test/dev/check/pipeline.py,1598,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
-src/test/dev/check/pipeline.py,1598,path_str,src/main/validate.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
-src/test/dev/check/pipeline.py,1598,path_str,rsc/schema/browser/claude,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
-src/test/dev/check/pipeline.py,1691,path_str,src/main/corpus.py,Y,"@check(tier='code', says=('promote.id_takes_each_unit_of_its_id',), on=['src/main/corpus.py'])"
-src/test/dev/check/pipeline.py,1727,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('browser.capture_ends_counting_files_not_fetched',), on=['src/main/cli/browser/capture.py'])"
-src/test/dev/check/pipeline.py,1755,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('browser.capture_ends_counting_versions_asked',), on=['src/main/cli/browser/capture.py'])"
-src/test/dev/check/pipeline.py,1784,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_takes_only_its_own_download',), on=['src/main/safari.py'])"
-src/test/dev/check/pipeline.py,1820,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
-src/test/dev/check/pipeline.py,1820,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/page_declaration.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/compare_sources.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/frontier.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/present_corpus.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/rekey_chats.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/corpus_shape.sh,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1935,path_str,src/main/compare_pages.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
-src/test/dev/check/pipeline.py,1976,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,1976,path_str,src/main/browser/run.sh,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,1976,path_str,src/main/cli/library/library.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,2088,path_str,src/main/cli/library/publish.py,Y,on=['src/main/cli/library/publish.py'])
-src/test/dev/check/pipeline.py,2121,path_str,src/main/cli/library/publish.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,2121,path_str,src/main/cli/browser/capture.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,2121,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,2279,path_str,src/main/cli/library/revision.py,Y,on=['src/main/cli/library/revision.py'])
-src/test/dev/check/pipeline.py,2310,path_str,src/main/cli/library/revision.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
-src/test/dev/check/pipeline.py,2310,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
-src/test/dev/check/pipeline.py,2310,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
+src/test/dev/check/pipeline.py,1471,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py',"
+src/test/dev/check/pipeline.py,1471,path_str,src/main/browser/run.sh,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py',"
+src/test/dev/check/pipeline.py,1471,path_str,src/main/cli/library/library.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py',"
+src/test/dev/check/pipeline.py,1472,path_str,src/main/cli/browser/account.py,Y,"'src/main/cli/browser/account.py', 'src/main/cli/pipeline/collate.json'])"
+src/test/dev/check/pipeline.py,1472,path_str,src/main/cli/pipeline/collate.json,Y,"'src/main/cli/browser/account.py', 'src/main/cli/pipeline/collate.json'])"
+src/test/dev/check/pipeline.py,1540,path_str,src/main/browser/pipeline.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
+src/test/dev/check/pipeline.py,1540,path_str,src/main/corpus.py,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
+src/test/dev/check/pipeline.py,1540,path_str,src/main/cli/browser/promote.json,Y,"on=['src/main/browser/pipeline.json', 'src/main/corpus.py', 'src/main/cli/browser/promote.json'])"
+src/test/dev/check/pipeline.py,1578,path_str,rsc/schema/browser/claude/openResponse,Y,"False, 'rsc/schema/browser/claude/openResponse holds no version', check='page.open_response_judged')"
+src/test/dev/check/pipeline.py,1567,path_str,src/main/browser/claude,Y,"@check(tier='code', says=('page.open_response_judged',), on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
+src/test/dev/check/pipeline.py,1567,path_str,rsc/schema/browser/claude,Y,"@check(tier='code', says=('page.open_response_judged',), on=['src/main/browser/claude', 'rsc/schema/browser/claude'])"
+src/test/dev/check/pipeline.py,1596,path_str,src/main/cli/library/library.py,Y,"@check(tier='code', says=('library.folder_named_as_its_channel_file',), on=['src/main/cli/library/library.py', 'src/main"
+src/test/dev/check/pipeline.py,1596,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', says=('library.folder_named_as_its_channel_file',), on=['src/main/cli/library/library.py', 'src/main"
+src/test/dev/check/pipeline.py,1617,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_overwrites_no_file',), on=['src/main/cli/browser/claude/api.py'])"
+src/test/dev/check/pipeline.py,1653,path_str,src/main/cli/browser/claude/api.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
+src/test/dev/check/pipeline.py,1653,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
+src/test/dev/check/pipeline.py,1653,path_str,src/main/validate.py,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
+src/test/dev/check/pipeline.py,1653,path_str,rsc/schema/browser/claude,Y,"on=['src/main/cli/browser/claude/api.py', 'src/main/cli/library/library.py', 'src/main/validate.py', 'rsc/schema/browser"
+src/test/dev/check/pipeline.py,1746,path_str,src/main/corpus.py,Y,"@check(tier='code', says=('promote.id_takes_each_unit_of_its_id',), on=['src/main/corpus.py'])"
+src/test/dev/check/pipeline.py,1782,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('browser.capture_ends_counting_files_not_fetched',), on=['src/main/cli/browser/capture.py'])"
+src/test/dev/check/pipeline.py,1810,path_str,src/main/cli/browser/capture.py,Y,"@check(tier='code', says=('browser.capture_ends_counting_versions_asked',), on=['src/main/cli/browser/capture.py'])"
+src/test/dev/check/pipeline.py,1839,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_takes_only_its_own_download',), on=['src/main/safari.py'])"
+src/test/dev/check/pipeline.py,1875,path_str,src/main/safari.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
+src/test/dev/check/pipeline.py,1875,path_str,src/main/cli/browser/claude/api.py,Y,"@check(tier='code', says=('browser.capture_says_a_refusal', 'browser.capture_records_a_refusal'), on=['src/main/safari.p"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/page_declaration.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/project_markdown.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/compare_sources.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/frontier.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/present_corpus.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/rekey_chats.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/corpus_shape.sh,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,1990,path_str,src/main/compare_pages.py,Y,"@check(tier='code', on=['src/main/markdown_projection.py', 'src/main/page_declaration.py', 'src/main/browser', 'src/main"
+src/test/dev/check/pipeline.py,2031,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,2031,path_str,src/main/browser/run.sh,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,2031,path_str,src/main/cli/library/library.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,2143,path_str,src/main/cli/library/publish.py,Y,on=['src/main/cli/library/publish.py'])
+src/test/dev/check/pipeline.py,2176,path_str,src/main/cli/library/publish.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,2176,path_str,src/main/cli/browser/capture.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,2176,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,2334,path_str,src/main/cli/library/revision.py,Y,on=['src/main/cli/library/revision.py'])
+src/test/dev/check/pipeline.py,2365,path_str,src/main/cli/library/revision.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
+src/test/dev/check/pipeline.py,2365,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
+src/test/dev/check/pipeline.py,2365,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
 src/test/dev/check/pipeline.py,1301,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
-src/test/dev/check/pipeline.py,1508,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
+src/test/dev/check/pipeline.py,1563,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
 src/test/dev/check/pipeline.py,774,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py reads no stage beside the store, or no file the library lacks ({e})', check='browser.c"
 src/test/dev/check/pipeline.py,848,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py reads no held version of a page ({e})', check='browser.page_standing_offers_capture')"
 src/test/dev/check/pipeline.py,1231,path_str,src/main/cli/browser/account.py,Y,"f'src/main/cli/browser/account.py offers no Doc a capture ({e})', check='browser.doc_standing_offers_capture')"

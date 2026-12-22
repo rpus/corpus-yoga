@@ -278,6 +278,13 @@ def declared_store(unit: str) -> Path:
     return Path(next(s['input'] for s in stores if s['unit'] == unit)).relative_to('data/input')
 
 
+def file_units() -> list[str]:
+    """The units of claude's stores in the browser pipeline's declaration whose glob selects files,
+    each held as <store>/<conversation uuid>/<file> - one per kind of file a conversation exchanged."""
+    stores = json.loads((REPO / 'src' / 'main' / 'browser' / 'pipeline.json').read_text())['provider']['claude']
+    return [s['unit'] for s in stores if s.get('input_glob') == '*/*']
+
+
 PLACES = {'doc': declared_store('version'), 'page': declared_store('live')}
 
 
