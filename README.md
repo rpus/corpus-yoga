@@ -86,7 +86,7 @@ Inputs are typed `data/input/<provider>/<channel>/<capture>/` — providers `cla
 each claude.ai Doc, which the browser pipeline judges beside the API captures, and whose collate
 copies each version to
 `data/output/claude/chat/exported-doc/<chat>/<doc uuid>/<version>/`, the folder of the
-chat that minted the Doc, named as its folder under `downloaded/` is, and beside the versions
+chat that minted the Doc, named for its place in the corpus, and beside the versions
 writes each earlier revision of the Doc's tabs at `rebuilt/<tab name>-v<n>.md`, n the revision
 the Claude Docs connector gave it, where the chat's connector calls replay to it, and names one
 they cannot vouch for - an edit made in the Doc's editor among them - at that path with
@@ -100,8 +100,8 @@ the held session one of whose `Artifact` results says it published the page; `gi
 `~/.claude/projects` — sessions arrive via `corpus-yoga agent capture` through the
 prefix-gated store.
 
-Git carries machinery only. The corpus - conversation text, the downloaded
-artifact libraries, titles, readings - has one home, `data/`; `cache/`, `data/`, `ext/`,
+Git carries machinery only. The corpus - conversation text, the files a
+conversation exchanged, titles, readings - has one home, `data/`; `cache/`, `data/`, `ext/`,
 `fetch/`, `logs/`, `pycache/`, `stage/`, `tmp/` and `machine-name.txt` are ignored and track nothing, so neither a corpus
 datum nor a machine fact (a username, a home path) is representable in a commit,
 and `corpus-yoga test run` holds both facts over every tracked file (L2). The history is

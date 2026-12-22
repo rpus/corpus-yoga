@@ -42,7 +42,7 @@ import facts
 from markdown_projection import corpus_index, turn_seq  # the format authority owns the parsers
 from page_declaration import declared_of, turn_instants  # the one reading of what a conversation declares and when its turns were (issues/1000, issues/1007)
 from word_freq_literal import words_from, filtered, tables  # one tokenizer for both presenters
-from library import LIBRARY as DOWNLOADED_DIR  # the artifact library, one authority (issues/421)
+from library import OUTPUT  # data/output/claude, whose chat folders the tooltip lists (issues/1315)
 
 REPO = tier.REPO
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -176,7 +176,7 @@ def main() -> int:
     write_table(out_dir, 'data-spans',
                 {'columns': ['chat', 'from', 'to', 'messages'], 'rows': span_rows}, html)
 
-    files_json = run_helper(CHAT_PIPELINE / 'files_from_downloaded.py', [str(DOWNLOADED_DIR), str(out_dir / 'data-chats.json')])
+    files_json = run_helper(CHAT_PIPELINE / 'files_from_output.py', [str(OUTPUT / 'chat'), str(out_dir / 'data-chats.json')])
     write_table(out_dir, 'data-files', json.loads(files_json), html)
 
     # columnarise each sub-table into the template's {columns, rows} shape —

@@ -125,10 +125,6 @@ def audit_gemini(captures_dir: Path, projection_dir: Path | None = None) -> tupl
 
 
 def main():
-    # The one thing an unmigrated machine needs this face to say (issues/421): the
-    # library's stated move — bare `corpus-yoga browser` is where a tester looks first.
-    from library import migration_note
-    migration_note()
     shape, found = audit(tier.DATA / 'input', tier.DATA / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations')
     facts.say(shape)
     return 1 if found else 0

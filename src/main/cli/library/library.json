@@ -1,5 +1,5 @@
 {
-  "summary": "the files Claude handed over in claude.ai conversations, as the held records name them, against what holds them - the files a capture fetched, in the stores under data/input/claude/chat - uploaded-file, presented-file and download-refusal - or in the stage awaiting the promote, and the artifact library data/output/artifacts/claude/chat/downloaded - each conversation lacking a file, in one line, with the capture that fetches what it lacks and the rebuild that remakes what the record rebuilds under data/output/claude; with --id, one conversation's lacking revisions, each with its address and each name read for it, and the files identified as a rebuilt revision by their bytes",
+  "summary": "the files Claude handed over in claude.ai conversations, as the held records name them, against what holds them - the files a capture fetched, in the stores under data/input/claude/chat - uploaded-file, presented-file and download-refusal - or in the stage awaiting the promote - each conversation lacking a file, in one line, with the capture that fetches what it lacks and the rebuild that remakes what the record rebuilds under data/output/claude; with --id, one conversation's lacking revisions, each with its address and each name read for it, and the files identified as a rebuilt revision by their bytes",
   "standing": true,
   "explanation": {
     "library": "the library whole - how many of the files handed over it holds by name, and how many revisions were handed over in how many conversations",
@@ -71,7 +71,6 @@
   ],
   "r": [
     "data/input/claude/chat",
-    "data/output/artifacts/claude/chat/downloaded",
     "fetch/claude/chat/listing.json",
     "data/input/claude/code/machine-transport",
     "data/input/claude/code/published-page",
@@ -81,8 +80,7 @@
     "stage/data/input/claude/chat/download-refusal",
     "stage/data/input/claude/code/download-refusal",
     "fetch/claude/artifact/listing.json",
-    "data/output/claude/chat/rebuilt",
-    "data/output/claude/code/rebuilt",
+    "data/output/claude",
     "data/output/markdown",
     "rsc/sandbox/sandbox.json",
     "rsc/naming/sandbox_upload_names.csv",

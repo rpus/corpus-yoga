@@ -67,8 +67,6 @@ run_one() {
   # the four-component snapshot
   map step archive_components "$REPO_DIR/src/run_python_script.sh" \
     "$SCRIPT_DIR/archive_components.py" --export "$batch"
-  map step extract_files      "$SCRIPT_DIR/extract_files.sh" --export "$batch"
-  map step extract_heredocs   "$SCRIPT_DIR/extract_heredocs.sh" --export "$batch"
   # atomise_bulk: split the bulk array into verbatim per-conversation json/ pieces
   # (validated vs the Conversation definition)
   map step atomise_bulk       "$REPO_DIR/src/run_python_script.sh" \
@@ -87,7 +85,7 @@ collate_head() {
 }
 
 # collate_one: one batch read against what else the corpus holds - the paid indexing captures
-# and downloaded artifacts, the live captures - so a batch's result here depends on the rest.
+# and the chat folders under data/output/claude/chat, the live captures - so a batch's result here depends on the rest.
 collate_one() {
   local batch="${1%/}"
   local have_captures="0"
@@ -100,8 +98,6 @@ collate_one() {
   # single-source data/output/indexing/ (refreshed deliberately by `corpus-yoga indexing
   # capture`), which present reads. Nothing paid runs on every export.
   reduce step present            "$SCRIPT_DIR/present.sh" --export "$batch"
-  # audit_files: the batch's files against the presentation's tables, which present writes
-  reduce step audit_files        "$SCRIPT_DIR/audit_files.sh" --export "$batch"
   # compare_sources: the append-only invariant across export surfaces (issues/535, the
   # dev gate's former cross_sources check, spoken here once): a conversation in
   # both a bulk export and the live captures projects to identical turns, or the

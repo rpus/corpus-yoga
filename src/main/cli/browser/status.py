@@ -12,7 +12,6 @@ import corpus
 import facts
 import audit as capture_audit
 import account  # this file's sibling
-from library import migration_note
 
 REPO = tier.REPO
 
@@ -30,7 +29,6 @@ class Status(capture_audit.Audit):
 
 
 def main() -> int:
-    migration_note()
     shape, found = capture_audit.audit(tier.DATA / 'input', tier.DATA / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations')
     accounts = {provider: account.account(provider, account.record(provider)) for provider in ('claude', 'gemini')}
     report = corpus.report_facts('browser')

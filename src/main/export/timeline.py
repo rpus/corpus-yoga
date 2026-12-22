@@ -13,7 +13,6 @@ Usage:
   src/run_python_script.sh src/main/export/timeline.py <conversations.json> --table chats
     --table chats            -> {columns:[chat,name,dormant_from,uuid], rows:[...]}  (data-chats)
     --table spans            -> {columns:[chat,from,to,messages],  rows:[...]}   (data-spans)
-    --table local-resources  -> {columns:[chat,file,mime_type],    rows:[...]}   (data-local-resources)
     --table chat-list         -> "<n>: <name>" lines (stdin for the inference API)
 """
 import argparse
@@ -25,9 +24,6 @@ import tier  # the repository root, which corpus-yoga hands every run (issues/11
 
 REPO = tier.REPO
 
-OUTPUTS_PREFIX = '/mnt/user-data/outputs/'
-
-
 def _trim(ts):
     """Drop sub-second precision: '…:19.633978Z' -> '…:19Z' (matches the old jq sub())."""
     return re.sub(r'\.[0-9]+Z$', 'Z', ts) if ts else ts
@@ -35,7 +31,7 @@ def _trim(ts):
 
 def chats(order):
     # uuid is the conversation's durable identity — the join key to the uuid8-keyed
-    # stores (data/output/artifacts/claude/chat/downloaded/, inferred tables); chat is only its CURRENT
+    # folders (data/output/claude/chat/<kind>/, inferred tables); chat is only its CURRENT
     # ordinal in this batch. source/channel are constant here by CONSTRUCTION: a
     # batch is a claude.ai bulk export, so every row is claude × chat — stated
     # explicitly so the dashboard never has to guess provider from the id shape
@@ -64,22 +60,6 @@ def spans(order):
             'rows': [[s['chat'], s['from'], s['to'], s['messages']] for s in merged]}
 
 
-def local_resources(order):
-    rows = set()
-    for n, _, c in order:
-        for m in c['chat_messages']:
-            for blk in m.get('content', []):
-                if blk.get('type') != 'tool_result':
-                    continue
-                for item in (blk.get('content') or []):
-                    if isinstance(item, dict) and item.get('type') == 'local_resource':
-                        fp = item.get('file_path', '')
-                        if fp.startswith(OUTPUTS_PREFIX):
-                            fp = fp[len(OUTPUTS_PREFIX):]
-                        rows.add((n, fp, item.get('mime_type')))
-    return {'columns': ['chat', 'file', 'mime_type'], 'rows': [list(r) for r in sorted(rows)]}
-
-
 def chat_list(order):
     return '\n'.join(f'{n}: {c["name"]}' for n, _, c in order)
 
@@ -89,7 +69,7 @@ def main():
     ap.add_argument('conversations',
                     help='a bulk export conversations.json OR an atomised json/ dir')
     ap.add_argument('--table', required=True,
-                    choices=['chats', 'spans', 'local-resources', 'chat-list'])
+                    choices=['chats', 'spans', 'chat-list'])
     args = ap.parse_args()
 
     order = ordered(load_convs(args.conversations))
@@ -97,7 +77,7 @@ def main():
     if args.table == 'chat-list':
         print(chat_list(order))
     else:
-        fn = {'chats': chats, 'spans': spans, 'local-resources': local_resources}[args.table]
+        fn = {'chats': chats, 'spans': spans}[args.table]
         print(json.dumps(fn(order), ensure_ascii=False))
 
 

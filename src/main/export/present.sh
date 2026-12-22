@@ -16,24 +16,22 @@ TEMPLATE="$REPO_DIR/rsc/site/index.template.html"
 WORD_FREQ_SCRIPT="$REPO_DIR/src/main/word_freq_literal.py"
 FORMAT_TABLE_SCRIPT="$REPO_DIR/src/main/format_table.py"
 TIMELINE_SCRIPT="$SCRIPT_DIR/timeline.py"
-CHECK_HARVESTED_SCRIPT="$SCRIPT_DIR/check_harvested.py"
-FILES_FROM_DOWNLOADED_SCRIPT="$SCRIPT_DIR/files_from_downloaded.py"
-DOWNLOADED_DIR="$DATA_DIR/output/artifacts/claude/chat/downloaded"
+FILES_FROM_OUTPUT_SCRIPT="$SCRIPT_DIR/files_from_output.py"
+CHAT_OUTPUT_DIR="$DATA_DIR/output/claude/chat"
 
 # ── jq snippets ───────────────────────────────────────────────────────────────
 
-# The conversation-keyed tables (data-chats, data-spans, data-local-resources) and the inference
+# The conversation-keyed tables (data-chats, data-spans) and the inference
 # chat list all come from timeline.py, which derives `chat` from the one canonical ordering in
 # markdown_projection.ordered() (created_at order, 1-based). present.sh only orchestrates and
 # columnarises; the ordering/numbering lives in one place, shared with the atomised json/ names.
 timeline() { "$REPO_DIR/src/run_python_script.sh" "$TIMELINE_SCRIPT" "$1" --table "$2"; }
 
-# Tooltip: files sourced from data/output/artifacts/claude/chat/downloaded/ — pre-curated and
-# path-consistent. local_resource paths (what Claude reported) are unreliable.
-# The library is uuid8-keyed (identity); data-chats.json ($1) supplies the
-# uuid → current-ordinal join for this batch's presentation.
-files_from_downloaded() {
-  "$REPO_DIR/src/run_python_script.sh" "$FILES_FROM_DOWNLOADED_SCRIPT" "$DOWNLOADED_DIR" "$1"
+# Tooltip: each file data/output/claude/chat holds for a chat, every folder beneath it alike; each
+# chat's folder is uuid8-keyed (identity), and data-chats.json ($1) supplies the uuid to
+# current-ordinal join for this batch's presentation.
+files_from_output() {
+  "$REPO_DIR/src/run_python_script.sh" "$FILES_FROM_OUTPUT_SCRIPT" "$CHAT_OUTPUT_DIR" "$1"
 }
 
 jq_literal() { jq '{
@@ -123,18 +121,11 @@ present_export() {
     printf '%s\n' "$json" > "$out_dir/data-spans.json"
     echo "  ✓ data-spans"
 
-    # data-files (tooltip): sourced from data/output/artifacts/claude/chat/downloaded/
-    json="$(files_from_downloaded "$out_dir/data-chats.json" | format_table)"
+    # data-files (tooltip): each file data/output/claude/chat holds for a chat
+    json="$(files_from_output "$out_dir/data-chats.json" | format_table)"
     inject "$out" "data-files" "$json"
     printf '%s\n' "$json" > "$out_dir/data-files.json"
     echo "  ✓ data-files"
-
-    # data-local-resources: local_resource records from conversations.json,
-    # with mime_type. Not in the tooltip; used by check_harvested for harvest
-    # reporting and binary file classification.
-    json="$(timeline "$conv" local-resources | format_table)"
-    printf '%s\n' "$json" > "$out_dir/data-local-resources.json"
-    "$REPO_DIR/src/run_python_script.sh" "$CHECK_HARVESTED_SCRIPT" "$name"
 
     # data-literal-words: word frequency (Python) then columnarise (jq)
     if [[ -f "$WORD_FREQ_SCRIPT" ]]; then
