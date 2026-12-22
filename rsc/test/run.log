@@ -203,9 +203,9 @@ check_doc_revisions_replayed: |
   ✓ doc.revision_replayed_from_its_minting_chat
   ✓ doc.revision_unvouched_named_uncapturable
 
-check_doc_revisions_rebuilt: |
-  ✓ doc.revision_rebuilt_in_its_chat_folder
-  ✓ doc.status_offers_rebuild_then_nothing
+check_doc_revisions_placed: |
+  ✓ doc.revision_placed_beside_its_held_versions
+  ✓ doc.status_offers_collate_then_nothing
 
 check_missing_requirement: |
   ✓ status.missing_requirement_offers_satisfy
@@ -1004,7 +1004,7 @@ stages:
     failures: 0
     tier: code
     line: "202"
-  check_doc_revisions_rebuilt:
+  check_doc_revisions_placed:
     passes: 2
     failures: 0
     tier: code

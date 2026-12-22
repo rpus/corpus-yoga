@@ -33,7 +33,9 @@ from pathlib import Path
 from markdown_it import MarkdownIt
 
 import facts
+import held
 import library
+import spell
 import tier
 
 PARSER = MarkdownIt('commonmark').enable('table').enable('strikethrough')
@@ -375,9 +377,10 @@ class Replay:
 
 @dataclass(frozen=True)
 class Owed:
-    """One earlier revision of a held Doc's tab: the chat that minted the Doc, the name it is held
-    under, and its text where the replay vouches for it, else why not."""
+    """One earlier revision of a held Doc's tab: the chat that minted the Doc, the Doc, the name it
+    is held under, and its text where the replay vouches for it, else why not."""
     chat: str
+    doc: str
     title: str
     own: str
     text: str | None
@@ -451,9 +454,9 @@ def owed(captures: Path = library.CAPTURES, exports: Path = library.EXPORTS, sto
             for n in range(1, revision):
                 own = library.revision_name(name, n)
                 if broken is None or n < broken[0]:
-                    out.append(Owed(chat['uuid'], chat.get('name') or '', own, tab.revisions.get(n) if tab else None, None))
+                    out.append(Owed(chat['uuid'], doc, chat.get('name') or '', own, tab.revisions.get(n) if tab else None, None))
                 else:
-                    out.append(Owed(chat['uuid'], chat.get('name') or '', own, None, broken[1]))
+                    out.append(Owed(chat['uuid'], doc, chat.get('name') or '', own, None, broken[1]))
     return out
 
 
@@ -465,23 +468,50 @@ def kept_by_chat(owing: list[Owed]) -> dict[str, frozenset[str]]:
     return {chat: frozenset(paths) for chat, paths in out.items()}
 
 
-def rebuilds(owing: list[Owed], dressing: dict[str, str], output: Path = library.OUTPUT) -> dict[Path, str]:
-    """Each revision owed, with what the rebuild writes for it in its minting chat's folder: its
-    text at rebuilt/<chat>/<own> where the replay vouches for it, else why not, at that path with
-    .error.txt appended."""
-    return {library.rebuilt_at(output, 'chat', owe.chat, owe.own, owe.text, dressing): owe.text if owe.text is not None else f'{owe.why}\n'
+def placed_root(output: Path = library.OUTPUT) -> Path:
+    """Where pipeline collate places the held Doc versions under output: the store's address under
+    data/input, less the provider output already names."""
+    import account
+    return output.joinpath(*account.declared_store('version').parts[1:])
+
+
+def placed_at(owe: Owed, dressing: dict[str, str], root: Path) -> Path:
+    """Where a revision stands beside its Doc's held versions: <chat folder>/<doc uuid>/rebuilt/<own>
+    where the replay vouches for it, else that path with .error.txt appended."""
+    path = library.canonical_dir(owe.chat, dressing.get(owe.chat, ''), root) / owe.doc / library.REBUILT / owe.own
+    return path if owe.text is not None else path.with_name(path.name + library.ERROR)
+
+
+def placed(owing: list[Owed], dressing: dict[str, str], root: Path) -> dict[str, bytes]:
+    """Each revision owed, by its path under root, with what pipeline collate places there: its text
+    where the replay vouches for it, else why not."""
+    return {placed_at(owe, dressing, root).relative_to(root).as_posix(): (owe.text if owe.text is not None else f'{owe.why}\n').encode()
             for owe in owing}
 
 
+def collate_act(owing: list[Owed], dressing: dict[str, str], output: Path = library.OUTPUT) -> facts.Would | None:
+    """The collate over each Doc's rebuilt folder whose files would change: how many revisions are
+    not standing, and how many stand with other bytes."""
+    root = placed_root(output)
+    changes: dict[str, dict[str, int]] = {}
+    for name, body in sorted(placed(owing, dressing, root).items()):
+        path = root / name
+        change = facts.phrase('not standing') if not path.is_file() else facts.phrase('other bytes') if path.read_bytes() != body else None
+        if change is not None:
+            said = changes.setdefault(held.shown(path.parent), {})
+            said[change] = said.get(change, 0) + 1
+    return facts.Would(spell.line('pipeline', 'collate'), changes) if changes else None
+
+
 def standing(owing: list[Owed], dressing: dict[str, str], output: Path = library.OUTPUT) -> dict[str, str]:
-    """Each minting chat's earlier Doc revisions in one line: how many stand in the rebuild's
-    folder, how many of those the replay vouches for, and how many it cannot."""
+    """Each minting chat's earlier Doc revisions in one line: how many stand beside their Doc's held
+    versions, how many of those the replay vouches for, and how many it cannot."""
     lines: dict[str, str] = {}
     by_chat: dict[str, list[Owed]] = {}
     for owe in owing:
         by_chat.setdefault(owe.chat, []).append(owe)
     for chat, owes in sorted(by_chat.items()):
-        stands = [owe for owe in owes if library.rebuilt_at(output, 'chat', owe.chat, owe.own, owe.text, dressing).is_file()]
+        stands = [owe for owe in owes if placed_at(owe, dressing, placed_root(output)).is_file()]
         lines[f'{chat[:8]} {owes[0].title}'.rstrip()] = facts.phrase('{held} of {owed} earlier Doc revision(s) held - {rebuilt} rebuilt, {unrebuilt} the record cannot rebuild',
                                                                      held=len(stands), owed=len(owes), rebuilt=sum(1 for owe in stands if owe.text is not None),
                                                                      unrebuilt=sum(1 for owe in owes if owe.text is None))

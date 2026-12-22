@@ -129,11 +129,16 @@ def find(uuid: str, root: Path = LIBRARY) -> Path | None:
     return hits[0] if hits else None
 
 
+def canonical_dir(uuid: str, dressing: str, root: Path = LIBRARY) -> Path:
+    """The folder a conversation's files are placed in under root: its dressing, then its uuid8."""
+    return root / f'{dressing}-{uuid[:8]}'
+
+
 def dir_for(uuid: str, dressing: str, root: Path = LIBRARY) -> Path:
     """The library dir for this conversation, renamed to carry the CURRENT
     presentation dressing (the batch's "<ordinal>-<slug>" name) if it exists
     under stale dressing; else the path a new one should be created at."""
-    canonical = root / f'{dressing}-{uuid[:8]}'
+    canonical = canonical_dir(uuid, dressing, root)
     existing = find(uuid, root)
     if existing is None:
         return canonical
@@ -726,15 +731,12 @@ def chat_reruns(dressing: dict[str, str], rerun_chat, captures: Path = CAPTURES,
 
 def rebuilds(captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT, output: Path = OUTPUT,
              store: Path | None = None, pages: tuple[list, dict[str, str]] | None = None) -> dict[Path, str]:
-    """Everything corpus-yoga browser rebuild writes, by path: each refused chat revision, each
-    earlier Doc revision a minting chat's record replays, and each page version a session's record
-    rebuilds; `pages` is what publish.here reads - the owed page versions and the dressing that
-    names each folder - read from the room where none is given."""
+    """Everything corpus-yoga browser rebuild writes, by path: each refused chat revision, and each
+    page version a session's record rebuilds; `pages` is what publish.here reads - the owed page
+    versions and the dressing that names each folder - read from the room where none is given."""
     import publish
-    import revision
     page_owing, dressed = pages if pages is not None else publish.here()
     out = chat_rebuilds(dressed, captures, exports, captured, output)
-    out.update(revision.rebuilds(revision.owed(captures, exports, store), dressed, output))
     out.update(publish.rebuilds(page_owing, dressed, output, captured))
     return out
 
@@ -865,10 +867,12 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, library: Pa
     import publish
     page_owing, dressed = pages if pages is not None else publish.here()
     docs = revision.standing(owing, dressed, output)
+    collating = revision.collate_act(owing, dressed, output)
+    if collating is not None:
+        acts.append(collating)
     published, page_acts = publish.standing(page_owing, dressed, output, captured, staged)
     acts += page_acts
     tree = chat_rebuilds(dressed, captures, exports, captured, output)
-    tree.update(revision.rebuilds(owing, dressed, output))
     tree.update(publish.rebuilds(page_owing, dressed, output, captured))
     rebuilding = rebuild_act(tree, output, owed=rerun_owed(dressed, image, captures, exports, captured, output, inputs) if image else None)
     if rebuilding is not None:
@@ -922,7 +926,6 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
     dressed = dressed if dressed is not None else dressing(MARKDOWN)
     folder = rebuilt_root(output, 'chat') / folder_name(named[0], dressed)
     tree = chat_rebuilds(dressed, captures, exports, captured, output)
-    tree.update(revision.rebuilds(owing, dressed, output))
     acts = [act for act in (capture_act(read, org) or (fetch_act() if unaddressed(read, org) else None),
                             rebuild_act(tree, output, folder, rerun_owed(dressed, image, captures, exports, captured, output, inputs, named[0]) if image else None))
             if act is not None]
