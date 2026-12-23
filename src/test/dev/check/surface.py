@@ -1315,6 +1315,7 @@ def check_record_names_read_once(run) -> None:
 @check(tier='code', on=['src/main', 'src/test'], says=(
     'reply.is_the_bare_status',
     'reply.now_is_the_launchers',
+    'reply.names_each_noun_unread',
 ))
 def check_reply(run) -> None:
     """now: is the launcher's reply, never the verb's: where the launcher
@@ -1382,6 +1383,25 @@ def check_reply(run) -> None:
     run("reply: an act's reply is the bare status before its effect line", same,
         None if same else f'the reply has {len(body)} line(s) before its effect where the status has {len(status_said)}; they differ: {differs!r}',
         check='reply.is_the_bare_status')
+    # the status answers in the time of its slowest noun and the fold after it, each noun bounded
+    # by the send bound: a reply that bounds the whole status by that bound says one unread status
+    # in place of every noun's
+    os.environ.update({'CORPUS_YOGA_NO_SEND': '1', 'CORPUS_YOGA_SEND_TIMEOUT': '1'})
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            handed = Path(scratch) / 'act.effect'
+            handed.write_text('effect: logs clean: DONE - did remove nothing\n')
+            replied = io.StringIO()
+            with contextlib.redirect_stdout(replied):
+                reply.main(['logs clean', str(handed), '0'])
+    finally:
+        os.environ.clear()
+        os.environ.update(kept_environ)
+    bounded = replied.getvalue().splitlines()[:-1]
+    whole = facts.phrase('unread - corpus-yoga {noun} did not answer within {bound} s', noun='status', bound=1)
+    named = bool(bounded) and not any(whole in line for line in bounded)
+    run("reply: where nouns are slower than the send bound, the reply says the status, each slow noun unread by name", named,
+        None if named else f'the reply said {bounded!r}', check='reply.names_each_noun_unread')
 
 
 @check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=(
