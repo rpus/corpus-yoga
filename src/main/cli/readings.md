@@ -1,9 +1,8 @@
 # The readings behind `corpus-yoga indexing` and `corpus-yoga site`
 
 Two commands produce and consume the intelligences' *readings* of the corpus —
-the model's paid captures (`corpus-yoga indexing capture` → `data/output/indexing/capture/<stamp>/`) and
-the reader's choice among them (`corpus-yoga indexing adopt` → the capture in use,
-`data/output/indexing/inferred-*.json`). Corpus-derived, so outside git: durable in `data/output/`,
+the model's paid capture (`corpus-yoga indexing capture` → the capture in use,
+`data/output/indexing/inferred-*.json`, the latest capture). Corpus-derived, so outside git: durable in `data/output/`,
 rebuildable in `cache/`.
 
 The format authorities are the schemas, not this file:
@@ -15,9 +14,8 @@ The format authorities are the schemas, not this file:
   identity survives renumbering; the palette is authored in `rsc/site/index.template.html`.
 The order:
 
-    corpus-yoga indexing capture               (model reads the conversation titles, paid; deposited, and
-                                               names which concepts the corpus can index, issues/644)
-    corpus-yoga indexing adopt <stamp>         (the deposit becomes the capture in use)
+    corpus-yoga indexing capture               (model reads the conversation titles, paid; replaces the capture
+                                               in use, and names which concepts the corpus can index, issues/644)
     corpus-yoga indexing build                  (the index, indexed-semantic-concepts.json: each concept of the
                                                capture in use a turn phrases, with the turns it is found in)
     corpus-yoga server build / site build       (the book index the server serves / the corpus page,

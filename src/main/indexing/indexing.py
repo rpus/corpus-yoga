@@ -15,7 +15,6 @@ deterministic, no timestamps - so a rebuild is a no-op when nothing changed (CAL
 Usage (via corpus-yoga indexing):
   corpus-yoga indexing                                     # status: the capture in use, the index
   corpus-yoga indexing build                               # build data/output/indexing/indexed-semantic-concepts.json
-  corpus-yoga indexing adopt <stamp>                       # make a deposited capture the one in use
   corpus-yoga indexing capture [--conversations <path>]    # PAID: the model reads the corpus's titles for
       [--only semantic-concepts|chat-categories]           #   the two index tables (see capture.sh)
 """
@@ -277,78 +276,40 @@ STOPWORDS = frozenset(
 
 INFERRED_FILE = tier.DATA / 'output' / 'indexing' / 'inferred-semantic-concepts.json'  # the capture in use: the model's proposals (read)
 CATEGORIES_FILE = tier.DATA / 'output' / 'indexing' / 'inferred-chat-categories.json'  # the capture in use: each conversation's category
-CAPTURES_DIR = tier.DATA / 'output' / 'indexing' / 'capture'   # every paid capture, deposited under its stamp (issues/1185)
-
-
-def deposit(staged: Path, stamp: str, names: list[str] | None = None) -> Path:
-    """A paid capture's tables, moved from where the capture validated them into their own
-    deposit, data/output/indexing/capture/<stamp>/, beside every earlier one - the capture in
-    use left as it stands (issues/1185). `names` are the tables this capture took."""
-    import shutil
-    dest = CAPTURES_DIR / stamp
-    dest.mkdir(parents=True, exist_ok=False)
-    for name in names or [INFERRED_FILE.name, CATEGORIES_FILE.name]:
-        if (staged / name).is_file():
-            shutil.move(staged / name, dest / name)
-    return dest
-
-
-def deposits() -> list[str]:
-    """Every deposited capture by its stamp, oldest first."""
-    return sorted(d.name for d in CAPTURES_DIR.iterdir() if d.is_dir()) if CAPTURES_DIR.is_dir() else []
-
-
-def in_use() -> str | None:
-    """The stamp of the deposit the capture in use is - every table it holds the same bytes as the
-    one in use - newest first; None where no deposit is (a capture from before deposits, or none)."""
-    for stamp in reversed(deposits()):
-        tables = [t for t in (CAPTURES_DIR / stamp).iterdir() if t.is_file()]
-        held = {INFERRED_FILE.name: INFERRED_FILE, CATEGORIES_FILE.name: CATEGORIES_FILE}
-        if tables and all(t.name in held and held[t.name].is_file() and held[t.name].read_bytes() == t.read_bytes() for t in tables):
-            return stamp
-    return None
-
-
-def adopt(stamp: str) -> list[str]:
-    """The deposit made the capture in use: each table it holds copied over the one in use."""
-    import shutil
-    took = []
-    for table in sorted((CAPTURES_DIR / stamp).iterdir()):
-        target = {INFERRED_FILE.name: INFERRED_FILE, CATEGORIES_FILE.name: CATEGORIES_FILE}.get(table.name)
-        if target is not None:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(table, target)
-            took.append(table.name)
-    return took
-
-
 def _rows(path: Path) -> list:
     import json
     return json.loads(path.read_text()).get('rows', []) if path.is_file() else []
 
 
-def changes(stamp: str) -> dict[str, int]:
-    """What adopting the deposit would change against the capture in use: the concepts it adds and
-    drops, and the conversations whose category it moves or gives for the first time."""
-    dest = CAPTURES_DIR / stamp
+def replace(staged: Path, names: list[str] | None = None) -> dict[str, int]:
+    """A paid capture's tables, validated where `staged` holds them, moved over the capture in use;
+    what they change against the tables they replace: the concepts added and dropped, and the
+    conversations whose category moves or is given for the first time. `names` are the tables this
+    capture took."""
+    import shutil
     out: dict[str, int] = {}
-    if (dest / INFERRED_FILE.name).is_file():
-        new, old = {r[0] for r in _rows(dest / INFERRED_FILE.name)}, {r[0] for r in _rows(INFERRED_FILE)}
+    took = names or [INFERRED_FILE.name, CATEGORIES_FILE.name]
+    if INFERRED_FILE.name in took and (staged / INFERRED_FILE.name).is_file():
+        new, old = {r[0] for r in _rows(staged / INFERRED_FILE.name)}, {r[0] for r in _rows(INFERRED_FILE)}
         out['concepts added'], out['concepts dropped'] = len(new - old), len(old - new)
-    if (dest / CATEGORIES_FILE.name).is_file():
-        new, old = {r[0]: r[1] for r in _rows(dest / CATEGORIES_FILE.name)}, {r[0]: r[1] for r in _rows(CATEGORIES_FILE)}
+    if CATEGORIES_FILE.name in took and (staged / CATEGORIES_FILE.name).is_file():
+        new, old = {r[0]: r[1] for r in _rows(staged / CATEGORIES_FILE.name)}, {r[0]: r[1] for r in _rows(CATEGORIES_FILE)}
         out['categories moved'] = sum(1 for c, k in new.items() if c in old and old[c] != k)
         out['conversations newly categorised'] = sum(1 for c in new if c not in old)
+    for target in (INFERRED_FILE, CATEGORIES_FILE):
+        if target.name in took and (staged / target.name).is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(staged / target.name, target)
     return out
 
 
 def anchor_report(concepts_file: Path, markdown_root: Path) -> None:
     """What the paid call bought (issues/644): of the captured concepts, which the corpus can
-    index - the headwords this capture gives once adopted - and which it cannot, by the runs tried."""
+    index - the headwords this capture gives once the index is built - and which it cannot, by the runs tried."""
     import json
     concepts = [r[0] for r in json.loads(Path(concepts_file).read_text()).get('rows', [])]
     anchored, unanchorable = anchored_split(concepts, markdown_root)
-    print('  anchors: ' + facts.phrase('{captured} concept(s) captured, {anchored} anchor in a conversation turn and are headwords once adopted',
+    print('  anchors: ' + facts.phrase('{captured} concept(s) captured, {anchored} anchor in a conversation turn and are headwords once the index is built',
                                        captured=len(concepts), anchored=len(anchored))
           + (', ' + facts.phrase('{n} do not and will not be', n=len(unanchorable)) if unanchorable else ''))
     for c, tried in unanchorable:
@@ -407,21 +368,11 @@ class Currency:
 
 
 @dataclass
-class Pending:
-    """The deposited captures not adopted, by stamp, with what adopting each would change, and
-    the act that adopts the newest."""
-    captures: dict[str, dict[str, int]]
-    act: facts.Would | None = None
-
-
-@dataclass
 class Captures:
-    """The paid captures: the one in use - the concepts the index's headwords are drawn from,
-    the categories the site build colours by - and every other one deposited (issues/1185)."""
-    in_use: str
+    """The capture in use, the latest paid capture: the concepts the index's headwords are drawn
+    from and the categories the site build colours by."""
     tables: dict[str, str]
     corpus: Currency | None = None
-    deposited: Pending | str | None = None
 
 
 @dataclass
@@ -431,23 +382,15 @@ class Status:
 
 
 def captures() -> Captures:
-    """The paid captures' standing: the capture in use, by its stamp where a deposit holds it, what
-    it covers of the corpus, and each capture deposited and not adopted with what adopting it would
-    change. The corpus is counted by its shape's one home, src/main/corpus_shape.sh."""
+    """The capture in use: its tables, and what it covers of the corpus. The corpus is counted by
+    its shape's one home, src/main/corpus_shape.sh."""
     rows: dict[str, int | None] = {t.name: (len(_rows(t)) if t.is_file() else None) for t in (INFERRED_FILE, CATEGORIES_FILE)}
-    stamp = in_use()
-    out = Captures(stamp or (facts.phrase('none - no capture taken') if all(n is None for n in rows.values())
-                             else facts.phrase('a capture from before deposits')),
-                   {name: facts.phrase('not captured yet') if n is None else facts.phrase('{n} rows', n=n) for name, n in rows.items()})
+    out = Captures({name: facts.phrase('not captured yet') if n is None else facts.phrase('{n} rows', n=n) for name, n in rows.items()})
     if (tier.DATA / 'output' / 'markdown').is_dir():
         n = conversation_count()
         if n > 0:
-            # always offered, paid (issues/1185): a capture is a fresh, non-deterministic reading of
-            # every title, and replaces nothing until it is adopted
+            # always offered, paid: a capture is a fresh, non-deterministic reading of every title
             out.corpus = Currency(n, rows[CATEGORIES_FILE.name] or 0, facts.Would(spell.line('indexing', 'capture'), {'data/output/markdown': n}))
-    pending = [d for d in deposits() if d != stamp]
-    out.deposited = (Pending({d: changes(d) for d in pending}, facts.Would(spell.line('indexing', 'adopt', pending[-1]), {pending[-1]: 1}))
-                     if pending else facts.phrase('none but the capture in use'))
     return out
 
 
@@ -463,14 +406,6 @@ def main():
     ap = command_parser('indexing')  # whole surface declared (issues/476, issues/477)
     args = ap.parse_args()
 
-    if args.verb == 'adopt':
-        if args.stamp not in deposits():
-            ap.error(facts.phrase('no capture deposited at {stamp} - corpus-yoga indexing names them', stamp=args.stamp))
-        changed = changes(args.stamp)
-        took = adopt(args.stamp)
-        facts.report(None, facts.act('indexing', 'adopt') + ': DONE - ' + facts.phrase('{stamp} is the capture in use - {tables}; {changed}', stamp=args.stamp,
-                     tables=', '.join(took), changed=', '.join(f'{k} {v}' for k, v in changed.items()) or facts.phrase('nothing changed')))
-        return
     if args.verb == 'build':
         import json
         root = MARKDOWN_DIR
@@ -489,8 +424,8 @@ def main():
         facts.report(None, facts.act('indexing', 'build') + ': DONE - ' + facts.phrase('{path} written; {summary}', path=out, summary=summary_of(index)))
         return
 
-    # bare `corpus-yoga indexing`: read-only status of the index, then the paid captures'
-    # standing (the capture in use, the deposits, the corpus they read)
+    # bare `corpus-yoga indexing`: read-only status of the index, then the capture in use and
+    # the corpus it reads
     facts.say_standing(Status(status(MARKDOWN_DIR), captures()))
 
 

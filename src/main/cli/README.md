@@ -66,8 +66,8 @@ nargs) as per-argument overrides (issues/476) — so every target's `-h` reads t
 whether reached via `corpus-yoga` or run directly, and structure can never be stated twice.
 
 Two commands produce/consume corpus *readings* whose file formats are a contract but whose
-data lives outside git (durable in `data/output/`, rebuildable in `cache/`): `corpus-yoga indexing capture` (model
-captures) and `corpus-yoga indexing adopt` (the reader's choice of the capture in use). Their formats
+data lives outside git (durable in `data/output/`, rebuildable in `cache/`): `corpus-yoga indexing capture` (the model's
+capture, the one in use) and `corpus-yoga site build` (the page it colours). Their formats
 and their order are committed in `src/main/cli/readings.md`.
 
 ## A command's fields

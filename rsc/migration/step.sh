@@ -89,8 +89,9 @@ sever() {
 # dispose <entry>: an agent's memory directory the store or the stage holds,
 # <root>/claude/code/machine-transport/<room>/<project>/memory, removed whole, its files
 # counted and sized on the line before it goes (issues/1090); or a record of the indexing
-# judgement, its lines and bytes counted (issues/1189) - the disposal record, which the
-# migration's log keeps.
+# judgement, its lines and bytes counted (issues/1189); or the paid captures' deposits,
+# data/output/indexing/capture, which the capture in use replaced (issues/1342) - the disposal
+# record, which the migration's log keeps.
 dispose() {
   local dir="$1" files bytes
   uncached "$dir"
@@ -101,8 +102,8 @@ dispose() {
     if (( APPLY )); then rm "$dir"; else MOVED+=("$dir"); fi
     return 0
   fi
-  [[ "$dir" =~ ^(data/input|tmp/stage/input)/claude/code/machine-transport/[^/]+/[^/]+/memory$ ]] \
-    || { echo "FAIL: dispose $dir - only an agent's memory directory under data/input or tmp/stage/input, or the indexing judgement's records, is disposed of" >&2; exit 1; }
+  [[ "$dir" =~ ^(data/input|tmp/stage/input)/claude/code/machine-transport/[^/]+/[^/]+/memory$ || "$dir" == data/output/indexing/capture ]] \
+    || { echo "FAIL: dispose $dir - only an agent's memory directory under data/input or tmp/stage/input, the indexing judgement's records, or the paid captures' deposits is disposed of" >&2; exit 1; }
   [[ -d "$dir" && ! -L "$dir" ]] || return 0
   files="$(find "$dir" -type f ! -name .DS_Store | wc -l | tr -d ' ')"
   bytes="$(find "$dir" -type f ! -name .DS_Store -exec cat {} + | wc -c | tr -d ' ')"

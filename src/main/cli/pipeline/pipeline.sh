@@ -333,7 +333,7 @@ print("\n".join(facts.lines({"stages": {name: {"failures": int(fails), "line": i
 # AND verb (a declared step=corpus).
 #
 # Membership: L9 - Currency (rsc/CALCULUS.md). The index and the corpus page are built
-# from the capture in use, a paid capture the reader adopts, so no run builds them: each is offered
+# from the capture in use, a paid capture, so no run builds them: each is offered
 # by its noun's status once the step before it stands (issues/1125), and a gate that runs
 # this pipeline - corpus-yoga forge merge's - leaves them as it found them.
 run_corpus_tail() {
