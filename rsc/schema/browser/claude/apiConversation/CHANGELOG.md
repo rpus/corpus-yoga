@@ -13,6 +13,37 @@ holds - the same review catch as conversations v19's signature, applied where
 the reviewer found it. No validation effect: no new version. The fresh captures
 of 2026-08-24 validate identically before and after.
 
+## v21
+
+The session family's v38 splits the model ids by role (issues/1370), and the set this family
+shared with it, `ModelId` (issues/1024), goes with the split: `ApiConversation.model` is typed by
+`ConversationModelId`, the ids the union's captures hold - 135 capture files under
+data/input/claude/chat/API-capture, surveyed on reading-room, 2026-12-23. No capture holds
+`claude-fable-5-2` or `claude-haiku-4-5-20251001`, which `ModelId` admitted for the session's
+sake; `claude-opus-5-6`, which v38 admits as an advisor's, no capture holds either.
+`rsc/metamodel/join.csv` relates `ConversationModelId` to the session's `TurnModelId` and
+`AdvisorModelId` as drawn from one vocabulary.
+
+### Replaces
+
+v20
+
+#### Restricted (non-material)
+
+- `ModelId` is gone; `ApiConversation.model` is typed by `ConversationModelId`:
+  `claude-fable-5`, `claude-fable-5-1`, `claude-opus-4-6`, `claude-opus-4-7`,
+  `claude-opus-4-8`, `claude-opus-5`, `claude-opus-5-5`, `claude-sonnet-4-6`,
+  `claude-sonnet-5`, `claude-sonnet-5-5`. A conversation last continued with
+  `claude-fable-5-2` or `claude-haiku-4-5-20251001` now fails.
+
+#### Relaxed
+
+None.
+
+#### Refactored
+
+None.
+
 ## v20
 
 claude.ai's API returns two more keys on every conversation, and a conversation uses a tool

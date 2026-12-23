@@ -1,4 +1,4 @@
-run.py: code+schema 2535/2535
+run.py: code+schema 2533/2533
 
 
 check_reply_without_text: |
@@ -40,8 +40,8 @@ check_metamodel_occurrences: |
   ✓ metamodel.occurrences_cover_edges
 
 check_metamodel_obligations: |
-  ✓ metamodel.shared_type_disposed  (111/111)
-  ✓ metamodel.documented_type_grounded  (106/106)
+  ✓ metamodel.shared_type_disposed  (110/110)
+  ✓ metamodel.documented_type_grounded  (105/105)
 
 check_metamodel_identity: |
   ✓ metamodel.identity_holds
@@ -778,7 +778,7 @@ stages:
     tier: schema
     line: "37"
   check_metamodel_obligations:
-    passes: 217
+    passes: 215
     failures: 0
     tier: schema
     line: "42"
@@ -1558,8 +1558,8 @@ stages:
     tier: code
     line: "726"
 
-checks[code+schema]: 393 types, 2535/2535 invocations passing
+checks[code+schema]: 393 types, 2533/2533 invocations passing
 checks[code]: 334 types, 1391/1391 invocations passing
-checks[schema]: 59 types, 1144/1144 invocations passing
+checks[schema]: 59 types, 1142/1142 invocations passing
 
-dev gate: PASS - code+schema 2535/2535 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2533/2533 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
