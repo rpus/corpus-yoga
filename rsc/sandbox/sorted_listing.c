@@ -7,7 +7,8 @@
  * bytes in each room. Preloaded into every command the rerun runs, this reads a folder whole at its
  * first readdir, sorts the entries by name, and hands them out in that order.
  *
- * readdir64 shares the entries: on the image's 64-bit glibc struct dirent64 is struct dirent.
+ * glibc alone has readdir64 and d_off; each is used where its header declares it, and on 64-bit
+ * glibc readdir64 shares the entries, struct dirent64 being struct dirent.
  */
 #define _GNU_SOURCE
 #include <dirent.h>
@@ -17,7 +18,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef __GLIBC__
 _Static_assert(sizeof(struct dirent) == sizeof(struct dirent64), "dirent64 is dirent on this ABI");
+#endif
 
 struct listing {
     DIR *dir;
@@ -94,7 +97,9 @@ static struct listing *read_whole(DIR *dir) {
             return NULL;
         }
         copy->d_ino = entry->d_ino;
+#ifdef _DIRENT_HAVE_D_OFF
         copy->d_off = entry->d_off;
+#endif
         copy->d_reclen = sizeof *copy;
         copy->d_type = entry->d_type;
         strncpy(copy->d_name, entry->d_name, sizeof copy->d_name - 1);
@@ -124,9 +129,11 @@ struct dirent *readdir(DIR *dir) {
     return entry;
 }
 
+#ifdef __GLIBC__
 struct dirent64 *readdir64(DIR *dir) {
     return (struct dirent64 *)readdir(dir);
 }
+#endif
 
 int closedir(DIR *dir) {
     pthread_mutex_lock(&lock);
