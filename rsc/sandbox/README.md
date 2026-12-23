@@ -5,8 +5,9 @@ rebuild strategy beside reading the record (issues/1318). `sandbox.json` declare
 container runs and which tools' calls are rerun; `Dockerfile` declares the image. `corpus-yoga
 sandbox` says whether a docker daemon answers and whether the image of this folder's current
 content is built; `corpus-yoga sandbox build` builds it. The image is tagged by the digest of
-what the build reads - this Dockerfile and each held skill's files - so a change to either names
-an image every room builds before its next rerun, and an edit to a README or a changelog does not.
+what the build reads - every file of this folder but `sandbox.json` and this README, and each held
+skill's files - so a change to any names an image every room builds before its next rerun, and an
+edit to a README or a changelog does not.
 
 ## what the rerun holds to
 
@@ -17,7 +18,13 @@ an image every room builds before its next rerun, and an edit to a README or a c
   clock held there by libfaketime for those that ask the clock (the docx library, `date`). A
   file's modification time stays the kernel's, and a zip writer that stamps a member with it
   (openpyxl, the docx skill's `pack.py`) may make the same file with other bytes on another run.
-- A repeat rerun is compared with what `rerun/` holds up to the latitude `sandbox.json`
+- Each command lists every folder in the order of its entries' names: `sorted_listing.c`, built
+  into the image and preloaded into every command, sorts what readdir hands out. A disk lists a
+  folder in an order of its own - each room's Docker disk by a hash of its own - and a command that
+  writes a folder's files in the order it lists them (the docx skill's `pack.py` zips its folder
+  so) would write other bytes in each room (`check_sandbox_lists_by_name`). Claude's own sandbox
+  listed by a hash too: no order reproduces the members of the one office file captured from it.
+- A repeat rerun is compared with what `rebuilt/` holds up to the latitude `sandbox.json`
   declares per kind - for .docx, .xlsx and .pptx, the zip members' times and nothing else
   (`rerun.difference`). A file the same up to it stands untouched; the rebuild's line counts
   the same bytes, the same up to the latitude, and other - each other named. Any other is a

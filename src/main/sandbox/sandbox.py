@@ -2,9 +2,10 @@
 sandbox.py - the container a chat's calls are rerun in (issues/1318), as rsc/sandbox/sandbox.json
 declares it: no network, every capability dropped, the chat's uploads its one mount, read-only.
 
-The image is named by its content - the tag the digest of what the build reads, the Dockerfile
-and each skill's files as rsc/reference/skills holds them - so a changed Dockerfile or skills pin
-names an image no room has built until it builds it, and an edit to anything else names the same.
+The image is named by its content - the tag the digest of what the build reads, each file of
+rsc/sandbox but its declaration and README (BUILT) and each skill's files as rsc/reference/skills
+holds them - so a changed build file or skills pin names an image no room has built until it
+builds it, and an edit to anything else names the same.
 
 Usage:
     corpus-yoga sandbox         # status: whether a docker daemon answers, and whether the image is built
@@ -31,6 +32,7 @@ import spell
 import tier
 
 SANDBOX = tier.REPO / 'rsc' / 'sandbox'
+UNBUILT = ('sandbox.json', 'README.md')   # the files of rsc/sandbox the image build does not read
 SKILLS = tier.REPO / 'rsc' / 'reference' / 'skills'   # the Dockerfile's `skills` build context
 
 
@@ -41,11 +43,16 @@ def inputs() -> dict[str, Path]:
             for path in sorted(lineage.rglob('*')) if path.is_file() and path.name != 'CHANGELOG.md'}
 
 
+def built_files() -> list[tuple[str, Path]]:
+    """Each file of rsc/sandbox the image build reads, by its name: every one but UNBUILT."""
+    return [(path.name, path) for path in sorted(SANDBOX.iterdir()) if path.is_file() and path.name not in UNBUILT]
+
+
 def tag() -> str:
-    """The image's name and tag: the tag the digest of what the build reads - the Dockerfile and
-    the skills build context."""
+    """The image's name and tag: the tag the digest of what the build reads - rsc/sandbox's build
+    files and the skills build context."""
     digest = hashlib.sha256()
-    for name, path in [('Dockerfile', SANDBOX / 'Dockerfile'), *sorted(inputs().items())]:
+    for name, path in [*built_files(), *sorted(inputs().items())]:
         digest.update(name.encode() + b'\0' + path.read_bytes() + b'\0')
     return f'{rerun.declared()["image"]}:{digest.hexdigest()[:12]}'
 
@@ -60,7 +67,7 @@ def started(uploads: Path, declaration: dict | None = None, image: str | None = 
 
 def built(context: Path, declaration: dict | None = None) -> list[str]:
     """What the image-build send is given: the platform, the tag, the skills build context staged
-    at `context`, and rsc/sandbox/ - whose Dockerfile alone the build reads."""
+    at `context`, and rsc/sandbox/ - whose build files the build reads."""
     sandbox = declaration if declaration is not None else rerun.declared()
     return ['--platform', sandbox['platform'], '--tag', tag(), '--build-context', f'skills={context}', str(SANDBOX)]
 
@@ -113,13 +120,16 @@ class Docker:
         self._exec(['sh', '-c', 'mkdir -p "$(dirname "$2")" && cp "$1" "$2"', 'sh', source, target])
 
     def run(self, command: str, epoch: int | None, merged: bool) -> rerun.Answer:
-        """The command at its call's own time: SOURCE_DATE_EPOCH for the tools that read it, and
-        the clock itself held there for those that ask it - the monotonic clock left running, so
-        a sleep or a timer still ends."""
-        clock = {'SOURCE_DATE_EPOCH': str(epoch), 'LD_PRELOAD': self.sandbox['clock'], 'DONT_FAKE_MONOTONIC': '1',
-                 'FAKETIME': time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(epoch))} if epoch is not None else None
+        """The command with each folder listed in the order of its names, and at its call's own
+        time where the record holds it: SOURCE_DATE_EPOCH for the tools that read it, and the
+        clock itself held there for those that ask it - the monotonic clock left running, so a
+        sleep or a timer still ends."""
+        environment = {'LD_PRELOAD': self.sandbox['listing']}
+        if epoch is not None:
+            environment = {'SOURCE_DATE_EPOCH': str(epoch), 'LD_PRELOAD': f"{self.sandbox['listing']} {self.sandbox['clock']}",
+                           'DONT_FAKE_MONOTONIC': '1', 'FAKETIME': time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(epoch))}
         try:
-            got = self._exec([self.sandbox['shell'], '-c', command], None, clock, merged)
+            got = self._exec([self.sandbox['shell'], '-c', command], None, environment, merged)
         except subprocess.TimeoutExpired:
             return rerun.Answer(None, b'', b'')
         return rerun.Answer(got.returncode, got.stdout, got.stderr or b'')
