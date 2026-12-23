@@ -306,3 +306,33 @@ def check_index_is_the_capture(run) -> None:
             'status': {'captured concepts no conversation turn phrases, left out of the index': ['repository code review']}}
     run('indexing: the book index is the capture in use - its concepts a turn phrases, with no candidate listed, accepted or rejected - and its status reads what the build left out, searching no turn',
         said == want, None if said == want else f'it held {said}, where {want}', check='indexing.index_is_the_capture_in_use')
+
+
+@check(tier='code', on=['src/main/corpus.py', 'src/main/indexing', 'src/main/cli/store'], says=('indexing.an_earlier_capture_is_superseded',))
+def check_earlier_capture_superseded(run) -> None:
+    """Captures name one datum (issues/1356): of the captures held, each earlier one is a
+    duplicate superseded by the latest, by its name's order and whatever either holds, which
+    corpus-yoga store clean offers to remove; a lone capture is no duplicate. Held over planted
+    captures in a room of their own."""
+    import corpus
+    said: dict[str, object] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        store = root / 'indexing' / 'API-capture'
+        for stamp, rows in (('2026-11-26T000000Z', [['a', 1]]), ('2026-12-22T000000Z', [['b', 2]]), ('2026-12-23T000000Z', [['a', 1]])):
+            (store / stamp).mkdir(parents=True)
+            (store / stamp / 'inferred-semantic-concepts.json').write_text(json.dumps({'columns': ['word', 'count'], 'rows': rows}) + '\n')
+        try:
+            said['three'] = sorted((d.unit.address.name, d.how, d.holder.address.name) for d in corpus.held_twice(root))
+            for stamp in ('2026-11-26T000000Z', '2026-12-22T000000Z'):
+                for f in (store / stamp).iterdir():
+                    f.unlink()
+                (store / stamp).rmdir()
+            said['one'] = corpus.held_twice(root)
+            said['named'] = getattr(corpus, 'HOW', {}).get('superseded')
+        except Exception as error:   # noqa: BLE001 - the failure IS the finding
+            said['raised'] = f'{type(error).__name__}: {error}'
+    want = {'three': [('2026-11-26T000000Z', 'superseded', '2026-12-23T000000Z'), ('2026-12-22T000000Z', 'superseded', '2026-12-23T000000Z')],
+            'one': [], 'named': 'superseded by'}
+    run('indexing: each earlier capture held is superseded by the latest, whatever either holds, and a lone capture is none',
+        said == want, None if said == want else f'it held {said}, where {want}', check='indexing.an_earlier_capture_is_superseded')

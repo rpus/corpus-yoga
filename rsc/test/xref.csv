@@ -1243,10 +1243,10 @@ src/main/cli/status/status.sh,365,comment,src/main/cli/agent/transport.py,Y,# ve
 src/main/cli/store/clean.json,11,path_str,rsc/provider/providers.csv,Y,"""rsc/provider/providers.csv"","
 src/main/cli/store/clean.json,12,path_str,rsc/naming/export_archive_members.csv,Y,"""rsc/naming/export_archive_members.csv"","
 src/main/cli/store/clean.json,13,path_str,rsc/cache_io.csv,Y,"""rsc/cache_io.csv"""
-src/main/cli/store/store.json,40,path_str,src/main/cli/store/store.py,Y,"""target"": ""src/main/cli/store/store.py"","
-src/main/cli/store/store.json,48,path_str,rsc/provider/providers.csv,Y,"""rsc/provider/providers.csv"","
-src/main/cli/store/store.json,49,path_str,rsc/naming/export_archive_members.csv,Y,"""rsc/naming/export_archive_members.csv"","
-src/main/cli/store/store.json,50,path_str,rsc/cache_io.csv,Y,"""rsc/cache_io.csv"""
+src/main/cli/store/store.json,41,path_str,src/main/cli/store/store.py,Y,"""target"": ""src/main/cli/store/store.py"","
+src/main/cli/store/store.json,49,path_str,rsc/provider/providers.csv,Y,"""rsc/provider/providers.csv"","
+src/main/cli/store/store.json,50,path_str,rsc/naming/export_archive_members.csv,Y,"""rsc/naming/export_archive_members.csv"","
+src/main/cli/store/store.json,51,path_str,rsc/cache_io.csv,Y,"""rsc/cache_io.csv"""
 src/main/cli/store/store.py,7,comment,src/main/corpus.py,Y,The store read in the stage's terms (src/main/corpus.py): a unit is what a pipeline's
 src/main/cli/store/store.py,28,comment,src/main/live.py,Y,"(src/main/live.py), so that it alone"
 src/main/cli/store/store.py,31,comment,src/main/standing.py,Y,"the other nouns' own (src/main/standing.py, issues/949). The stage's status is a report of its"
@@ -1273,11 +1273,11 @@ src/main/corpus.py,12,comment,src/main/rehearsal.py,Y,"file, what the last rehea
 src/main/corpus.py,14,comment,src/main/cli/pipeline/rehearse.sh,Y,(src/main/cli/pipeline/rehearse.sh) is the checkout's own code run with
 src/main/corpus.py,27,comment,src/main/validation_audit.py,Y,"audit's subjects (src/main/validation_audit.py) and the datum's cache address,"
 src/main/corpus.py,32,comment,src/main/append_only.py,Y,"RELATION - the five relations of src/main/append_only.py, derived once from an order:"
-src/main/corpus.py,48,comment,src/main/validation_verdict.py,Y,"at the unit's cache address (src/main/validation_verdict.py, issues/701), at the family's latest"
-src/main/corpus.py,434,path_str,rsc/schema,Y,SCHEMA_ROOT = 'rsc/schema'   # <pipeline>/<family as the pipeline declares it>/<version>.json
-src/main/corpus.py,224,comment,rsc/naming/export_archive_members.csv,Y,"capture was to fetch, rsc/naming/export_archive_members.csv what each one's deposit"
-src/main/corpus.py,580,comment,src/main/rehearsal.py,Y,"from the rehearsal record (src/main/rehearsal.py): the judgement, its words, and, where"
-src/main/corpus.py,1520,comment,src/main/export/vintage.py,Y,"(src/main/export/vintage.py, the one export-ordering authority); 0 where none does."
+src/main/corpus.py,50,comment,src/main/validation_verdict.py,Y,"at the unit's cache address (src/main/validation_verdict.py, issues/701), at the family's latest"
+src/main/corpus.py,451,path_str,rsc/schema,Y,SCHEMA_ROOT = 'rsc/schema'   # <pipeline>/<family as the pipeline declares it>/<version>.json
+src/main/corpus.py,226,comment,rsc/naming/export_archive_members.csv,Y,"capture was to fetch, rsc/naming/export_archive_members.csv what each one's deposit"
+src/main/corpus.py,597,comment,src/main/rehearsal.py,Y,"from the rehearsal record (src/main/rehearsal.py): the judgement, its words, and, where"
+src/main/corpus.py,1537,comment,src/main/export/vintage.py,Y,"(src/main/export/vintage.py, the one export-ordering authority); 0 where none does."
 src/main/enact.sh,6,comment,src/main/report.sh,Y,"# depth through the printer (src/main/report.sh narrate, issues/805): `- <command>:` before it"
 src/main/enact.sh,34,comment,src/main/report.sh,Y,"# src/main/report.sh, whose narrate these faces say through."
 src/main/export/archive_components.py,22,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/export/archive_components.py       --export data/input/claude/chat/bulk-export/<batch>
@@ -1477,6 +1477,9 @@ src/test/dev/check/indexing.py,194,path_str,src/main/indexing,Y,"@check(tier='co
 src/test/dev/check/indexing.py,194,path_str,src/main/cli/indexing,Y,"@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.the_latest_capture_held_is_in_use"
 src/test/dev/check/indexing.py,245,path_str,src/main/indexing,Y,"@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.index_is_the_capture_in_use',))"
 src/test/dev/check/indexing.py,245,path_str,src/main/cli/indexing,Y,"@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.index_is_the_capture_in_use',))"
+src/test/dev/check/indexing.py,311,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/indexing', 'src/main/cli/store'], says=('indexing.an_earlier_cap"
+src/test/dev/check/indexing.py,311,path_str,src/main/indexing,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/indexing', 'src/main/cli/store'], says=('indexing.an_earlier_cap"
+src/test/dev/check/indexing.py,311,path_str,src/main/cli/store,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/indexing', 'src/main/cli/store'], says=('indexing.an_earlier_cap"
 src/test/dev/check/join.py,70,comment,rsc/metamodel/metamodel.json,Y,"rsc/metamodel/metamodel.json is the table of documented shared types - a name, its"
 src/test/dev/check/join.py,71,comment,rsc/metamodel/metamodel.schema.json,Y,"description, its occurrences by family - and rsc/metamodel/metamodel.schema.json is"
 src/test/dev/check/join.py,144,comment,rsc/metamodel/rejected.txt,Y,covered by a rejection in rsc/metamodel/rejected.txt. One check per

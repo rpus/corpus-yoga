@@ -6,7 +6,7 @@
   "input": "data/input/indexing/API-capture",
   "input_glob": "*/",
   "extra_input_glob": "",
-  "measure": "whole",
+  "measure": "latest",
   "extra_measure": "",
   "unit": "capture",
   "families": [

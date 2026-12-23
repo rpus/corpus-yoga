@@ -73,7 +73,9 @@ def entries() -> list[cleaner.Entry]:
         if own is not None and own.exists():
             paths.append(own)
         out.append(cleaner.Entry('duplicate', unit.address.as_posix(),
-                                 {'duplicate': facts.phrase('identical to {holder}' if how == 'identical' else 'contained by {holder}', holder=holder.address.as_posix()), 'by': by,
+                                 {'duplicate': {'identical': facts.phrase('identical to {holder}', holder=holder.address.as_posix()),
+                                                'contained': facts.phrase('contained by {holder}', holder=holder.address.as_posix()),
+                                                'superseded': facts.phrase('superseded by {holder}', holder=holder.address.as_posix())}[how], 'by': by,
                                   'size': corpus.human(sum(corpus.size_of(p) for p in paths)),
                                   'goes': [p.relative_to(REPO).as_posix() if p.is_relative_to(REPO) else str(p) for p in paths]},
                                  lambda paths=paths: _dispose_all(paths), corpus.kind_of(unit)))
