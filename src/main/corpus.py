@@ -59,7 +59,7 @@ relation alone and says so.
 
 PROMOTE - each capturing noun has the verb: what `corpus-yoga browser capture` staged,
 `corpus-yoga browser promote` promotes, over the same extent words (--provider <p> |
---all, --id <prefix>); agent, export and forge likewise. A noun's units are the staged
+--all, --id <prefix>); agent, export, forge and indexing likewise. A noun's units are the staged
 units under the roots its capture declares it writes (src/main/cli/<noun>/capture.json's
 w rows under stage/data/input). Every staged unit gets its verdict; the relation refuses
 only where the held copy would lose something (AHEAD, DIVERGED). Promotion is a copy,
@@ -100,7 +100,7 @@ MEMBERS_CSV = REPO / 'rsc' / 'naming' / 'export_archive_members.csv'   # what a 
 HELD = tier.DATA / 'input'
 PIPELINE_ROOT = REPO / 'src' / 'main'
 CLI_ROOT = REPO / 'src' / 'main' / 'cli'
-NOUNS = ('browser', 'agent', 'export', 'forge')      # the capturing nouns, each with promote
+NOUNS = ('browser', 'agent', 'export', 'forge', 'indexing')      # the capturing nouns, each with promote
 
 
 # -- unit ----------------------------------------------------------------------------------

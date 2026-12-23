@@ -115,7 +115,7 @@ def check_reply_shape(run) -> None:
         done = subprocess.run(['bash', '-c', 'source "$1"; validate_capture "$2" semanticConcepts', '_', capture_sh, str(staged)],
                               capture_output=True, text=True, cwd=REPO_ROOT, env=env, timeout=60)
     verdict = next((line.strip() for line in done.stdout.splitlines() if 'indexing capture: NOT DONE' in line), '')
-    says = verdict.startswith('indexing capture: NOT DONE - the reading fails semanticConcepts v2 at rows/0/count') and 'not deposited' in verdict
+    says = verdict.startswith('indexing capture: NOT DONE - the reading fails semanticConcepts v2 at rows/0/count') and 'not staged' in verdict
     run('indexing: a reading that fails its family ends on a verdict naming the column', says,
         None if says else f'the capture ended {verdict or done.stdout.strip()[-200:]!r}', check='indexing.refused_reading_says_why')
 
@@ -191,54 +191,55 @@ def check_index_order(run) -> None:
         None if not built else f'the plan builds them: {built!r}', check='indexing.no_run_builds_the_index_or_the_page')
 
 
-@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.a_capture_is_adopted_never_replaced',))
-def check_capture_adopted(run) -> None:
-    """A paid capture replaces nothing (issues/1185): it is deposited under its stamp beside every
-    earlier one, the capture in use - the pair build and the site read - left as it
-    stands, and said as one from before deposits where no deposit holds it; `corpus-yoga indexing
-    adopt <stamp>` makes a deposit the capture in use, which the status then names by its stamp.
-    Held over planted files, the module's paths pointed at them, never the room's."""
+@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.the_latest_capture_held_is_in_use',))
+def check_latest_capture_in_use(run) -> None:
+    """The capture in use is the latest paid capture held under data/input/indexing (issues/1356):
+    placing it copies its tables over the pair build and the site read and says what it changed
+    against them, an earlier capture held standing beside it; the noun declares a promote and no
+    verb that chooses among captures. Held over planted files, the module's paths pointed at them,
+    never the room's."""
     import importlib
     import json
     import tempfile
     indexing = importlib.import_module('indexing')
-    names = ('INFERRED_FILE', 'CATEGORIES_FILE', 'CAPTURES_DIR')
+    names = ('INFERRED_FILE', 'CATEGORIES_FILE')
     kept = {name: getattr(indexing, name, None) for name in names}
     said: dict[str, object] = {}
     try:
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / 'indexing'
-            root.mkdir()
-            concepts, categories = root / 'inferred-semantic-concepts.json', root / 'inferred-chat-categories.json'
+            out = Path(tmp) / 'output'
+            out.mkdir()
+            concepts, categories = out / 'inferred-semantic-concepts.json', out / 'inferred-chat-categories.json'
             def table(rows: list) -> str:
                 return json.dumps({'columns': ['a', 'b'], 'rows': rows}) + '\n'
             concepts.write_text(table([['old concept', 1]]))
             categories.write_text(table([['c1', 'practical']]))
-            staged = Path(tmp) / 'staged'
-            staged.mkdir()
-            (staged / concepts.name).write_text(table([['new concept', 2]]))
-            (staged / categories.name).write_text(table([['c1', 'creative'], ['c2', 'practical']]))
-            for name, value in zip(names, (concepts, categories, root / 'capture')):
+            held = Path(tmp) / 'input'
+            for stamp, rows in (('2026-11-26T000000Z', ([['old concept', 1]], [['c1', 'practical']])),
+                                ('2026-12-22T000000Z', ([['new concept', 2]], [['c1', 'creative'], ['c2', 'practical']]))):
+                capture = held / 'indexing' / 'API-capture' / stamp
+                capture.mkdir(parents=True)
+                (capture / concepts.name).write_text(table(rows[0]))
+                (capture / categories.name).write_text(table(rows[1]))
+            for name, value in zip(names, (concepts, categories)):
                 setattr(indexing, name, value)
-            deposit, adopt, in_use = (getattr(indexing, f, None) for f in ('deposit', 'adopt', 'in_use'))
-            if not (deposit and adopt and in_use):
-                said['verbs'] = 'src/main/indexing/indexing.py has no deposit, adopt and in_use'
-            else:
-                deposit(staged, '2026-11-26T000000Z')
-                said['deposited'] = sorted(p.name for p in (root / 'capture' / '2026-11-26T000000Z').iterdir())
-                said['left in use'] = json.loads(concepts.read_text())['rows']
-                said['before'] = in_use()
-                adopt('2026-11-26T000000Z')
-                said['adopted'] = (json.loads(concepts.read_text())['rows'], json.loads(categories.read_text())['rows'])
-                said['after'] = in_use()
+            try:
+                said['changed'] = indexing.place(held)
+                said['in use'] = (json.loads(concepts.read_text())['rows'], json.loads(categories.read_text())['rows'])
+                said['held'] = [d.name for d in indexing.held_captures(held)]
+            except Exception as error:   # noqa: BLE001 - the failure IS the finding
+                said['raised'] = f'{type(error).__name__}: {error}'
     finally:
         for name, value in kept.items():
             if value is not None:
                 setattr(indexing, name, value)
-    want = {'deposited': ['inferred-chat-categories.json', 'inferred-semantic-concepts.json'], 'left in use': [['old concept', 1]],
-            'before': None, 'adopted': ([['new concept', 2]], [['c1', 'creative'], ['c2', 'practical']]), 'after': '2026-11-26T000000Z'}
-    run('indexing: a capture is deposited beside every earlier one and replaces the capture in use only when adopted',
-        said == want, None if said == want else f'it held {said}, where {want}', check='indexing.a_capture_is_adopted_never_replaced')
+    verbs = SRC / 'main' / 'cli' / 'indexing'
+    said['declared'] = {'adopt': (verbs / 'adopt.json').is_file(), 'promote': (verbs / 'promote.json').is_file()}
+    want = {'changed': {'concepts added': 1, 'concepts dropped': 1, 'categories moved': 1, 'conversations newly categorised': 1},
+            'in use': ([['new concept', 2]], [['c1', 'creative'], ['c2', 'practical']]),
+            'held': ['2026-11-26T000000Z', '2026-12-22T000000Z'], 'declared': {'adopt': False, 'promote': True}}
+    run('indexing: the latest capture held is placed as the one in use, saying what it changed, and nothing chooses among captures',
+        said == want, None if said == want else f'it held {said}, where {want}', check='indexing.the_latest_capture_held_is_in_use')
 
 
 @check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.index_is_the_capture_in_use',))

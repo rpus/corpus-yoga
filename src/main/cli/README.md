@@ -67,7 +67,7 @@ whether reached via `corpus-yoga` or run directly, and structure can never be st
 
 Two commands produce/consume corpus *readings* whose file formats are a contract but whose
 data lives outside git (durable in `data/output/`, rebuildable in `cache/`): `corpus-yoga indexing capture` (model
-captures) and `corpus-yoga indexing adopt` (the reader's choice of the capture in use). Their formats
+captures, staged, then held by `corpus-yoga indexing promote`; the latest held is the capture in use). Their formats
 and their order are committed in `src/main/cli/readings.md`.
 
 ## A command's fields

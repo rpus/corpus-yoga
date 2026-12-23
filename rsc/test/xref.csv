@@ -128,7 +128,8 @@ rsc/cache_io.csv,7,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/cha
 rsc/cache_io.csv,8,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/chat/download-refusal,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each answer"
 rsc/cache_io.csv,9,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/chat/suggested-revision,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each copy"
 rsc/cache_io.csv,10,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/code/download-refusal,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each answer"
-rsc/cache_io.csv,19,path_str,src/test/dev/run.py,Y,"cache/test/run,,corpus-yoga test run,src/test/dev/run.py,per-section replay cache (subject stat-hash + recorded contribu"
+rsc/cache_io.csv,14,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/indexing/API-capture,indexing,corpus-yoga pipeline run indexing,src/test/dev/run.py,each paid capture"
+rsc/cache_io.csv,20,path_str,src/test/dev/run.py,Y,"cache/test/run,,corpus-yoga test run,src/test/dev/run.py,per-section replay cache (subject stat-hash + recorded contribu"
 rsc/layout.csv,3,path_str,src,Y,"src/,committed,the code,as long as git holds it - clone again"
 rsc/layout.csv,5,path_str,rsc,Y,"rsc/,committed,the declarations, registries and expectations the code reads,as long as git holds it - clone again"
 rsc/machine/README.md,15,doc,src/main/machine.py,Y,"`src/main/machine.py` reads both and is a library, not a command: `machines()` and"
@@ -658,6 +659,8 @@ rsc/migration/1189.sh,2,comment,rsc/migration/1189.sh,Y,"# rsc/migration/1189.sh
 rsc/migration/1189.sh,6,comment,rsc/migration/step.sh,Y,# shellcheck source=rsc/migration/step.sh
 rsc/migration/1273.sh,2,comment,rsc/migration/1273.sh,Y,# rsc/migration/1273.sh - where a file stands in a conversation's library directory says how it
 rsc/migration/1273.sh,7,comment,rsc/migration/step.sh,Y,# shellcheck source=rsc/migration/step.sh
+rsc/migration/1356.sh,2,comment,rsc/migration/1356.sh,Y,# rsc/migration/1356.sh - the capture in use is the latest paid capture held under data/input/indexing
+rsc/migration/1356.sh,6,comment,rsc/migration/step.sh,Y,# shellcheck source=rsc/migration/step.sh
 rsc/migration/README.md,1,doc,rsc/migration,Y,# rsc/migration - the moves a rename owes the machine-local roots
 rsc/migration/README.md,8,doc,rsc/migration/step.sh,Y,"issue carries that move, as the steps rsc/migration/step.sh declares."
 rsc/migration/README.md,17,doc,rsc/naming,Y,"rsc/naming holds the grammars of names that arrive from outside the repository, which"
@@ -1110,7 +1113,7 @@ src/main/cli/grammar/grammar.json,18,path_str,src/main/grammar/grammar.py,Y,"""t
 src/main/cli/grammar/grammar.json,22,path_str,rsc/rpus/grammar,Y,"""rsc/rpus/grammar"","
 src/main/cli/indexing/capture.json,31,path_str,rsc/schema/indexing,Y,"""rsc/schema/indexing"","
 src/main/cli/indexing/capture.json,32,path_str,rsc/site/index.template.html,Y,"""rsc/site/index.template.html"""
-src/main/cli/indexing/indexing.json,28,path_str,src/main/indexing/indexing.py,Y,"""target"": ""src/main/indexing/indexing.py"","
+src/main/cli/indexing/indexing.json,25,path_str,src/main/indexing/indexing.py,Y,"""target"": ""src/main/indexing/indexing.py"","
 src/main/cli/layout/layout.json,19,path_str,src/main/cli/layout/layout.py,Y,"""target"": ""src/main/cli/layout/layout.py"","
 src/main/cli/layout/layout.json,23,path_str,rsc/layout.csv,Y,"""rsc/layout.csv"","
 src/main/cli/layout/layout.py,2,comment,rsc/layout.csv,Y,"layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.csv declares them"
@@ -1331,15 +1334,27 @@ src/main/frontier.py,17,comment,src/test/dev/run.py,Y,usr gate's corpus tail say
 src/main/grammar/grammar.py,10,comment,src/requirements.txt,Y,"(antlr4-tools and antlr4-python3-runtime in src/requirements.txt, one version)."
 src/main/grammar/grammar.py,113,path_str,rsc/rpus/grammar,Y,source = f'rsc/rpus/grammar/{project.name}'
 src/main/indexing/capture.sh,12,comment,src/main/indexing/capture.sh,Y,#   src/main/indexing/capture.sh                    # PAID (needs ANTHROPIC_API_KEY)
-src/main/indexing/capture.sh,18,comment,rsc/site/index.template.html,Y,# palette is authored in rsc/site/index.template.html; the capture schemas live under
-src/main/indexing/capture.sh,24,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
-src/main/indexing/capture.sh,28,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
-src/main/indexing/capture.sh,30,comment,src/main/enact.sh,Y,# shellcheck source=src/main/enact.sh
-src/main/indexing/capture.sh,32,comment,src/main/send.sh,Y,# shellcheck source=src/main/send.sh
-src/main/indexing/capture.sh,35,comment,src/main/corpus_shape.sh,Y,# shellcheck source=src/main/corpus_shape.sh
-src/main/indexing/capture.sh,132,comment,rsc/site/index.template.html,Y,"# inlined in the homepage template (rsc/site/index.template.html), the one authority. Exits"
+src/main/indexing/capture.sh,19,comment,rsc/site/index.template.html,Y,# palette is authored in rsc/site/index.template.html; the capture schemas live under
+src/main/indexing/capture.sh,25,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
+src/main/indexing/capture.sh,29,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
+src/main/indexing/capture.sh,31,comment,src/main/enact.sh,Y,# shellcheck source=src/main/enact.sh
+src/main/indexing/capture.sh,33,comment,src/main/send.sh,Y,# shellcheck source=src/main/send.sh
+src/main/indexing/capture.sh,36,comment,src/main/corpus_shape.sh,Y,# shellcheck source=src/main/corpus_shape.sh
+src/main/indexing/capture.sh,133,comment,rsc/site/index.template.html,Y,"# inlined in the homepage template (rsc/site/index.template.html), the one authority. Exits"
 src/main/indexing/indexing.py,233,comment,src/main/corpus_shape.sh,Y,src/main/corpus_shape.sh; none where no corpus is projected.
-src/main/indexing/indexing.py,436,comment,src/main/corpus_shape.sh,Y,"change. The corpus is counted by its shape's one home, src/main/corpus_shape.sh."
+src/main/indexing/indexing.py,428,comment,src/main/corpus_shape.sh,Y,"use. The corpus is counted by its shape's one home, src/main/corpus_shape.sh."
+src/main/indexing/run.sh,5,comment,src/main/indexing/run.sh,Y,#   src/main/indexing/run.sh --item  data/input/indexing/API-capture/<stamp>
+src/main/indexing/run.sh,6,comment,src/main/indexing/run.sh,Y,#   src/main/indexing/run.sh --input data/input/indexing/API-capture
+src/main/indexing/run.sh,7,comment,src/main/indexing/run.sh,Y,#   src/main/indexing/run.sh --input data/input/indexing/API-capture --collate
+src/main/indexing/run.sh,8,comment,src/main/indexing/run.sh,Y,#   src/main/indexing/run.sh --plan   # print the ordered step list; run nothing
+src/main/indexing/run.sh,12,comment,src/main/steps.sh,Y,# --plan prints exactly the lists that execute (see src/main/steps.sh).
+src/main/indexing/run.sh,18,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
+src/main/indexing/run.sh,21,comment,src/main/steps.sh,Y,# shellcheck source=src/main/steps.sh
+src/main/indexing/run.sh,55,call,src/main/indexing/validate.sh,Y,"map step validate ""$SCRIPT_DIR/validate.sh"" --capture ""$capture"""
+src/main/indexing/run.sh,69,call,src/main/indexing/place_capture.py,Y,"reduce step place ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/place_capture.py"""
+src/main/indexing/validate.sh,6,comment,src/main/indexing/validate.sh,Y,#   src/main/indexing/validate.sh --capture <path/to/capture-directory>
+src/main/indexing/validate.sh,12,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
+src/main/indexing/validate.sh,16,comment,src/main/steps.sh,Y,# shellcheck source=src/main/steps.sh
 src/main/machine.py,8,comment,rsc/machine/machines.csv,Y,machines()       the declared machines (rsc/machine/machines.csv) — the registry.
 src/main/markdown_projection.py,5,comment,src/run_python_script.sh,Y,"declares and src/run_python_script.sh sets, so the per-pipeline CLIs import it by name:"
 src/main/markdown_projection.py,10,comment,src/main/export/atomise_bulk.py,Y,"(project+render to compare), export/atomise_bulk.py (slug/assign_name"
@@ -1458,11 +1473,10 @@ src/test/dev/check/indexing.py,125,path_str,src/main/cli/server/book_index.py,Y,
 src/test/dev/check/indexing.py,125,path_str,src/main/present_corpus.py,Y,"on=['src/main/indexing', 'src/main/cli/server/book_index.py', 'src/main/present_corpus.py', 'src/main/cli/pipeline', 'sr"
 src/test/dev/check/indexing.py,125,path_str,src/main/cli/pipeline,Y,"on=['src/main/indexing', 'src/main/cli/server/book_index.py', 'src/main/present_corpus.py', 'src/main/cli/pipeline', 'sr"
 src/test/dev/check/indexing.py,125,path_str,src/main/cli/site,Y,"on=['src/main/indexing', 'src/main/cli/server/book_index.py', 'src/main/present_corpus.py', 'src/main/cli/pipeline', 'sr"
-src/test/dev/check/indexing.py,194,path_str,src/main/indexing,Y,"@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.a_capture_is_adopted_never_replac"
-src/test/dev/check/indexing.py,194,path_str,src/main/cli/indexing,Y,"@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.a_capture_is_adopted_never_replac"
-src/test/dev/check/indexing.py,244,path_str,src/main/indexing,Y,"@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.index_is_the_capture_in_use',))"
-src/test/dev/check/indexing.py,244,path_str,src/main/cli/indexing,Y,"@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.index_is_the_capture_in_use',))"
-src/test/dev/check/indexing.py,225,path_str,src/main/indexing/indexing.py,Y,"said['verbs'] = 'src/main/indexing/indexing.py has no deposit, adopt and in_use'"
+src/test/dev/check/indexing.py,194,path_str,src/main/indexing,Y,"@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.the_latest_capture_held_is_in_use"
+src/test/dev/check/indexing.py,194,path_str,src/main/cli/indexing,Y,"@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.the_latest_capture_held_is_in_use"
+src/test/dev/check/indexing.py,245,path_str,src/main/indexing,Y,"@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.index_is_the_capture_in_use',))"
+src/test/dev/check/indexing.py,245,path_str,src/main/cli/indexing,Y,"@check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.index_is_the_capture_in_use',))"
 src/test/dev/check/join.py,70,comment,rsc/metamodel/metamodel.json,Y,"rsc/metamodel/metamodel.json is the table of documented shared types - a name, its"
 src/test/dev/check/join.py,71,comment,rsc/metamodel/metamodel.schema.json,Y,"description, its occurrences by family - and rsc/metamodel/metamodel.schema.json is"
 src/test/dev/check/join.py,144,comment,rsc/metamodel/rejected.txt,Y,covered by a rejection in rsc/metamodel/rejected.txt. One check per
@@ -2033,6 +2047,7 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,rsc/audit/README.md,Y,
 ,,self_only,rsc/migration/1133.sh,Y,
 ,,self_only,rsc/migration/1273.sh,Y,
+,,self_only,rsc/migration/1356.sh,Y,
 ,,,rsc/migration/README.md,Y,
 ,,,rsc/reference/JSONSchema/README.md,Y,
 ,,,rsc/reference/JSONSchema/draft-04/CHANGELOG.md,Y,
@@ -2138,10 +2153,10 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,src/main/cli/forge/reconcile.py,Y,
 ,,,src/main/cli/forge/status.py,Y,
 ,,,src/main/cli/grammar/generate.json,Y,
-,,,src/main/cli/indexing/adopt.json,Y,
 ,,,src/main/cli/indexing/build.json,Y,
 ,,,src/main/cli/indexing/capture.json,Y,
 ,,,src/main/cli/indexing/indexing.json,Y,
+,,,src/main/cli/indexing/promote.json,Y,
 ,,,src/main/cli/layout/layout.json,Y,
 ,,,src/main/cli/library/library.json,Y,
 ,,,src/main/cli/library/rerun.py,Y,
@@ -2189,7 +2204,9 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,src/main/cli/walkthrough/walkthrough.json,Y,
 ,,,src/main/enact.py,Y,
 ,,,src/main/format_table.py,Y,
+,,,src/main/indexing/pipeline.json,Y,
 ,,,src/main/indexing/reply_shape.py,Y,
+,,self_only,src/main/indexing/run.sh,Y,
 ,,,src/main/inject.py,Y,
 ,,,src/main/member.py,Y,
 ,,self_only,src/main/metamodel/catalogue.py,Y,

@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # capture.sh (corpus-yoga indexing capture) — the PAID semantic reading of the corpus:
 # the model reads the conversation list (the numbered titles, provider-marked) for the two index tables, weighted
-# concepts (inferred-semantic-concepts.json — the index's headwords once adopted) and the
+# concepts (inferred-semantic-concepts.json — the index's headwords once it is built) and the
 # chat-to-category assignment (inferred-chat-categories.json — a categorical index the
-# site build consumes). One paid sweep, one derive-then-deposit bracket.
+# site build consumes). One paid sweep, one derive-then-stage bracket.
 #
-# This file CAPTURES, bare or with flags; what is deposited and how far the paid
+# This file CAPTURES, bare or with flags; what the capture in use holds and how far the paid
 # layer lags the corpus is `corpus-yoga indexing`'s to say (indexing.py).
 #
 # Usage (via `corpus-yoga indexing capture`, or directly):
 #   src/main/indexing/capture.sh                    # PAID (needs ANTHROPIC_API_KEY)
 #     [--conversations <path>] [--only semantic-concepts|chat-categories]
 #
-# Captures are deposited durable under data/output/indexing/capture/<stamp>/ as inferred-*.json, and
-# corpus-yoga indexing adopt copies the one it names to data/output/indexing/, the capture in use (shared across machines; the
+# A capture whose tables validate is staged under stage/data/input/indexing/API-capture/<stamp>/,
+# corpus-yoga indexing promote takes it into data/input, and the collate places the latest held as
+# data/output/indexing/inferred-*.json, the capture in use (shared across machines; the
 # path keeps the artifact's name — the rendered page it feeds); the category
 # palette is authored in rsc/site/index.template.html; the capture schemas live under
 # rsc/schema/indexing/.
@@ -112,7 +113,7 @@ capture_table() {
   local stop; stop="$(jq -r '.stop_reason // "unknown"' <<< "$response")"
   if [[ "$stop" != "end_turn" ]]; then
     echo "corpus-yoga indexing capture: the model stopped with stop_reason=$stop (not end_turn) — " \
-         "the reading is incomplete and is NOT deposited" >&2
+         "the reading is incomplete and is NOT staged" >&2
     return 1
   fi
   local text
@@ -203,7 +204,7 @@ validate_capture() {
   verdict="$("$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validate.py" "$file" "$schema")"
   [[ "$verdict" == 'Valid!' ]] || {
     printf '%s\n' "$verdict" >&2
-    effect "$(act indexing capture): NOT DONE - $(phrase "the reading fails {family} {version} at {fault}; staged in {stage}, not deposited" \
+    effect "$(act indexing capture): NOT DONE - $(phrase "the reading fails {family} {version} at {fault}; kept in {stage}, not staged" \
       family="$family" version="$(basename "$schema" .json)" \
       fault="$("$REPO_DIR/src/run_python_script.sh" "$REPLY_SHAPE_SCRIPT" fault "$file" "$schema")" stage="cache/indexing/capture")"
     exit 1
@@ -263,15 +264,14 @@ coverage_report() {
 # weighted concept list (word cloud) and the chat→category assignment. Run once
 # over the corpus; both machines share the result.
 #
-# capture is DERIVE-then-DEPOSIT: both readings are captured into cache/indexing/capture
-# (the workshop, git-ignored, corpus-scoped like cache/indexing/capture) and validated there, then
-# deposited together, under the act's stamp, in data/output/indexing/capture/<stamp>/, only once
-# both succeed (issues/1185). A failed or malformed capture — bad key, 529, non-JSON, empty
-# rows — deposits nothing; set -e aborts before the deposit. Nothing a capture does changes the
-# capture in use: corpus-yoga indexing adopt does.
+# capture is DERIVE-then-STAGE: both readings are captured into cache/indexing/capture
+# (the workshop, git-ignored) and validated there, then staged together, under the act's stamp,
+# only once both succeed. A failed or malformed capture — bad key, 529, non-JSON, empty rows —
+# stages nothing; set -e aborts before the stage. Nothing a capture does changes the capture in
+# use: the promote and the collate do (issues/1356).
 # capture_dashboard <conversations_json> <only> — <only> is "" (both),
 # "semantic-concepts", or "chat-categories". Whatever is requested is captured and
-# validated in cache/ FIRST, then all of it deposited — so a deposit never holds
+# validated in cache/ FIRST, then all of it staged — so a staged capture never holds
 # one table of a capture whose second failed.
 capture_dashboard() {
   local conv="$1" only="${2:-}"
@@ -295,10 +295,10 @@ capture_dashboard() {
   chats="$(chat_list "$conv")"
   [[ "$want_categories" == 1 ]] && categories="$(canonical_categories)"
 
-  echo "capturing the index tables from ${conv#"$REPO_DIR/"}${only:+ (--only $only)} → cache/indexing/capture (deposited in data/output/indexing/capture/ on success)"
+  echo "capturing the index tables from ${conv#"$REPO_DIR/"}${only:+ (--only $only)} → cache/indexing/capture (staged on success)"
   if [[ "$want_concepts" == 1 ]]; then
     capture_concepts_to "$chats" "$stage/inferred-semantic-concepts.json" \
-      || { effect "$(act indexing capture): NOT DONE - $(phrase "the {table} reading is not written; the line above says why, and nothing is deposited" table=semantic-concepts)"; exit 1; }
+      || { effect "$(act indexing capture): NOT DONE - $(phrase "the {table} reading is not written; the line above says why, and nothing is staged" table=semantic-concepts)"; exit 1; }
     validate_capture "$stage/inferred-semantic-concepts.json" semanticConcepts
     echo "  ✓ inferred-semantic-concepts.json ($(jq '.rows | length' "$stage/inferred-semantic-concepts.json") concepts)"
     # What the call bought, judged now (issues/644): the index's own scan says which concepts
@@ -308,7 +308,7 @@ capture_dashboard() {
   fi
   if [[ "$want_categories" == 1 ]]; then
     capture_chat_categories "$conv" "$chats" "$categories" "$stage/inferred-chat-categories.json" \
-      || { effect "$(act indexing capture): NOT DONE - $(phrase "the {table} reading is not written; the line above says why, and nothing is deposited" table=chat-categories)"; exit 1; }
+      || { effect "$(act indexing capture): NOT DONE - $(phrase "the {table} reading is not written; the line above says why, and nothing is staged" table=chat-categories)"; exit 1; }
     validate_capture "$stage/inferred-chat-categories.json" chatCategories
     # Every assigned category MUST be an authored palette name, else present.sh's hue
     # lookup misses and those chats render uncoloured — the join's real dependency, which
@@ -318,7 +318,7 @@ capture_dashboard() {
       ($pal | split(", ")) as $ok
       | [.rows[][1]] | unique | map(select(. as $c | ($ok | index($c)) == null)) | join(", ")
     ' "$stage/inferred-chat-categories.json")"
-    [[ -z "$off" ]] || { echo "corpus-yoga indexing capture: chat-categories assigns off-palette categories ($off) — not deposited. Palette: $categories" >&2; exit 1; }
+    [[ -z "$off" ]] || { echo "corpus-yoga indexing capture: chat-categories assigns off-palette categories ($off) — not staged. Palette: $categories" >&2; exit 1; }
     # The TRAILING extent (G19): the same exact join taken of the staged file, so it can be
     # compared with the leading one. A row count cannot do this job — it counted 125 while
     # the corpus held 137 and printed a ✓ beside it.
@@ -329,7 +329,7 @@ capture_dashboard() {
            "· $never never captured · $gone captured-but-gone"
       # Intent was "re-read all $total". Unmet intent is the thing to say out loud; a
       # capture that covers LESS than the capture in use is not a new record, it is a
-      # failed re-read, and adopting it would lose coverage that was paid for once already.
+      # failed re-read, and promoting it would lose coverage that was paid for once already.
       if [[ "$never" -gt 0 ]]; then
         echo "  ⚠ intent unmet: the capture re-read $total conversation(s) and returned" \
              "$captured — $never uncovered"
@@ -338,7 +338,7 @@ capture_dashboard() {
           read -r before_captured _ _ _ <<< "$b"
         fi
         if [[ "$captured" -lt "$before_captured" ]]; then
-          echo "  ⚠ coverage $captured, where the capture in use covers $before_captured - deposited all the same; adopting it is the reader's choice"
+          echo "  ⚠ coverage $captured, where the capture in use covers $before_captured - staged all the same; promoting it is the reader's choice"
         fi
       fi
     else
@@ -347,14 +347,14 @@ capture_dashboard() {
     fi
   fi
 
-  # deposited beside every earlier capture, under this act's stamp, the capture in use left as it
-  # stands (issues/1185): corpus-yoga indexing adopt makes it the one in use
-  local names=() deposited
+  # staged under this act's stamp, the capture in use left as it stands: corpus-yoga indexing
+  # promote holds it beside every earlier one, and the collate makes the latest held the one in use
+  local names=() staged
   [[ "$want_concepts"   == 1 ]] && names+=(inferred-semantic-concepts.json)
   [[ "$want_categories" == 1 ]] && names+=(inferred-chat-categories.json)
-  deposited="$("$REPO_DIR/src/run_python_script.sh" -c 'import sys; from pathlib import Path; import indexing; print(indexing.deposit(Path(sys.argv[1]), sys.argv[2], sys.argv[3:]))' \
+  staged="$("$REPO_DIR/src/run_python_script.sh" -c 'import sys; from pathlib import Path; import indexing; print(indexing.stage_capture(Path(sys.argv[1]), sys.argv[2], sys.argv[3:]))' \
     "$stage" "$(stamp_of indexing capture)" "${names[@]}")"
-  effect "$(act indexing capture): DONE - deposited in ${deposited#"$REPO_DIR/"}; the capture in use stands until corpus-yoga indexing adopt names this one"
+  effect "$(act indexing capture): DONE - $(phrase "staged in {staged}; corpus-yoga indexing promote holds it, and the collate makes the latest held the capture in use" staged="${staged#"$REPO_DIR/"}")"
 }
 
 # ── the capture source ────────────────────────────────────────────────────────

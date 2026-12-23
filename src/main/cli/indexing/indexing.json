@@ -3,24 +3,21 @@
   "standing": true,
   "phrase": [
     "the {table} reply holds no text block - its blocks are {blocks}; the reply is kept at {kept}",
-    "the {table} reading is not written; the line above says why, and nothing is deposited",
+    "the {table} reading is not written; the line above says why, and nothing is staged",
     "tried, in either number, {tried}",
     "{n} do not and will not be",
     "not captured yet",
     "{n} rows",
-    "none - no capture taken",
-    "a capture from before deposits",
-    "none but the capture in use",
-    "no capture deposited at {stamp} - corpus-yoga indexing names them",
-    "{stamp} is the capture in use - {tables}; {changed}",
     "nothing changed",
+    "none - no capture held",
+    "staged in {staged}; corpus-yoga indexing promote holds it, and the collate makes the latest held the capture in use",
     "skipped; no corpus at {root}, which corpus-yoga pipeline collate projects",
     "{path} written; {summary}",
     "waits on corpus-yoga indexing build",
-    "the reading fails {family} {version} at {fault}; staged in {stage}, not deposited",
+    "the reading fails {family} {version} at {fault}; kept in {stage}, not staged",
     "{headwords} headword(s); {locators} turn locators across {conversations} conversations.",
     "no effect; {path} is built from the capture in use and the corpus as they stand",
-    "{captured} concept(s) captured, {anchored} anchor in a conversation turn and are headwords once adopted",
+    "{captured} concept(s) captured, {anchored} anchor in a conversation turn and are headwords once the index is built",
     "none - no capture in use",
     "current - built from the capture in use and the corpus as they stand",
     "stale - the capture in use or the corpus moved since it was built"
@@ -29,7 +26,9 @@
   "calculus": "capture curate project",
   "args": [],
   "r": [
+    "data/input/indexing",
     "data/output/indexing",
-    "data/output/markdown"
+    "data/output/markdown",
+    "stage/data/input/indexing"
   ]
 }

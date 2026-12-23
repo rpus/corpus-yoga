@@ -1,0 +1,14 @@
+{
+  "help": "promote what corpus-yoga indexing capture staged into shared storage - each capture related to the held one of its stamp (new, identical, diverged) and judged by the verdict the stage's rehearsal recorded, stage/rehearsal.json; copied in where nothing held would be lost, the rest named; the stage is never written",
+  "would": "would promote",
+  "modality": "MAY",
+  "args": [],
+  "r": [
+    "stage/data/input/indexing/API-capture",
+    "data/input/indexing/API-capture",
+    "stage/rehearsal.json"
+  ],
+  "w": [
+    "data/input/indexing/API-capture"
+  ]
+}

@@ -1,4 +1,4 @@
-run.py: code+schema 2514/2514
+run.py: code+schema 2532/2532
 
 
 check_reply_without_text: |
@@ -15,8 +15,8 @@ check_index_order: |
   ✓ site.concepts_are_the_index
   ✓ indexing.no_run_builds_the_index_or_the_page
 
-check_capture_adopted: |
-  ✓ indexing.a_capture_is_adopted_never_replaced
+check_latest_capture_in_use: |
+  ✓ indexing.the_latest_capture_held_is_in_use
 
 check_index_is_the_capture: |
   ✓ indexing.index_is_the_capture_in_use
@@ -54,9 +54,9 @@ check_declared_families_judge: |
 check_cache_io: |
   ✓ cache_io.registry_parses
   ✓ cache_io.pipeline_tags_match
-  ✓ cache_io.read_implies_writer  (18/18)
-  ✓ cache_io.paths_resolve  (18/18)
-  ✓ cache_io.stands_at_its_writers_verb  (18/18)
+  ✓ cache_io.read_implies_writer  (19/19)
+  ✓ cache_io.paths_resolve  (19/19)
+  ✓ cache_io.stands_at_its_writers_verb  (19/19)
   ✓ cache_io.pipeline_cache_is_the_registrys
   ✓ cache_io.every_written_cache_is_registered
 
@@ -291,7 +291,7 @@ check_forge_aim: |
 
 check_schema_layout: |
   ✓ schema.family_mirrors_writer  (22/22)
-  ✓ schema.pipeline_schema_placed  (19/19)
+  ✓ schema.pipeline_schema_placed  (21/21)
 
 check_keyword_roles: |
   ✓ schema.keyword_role_total
@@ -392,7 +392,7 @@ check_cli_surface: |
   ✓ effects.send_faces_agree
   ✓ effects.sends_are_dispatched
   ✓ python.pyright_clean
-  ✓ output.plan_lines_name_their_target  (92/92)
+  ✓ output.plan_lines_name_their_target  (100/100)
   ✓ structure.file_at_level_of_subject  (54/54)
   ✓ structure.cli_declaration_mirrors_the_api  (29/29)
   ✓ structure.cli_declaration_validates  (87/87)
@@ -452,15 +452,15 @@ check_walkthrough: |
   ✓ walkthrough.walks_and_runs
 
 check_required_files: |
-  ✓ files.required_exists  (9/9)
+  ✓ files.required_exists  (10/10)
 
 check_pipeline_declarations: |
-  ✓ structure.pipeline_declaration_validates  (3/3)
-  ✓ structure.pipeline_skip_names_family  (3/3)
-  ✓ structure.pipeline_name_states_input  (3/3)
+  ✓ structure.pipeline_declaration_validates  (4/4)
+  ✓ structure.pipeline_skip_names_family  (4/4)
+  ✓ structure.pipeline_name_states_input  (4/4)
   ✓ structure.pipeline_provider_served  (4/4)
   ✓ structure.pipeline_mechanism_whole  (4/4)
-  ✓ structure.pipeline_implements_run  (3/3)
+  ✓ structure.pipeline_implements_run  (4/4)
 
 check_import_path: |
   ✓ imports.path_declared_once
@@ -735,7 +735,7 @@ stages:
     failures: 0
     tier: code
     line: "12"
-  check_capture_adopted:
+  check_latest_capture_in_use:
     passes: 1
     failures: 0
     tier: code
@@ -786,7 +786,7 @@ stages:
     tier: code
     line: "49"
   check_cache_io:
-    passes: 58
+    passes: 61
     failures: 0
     tier: code
     line: "54"
@@ -1071,7 +1071,7 @@ stages:
     tier: code
     line: "279"
   check_schema_layout:
-    passes: 41
+    passes: 43
     failures: 0
     tier: schema
     line: "292"
@@ -1141,7 +1141,7 @@ stages:
     tier: code
     line: "369"
   check_cli_surface:
-    passes: 649
+    passes: 657
     failures: 0
     tier: code
     line: "372"
@@ -1201,12 +1201,12 @@ stages:
     tier: code
     line: "451"
   check_required_files:
-    passes: 9
+    passes: 10
     failures: 0
     tier: code
     line: "454"
   check_pipeline_declarations:
-    passes: 20
+    passes: 24
     failures: 0
     tier: code
     line: "457"
@@ -1541,8 +1541,8 @@ stages:
     tier: code
     line: "719"
 
-checks[code+schema]: 390 types, 2514/2514 invocations passing
-checks[code]: 331 types, 1372/1372 invocations passing
-checks[schema]: 59 types, 1142/1142 invocations passing
+checks[code+schema]: 390 types, 2532/2532 invocations passing
+checks[code]: 331 types, 1388/1388 invocations passing
+checks[schema]: 59 types, 1144/1144 invocations passing
 
-dev gate: PASS - code+schema 2514/2514 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2532/2532 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
