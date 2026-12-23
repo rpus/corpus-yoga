@@ -6,6 +6,65 @@ and git-ignored: each datum directory under `tmp/cache/` carries a `matrix.md` b
 
 ---
 
+## v38
+
+A session names a model as its advisor that no turn has run on. Reading-room's session c47d8eb9,
+staged by `corpus-yoga agent capture` on 2026-12-23 under Claude Code 2.1.332 to 2.1.357, is
+refused at v37 by the rehearsal of 2026-12-23T164616Z at its record 84890 (issues/1369): the
+`api-request-shape` record of 2026-12-23T16:12:33.955Z, the session's first under 2.1.357,
+declares the advisor tool with `model` `claude-opus-5-6`, which `ModelId` did not hold.
+Surveyed whole, the session fails at 6 records, all of that id: the request shape, and the
+`advisorModel` of the 5 turns after it. Every one of its 17,321 turns was written by
+`claude-opus-5-5`, and none calls the advisor.
+
+Captured again at 18:37 and rehearsed at 2026-12-23T183819Z, the session is refused at v38 by
+its record 85087, a `data-flow-records` record of 16:54 under 2.1.357, whose `delta.after`
+names an MCP tool call - `tool_name` `mcp__claude-vscode__getDiagnostics`, with
+`mcp_tool_name` and `server` - where v37 closed `after` to `tool_name`, `tool_use_id` and
+`no_message`, a narrower copy of `DataFlowToolUseEntry`, the type of the records' entries,
+which carries the MCP keys on 410 entries of the union. `after` now takes that type.
+
+Validated on reading-room, 2026-12-23, over the union with the copy captured at 18:37 - 410,900
+session records - v37 refuses 170 records, the 169 that name `claude-opus-5-6` and record
+85087, and v38 none; over the 135 captures, apiConversation v20 and v21 each refuse none.
+
+`ModelId` was one set shared with apiConversation (issues/1024), so admitting the id as an
+advisor's would have admitted it as a turn's and as a claude.ai conversation's too, where no
+record holds it. v38 splits it by role (issues/1370): `TurnModelId` for the model that runs a
+turn and both ends of a fallback, `AdvisorModelId` for the advisor the harness offers, each
+holding the ids its members hold in the union - 38 held sessions of home-room and reading-room
+and this staged one, surveyed on reading-room, 2026-12-23. `rsc/metamodel/join.csv` relates
+both to apiConversation's `ConversationModelId` as drawn from one vocabulary.
+
+### Replaces
+
+v37
+
+#### Restricted (non-material)
+
+- `ModelId` is gone; `AssistantMessage.model`, `ApiRequestParams.model`,
+  `SystemRecordType.originalModel` and `.fallbackModel`, and `FallbackBlock.from.model` and
+  `.to.model` are typed by `TurnModelId`: `claude-fable-5`, `claude-fable-5-1`,
+  `claude-fable-5-2`, `claude-opus-4-8`, `claude-opus-5`, `claude-opus-5-5`,
+  `claude-sonnet-4-6`. A turn of `claude-haiku-4-5-20251001`, `claude-opus-4-6`,
+  `claude-opus-4-7`, `claude-sonnet-5` or `claude-sonnet-5-5`, which no turn of the union
+  holds, now fails.
+- `AssistantTurnType.advisorModel` and `ToolDefinition.model` are typed by `AdvisorModelId`:
+  `claude-fable-5-1`, `claude-fable-5-2`, `claude-opus-5-5`, `claude-opus-5-6`. An advisor of
+  any other id now fails.
+
+#### Relaxed
+
+- `AdvisorModelId` admits `claude-opus-5-6`, which `ModelId` did not hold.
+- `DataFlowRecordsRecord.delta.after` is typed by `DataFlowToolUseEntry`: it admits
+  `mcp_tool_name`, `server` and `touched`, and its `no_message` admits false as well as true.
+
+#### Refactored
+
+- `AssistantTurnType.advisorModel`: the description reads the member as the model of the advisor
+  the harness offered the turn, called or not, where it read it as the model consulted, and drops
+  its one observed value.
+
 ## v37
 
 Claude Code's session of 2026-12-22 carries two shapes v36 did not admit. Reading-room's session

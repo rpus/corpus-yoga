@@ -1055,28 +1055,8 @@
           "additionalProperties": false,
           "properties": {
             "after": {
-              "type": "object",
-              "required": [
-                "tool_name",
-                "tool_use_id"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "tool_name": {
-                  "type": "string"
-                },
-                "tool_use_id": {
-                  "$ref": "#/definitions/ToolUseId"
-                },
-                "no_message": {
-                  "type": "boolean",
-                  "enum": [
-                    true
-                  ],
-                  "description": "Observed once, true, in reading-room's session c47d8eb9 on 2026-12-22, on the delta whose total exceeds the one before by its 179 entries exactly. Read as the delta replacing none of the entries before it, which a no_message delta whose total exceeds the one before by fewer than its entries would contradict. Undeclared before v37."
-                }
-              },
-              "description": "The entry the record follows, by its tool use."
+              "description": "The entry the record follows, by its tool use: an entry as the records list them, so of their type. A reading, which an after matching no entry's shape would contradict.",
+              "$ref": "#/definitions/DataFlowToolUseEntry"
             },
             "total": {
               "type": "integer",
@@ -1509,8 +1489,8 @@
           }
         },
         "advisorModel": {
-          "description": "The model consulted as advisor for the turn (harness 2.1.283, observed reading-room from 2026-09-26T18:59:33Z on every completed assistant record and on no API-error record). Observed value: \"claude-fable-5-1\". Undeclared before v18.",
-          "$ref": "#/definitions/ModelId"
+          "description": "The model of the advisor the harness offered the turn, called or not (harness 2.1.283, observed reading-room from 2026-09-26T18:59:33Z on every completed assistant record and on no API-error record). Reading: a turn carries the advisor tool's model whether or not it calls the tool - reading-room's session c47d8eb9, staged 2026-12-23, carries it on 17,290 turns and calls no advisor. A turn whose advisorModel differs from the advisor tool's model in the request shape before it would contradict it. Undeclared before v18.",
+          "$ref": "#/definitions/AdvisorModelId"
         },
         "serverClassifierRequest": {
           "description": "The id of the server-side classifier request the turn was checked by (harness 2.1.283, observed reading-room from 2026-09-26T18:59:33Z beside advisorModel). Undeclared before v18.",
@@ -1635,11 +1615,11 @@
         },
         "originalModel": {
           "description": "On a model_refusal_fallback event: the model that refused. Undeclared before v16.",
-          "$ref": "#/definitions/ModelId"
+          "$ref": "#/definitions/TurnModelId"
         },
         "fallbackModel": {
           "description": "On a model_refusal_fallback event: the model the turn fell back to. Undeclared before v16.",
-          "$ref": "#/definitions/ModelId"
+          "$ref": "#/definitions/TurnModelId"
         },
         "apiRefusalCategory": {
           "description": "On a model_refusal_fallback event: the refusal's category. Observed values: \"cyber\", \"reasoning_extraction\". Likely an open set. Undeclared before v16.",
@@ -1957,7 +1937,7 @@
       "additionalProperties": false,
       "properties": {
         "model": {
-          "$ref": "#/definitions/ModelId"
+          "$ref": "#/definitions/TurnModelId"
         },
         "betas": {
           "description": "Beta feature names. Observed: twenty on every record, each a name with a date suffix.",
@@ -2050,11 +2030,63 @@
         }
       ]
     },
-    "ToolUseId": {
-      "title": "ToolUseId",
-      "description": "A tool use by its id, toolu_ and 24 letters and digits; every tool_use_id of the 749 DataFlowToolUseEntry entries of reading-room's sessions 380a1912 and c47d8eb9, 2026-11-26. A tool_use block's own id is typed a plain string, as before.",
-      "type": "string",
-      "pattern": "^toolu_[0-9A-Za-z]{24}$"
+    "DataFlowToolUseEntry": {
+      "title": "DataFlowToolUseEntry",
+      "description": "A tool use by its id and the tool it ran. Observed 749 times, on the two snapshot records alone: tool_name Bash, Write, Edit, Read, Skill or ToolSearch. Observed six times more with no_message beside them, on three data-flow-records records without snapshot of reading-room's session c47d8eb9, 2026-11-28: tool_name SubagentHandback or Bash.",
+      "type": "object",
+      "required": [
+        "tool_name",
+        "tool_use_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tool_name": {
+          "type": "string"
+        },
+        "tool_use_id": {
+          "$ref": "#/definitions/ToolUseId"
+        },
+        "no_message": {
+          "description": "Observed value: true, on six entries of reading-room's session c47d8eb9 of 2026-11-28 - three SubagentHandback entries, each tool_use_id a hand-back's handbackToolUseId, and three Bash entries - and on no other entry. None of the six ids is the id of a tool_use block in the transcript. Read as marking a tool use no message of this transcript carries - a reading of six entries, which an entry carrying it whose id is a tool_use block's id in the transcript would contradict. Undeclared before v33.",
+          "type": "boolean"
+        },
+        "mcp_tool_name": {
+          "description": "The tool's name on the MCP server that answered the call. Observed on 12 entries of reading-room's session c47d8eb9 of 2026-12-12 - read, guide and list_artifacts - each the part of tool_name after its last __. A reading, which a value that is not the suffix of tool_name would contradict. Undeclared before v35.",
+          "type": "string"
+        },
+        "server": {
+          "$ref": "#/definitions/McpServer"
+        },
+        "touched": {
+          "description": "What the call touched. Observed on 32 entries of reading-room's session c47d8eb9, staged 2026-12-22, each an MCP tool's: action \"read\", kind \"artifact\", id a version-4 uuid. A reading, which a touched on a call that names no artifact would contradict. Undeclared before v36.",
+          "type": "object",
+          "required": [
+            "action",
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "read"
+              ],
+              "description": "Observed value: \"read\". Closed so that a new action fails by name."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "artifact"
+              ],
+              "description": "Observed value: \"artifact\". Closed so that a new kind fails by name."
+            },
+            "id": {
+              "$ref": "#/definitions/UuidV4"
+            }
+          }
+        }
+      }
     },
     "DerivedFromSession": {
       "title": "DerivedFromSession",
@@ -2079,6 +2111,12 @@
           "description": "compact on both entries observed."
         }
       }
+    },
+    "ToolUseId": {
+      "title": "ToolUseId",
+      "description": "A tool use by its id, toolu_ and 24 letters and digits; every tool_use_id of the 749 DataFlowToolUseEntry entries of reading-room's sessions 380a1912 and c47d8eb9, 2026-11-26. A tool_use block's own id is typed a plain string, as before.",
+      "type": "string",
+      "pattern": "^toolu_[0-9A-Za-z]{24}$"
     },
     "Entrypoint": {
       "title": "Entrypoint",
@@ -2197,7 +2235,7 @@
           "description": "Who authored this record: a real model id, or the not-a-model marker on harness-authored records.",
           "oneOf": [
             {
-              "$ref": "#/definitions/ModelId"
+              "$ref": "#/definitions/TurnModelId"
             },
             {
               "$ref": "#/definitions/NotAModel"
@@ -2290,23 +2328,15 @@
         }
       }
     },
-    "ModelId": {
-      "title": "ModelId",
-      "description": "A Claude model id, as the harness and claude.ai name a model: the exhaustive set of ids the corpus knows, one definition shared by the session and apiConversation families and asserted identical in rsc/metamodel/join.csv, so that an id neither knows refuses its datum in both until the next version of both admits it. What a model did - authored a turn, advised one, refused, was fallen back to, was used - is said by the member that carries the id, never here.",
+    "AdvisorModelId": {
+      "title": "AdvisorModelId",
+      "description": "A Claude model id as the harness names the advisor it offers a turn: the exhaustive set of ids the union's advisorModel values and advisor tool definitions hold. Only the session family knows an advisor. rsc/metamodel/join.csv relates this list to TurnModelId as drawn from one vocabulary of model ids, so an id an advisor holds is no turn's model until a turn holds it.",
       "type": "string",
       "enum": [
-        "claude-fable-5",
         "claude-fable-5-1",
         "claude-fable-5-2",
-        "claude-haiku-4-5-20251001",
-        "claude-opus-4-6",
-        "claude-opus-4-7",
-        "claude-opus-4-8",
-        "claude-opus-5",
         "claude-opus-5-5",
-        "claude-sonnet-4-6",
-        "claude-sonnet-5",
-        "claude-sonnet-5-5"
+        "claude-opus-5-6"
       ]
     },
     "RenderedBlock": {
@@ -2333,6 +2363,20 @@
           ]
         }
       }
+    },
+    "TurnModelId": {
+      "title": "TurnModelId",
+      "description": "A Claude model id as the harness names the model that runs a turn: the exhaustive set of ids the turns, request parameters and fallbacks of the union hold. A fallback moves between turn models, so both its ends take this type. rsc/metamodel/join.csv relates this list to AdvisorModelId and to apiConversation's ConversationModelId as drawn from one vocabulary of model ids, each holding the part its records show, so an id no turn holds refuses its datum until a version admits it as a turn's.",
+      "type": "string",
+      "enum": [
+        "claude-fable-5",
+        "claude-fable-5-1",
+        "claude-fable-5-2",
+        "claude-opus-4-8",
+        "claude-opus-5",
+        "claude-opus-5-5",
+        "claude-sonnet-4-6"
+      ]
     },
     "ToolDefinition": {
       "title": "ToolDefinition",
@@ -2369,7 +2413,7 @@
         },
         "model": {
           "description": "The model a typed tool names. Observed on the advisor tool alone.",
-          "$ref": "#/definitions/ModelId"
+          "$ref": "#/definitions/AdvisorModelId"
         }
       }
     },
@@ -2633,61 +2677,38 @@
         }
       }
     },
-    "DataFlowToolUseEntry": {
-      "title": "DataFlowToolUseEntry",
-      "description": "A tool use by its id and the tool it ran. Observed 749 times, on the two snapshot records alone: tool_name Bash, Write, Edit, Read, Skill or ToolSearch. Observed six times more with no_message beside them, on three data-flow-records records without snapshot of reading-room's session c47d8eb9, 2026-11-28: tool_name SubagentHandback or Bash.",
+    "McpServer": {
+      "title": "McpServer",
+      "description": "The MCP server that answered a tool use, on its data-flow entry. Observed on 12 entries of reading-room's session c47d8eb9 of 2026-12-12: 10 of type claude_ai_connector, each with directory_id null, and 2 of type anthropic, without it. A reading, which an entry carrying server on a tool no MCP server provides would contradict. Undeclared before v35.",
       "type": "object",
       "required": [
-        "tool_name",
-        "tool_use_id"
+        "type",
+        "id"
       ],
       "additionalProperties": false,
       "properties": {
-        "tool_name": {
-          "type": "string"
+        "type": {
+          "description": "The kind of MCP server. Observed values: \"claude_ai_connector\" (10) and \"anthropic\" (2). Likely an open set: closed here so that a new kind fails by name.",
+          "type": "string",
+          "enum": [
+            "claude_ai_connector",
+            "anthropic"
+          ]
         },
-        "tool_use_id": {
-          "$ref": "#/definitions/ToolUseId"
-        },
-        "no_message": {
-          "description": "Observed value: true, on six entries of reading-room's session c47d8eb9 of 2026-11-28 - three SubagentHandback entries, each tool_use_id a hand-back's handbackToolUseId, and three Bash entries - and on no other entry. None of the six ids is the id of a tool_use block in the transcript. Read as marking a tool use no message of this transcript carries - a reading of six entries, which an entry carrying it whose id is a tool_use block's id in the transcript would contradict. Undeclared before v33.",
-          "type": "boolean"
-        },
-        "mcp_tool_name": {
-          "description": "The tool's name on the MCP server that answered the call. Observed on 12 entries of reading-room's session c47d8eb9 of 2026-12-12 - read, guide and list_artifacts - each the part of tool_name after its last __. A reading, which a value that is not the suffix of tool_name would contradict. Undeclared before v35.",
-          "type": "string"
-        },
-        "server": {
-          "$ref": "#/definitions/McpServer"
-        },
-        "touched": {
-          "description": "What the call touched. Observed on 32 entries of reading-room's session c47d8eb9, staged 2026-12-22, each an MCP tool's: action \"read\", kind \"artifact\", id a version-4 uuid. A reading, which a touched on a call that names no artifact would contradict. Undeclared before v36.",
-          "type": "object",
-          "required": [
-            "action",
-            "kind",
-            "id"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "action": {
-              "type": "string",
-              "enum": [
-                "read"
-              ],
-              "description": "Observed value: \"read\". Closed so that a new action fails by name."
+        "id": {
+          "description": "The server's id: version 5 on the claude_ai_connector and claude-artifacts servers, version 4 on the 4 entries whose server answers mcp__claude-vscode__* in reading-room's session c47d8eb9, staged 2026-12-22 (version 4 undeclared before v36).",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/UuidV5"
             },
-            "kind": {
-              "type": "string",
-              "enum": [
-                "artifact"
-              ],
-              "description": "Observed value: \"artifact\". Closed so that a new kind fails by name."
-            },
-            "id": {
+            {
               "$ref": "#/definitions/UuidV4"
             }
-          }
+          ]
+        },
+        "directory_id": {
+          "description": "Observed value: null, on the 10 entries of type claude_ai_connector.",
+          "type": "null"
         }
       }
     },
@@ -2926,40 +2947,11 @@
       "type": "string",
       "pattern": "^event_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
-    "McpServer": {
-      "title": "McpServer",
-      "description": "The MCP server that answered a tool use, on its data-flow entry. Observed on 12 entries of reading-room's session c47d8eb9 of 2026-12-12: 10 of type claude_ai_connector, each with directory_id null, and 2 of type anthropic, without it. A reading, which an entry carrying server on a tool no MCP server provides would contradict. Undeclared before v35.",
-      "type": "object",
-      "required": [
-        "type",
-        "id"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "description": "The kind of MCP server. Observed values: \"claude_ai_connector\" (10) and \"anthropic\" (2). Likely an open set: closed here so that a new kind fails by name.",
-          "type": "string",
-          "enum": [
-            "claude_ai_connector",
-            "anthropic"
-          ]
-        },
-        "id": {
-          "description": "The server's id: version 5 on the claude_ai_connector and claude-artifacts servers, version 4 on the 4 entries whose server answers mcp__claude-vscode__* in reading-room's session c47d8eb9, staged 2026-12-22 (version 4 undeclared before v36).",
-          "anyOf": [
-            {
-              "$ref": "#/definitions/UuidV5"
-            },
-            {
-              "$ref": "#/definitions/UuidV4"
-            }
-          ]
-        },
-        "directory_id": {
-          "description": "Observed value: null, on the 10 entries of type claude_ai_connector.",
-          "type": "null"
-        }
-      }
+    "UuidV5": {
+      "title": "UuidV5",
+      "description": "A name-based UUID, version 5: xxxxxxxx-xxxx-5xxx-yxxx-xxxxxxxxxxxx where y is 8, 9, a, or b. Observed as the id of every MCP server on the 12 data-flow entries of reading-room's session c47d8eb9 of 2026-12-12. Undeclared before v35.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
     "ContentBlock": {
       "title": "ContentBlock",
@@ -3137,12 +3129,6 @@
         }
       }
     },
-    "UuidV5": {
-      "title": "UuidV5",
-      "description": "A name-based UUID, version 5: xxxxxxxx-xxxx-5xxx-yxxx-xxxxxxxxxxxx where y is 8, 9, a, or b. Observed as the id of every MCP server on the 12 data-flow entries of reading-room's session c47d8eb9 of 2026-12-12. Undeclared before v35.",
-      "type": "string",
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-    },
     "DocumentBlock": {
       "title": "DocumentBlock",
       "description": "A document content block. Observed when Claude Code passes a file as context to the model (e.g. via the Files API or context injection). Source has type 'text', media_type 'text/plain', and data containing the file contents as a plain text string. No MCP counterpart.",
@@ -3217,7 +3203,7 @@
           "properties": {
             "model": {
               "description": "Model identifier switched away from \u2014 always a real model: a fallback moves between models, never to the synthetic marker.",
-              "$ref": "#/definitions/ModelId"
+              "$ref": "#/definitions/TurnModelId"
             }
           }
         },
@@ -3230,7 +3216,7 @@
           "properties": {
             "model": {
               "description": "Model identifier switched to \u2014 always a real model: a fallback moves between models, never to the synthetic marker.",
-              "$ref": "#/definitions/ModelId"
+              "$ref": "#/definitions/TurnModelId"
             }
           }
         }
