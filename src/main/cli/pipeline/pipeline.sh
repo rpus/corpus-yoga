@@ -333,7 +333,7 @@ print("\n".join(facts.lines({"stages": {name: {"failures": int(fails), "line": i
 # AND verb (a declared step=corpus).
 #
 # Membership: L9 - Currency (rsc/CALCULUS.md). The index and the corpus page are built
-# from the capture in use, a paid capture the reader adopts, so no run builds them: each is offered
+# from the capture in use, the latest paid capture held, so no run builds them: each is offered
 # by its noun's status once the step before it stands (issues/1125), and a gate that runs
 # this pipeline - corpus-yoga forge merge's - leaves them as it found them.
 run_corpus_tail() {
@@ -380,6 +380,9 @@ print_plan() {
   fi
   if should_run agent; then
     "$REPO_ROOT/src/main/agent/run.sh" --plan ${collating:+--collate} | sed 's/^/  /'
+  fi
+  if should_run indexing; then
+    "$REPO_ROOT/src/main/indexing/run.sh" --plan ${collating:+--collate} | sed 's/^/  /'
   fi
   if [[ -n "$collating" ]]; then
     echo "  $(phrase "then once, over the whole corpus"):"
@@ -477,13 +480,17 @@ run_pipelines() {
   if should_run agent; then
     run_pipeline_safe  agent "$(tier_path "$(input_of agent)")"
   fi
+
+  if should_run indexing; then
+    run_pipeline_safe  indexing "$(tier_path "$(input_of indexing)")"
+  fi
 }
 
 # The steps that read the whole corpus, each pipeline's in the run's order - browser's markdown
 # before export's summaries, which key on it - then the reduce over them all.
 collate_pipelines() {
   local name
-  for name in browser export agent; do
+  for name in browser export agent indexing; do
     should_run "$name" || continue
     run_pipeline_safe "$name" "$(tier_path "$(input_of "$name")")"
   done

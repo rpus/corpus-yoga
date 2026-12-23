@@ -298,7 +298,7 @@ def check_stage_promote(run) -> None:
     if promote is not None:
         with redirect_stdout(said):
             code = promote(runner)
-    expected = ['corpus-yoga agent promote --all', 'corpus-yoga browser promote --all', 'corpus-yoga export promote']
+    expected = ['corpus-yoga agent promote --all', 'corpus-yoga browser promote --all', 'corpus-yoga export promote', 'corpus-yoga indexing promote']
     verdict = said.getvalue().strip().splitlines()[-1] if said.getvalue().strip() else ''
     why = ('src/main/cli/stage/stage.py has no promote' if promote is None else
            f'it ran {ran}, where {expected}' if ran != expected else

@@ -99,9 +99,10 @@
                 "turn-extent",
                 "mirror",
                 "whole",
-                "atoms"
+                "atoms",
+                "latest"
               ],
-              "description": "How a unit input_glob selects is related to the held one of its address at promotion, a row of src/main/corpus.py's MEASURE (issues/687): prefix - the bytes of each selected file, each by prefix; message-uuids - the set of message uuids of <unit>/<unit>.json, by inclusion; turn-extent - (human turns, total turns) of the unit's markdown, componentwise; mirror - a mirror of a single-writer source, identical or replaced whole; whole - held whole or not at all."
+              "description": "How a unit input_glob selects is related to the held one of its address at promotion, a row of src/main/corpus.py's MEASURE (issues/687): prefix - the bytes of each selected file, each by prefix; message-uuids - the set of message uuids of <unit>/<unit>.json, by inclusion; turn-extent - (human turns, total turns) of the unit's markdown, componentwise; mirror - a mirror of a single-writer source, identical or replaced whole; whole - held whole or not at all; latest - one datum each later unit supersedes by its name's order, the newest standing whatever either holds."
             },
             "extra_measure": {
               "type": "string",
@@ -183,9 +184,10 @@
         "turn-extent",
         "mirror",
         "whole",
-        "atoms"
+        "atoms",
+        "latest"
       ],
-      "description": "How a unit input_glob selects is related to the held one of its address at promotion, a row of src/main/corpus.py's MEASURE (issues/687): prefix - the bytes of each selected file, each by prefix; message-uuids - the set of message uuids of <unit>/<unit>.json, by inclusion; turn-extent - (human turns, total turns) of the unit's markdown, componentwise; mirror - a mirror of a single-writer source, identical or replaced whole; whole - held whole or not at all."
+      "description": "How a unit input_glob selects is related to the held one of its address at promotion, a row of src/main/corpus.py's MEASURE (issues/687): prefix - the bytes of each selected file, each by prefix; message-uuids - the set of message uuids of <unit>/<unit>.json, by inclusion; turn-extent - (human turns, total turns) of the unit's markdown, componentwise; mirror - a mirror of a single-writer source, identical or replaced whole; whole - held whole or not at all; latest - one datum each later unit supersedes by its name's order, the newest standing whatever either holds."
     },
     "extra_measure": {
       "type": "string",

@@ -32,6 +32,7 @@
     "nothing beyond the tiers - {level} live unit(s) level with the copies",
     "identical to {holder}",
     "contained by {holder}",
+    "superseded by {holder}",
     "its measure does not read it, and no capture wrote it",
     "{name} {n} ({missing} not in the other)",
     "{name} {n}",

@@ -42,6 +42,8 @@ else:
     mirror          a mirror of a single-writer source: identical, else the staged
                     replaces the held - every state follows every other
     whole           held whole or not at all: identical, else diverged
+    latest          one datum each later unit supersedes by its name's order, whatever
+                    either holds: the newest stands; at one address, identical, else diverged
 
 VERDICT - the pipelines are the one validator, and a rehearsal is where they judge the
 stage: each datum's verdict is what the validation step wrote under the stage's cache
@@ -59,7 +61,7 @@ relation alone and says so.
 
 PROMOTE - each capturing noun has the verb: what `corpus-yoga browser capture` staged,
 `corpus-yoga browser promote` promotes, over the same extent words (--provider <p> |
---all, --id <prefix>); agent, export and forge likewise. A noun's units are the staged
+--all, --id <prefix>); agent, export, forge and indexing likewise. A noun's units are the staged
 units under the roots its capture declares it writes (src/main/cli/<noun>/capture.json's
 w rows under stage/data/input). Every staged unit gets its verdict; the relation refuses
 only where the held copy would lose something (AHEAD, DIVERGED). Promotion is a copy,
@@ -100,7 +102,7 @@ MEMBERS_CSV = REPO / 'rsc' / 'naming' / 'export_archive_members.csv'   # what a 
 HELD = tier.DATA / 'input'
 PIPELINE_ROOT = REPO / 'src' / 'main'
 CLI_ROOT = REPO / 'src' / 'main' / 'cli'
-NOUNS = ('browser', 'agent', 'export', 'forge')      # the capturing nouns, each with promote
+NOUNS = ('browser', 'agent', 'export', 'forge', 'indexing')      # the capturing nouns, each with promote
 
 
 # -- unit ----------------------------------------------------------------------------------
@@ -348,6 +350,15 @@ def _leq_equal(a, b) -> bool:
     return a == b
 
 
+def _named_tree_of(root: Path, unit: Unit):
+    tree = _tree_of(root, unit)
+    return None if tree is None else (unit.path.name, tree)
+
+
+def _leq_name(a, b) -> bool:
+    return a == b or a[0] < b[0]
+
+
 def _words_bytes(staged, held, unit: Unit) -> str:
     names = ', '.join(sorted(staged))
     return facts.phrase('{held} -> {staged} bytes of {names}', held=sum(len(v) for v in (held or {}).values()),
@@ -370,6 +381,10 @@ def _words_mirror(staged, held, unit: Unit) -> str:
 
 def _words_whole(staged, held, unit: Unit) -> str:
     return facts.phrase('held whole or not at all')
+
+
+def _words_latest(staged, held, unit: Unit) -> str:
+    return facts.phrase('{held} -> {staged}', held=held[0] if held else facts.phrase('nothing'), staged=staged[0])
 
 
 def _export_atoms():
@@ -402,8 +417,10 @@ MEASURE: dict[str, tuple[Callable, Callable, Callable]] = {
     'mirror':        (_tree_of,   _leq_any,    _words_mirror),
     'whole':         (_tree_of,   _leq_equal,  _words_whole),
     'atoms':         (_atoms_of,  _leq_atoms,  _words_atoms),
+    'latest':        (_named_tree_of, _leq_name, _words_latest),
 }
-ACROSS_THE_KIND = {'atoms'}   # measures whose units are compared with every other of their kind, not with the same-named alone
+ACROSS_THE_KIND = {'atoms', 'latest'}   # measures whose units are compared with every other of their kind, not with the same-named alone
+SUPERSEDING = {'latest'}   # measures under which the newest unit of the kind supersedes every other, whatever either holds
 
 
 def derive(staged, held, leq: Callable) -> Relation:
@@ -1511,7 +1528,7 @@ class Duplicate:
     """A unit whose content another unit of its kind holds."""
     unit: Unit
     holder: Unit                  # the unit that holds it
-    how: str                      # 'identical', the same at two addresses, or 'contained', whole within the holder's
+    how: str                      # 'identical', the same at two addresses, 'contained', whole within the holder's, or 'superseded', older than the holder under a superseding measure
     by: str                       # the measure's words for the two
 
 
@@ -1548,6 +1565,12 @@ def held_twice(root: Path, live: frozenset[Path] = frozenset()) -> list[Duplicat
             continue
         value, leq, words = MEASURE[group[0].measure]
         values = [(u, value(root, u)) for u in group]
+        if group[0].measure in SUPERSEDING:
+            present = [(u, v) for u, v in values if v is not None]
+            if present:
+                newest, theirs = max(present, key=lambda pair: pair[1][0])
+                out += [Duplicate(unit, newest, 'superseded', words(theirs, mine, unit)) for unit, mine in present if unit is not newest]
+            continue
         for unit, mine in values:
             if mine is None:
                 continue
@@ -1587,6 +1610,9 @@ class Surplus:
     act: facts.Would
 
 
+HOW = {'identical': 'identical to', 'contained': 'contained by', 'superseded': 'superseded by'}   # a duplicate's relation to its holder, as the status names it
+
+
 @dataclass
 class HeldTwice:
     """A duplicate as the status states it: its kind and size, and the unit that holds it
@@ -1598,7 +1624,7 @@ class HeldTwice:
     def facts(self) -> dict:
         d = self.duplicate
         return {'kind': d.unit.kind, 'size': self.size,
-                ('identical to' if d.how == 'identical' else 'contained by'): d.holder.address,
+                HOW[d.how]: d.holder.address,
                 'holder size': self.holder_size, 'by': d.by,
                 'act': facts.Would(spell.line('store', 'clean'), {kind_of(d.unit): 1})}
 

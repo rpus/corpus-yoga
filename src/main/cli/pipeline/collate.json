@@ -32,6 +32,8 @@
     "data/output/claude/chat/uploaded-file",
     "data/output/claude/code/download-refusal",
     "data/output/claude/code/published-page",
+    "data/output/indexing/inferred-semantic-concepts.json",
+    "data/output/indexing/inferred-chat-categories.json",
     "data/output/markdown/claude",
     "data/output/markdown/gemini",
     "data/output/memories"
