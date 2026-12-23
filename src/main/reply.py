@@ -9,8 +9,9 @@ The verb hands its effect up through facts.report, into the file the launcher na
 CORPUS_YOGA_EFFECT; this reads it back through the printer's own reader, asks the status
 once, and says it. A verb that handed nothing up - it crashed, or exited before its effect
 - is said as NOT DONE with its exit code, so that a response still ends on an effect line
-and the silence is legible. A status that did not answer within the send bound is said as
-now: unread, so that the tail still ends on now: and the effect.
+and the silence is legible. The status is asked with no bound of its own: every noun it
+reads is bounded by the send bound and said unread by name, so a bound on the whole
+status would put one unread status in place of every noun's.
 
 Usage:
     src/run_python_script.sh src/main/reply.py <act> <effect-file> <exit-code>
@@ -19,7 +20,6 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-import enact
 import facts
 import tier
 
@@ -29,14 +29,9 @@ REPO = tier.REPO
 
 def status_said() -> list[str]:
     """What bare corpus-yoga status says, as lines, asked as the reader would type it - the
-    act and its effect file withheld from its environment, within the send bound; or, as
-    the one line the tail cannot lack, now: unread with why."""
-    bound = enact.bound()
+    act and its effect file withheld from its environment."""
     environment = {k: v for k, v in os.environ.items() if k not in (tier.ACT, facts.EFFECT)}
-    try:
-        asked = subprocess.run([str(REPO / 'corpus-yoga'), 'status'], capture_output=True, text=True, cwd=REPO, timeout=bound, env=environment)
-    except subprocess.TimeoutExpired:
-        return facts.lines({'now': facts.phrase('unread - corpus-yoga {noun} did not answer within {bound} s', noun='status', bound=bound)})
+    asked = subprocess.run([str(REPO / 'corpus-yoga'), 'status'], capture_output=True, text=True, cwd=REPO, env=environment)
     return asked.stdout.splitlines()
 
 
