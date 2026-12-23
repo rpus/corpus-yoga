@@ -17,6 +17,17 @@ Surveyed whole, the session fails at 6 records, all of that id: the request shap
 `advisorModel` of the 5 turns after it. Every one of its 17,321 turns was written by
 `claude-opus-5-5`, and none calls the advisor.
 
+Captured again at 18:37 and rehearsed at 2026-12-23T183819Z, the session is refused at v38 by
+its record 85087, a `data-flow-records` record of 16:54 under 2.1.357, whose `delta.after`
+names an MCP tool call - `tool_name` `mcp__claude-vscode__getDiagnostics`, with
+`mcp_tool_name` and `server` - where v37 closed `after` to `tool_name`, `tool_use_id` and
+`no_message`, a narrower copy of `DataFlowToolUseEntry`, the type of the records' entries,
+which carries the MCP keys on 410 entries of the union. `after` now takes that type.
+
+Validated on reading-room, 2026-12-23, over the union with the copy captured at 18:37 - 410,900
+session records - v37 refuses 170 records, the 169 that name `claude-opus-5-6` and record
+85087, and v38 none; over the 135 captures, apiConversation v20 and v21 each refuse none.
+
 `ModelId` was one set shared with apiConversation (issues/1024), so admitting the id as an
 advisor's would have admitted it as a turn's and as a claude.ai conversation's too, where no
 record holds it. v38 splits it by role (issues/1370): `TurnModelId` for the model that runs a
@@ -45,6 +56,8 @@ v37
 #### Relaxed
 
 - `AdvisorModelId` admits `claude-opus-5-6`, which `ModelId` did not hold.
+- `DataFlowRecordsRecord.delta.after` is typed by `DataFlowToolUseEntry`: it admits
+  `mcp_tool_name`, `server` and `touched`, and its `no_message` admits false as well as true.
 
 #### Refactored
 

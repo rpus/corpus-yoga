@@ -1055,28 +1055,8 @@
           "additionalProperties": false,
           "properties": {
             "after": {
-              "type": "object",
-              "required": [
-                "tool_name",
-                "tool_use_id"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "tool_name": {
-                  "type": "string"
-                },
-                "tool_use_id": {
-                  "$ref": "#/definitions/ToolUseId"
-                },
-                "no_message": {
-                  "type": "boolean",
-                  "enum": [
-                    true
-                  ],
-                  "description": "Observed once, true, in reading-room's session c47d8eb9 on 2026-12-22, on the delta whose total exceeds the one before by its 179 entries exactly. Read as the delta replacing none of the entries before it, which a no_message delta whose total exceeds the one before by fewer than its entries would contradict. Undeclared before v37."
-                }
-              },
-              "description": "The entry the record follows, by its tool use."
+              "description": "The entry the record follows, by its tool use: an entry as the records list them, so of their type. A reading, which an after matching no entry's shape would contradict.",
+              "$ref": "#/definitions/DataFlowToolUseEntry"
             },
             "total": {
               "type": "integer",
@@ -2050,11 +2030,63 @@
         }
       ]
     },
-    "ToolUseId": {
-      "title": "ToolUseId",
-      "description": "A tool use by its id, toolu_ and 24 letters and digits; every tool_use_id of the 749 DataFlowToolUseEntry entries of reading-room's sessions 380a1912 and c47d8eb9, 2026-11-26. A tool_use block's own id is typed a plain string, as before.",
-      "type": "string",
-      "pattern": "^toolu_[0-9A-Za-z]{24}$"
+    "DataFlowToolUseEntry": {
+      "title": "DataFlowToolUseEntry",
+      "description": "A tool use by its id and the tool it ran. Observed 749 times, on the two snapshot records alone: tool_name Bash, Write, Edit, Read, Skill or ToolSearch. Observed six times more with no_message beside them, on three data-flow-records records without snapshot of reading-room's session c47d8eb9, 2026-11-28: tool_name SubagentHandback or Bash.",
+      "type": "object",
+      "required": [
+        "tool_name",
+        "tool_use_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tool_name": {
+          "type": "string"
+        },
+        "tool_use_id": {
+          "$ref": "#/definitions/ToolUseId"
+        },
+        "no_message": {
+          "description": "Observed value: true, on six entries of reading-room's session c47d8eb9 of 2026-11-28 - three SubagentHandback entries, each tool_use_id a hand-back's handbackToolUseId, and three Bash entries - and on no other entry. None of the six ids is the id of a tool_use block in the transcript. Read as marking a tool use no message of this transcript carries - a reading of six entries, which an entry carrying it whose id is a tool_use block's id in the transcript would contradict. Undeclared before v33.",
+          "type": "boolean"
+        },
+        "mcp_tool_name": {
+          "description": "The tool's name on the MCP server that answered the call. Observed on 12 entries of reading-room's session c47d8eb9 of 2026-12-12 - read, guide and list_artifacts - each the part of tool_name after its last __. A reading, which a value that is not the suffix of tool_name would contradict. Undeclared before v35.",
+          "type": "string"
+        },
+        "server": {
+          "$ref": "#/definitions/McpServer"
+        },
+        "touched": {
+          "description": "What the call touched. Observed on 32 entries of reading-room's session c47d8eb9, staged 2026-12-22, each an MCP tool's: action \"read\", kind \"artifact\", id a version-4 uuid. A reading, which a touched on a call that names no artifact would contradict. Undeclared before v36.",
+          "type": "object",
+          "required": [
+            "action",
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "read"
+              ],
+              "description": "Observed value: \"read\". Closed so that a new action fails by name."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "artifact"
+              ],
+              "description": "Observed value: \"artifact\". Closed so that a new kind fails by name."
+            },
+            "id": {
+              "$ref": "#/definitions/UuidV4"
+            }
+          }
+        }
+      }
     },
     "DerivedFromSession": {
       "title": "DerivedFromSession",
@@ -2079,6 +2111,12 @@
           "description": "compact on both entries observed."
         }
       }
+    },
+    "ToolUseId": {
+      "title": "ToolUseId",
+      "description": "A tool use by its id, toolu_ and 24 letters and digits; every tool_use_id of the 749 DataFlowToolUseEntry entries of reading-room's sessions 380a1912 and c47d8eb9, 2026-11-26. A tool_use block's own id is typed a plain string, as before.",
+      "type": "string",
+      "pattern": "^toolu_[0-9A-Za-z]{24}$"
     },
     "Entrypoint": {
       "title": "Entrypoint",
@@ -2639,61 +2677,38 @@
         }
       }
     },
-    "DataFlowToolUseEntry": {
-      "title": "DataFlowToolUseEntry",
-      "description": "A tool use by its id and the tool it ran. Observed 749 times, on the two snapshot records alone: tool_name Bash, Write, Edit, Read, Skill or ToolSearch. Observed six times more with no_message beside them, on three data-flow-records records without snapshot of reading-room's session c47d8eb9, 2026-11-28: tool_name SubagentHandback or Bash.",
+    "McpServer": {
+      "title": "McpServer",
+      "description": "The MCP server that answered a tool use, on its data-flow entry. Observed on 12 entries of reading-room's session c47d8eb9 of 2026-12-12: 10 of type claude_ai_connector, each with directory_id null, and 2 of type anthropic, without it. A reading, which an entry carrying server on a tool no MCP server provides would contradict. Undeclared before v35.",
       "type": "object",
       "required": [
-        "tool_name",
-        "tool_use_id"
+        "type",
+        "id"
       ],
       "additionalProperties": false,
       "properties": {
-        "tool_name": {
-          "type": "string"
+        "type": {
+          "description": "The kind of MCP server. Observed values: \"claude_ai_connector\" (10) and \"anthropic\" (2). Likely an open set: closed here so that a new kind fails by name.",
+          "type": "string",
+          "enum": [
+            "claude_ai_connector",
+            "anthropic"
+          ]
         },
-        "tool_use_id": {
-          "$ref": "#/definitions/ToolUseId"
-        },
-        "no_message": {
-          "description": "Observed value: true, on six entries of reading-room's session c47d8eb9 of 2026-11-28 - three SubagentHandback entries, each tool_use_id a hand-back's handbackToolUseId, and three Bash entries - and on no other entry. None of the six ids is the id of a tool_use block in the transcript. Read as marking a tool use no message of this transcript carries - a reading of six entries, which an entry carrying it whose id is a tool_use block's id in the transcript would contradict. Undeclared before v33.",
-          "type": "boolean"
-        },
-        "mcp_tool_name": {
-          "description": "The tool's name on the MCP server that answered the call. Observed on 12 entries of reading-room's session c47d8eb9 of 2026-12-12 - read, guide and list_artifacts - each the part of tool_name after its last __. A reading, which a value that is not the suffix of tool_name would contradict. Undeclared before v35.",
-          "type": "string"
-        },
-        "server": {
-          "$ref": "#/definitions/McpServer"
-        },
-        "touched": {
-          "description": "What the call touched. Observed on 32 entries of reading-room's session c47d8eb9, staged 2026-12-22, each an MCP tool's: action \"read\", kind \"artifact\", id a version-4 uuid. A reading, which a touched on a call that names no artifact would contradict. Undeclared before v36.",
-          "type": "object",
-          "required": [
-            "action",
-            "kind",
-            "id"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "action": {
-              "type": "string",
-              "enum": [
-                "read"
-              ],
-              "description": "Observed value: \"read\". Closed so that a new action fails by name."
+        "id": {
+          "description": "The server's id: version 5 on the claude_ai_connector and claude-artifacts servers, version 4 on the 4 entries whose server answers mcp__claude-vscode__* in reading-room's session c47d8eb9, staged 2026-12-22 (version 4 undeclared before v36).",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/UuidV5"
             },
-            "kind": {
-              "type": "string",
-              "enum": [
-                "artifact"
-              ],
-              "description": "Observed value: \"artifact\". Closed so that a new kind fails by name."
-            },
-            "id": {
+            {
               "$ref": "#/definitions/UuidV4"
             }
-          }
+          ]
+        },
+        "directory_id": {
+          "description": "Observed value: null, on the 10 entries of type claude_ai_connector.",
+          "type": "null"
         }
       }
     },
@@ -2932,40 +2947,11 @@
       "type": "string",
       "pattern": "^event_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
-    "McpServer": {
-      "title": "McpServer",
-      "description": "The MCP server that answered a tool use, on its data-flow entry. Observed on 12 entries of reading-room's session c47d8eb9 of 2026-12-12: 10 of type claude_ai_connector, each with directory_id null, and 2 of type anthropic, without it. A reading, which an entry carrying server on a tool no MCP server provides would contradict. Undeclared before v35.",
-      "type": "object",
-      "required": [
-        "type",
-        "id"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "description": "The kind of MCP server. Observed values: \"claude_ai_connector\" (10) and \"anthropic\" (2). Likely an open set: closed here so that a new kind fails by name.",
-          "type": "string",
-          "enum": [
-            "claude_ai_connector",
-            "anthropic"
-          ]
-        },
-        "id": {
-          "description": "The server's id: version 5 on the claude_ai_connector and claude-artifacts servers, version 4 on the 4 entries whose server answers mcp__claude-vscode__* in reading-room's session c47d8eb9, staged 2026-12-22 (version 4 undeclared before v36).",
-          "anyOf": [
-            {
-              "$ref": "#/definitions/UuidV5"
-            },
-            {
-              "$ref": "#/definitions/UuidV4"
-            }
-          ]
-        },
-        "directory_id": {
-          "description": "Observed value: null, on the 10 entries of type claude_ai_connector.",
-          "type": "null"
-        }
-      }
+    "UuidV5": {
+      "title": "UuidV5",
+      "description": "A name-based UUID, version 5: xxxxxxxx-xxxx-5xxx-yxxx-xxxxxxxxxxxx where y is 8, 9, a, or b. Observed as the id of every MCP server on the 12 data-flow entries of reading-room's session c47d8eb9 of 2026-12-12. Undeclared before v35.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
     "ContentBlock": {
       "title": "ContentBlock",
@@ -3142,12 +3128,6 @@
           "$ref": "#/definitions/ToolRemoval"
         }
       }
-    },
-    "UuidV5": {
-      "title": "UuidV5",
-      "description": "A name-based UUID, version 5: xxxxxxxx-xxxx-5xxx-yxxx-xxxxxxxxxxxx where y is 8, 9, a, or b. Observed as the id of every MCP server on the 12 data-flow entries of reading-room's session c47d8eb9 of 2026-12-12. Undeclared before v35.",
-      "type": "string",
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
     "DocumentBlock": {
       "title": "DocumentBlock",
