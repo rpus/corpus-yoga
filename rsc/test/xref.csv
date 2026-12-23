@@ -697,9 +697,9 @@ rsc/reference/skills/README.md,15,doc,rsc/reference/skills/docx/scripts/office/u
 rsc/reference/skills/README.md,36,doc,rsc/sandbox/README.md,Y,3. Follow `rsc/sandbox/README.md`'s steps from the build: the rerun's counts decide.
 rsc/rpus/documenter.json,2,$schema,rsc/rpus/documenter.json,Y,"""$schema"": ""./documenter.json"","
 rsc/rpus/documenter.json,2,path_str,rsc/rpus/documenter.json,Y,"""$schema"": ""./documenter.json"","
-rsc/sandbox/README.md,41,doc,rsc/reference/skills,Y,"| skills | `rsc/reference/skills`, held at the last upstream commit holding `rsc/reference/skills/docx/scripts/office/un"
-rsc/sandbox/README.md,41,doc,rsc/reference/skills/docx/scripts/office/unpack.py,Y,"| skills | `rsc/reference/skills`, held at the last upstream commit holding `rsc/reference/skills/docx/scripts/office/un"
-rsc/sandbox/README.md,61,doc,rsc/reference/skills/README.md,Y,"2. Change the line (or the pin, as `rsc/reference/skills/README.md` says), here and in the"
+rsc/sandbox/README.md,48,doc,rsc/reference/skills,Y,"| skills | `rsc/reference/skills`, held at the last upstream commit holding `rsc/reference/skills/docx/scripts/office/un"
+rsc/sandbox/README.md,48,doc,rsc/reference/skills/docx/scripts/office/unpack.py,Y,"| skills | `rsc/reference/skills`, held at the last upstream commit holding `rsc/reference/skills/docx/scripts/office/un"
+rsc/sandbox/README.md,68,doc,rsc/reference/skills/README.md,Y,"2. Change the line (or the pin, as `rsc/reference/skills/README.md` says), here and in the"
 rsc/sandbox/sandbox.json,3,path_str,rsc/sandbox/Dockerfile,Y,"""dockerfile"": ""rsc/sandbox/Dockerfile"","
 rsc/schema/WORKFLOW.md,22,doc,src/main/corpus.py,Y,"`src/main/corpus.py`) lets it replace the held one, the held copy where the relation"
 rsc/schema/WORKFLOW.md,24,doc,src/main/export/atoms.py,Y,"contains by its kind's measure (an export's atoms, `src/main/export/atoms.py`, held whole"
@@ -1925,15 +1925,19 @@ src/test/dev/check/unit.py,2336,path_str,rsc/naming,Y,"@check(tier='code', on=['
 src/test/dev/check/unit.py,2352,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/sandbox'], says=('sandbox.names_each_orphaned_image',))"
 src/test/dev/check/unit.py,2368,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
 src/test/dev/check/unit.py,2368,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox'], says=('sandbox.sends_nothing',))"
-src/test/dev/check/unit.py,2389,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
-src/test/dev/check/unit.py,2389,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
-src/test/dev/check/unit.py,2436,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py'], says=('memories.each_memory_file_is_markdown',))"
-src/test/dev/check/unit.py,2464,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
-src/test/dev/check/unit.py,2498,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2498,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2498,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2498,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
-src/test/dev/check/unit.py,2498,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2427,path_str,src/main/cli/sandbox/build.json,Y,os.environ[tier.DECLARATION] = send.dispatched('src/main/cli/sandbox/build.json')
+src/test/dev/check/unit.py,2389,path_str,src/main/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox', 'src/main/cli/library/rerun.py'], says=('sandbox.lists_by_nam"
+src/test/dev/check/unit.py,2389,path_str,rsc/sandbox,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox', 'src/main/cli/library/rerun.py'], says=('sandbox.lists_by_nam"
+src/test/dev/check/unit.py,2389,path_str,src/main/cli/library/rerun.py,Y,"@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox', 'src/main/cli/library/rerun.py'], says=('sandbox.lists_by_nam"
+src/test/dev/check/unit.py,2453,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
+src/test/dev/check/unit.py,2453,path_str,src/main/markdown_projection.py,Y,"@check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_"
+src/test/dev/check/unit.py,2500,path_str,src/main/export/memories.py,Y,"@check(tier='code', on=['src/main/export/memories.py'], says=('memories.each_memory_file_is_markdown',))"
+src/test/dev/check/unit.py,2528,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/corpus.py'], says=('status.each_graft_is_a_mapping_or_a_list',))"
+src/test/dev/check/unit.py,2562,path_str,src/main/corpus.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2562,path_str,src/main/tier.py,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2562,path_str,src/main/browser,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2562,path_str,src/main/export,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
+src/test/dev/check/unit.py,2562,path_str,src/main/agent,Y,"@check(tier='code', on=['src/main/corpus.py', 'src/main/tier.py', 'src/main/browser', 'src/main/export', 'src/main/agent"
 src/test/dev/check/unit.py,35,path_str,src/main/rehearsal.py,Y,'src/main/rehearsal.py does not exist: a rehearsal leaves stamped directories under stage/rehearsal '
 src/test/dev/check/unit.py,396,path_str,src/main/corpus.py,Y,"None if not prescribed else f'src/main/corpus.py prints {prescribed[0]}', check='stage.states_are_told_apart')"
 src/test/dev/check/unit.py,743,path_str,src/main/facts.py,Y,"None if effective else 'src/main/facts.py has no would(line, found)' if built is None else f'would gave {built!r}; {empt"
@@ -2068,6 +2072,7 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,rsc/rpus/grammar/JSONSchema/imports/JSON.g4,Y,
 ,,,rsc/rpus/grammar/TypeScript/TypeScriptLexer.g4,Y,
 ,,,rsc/rpus/grammar/TypeScript/TypeScriptParser.g4,Y,
+,,,rsc/sandbox/sorted_listing.c,Y,
 ,,,rsc/schema/agent/claude/session/CHANGELOG.md,Y,
 ,,,rsc/schema/agent/claude/session/v37.json,Y,
 ,,,rsc/schema/agent/gemini/session/CHANGELOG.md,Y,
@@ -2162,7 +2167,6 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,src/main/cli/indexing/promote.json,Y,
 ,,,src/main/cli/layout/layout.json,Y,
 ,,,src/main/cli/library/library.json,Y,
-,,,src/main/cli/library/rerun.py,Y,
 ,,,src/main/cli/mcp/derive.json,Y,
 ,,,src/main/cli/mcp/mcp.json,Y,
 ,,,src/main/cli/memories/deposit.json,Y,
@@ -2180,7 +2184,6 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,src/main/cli/pipeline/run.json,Y,
 ,,,src/main/cli/pipeline/status.py,Y,
 ,,,src/main/cli/reference/fetch.json,Y,
-,,,src/main/cli/sandbox/build.json,Y,
 ,,,src/main/cli/sandbox/prune.json,Y,
 ,,,src/main/cli/sandbox/sandbox.json,Y,
 ,,,src/main/cli/server/build.json,Y,

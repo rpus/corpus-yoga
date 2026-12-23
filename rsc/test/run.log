@@ -1,4 +1,4 @@
-run.py: code+schema 2534/2534
+run.py: code+schema 2535/2535
 
 
 check_reply_without_text: |
@@ -667,6 +667,9 @@ check_sandbox_names_each_orphaned_image: |
 
 check_sandbox_sends_nothing: |
   ✓ sandbox.sends_nothing
+
+check_sandbox_lists_by_name: |
+  ✓ sandbox.lists_by_name
 
 check_memories_each_deposit_is_rendered: |
   ✓ memories.each_deposit_is_rendered
@@ -1489,69 +1492,74 @@ stages:
     failures: 0
     tier: code
     line: "668"
-  check_memories_each_deposit_is_rendered:
+  check_sandbox_lists_by_name:
     passes: 1
     failures: 0
     tier: code
     line: "671"
-  check_memories_each_memory_file_is_markdown:
+  check_memories_each_deposit_is_rendered:
     passes: 1
     failures: 0
     tier: code
     line: "674"
+  check_memories_each_memory_file_is_markdown:
+    passes: 1
+    failures: 0
+    tier: code
+    line: "677"
   check_graft_is_a_mapping_or_a_list:
     passes: 5
     failures: 0
     tier: code
-    line: "677"
+    line: "680"
   check_each_unit_is_judged_where_its_run_writes:
     passes: 1
     failures: 0
     tier: code
-    line: "680"
+    line: "683"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "683"
+    line: "686"
   check_reference:
     passes: 156
     failures: 0
     tier: schema
-    line: "686"
+    line: "689"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "692"
+    line: "695"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "698"
+    line: "701"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "701"
+    line: "704"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "706"
+    line: "709"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "709"
+    line: "712"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "723"
+    line: "726"
 
-checks[code+schema]: 392 types, 2534/2534 invocations passing
-checks[code]: 333 types, 1390/1390 invocations passing
+checks[code+schema]: 393 types, 2535/2535 invocations passing
+checks[code]: 334 types, 1391/1391 invocations passing
 checks[schema]: 59 types, 1144/1144 invocations passing
 
-dev gate: PASS - code+schema 2534/2534 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2535/2535 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate

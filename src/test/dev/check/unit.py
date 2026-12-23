@@ -2386,6 +2386,70 @@ def check_sandbox_sends_nothing(run) -> None:
         None if not problems else f'the container is started with {", ".join(problems)}', check='sandbox.sends_nothing')
 
 
+@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox', 'src/main/cli/library/rerun.py'], says=('sandbox.lists_by_name',))
+def check_sandbox_lists_by_name(run) -> None:
+    """Every command the rerun runs lists each folder in the order of its entries' names, whatever
+    order the room's disk keeps them in (issues/1367): a planted chat whose one command writes twelve
+    files in reverse order of their names and zips the folder in the order it lists, as the docx
+    skill's pack.py does, is rerun through sandbox.Docker in the Dockerfile's listing stage, and the
+    zip's members stand in the order of their names. The stage's build is sandbox build's
+    image-build send, so CORPUS_YOGA_NO_SEND=1 skips the check, as does a machine whose docker
+    daemon does not answer: the label is constant and the result passes where the run did not
+    happen."""
+    import io
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    import zipfile
+    import tier
+    import send
+    import rerun
+    import sandbox
+    names = ['lima', 'kilo', 'juliet', 'india', 'hotel', 'golf', 'foxtrot', 'echo', 'delta', 'charlie', 'bravo', 'alpha']
+    command = ('mkdir -p /home/claude/listed /mnt/user-data/outputs && cd /home/claude/listed && for n in '
+               + ' '.join(names) + '; do echo $n > $n; done && python3 -c "import pathlib, zipfile; '
+               "z = zipfile.ZipFile('/mnt/user-data/outputs/listed.zip', 'w'); "
+               "[z.write(f, f.name) for f in pathlib.Path('/home/claude/listed').rglob('*')]; z.close()\"")
+    chat = {'chat_messages': [{'created_at': '', 'content': [
+        {'type': 'tool_use', 'id': 'toolu_listed', 'name': 'bash_tool', 'input': {'command': command}},
+        {'type': 'tool_result', 'tool_use_id': 'toolu_listed', 'content': [{'type': 'text', 'text': json.dumps({'returncode': 0, 'stdout': '', 'stderr': ''})}]},
+        {'type': 'tool_use', 'id': 'toolu_presented', 'name': 'present_files', 'input': {'filepaths': ['/mnt/user-data/outputs/listed.zip']}},
+        {'type': 'tool_result', 'tool_use_id': 'toolu_presented', 'content': [{'type': 'local_resource', 'file_path': '/mnt/user-data/outputs/listed.zip', 'uuid': 'listed'}]},
+    ]}]}
+    docker = shutil.which('docker') or ''
+    daemon = bool(docker) and subprocess.run([docker, 'info'], capture_output=True).returncode == 0
+    ok, detail = True, None
+    if daemon:
+        declared = rerun.declared()
+        image = f'{declared["image"]}-listing:check'
+        kept = os.environ.get(tier.DECLARATION)
+        os.environ[tier.DECLARATION] = send.dispatched('src/main/cli/sandbox/build.json')
+        try:
+            with tempfile.TemporaryDirectory(prefix='corpus-yoga-skills-') as skills:
+                built = send.process('image-build', '--platform', declared['platform'], '--target', 'listing', '--tag', image,
+                                     '--build-context', f'skills={skills}', str(sandbox.SANDBOX), capture_output=True, text=True, timeout=None)
+            if built.returncode != 0:
+                ok, detail = False, f'the listing stage did not build: {(built.stdout + built.stderr).strip().splitlines()[-1:]}'
+            else:
+                with tempfile.TemporaryDirectory(prefix='corpus-yoga-uploads-') as uploads:
+                    os.chmod(uploads, 0o755)
+                    with sandbox.Docker(Path(uploads), image=image) as box:
+                        made = rerun.rerun(chat, box)[0].get('listed')
+                listed = [member.filename for member in zipfile.ZipFile(io.BytesIO(made.data)).infolist()] if made and made.data else None
+                ok = listed == sorted(names)
+                detail = None if ok else (f'the zip lists {listed!r}' if listed is not None else f'the rerun made no zip: {made.why if made else "nothing handed over"}')
+        except send.SendRefused:
+            ok, detail = True, None
+        finally:
+            if kept is None:
+                os.environ.pop(tier.DECLARATION, None)
+            else:
+                os.environ[tier.DECLARATION] = kept
+            subprocess.run([docker, 'image', 'rm', image], capture_output=True)
+    run('sandbox: a command the rerun runs lists each folder in the order of its names', ok, detail, check='sandbox.lists_by_name')
+
+
 @check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_is_rendered',))
 def check_memories_each_deposit_is_rendered(run) -> None:
     """The collate's memory rendering writes one markdown file for each deposit the memories store

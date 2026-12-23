@@ -11,6 +11,7 @@
   "home": "/home/claude",
   "shell": "/bin/sh",
   "clock": "/usr/lib/aarch64-linux-gnu/faketime/libfaketime.so.1",
+  "listing": "/usr/local/lib/sorted_listing.so",
   "watched": ["/home/claude", "/mnt/user-data/outputs", "/tmp"],
   "unwatched": ["/home/claude/.npm-global", "/home/claude/.npm"],
   "latitude": {".docx": "zip member time", ".xlsx": "zip member time", ".pptx": "zip member time"},

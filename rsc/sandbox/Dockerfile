@@ -3,6 +3,19 @@
 # sandbox the calls ran in - rsc/sandbox/README.md gives the evidence and how a line may change.
 # A change here changes the image's tag (sandbox.tag hashes this folder), so every room rebuilds.
 
+# The library every command the rerun runs preloads, so that each folder lists in the order of its
+# names on every room's disk (sorted_listing.c), built in a stage of its own so that the image holds
+# no compiler. python3 and the records' working directory: the dev gate reruns a planted chat in
+# this stage alone (check_sandbox_lists_by_name).
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS listing
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gcc libc6-dev python3 \
+ && rm -rf /var/lib/apt/lists/*
+COPY sorted_listing.c /usr/local/src/sorted_listing.c
+RUN gcc -shared -fPIC -O2 -o /usr/local/lib/sorted_listing.so /usr/local/src/sorted_listing.c -ldl -lpthread
+WORKDIR /home/claude
+
 # Ubuntu 24.04: the records' TeX Live 2023/Debian, python 3.12 and paths are its. The digest, not
 # the tag, so a rebuild cannot take a newer base.
 FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
@@ -30,6 +43,8 @@ RUN pip3 install --break-system-packages --no-cache-dir \
 # The skills the records' calls use, as rsc/reference/skills holds them at their pins - the
 # context corpus-yoga sandbox build stages holds each skill's files and nothing of the project's.
 COPY --from=skills . /mnt/skills/public/
+
+COPY --from=listing /usr/local/lib/sorted_listing.so /usr/local/lib/sorted_listing.so
 
 # The records' paths: the working directory, and the uploads and outputs directories.
 RUN mkdir -p /home/claude /mnt/user-data/uploads /mnt/user-data/outputs
