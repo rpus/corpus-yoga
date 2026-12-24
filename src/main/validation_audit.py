@@ -64,46 +64,66 @@ def input_subjects(store: corpus.Store, root: Path | None = None) -> list:
     return sorted({u.subject for u in units})
 
 
-def _recorded(cache_dir: Path) -> str | None:
-    """The digest an output records of what it was built from - source.sha256 beside it: one
-    digest for a file, the listing of a directory's files with theirs - or None."""
-    source = cache_dir / 'source.sha256'
-    return source.read_text().strip() if source.is_file() else None
+READING = 'reading.sha256'   # at a unit's cache address: its listing as the run in progress began
+BUILT = 'built.sha256'       # at a unit's cache address: its listing as the run that built its output began (issues/1321)
 
 
-def _present(root: Path, unit: corpus.Unit) -> set[str]:
-    """What the input is now, in every form an output may have recorded it: each selected
-    file's digest, a directory's listing of its files with theirs, and that listing's digest."""
+def _listing(root: Path, unit: corpus.Unit) -> str:
+    """Every file the unit holds, by its path and its content, as one digest: a file added, removed
+    or changed moves it."""
     import hashlib
-    out: set[str] = set()
-    for rel in unit.files:                # every file under the unit: a directory unit selects its directory
+    digest = hashlib.sha256()
+    for rel in sorted(unit.files):
         if (root / rel).is_file():
-            out.add(hashlib.sha256((root / rel).read_bytes()).hexdigest())
-    top = root / unit.path
-    if top.is_dir():
-        lines = ''.join(f'{f.relative_to(top).as_posix()} {hashlib.sha256(f.read_bytes()).hexdigest()}\n'
-                        for f in sorted(p for p in top.rglob('*') if p.is_file() and p.name != '.DS_Store'))
-        out.add(lines.strip()); out.add(hashlib.sha256(lines.encode()).hexdigest())
-    return out
+            digest.update(rel.as_posix().encode() + b'\0' + hashlib.sha256((root / rel).read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def _due(store: corpus.Store, root: Path) -> list[tuple[str, corpus.Unit]]:
+    """Each unit of a store a run owes output for, under its subject: an incomplete one is passed over
+    (issues/996), as is one that is no datum of the store's depth - as input_subjects counts."""
+    return [(unit.subject[0] if store.depth == 1 else ' / '.join(unit.subject), unit) for unit in corpus.select(root, store)
+            if not (unit.missing or (store.depth == 1 and not (root / unit.path).is_dir()))]
+
+
+def _read_by_run(name: str, facts: dict, item: Path | None) -> list[tuple[Path, str]]:
+    """Each unit a run reads - every one, or those at or under the one item - as its cache address and its listing."""
+    root = tier.DATA / 'input'
+    return [(source.cache_root / Path(*unit.subject), _listing(root, unit)) for source in sources(name, facts)
+            for _, unit in _due(source.store, root)
+            if item is None or (root / unit.path).resolve().is_relative_to(item.resolve())]
+
+
+def record_reading(name: str, facts: dict, item: Path | None = None) -> None:
+    """The run's first step: what each unit it is to read holds, at the unit's cache address."""
+    for cache_dir, listing in _read_by_run(name, facts, item):
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        (cache_dir / READING).write_text(listing + '\n')
+    print(f'{name}: what each unit holds recorded')
+
+
+def record_built(name: str, facts: dict, item: Path | None = None) -> None:
+    """The run's last step, which a run that stopped early does not reach: what the first step recorded
+    of each unit becomes what its output was built from."""
+    for cache_dir, _ in _read_by_run(name, facts, item):
+        if (cache_dir / READING).is_file():       # none for a unit that arrived while the run was under way
+            (cache_dir / READING).replace(cache_dir / BUILT)
+    print(f'{name}: what each unit\'s output was built from recorded')
 
 
 def owed_units(store: corpus.Store, root: Path | None = None, cache_root: Path | None = None) -> dict[str, str]:
     """The inputs of a store a run is owed for (issues/1005), by subject: `unprocessed` where no
-    output stands, `changed since its output` where the output records a digest the input no
-    longer has. An incomplete unit is passed over (issues/996)."""
+    output stands, `changed since its output` where a file the unit holds was added, removed or
+    changed since the run that built its output began, or where no finished run recorded what it
+    held (issues/1321)."""
     root = tier.DATA / 'input' if root is None else root
     cache_root = corpus.store_cache_of(store.input) if cache_root is None else cache_root
     out: dict[str, str] = {}
-    for unit in corpus.select(root, store):
-        if unit.missing or (store.depth == 1 and not (root / unit.path).is_dir()):
-            continue                      # passed over (issues/996), or no datum of the store's depth - as input_subjects counts
-        subject = unit.subject[0] if store.depth == 1 else ' / '.join(unit.subject)
+    for subject, unit in _due(store, root):
         cache_dir = cache_root / Path(*unit.subject)
         if not (cache_dir / 'validation').is_dir():
             out[subject] = 'unprocessed'
-            continue
-        recorded = _recorded(cache_dir)
-        if recorded is not None and recorded not in _present(root, unit):
+        elif not (cache_dir / BUILT).is_file() or (cache_dir / BUILT).read_text().strip() != _listing(root, unit):
             out[subject] = 'changed since its output'
     return out
 
@@ -269,9 +289,9 @@ def audit_source(pipeline: str, source: Source) -> int:
                   f'{cache_root.relative_to(REPO)}/; {spell.line("pipeline", "run", pipeline)}')
             fails += 1
         elif owed.get(subject) == 'changed since its output':
-            # the output records the digest it was built from, and the input no longer has it (issues/1005)
+            # the last finished run recorded what the unit held, and it holds that no longer (issues/1005)
             print(f'FAIL: {name}: input changed since its output: {leaf(subject)} - the output under '
-                  f'{cache_root.relative_to(REPO)}/ was built from other bytes; {spell.line("pipeline", "run", pipeline)}')
+                  f'{cache_root.relative_to(REPO)}/ is of no finished run over the files it holds; {spell.line("pipeline", "run", pipeline)}')
             fails += 1
         else:
             inputs[0] += 1
@@ -296,6 +316,10 @@ def refuse_owed(name: str, facts: dict) -> int:
 
 
 def main() -> int:
+    if sys.argv[1:2] in (['--reading'], ['--built']):
+        name, item = sys.argv[2], Path(sys.argv[3]) if len(sys.argv) > 3 else None
+        (record_reading if sys.argv[1] == '--reading' else record_built)(name, dict(frontier.pipelines())[name], item)
+        return 0
     if sys.argv[1:2] == ['--collated']:
         name = sys.argv[2]
         record_collated(name, dict(frontier.pipelines())[name])

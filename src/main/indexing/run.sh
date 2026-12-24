@@ -50,6 +50,18 @@ parse_args() {
   fi
 }
 
+# reading, built: what each unit holds as the run begins, and - only once every step after it is
+# done - that as what the unit's output was built from, so the status offers the run again when a
+# file is added, removed or changed, and after a run that stopped (issues/1321). The argument is
+# the one item, where the run is of one.
+reading() {
+  map step reading "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validation_audit.py" --reading indexing "$@"
+}
+
+built() {
+  map step built "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validation_audit.py" --built indexing "$@"
+}
+
 run_one() {
   local capture="${1%/}"
   map step validate "$SCRIPT_DIR/validate.sh" --capture "$capture"
@@ -74,7 +86,9 @@ run_tail() {
 print_plan() {
   if [[ "$collate" == "0" ]]; then
     echo "indexing steps — per capture (data/input/indexing/API-capture/*/ in name order):"
+    reading
     run_one '<capture>'
+    built
     return
   fi
   echo "indexing steps — collate mode (--collate), first, once:"
@@ -89,7 +103,10 @@ main() {
   echo "${SCRIPT_DIR#"$REPO_DIR/"}/$(basename "$0")"
 
   if [[ -n "$capture" ]]; then
-    run_one "$(cd "$capture" && pwd)"
+    capture="$(cd "$capture" && pwd)"
+    reading "$capture"
+    run_one "$capture"
+    built "$capture"
     return 0
   fi
   if [[ ! -d "$captures" ]]; then
@@ -102,10 +119,12 @@ main() {
     return 0
   fi
   local d
+  reading
   for d in "$(cd "$captures" && pwd)"/*/; do
     [[ -d "$d" ]] || continue
     run_one "$d"
   done
+  built
 }
 
 main "$@"
