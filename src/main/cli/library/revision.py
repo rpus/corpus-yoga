@@ -20,7 +20,7 @@ mention of a person as `@<name>`, of a tab as its name, an embed as `*Diagram: <
 A tab's earlier revisions are written only where the replay is checked three ways: every revision
 up to the held one is made by a call the record holds, every h an answer gives matches the block
 the replay holds, and the last revision replayed equals the held version block for block, each at
-exported-doc/<chat>/<doc uuid>/rebuilt/<tab>-v<n>.md beside the Doc's held versions. A revision the
+exported-doc/<chat>/rebuilt/<tab>-v<n>.md beside the chat's held Docs. A revision the
 replay cannot vouch for is named at that path with .error.txt appended, with why.
 """
 import datetime
@@ -28,7 +28,7 @@ import hashlib
 import json
 import re
 import xml.etree.ElementTree as ElementTree
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from markdown_it import MarkdownIt
@@ -458,7 +458,11 @@ def owed(captures: Path = library.CAPTURES, exports: Path = library.EXPORTS, sto
                     out.append(Owed(chat['uuid'], doc, chat.get('name') or '', own, tab.revisions.get(n) if tab else None, None))
                 else:
                     out.append(Owed(chat['uuid'], doc, chat.get('name') or '', own, None, broken[1]))
-    return out
+    docs_of: dict[tuple[str, str], set[str]] = {}
+    for owe in out:
+        docs_of.setdefault((owe.chat, owe.own), set()).add(owe.doc)
+    # two Docs of one chat with a tab of one name share a folder: each says which Doc it is of
+    return [replace(owe, own=f'{owe.doc[:8]}-{owe.own}') if len(docs_of[(owe.chat, owe.own)]) > 1 else owe for owe in out]
 
 
 def placed_root(output: Path = library.OUTPUT) -> Path:
@@ -469,9 +473,9 @@ def placed_root(output: Path = library.OUTPUT) -> Path:
 
 
 def placed_at(owe: Owed, dressing: dict[str, str], root: Path) -> Path:
-    """Where a revision stands beside its Doc's held versions: <chat folder>/<doc uuid>/rebuilt/<own>
+    """Where a revision stands beside its chat's held Docs: <chat folder>/rebuilt/<own>
     where the replay vouches for it, else that path with .error.txt appended."""
-    path = library.canonical_dir(owe.chat, dressing, root) / owe.doc / library.REBUILT / owe.own
+    path = library.canonical_dir(owe.chat, dressing, root) / library.REBUILT / owe.own
     return path if owe.text is not None else path.with_name(path.name + library.ERROR)
 
 

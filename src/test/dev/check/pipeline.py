@@ -1371,8 +1371,10 @@ def _place_artifact():
        on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])
 def check_doc_placed(run) -> None:
     """The browser pipeline's collate copies each held Doc version into the folder of the
-    chat that minted it, making the folder where none stands, each tab under its name and each
-    drawing's files beside it, the version's records left in the store; a Doc no held chat mints
+    chat that minted it, making the folder where none stands, each tab under its name and revision
+    and each drawing's files under its caption and publish (issues/1289), the version's records left
+    in the store and an earlier copy under the Doc's id removed; a version giving other bytes for a
+    file another gives is placed nowhere, and said; a Doc no held chat mints
     is placed nowhere, and said; and a second collate changes nothing (issues/1283). Held over a
     planted store, a planted minting chat and an empty library, through the step the collate runs."""
     import json
@@ -1392,6 +1394,11 @@ def check_doc_placed(run) -> None:
         store, captures, library = root / 'store', root / 'captures', root / 'library'
         _plant_doc_version(store / DOC_UUID / 'rev-3', {'aaaaaaaa-0001': ([], {widget: ('widget', 'img')}), 'aaaaaaaa-0002': ([], {})})
         _plant_doc_version(store / stray / 'rev-1', {'aaaaaaaa-0001': ([], {})})
+        _plant_doc_version(store / DOC_UUID / 'rev-3-pub-9', {'aaaaaaaa-0002': ([], {})})
+        (store / DOC_UUID / 'rev-3-pub-9' / 'aaaaaaaa-0002.md').write_text('# another text at one revision\n')
+        earlier = library / f'007-a_chat-{chat[:8]}' / DOC_UUID / 'rev-3' / 'Tab aaaaaaaa-0001.md'
+        earlier.parent.mkdir(parents=True)
+        earlier.write_text('# a tab\n')
         (captures / chat).mkdir(parents=True)
         (captures / chat / f'{chat}.json').write_text(json.dumps(conversation))
         try:
@@ -1406,16 +1413,16 @@ def check_doc_placed(run) -> None:
                      'untouched': stamps == {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}}
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
             found = {'raised': f'{type(error).__name__}: {error}'}
-    folder = f'007-a_chat-{chat[:8]}/{DOC_UUID}/rev-3'
-    want = sorted([f'{folder}/Tab aaaaaaaa-0001.md', f'{folder}/Tab aaaaaaaa-0002.md', f'{folder}/widget/{widget}.jsx', f'{folder}/img/{widget}.png'])
+    folder = f'007-a_chat-{chat[:8]}'
+    want = sorted([f'{folder}/Tab aaaaaaaa-0001-v3.md', f'{folder}/Tab aaaaaaaa-0002-v3.md', f'{folder}/a drawing-v2.jsx', f'{folder}/a drawing-v2.png'])
     placed = stepped and found.get('held') == want
-    run("doc: the collate copies each held Doc version into the folder of the chat that minted it, each tab under its name", placed,
+    run("doc: the collate copies each held Doc version into the folder of the chat that minted it, each tab under its name and revision, each drawing under its caption and publish", placed,
         None if placed else ('the browser collate runs no place_doc step' if not stepped else f'found {found}, where the library holds {want}'),
         check='doc.placed_in_its_minting_chat')
     unplaced = found.get('unplaced') or {}
-    said = list(unplaced) == [f'{stray} / rev-1'] and 'placed nowhere' in next(iter(unplaced.values()), '')
-    run('doc: a Doc no held chat mints is placed nowhere, and said', said,
-        None if said else f'found {found}, where {stray} / rev-1 is said placed nowhere', check='doc.unminted_placed_nowhere')
+    said = sorted(unplaced) == [f'{DOC_UUID} / rev-3-pub-9', f'{stray} / rev-1'] and all('placed nowhere' in why for why in unplaced.values())
+    run('doc: a Doc no held chat mints, or one giving other bytes at one revision, is placed nowhere, and said', said,
+        None if said else f'found {found}, where {stray} / rev-1 and the rival rev-3-pub-9 are said placed nowhere', check='doc.unminted_placed_nowhere')
     again = found.get('untouched') is True and all('already' in each for each in (found.get('again') or {'': ''}).values())
     run('doc: a second collate over the same store changes nothing', again,
         None if again else f'found {found}, where the second placing writes no file', check='doc.placing_again_changes_nothing')
@@ -2484,7 +2491,7 @@ def check_doc_revisions_placed(run) -> None:
             found['offered last'] = sorted(act.line for act in after.acts.acts) if after.acts else []
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
             found['raised'] = f'{type(error).__name__}: {error}'
-    folder = lambda chat, doc: f'{dressed[chat]}/{doc}/rebuilt'  # noqa: E731
+    folder = lambda chat, doc: f'{dressed[chat]}/rebuilt'  # noqa: E731
     want = {f'{folder(GAPPED, GAPPED_DOC) if own.startswith("Verse") else folder(MINTING, DOC)}/{own}': text for own, text in DOC_REVISIONS.items()}
     held = found.get('held') or {}
     unvouched = f'{folder(GAPPED, GAPPED_DOC)}/Verse-v2.md.error.txt'
