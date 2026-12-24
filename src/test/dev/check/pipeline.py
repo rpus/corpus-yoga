@@ -6,6 +6,8 @@ from pathlib import Path
 from gate import (
     planted_clone,
     planted_environment,
+    acts_by_thing,
+    things_of,
     PIPELINES,
     REPO_ROOT,
     SRC,
@@ -1067,7 +1069,7 @@ def check_status_offers_collate_for_misplaced_files(run) -> None:
         def offered(folder: Path) -> int:
             said = subprocess.run(status, input=rows, cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300).stdout
             _, _, collate = said.rpartition('corpus-yoga pipeline collate:')
-            at = f'{folder.relative_to(room).as_posix()}: '
+            at = f"{folder.relative_to(room).as_posix()} (every room's shared data): "
             return next((int(line.strip().removeprefix(at)) for line in collate.splitlines() if line.strip().startswith(at)), 0)
 
         def collated() -> None:
@@ -1299,7 +1301,7 @@ def check_deposits_are_inputs(run) -> None:
         def rendering() -> list[int]:
             return [act('memories', 'render'), act('summaries', 'render')]
 
-        offer = re.compile(r'corpus-yoga export deposit.*data/input/claude/chat/bulk-export/data-\*/: 1\b', re.S)
+        offer = re.compile(r'corpus-yoga export deposit.*data/input/claude/chat/bulk-export/data-\*/ \(every room.s shared data\): 1\b', re.S)
         said = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(script_of('memories'))],
                               cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120).stdout
         run('deposit: bare corpus-yoga memories offers the deposit an export is owed, counting the export by its path', offer.search(said) is not None,
@@ -1721,7 +1723,7 @@ def check_status_offers_collate_for_an_unplaced_chat(run) -> None:
         lacking = offer()
         collate()
         again, stands = offer(), len(list(placed.glob('*chat_b-bbbbbbbb.md')))
-    got, want = (whole, lacking, again, stands), (None, 'data/output/markdown/claude/chat/conversations: 1', None, 1)
+    got, want = (whole, lacking, again, stands), (None, "data/output/markdown/claude/chat/conversations (every room's shared data): 1", None, 1)
     run('pipeline: the status offers the collate for a held chat that has no conversation', got == want,
         None if got == want else f'collated, without the conversation, and collated again, it offers {got[:3]}, where {want[:3]}; the conversation stands {stands} time(s)',
         check='pipeline.status_offers_collate_for_an_unplaced_chat')
@@ -1966,7 +1968,7 @@ def check_uncaptured_chat(run) -> None:
                 f'src/main/cli/browser/account.py reads no stage beside the store, or no file the library lacks ({e})', check='browser.chat_standing_names_each_folder')
             return
         said = {provider: facts.plain(reading) for provider, reading in readings.items()}
-        acts = json.dumps(facts.now_of(readings['claude']))
+        acts = json.dumps(acts_by_thing(facts.now_of(readings['claude'])))
     folder = lambda root, provider, kind, uuid: f'{root}/{provider}/chat/{kind}/{uuid}/'   # noqa: E731
     nothing = lambda provider, kind, uuid: {folder(root, provider, kind, uuid): 'nothing' for root in (stage, store)}   # noqa: E731
     expected = {'claude': {
@@ -2040,7 +2042,7 @@ def check_page_standing(run) -> None:
                 f'src/main/cli/browser/account.py reads no held version of a page ({e})', check='browser.page_standing_offers_capture')
             return
         said = facts.plain(reading)
-        acts = json.dumps(facts.now_of(reading))
+        acts = json.dumps(acts_by_thing(facts.now_of(reading)))
     published = said.get('code', {}).get('page', {}) if isinstance(said, dict) else {}
     standings = {uuid[:8]: (published.get(uuid) or {}).get('standing') for uuid in (fresh, moved, level)}
     folder = lambda root, uuid: f'{root}/claude/code/published-page/{uuid}/'   # noqa: E731
@@ -2109,8 +2111,8 @@ def check_uncaptured_listed(run) -> None:
         said_claude = facts.plain(claude)
         said_chats = said_claude.get('chats') if isinstance(said_claude, dict) else None
         chat = said_chats.get(fresh) if isinstance(said_chats, dict) else None
-        offers_chat = json.dumps(facts.now_of(view)).count(f'--id {fresh}')
-        offers = json.dumps(facts.now_of(reading)).count(f'--artifact {fresh}') + json.dumps(facts.now_of(view)).count(f'--artifact {fresh}')
+        offers_chat = json.dumps(acts_by_thing(facts.now_of(view))).count(f'--id {fresh}')
+        offers = json.dumps(acts_by_thing(facts.now_of(reading))).count(f'--artifact {fresh}') + json.dumps(acts_by_thing(facts.now_of(view))).count(f'--artifact {fresh}')
     grafts = (tier.REPO / 'src' / 'main' / 'cli' / 'status' / 'status.sh').read_text()
     grafted = 'graft browser "/uncaptured" standing' in grafts and 'graft library "/lacking"' not in grafts
     published = whole.get('code', {}).get('page', {}) if isinstance(whole, dict) else {}
@@ -2423,7 +2425,7 @@ def check_doc_standing(run) -> None:
                 f'src/main/cli/browser/account.py offers no Doc a capture ({e})', check='browser.doc_standing_offers_capture')
             return
         said, without = facts.plain(present), facts.plain(absent)
-        acts, acts_without = json.dumps(facts.now_of(present)), json.dumps(facts.now_of(absent))
+        acts, acts_without = json.dumps(acts_by_thing(facts.now_of(present))), json.dumps(acts_by_thing(facts.now_of(absent)))
     docs = said.get('chat', {}).get('doc', {}) if isinstance(said, dict) else {}
     folder = lambda where, uuid: f'{where}/claude/chat/exported-doc/{uuid}/'   # noqa: E731
     standings = {uuid[:8]: (docs.get(uuid) or {}).get('standing') for uuid in (fresh, level)}
@@ -3211,7 +3213,7 @@ def check_act_offered_once_while_owed(run) -> None:
         found['captures'] = {line: list(would['would capture'].values()) for line, would in offered.items()}
     rows = [SimpleNamespace(unit=SimpleNamespace(kind=state), state=state, judgement=corpus.Judgement.VALID) for state in ('promotable', 'held already', 'would lose', 'incomplete')]
     with mock.patch.multiple(corpus, kind_of=lambda unit, _under: unit.kind, noun_of=lambda unit: None, recapture_of=lambda unit: None):
-        found['rehearsals'] = [kind for act in corpus.acts_on_staged(rows, elsewhere='deadbeef') if act.line.endswith(' --stage-rehearsal') for kind in act.acts_on]   # type: ignore[arg-type]
+        found['rehearsals'] = [kind for act in corpus.acts_on_staged(rows, elsewhere='deadbeef') if act.line.endswith(' --stage-rehearsal') for kind in things_of(act.acts_on)]   # type: ignore[arg-type]
     want = {'uncaptured': [nowhere], 'captures': {'corpus-yoga agent capture --provider claude': [1]}, 'rehearsals': ['promotable'],
             'not mounted': 'not read - this room mounts no claude live store', 'no capture serves it': 'corpus-yoga agent captures no openai session'}
     run('status: each act is offered once, and only while it is owed', found == want,
@@ -3502,7 +3504,7 @@ def check_page_refusal_rebuilt(run) -> None:
             owing = publish.owed(publish.publishes(root / 'sessions'), root / 'store', {LISTED_PAGE: '7KSbGR4YkUrfoGGF7XhB9j', HELD_PAGE: 'SNReHbUa6PKYga4MVMkfg8'})
             _lines, before = publish.standing(owing, dressing, output, captured, staged)
             found['offered first'] = sorted(act.line for act in before)
-            found['first names'] = sorted(Path(name).relative_to(staged).as_posix() for act in before for name in act.acts_on)
+            found['first names'] = sorted(Path(name).relative_to(staged).as_posix() for act in before for name in things_of(act.acts_on))
             publish.ask(owing, ask_page, ask_version, '2026-12-15T21:00:00Z', captured, staged)
             publish.ask(owing, ask_page, ask_version, '2026-12-15T21:05:00Z', captured, staged)
             found['asked'] = asked

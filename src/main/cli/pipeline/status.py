@@ -56,7 +56,7 @@ def owed_runs() -> dict[str, facts.Would]:
     for name, declared in frontier.pipelines():
         owed = validation_audit.owed_by_selection(name, declared)
         if owed:
-            out[name] = facts.Would(spell.line('pipeline', 'run', name), owed)
+            out[name] = facts.Would(spell.line('pipeline', 'run', name), facts.on_paths(owed))
     return out
 
 
@@ -85,7 +85,7 @@ def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | str | None:
         return facts.phrase('waits - {n} exported chat(s) have no number, which {act} stages and {promote} stores', n=len(waiting), act=spell.line('export', 'deposit'), promote=spell.line('export', 'promote'))
     if due and (waiting := deposit.unmigrated()):
         return facts.phrase('waits - data/output holds {n} deposit(s) that no store holds, which {act} moves there', n=len(waiting), act=spell.line('migration', 'apply'))
-    return facts.Would(spell.line('pipeline', 'collate'), due) if due else None
+    return facts.Would(spell.line('pipeline', 'collate'), facts.on_paths(due)) if due else None
 
 
 def steps_of(name: str) -> list[str]:

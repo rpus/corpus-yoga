@@ -204,7 +204,7 @@ def status() -> int:
         if lines is None:
             standing['unfetched'].append(name)
             item.upstream = facts.Unsettled(facts.phrase('unfetched - no fetch has recorded what upstream holds'), 'reference')
-            item.act = facts.Would(spell.line('reference', 'fetch'), {(FETCH / name).relative_to(REPO).as_posix() if FETCH.is_relative_to(REPO) else name: 1})
+            item.act = facts.Would(spell.line('reference', 'fetch'), facts.on('upstream records', facts.HERE, [(FETCH / name).relative_to(REPO).as_posix() if FETCH.is_relative_to(REPO) else name]))
         elif lines:
             why = declaration(project).get('held_back')
             item.upstream = (facts.phrase('{n} file(s) differ upstream, as last fetched - ours are older on purpose, since {why}', n=len(lines), why=why) if why else

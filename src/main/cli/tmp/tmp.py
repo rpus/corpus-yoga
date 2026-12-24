@@ -94,7 +94,7 @@ def status_facts() -> Status:
     root = tier.TMP
     if not root.is_dir():
         return Status(facts.phrase('absent - no run has kept a working file'), None, {}, facts.phrase('none - nothing to do'))
-    found = {rel: Orphan(human(size_of(p)), why, facts.Would(spell.line('tmp', 'clean'), {rel: 1}))
+    found = {rel: Orphan(human(size_of(p)), why, facts.Would(spell.line('tmp', 'clean'), facts.on('orphans', facts.HERE, [rel])))
              for p, why in orphans(root) for rel in (p.relative_to(REPO).as_posix() if p.is_relative_to(REPO) else str(p),)}
     held = {e.name: human(size_of(e)) for e in sorted(root.iterdir())}
     said = (facts.phrase('{n} entry(ies), {size}, {orphans} orphan(s)', n=len(held), size=human(size_of(root)), orphans=len(found)) if found

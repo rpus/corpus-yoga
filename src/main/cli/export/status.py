@@ -50,7 +50,7 @@ def numbers() -> Numbers | None:
     first = chat_number.epoch()
     return Numbers(len(given), first.stem if first else None, f'{max([chat_number.LATER - 1, *(each.number for each in given)]) + 1:04d}' if given else '0001',
                    {fault: facts.Finding(facts.phrase('the numbers contradict each other')) for fault in chat_number.held_faults()} or None, lost or None,
-                   facts.Would(spell.line('export', 'deposit'), {what: n for what, n in counts.items() if n}) if owed or refused else None)
+                   facts.Would(spell.line('export', 'deposit'), facts.on_paths({what: n for what, n in counts.items() if n})) if owed or refused else None)
 
 
 @dataclass

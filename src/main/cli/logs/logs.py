@@ -114,7 +114,7 @@ def status_facts() -> Status:
     if not LOGS.is_dir():
         return Status(facts.phrase('absent - no act has been logged'), {}, facts.phrase('none - nothing to do'), 'no logs')
     commands = [d for d in LOGS.iterdir() if d.is_dir()]
-    found = {rel: Orphan(logs_in(p), human(size_of(p)), why, facts.Would(spell.line('logs', 'clean'), {rel: 1}))
+    found = {rel: Orphan(logs_in(p), human(size_of(p)), why, facts.Would(spell.line('logs', 'clean'), facts.on('orphans', facts.HERE, [rel])))
              for p, why in orphans() for rel in (p.relative_to(REPO).as_posix(),)}
     out = Status(Tier(len(commands), logs_in(LOGS), human(size_of(LOGS))), found, None,
                  f'{len(commands)} command(s), {logs_in(LOGS)} log(s)' + (f', {len(found)} orphan(s)' if found else ''))

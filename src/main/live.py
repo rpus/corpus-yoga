@@ -40,7 +40,7 @@ def capture_of(provider: str) -> facts.Would:
     kind = declared_of(provider).globs[0].kind
     selection = corpus.selection_of('agent', provider, kind)
     key = f'{registry.MOUNT_ROOT.relative_to(registry.REPO).as_posix()}/{selection}' if selection else f'{provider} {kind}'
-    return facts.Would(spell.line('agent', 'capture', provider=provider), {key: 1})
+    return facts.Would(spell.line('agent', 'capture', provider=provider), facts.on_path(key, 1) if selection else facts.on(key, facts.ROOM, 1))
 
 
 @dataclass
@@ -185,7 +185,7 @@ def ahead() -> tuple[list[Ahead], list[str]]:
 def ahead_facts(rows: list[Ahead], absent: list[str]) -> tuple[dict[str, Ahead | AbsentMount], int, int]:
     """The reading as facts: the absent mounts, by path, then each live thing that is not
     level with its copy, by what it is called; returns (the items, ahead, level)."""
-    items: dict[str, Ahead | AbsentMount] = {m: AbsentMount(act=facts.Would(spell.line('agent', 'mount'), {m: 1})) for m in absent}
+    items: dict[str, Ahead | AbsentMount] = {m: AbsentMount(act=facts.Would(spell.line('agent', 'mount'), facts.on('absent mounts', facts.HERE, [m]))) for m in absent}
     items.update({r.key: r for r in rows if r.state != 'level'})
     found = sum(1 for r in rows if r.state in ('new', 'grown', 'changed', 'diverged'))
     return items, found, sum(1 for r in rows if r.state == 'level')

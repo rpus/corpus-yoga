@@ -164,7 +164,7 @@ def status(exports: list[Path], held: Path, staged: Path) -> int:
     import deposit   # which imports this module
     owed = undeposited(exports, held, staged) if not deposit.unmigrated() else None
     facts.say_standing(Status(Memories(len(list(held.glob(f'*{SUFFIX}'))), _shown(held), len(list(staged.glob(f'*{SUFFIX}'))),
-                                       facts.Would(spell.line('export', 'deposit'), dict(owed)) if owed else None)))
+                                       facts.Would(spell.line('export', 'deposit'), facts.on_paths(owed)) if owed else None)))
     return 0
 
 

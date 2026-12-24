@@ -63,6 +63,12 @@ class Status:
     now: dict | str | None = None   # every act the body names, gathered (issues/1028)
 
 
+CLEANED = {   # what corpus-yoga forge clean would remove, by a row's state: its kind and where it stands
+    'deletable': ('local branches whose work is held elsewhere', facts.HERE),
+    'server_deletable': ('server branches of closed-unmerged PRs', facts.FORGE),
+    'stale': ('stale remote-tracking refs', facts.HERE)}
+
+
 def _test_status():
     """The test noun's status module, loaded by its address: the home of the hooks' state."""
     import importlib.util
@@ -87,11 +93,11 @@ def main() -> int:
             continue
         # a corpus-yoga act is the row's act; a typed command or words are no act, and the row's
         # state says what stands (issues/1034)
-        act = facts.Would(said, {cells[2]: 1}) if said.startswith('corpus-yoga ') else None
+        act = facts.Would(said, facts.on(section, facts.HERE, [cells[2]])) if said.startswith('corpus-yoga ') else None
         if section == 'settings' and state == 'drift':
-            act = facts.Would(spell.line('forge', 'push'), {cells[2]: 1})   # the act; the status is its dry run (issues/881)
-        if section in ('branches', 'refs') and state in ('deletable', 'server_deletable', 'stale'):
-            act = facts.Would(spell.line('forge', 'clean'), {cells[2]: 1})   # the cleaner over what the status names (issues/871)
+            act = facts.Would(spell.line('forge', 'push'), facts.on('repository settings', facts.FORGE, [cells[2]]))   # the act; the status is its dry run (issues/881)
+        if section in ('branches', 'refs') and state in CLEANED:
+            act = facts.Would(spell.line('forge', 'clean'), facts.on(*CLEANED[state], [cells[2]]))   # the cleaner over what the status names (issues/871)
         by_section.setdefault(section, {})[cells[2]] = Row(facts.Unsettled(cells[3], 'forge') if state == 'unverified' else cells[3], state, act)
     refused = any(row.state in REFUSING[section] for section, rows in by_section.items() if section in REFUSING
                   for row in rows.values())
@@ -102,7 +108,7 @@ def main() -> int:
     branches, refs, checkout = by_section.get('branches'), by_section.get('refs'), by_section.get('checkout')
     # each open PR's merge over its head branch while no refuse-class drift stands (issues/947) -
     # the dry run is the status, and now: gathers it with every other act the body names (issues/1028)
-    pulls: dict[str, dict] = {f'pull/{number}': {'head': head, **({} if refused else {'act': facts.Would(spell.line('forge', 'merge', number), {head: 1})})}
+    pulls: dict[str, dict] = {f'pull/{number}': {'head': head, **({} if refused else {'act': facts.Would(spell.line('forge', 'merge', number), facts.on('open pull requests', facts.FORGE, [f'pull/{number}']))})}
                               for number, head in opens.items()}
     unread = any(row.state == 'unverified' for row in (branches or {}).values())
     out = Status(
