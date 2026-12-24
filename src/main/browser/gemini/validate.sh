@@ -24,13 +24,12 @@ validate_conversation() {
   local id; id="$(basename "$id_dir")"
   local out_dir; out_dir="$(cache_of "$id_dir")"
   local found=0 rc=0
-  for md in "$id_dir"/*.md; do
-    [[ -f "$md" ]] || continue
+  while IFS= read -r md; do
     found=1
     "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/browser/lean.py" "$md" "$out_dir/markdownConversation.json" || rc=$?
     "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validate_versions.py" \
       "$out_dir/markdownConversation.json" "$LEAN_SCHEMA_DIR" "$out_dir/validation/markdownConversation" "$id" || rc=$?
-  done
+  done < <("$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/conflict_copy.py" "$id_dir" '*.md')
   if [[ "$found" -eq 0 ]]; then
     echo "  (no scrape found)"
   fi
