@@ -2,7 +2,8 @@
 # Capture Claude.ai or Gemini conversations via Safari automation.
 #
 # Two modes (orthogonal to the invoker — CLI, browser.sh, or the macOS Shortcut):
-#   (no args)     Discover and capture all conversations, navigating in a work tab.
+#   (no args)     Capture each chat and artifact nothing held brings level, navigating in a work tab;
+#                   with --every, each the account holds.
 #   --provider <p>  claude | gemini. Named provider, not "agent": `corpus-yoga agent` is the
 #                   code-agent session store, an unrelated thing, and one word cannot
 #                   mean both — and capture.py takes --provider too.

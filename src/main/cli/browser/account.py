@@ -1,8 +1,8 @@
 """
 account.py - each provider's account as last fetched (corpus-yoga browser fetch records it at
 fetch/<provider>/chat/listing.json) against the captures in the stage and the store: each chat
-nothing held brings level, with what each folder its capture is held in holds and the capture that
-brings it level; and the claude account's artifacts as last fetched
+nothing held brings level, with what each folder its capture is held in holds, and the capture that
+brings them level; and the claude account's artifacts as last fetched
 (fetch/claude/artifact/listing.json), sorted by source, then by what each is. Read by bare
 `corpus-yoga browser`; reads, never sends.
 
@@ -16,7 +16,7 @@ brings it level; and the claude account's artifacts as last fetched
 import json
 import re
 import shutil
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import facts
@@ -39,18 +39,18 @@ def artifact_record() -> Path:
 @dataclass
 class Listed:
     """A chat of the listing nothing held brings level: its title and the listing's update, where
-    the listing gives them; the address that opens it; its standing at each folder its capture is
-    held in; and the capture that brings it level."""
+    the listing gives them; the address that opens it; and its standing at each folder its capture is
+    held in."""
     title: str | None
     address: str
     updated: str | None
     standing: held.Standing
-    act: facts.Would | None
 
 
 @dataclass
 class Account:
-    """One provider's account as last fetched, against the captures."""
+    """One provider's account as last fetched, against the captures, with the one capture that brings
+    every chat of it level (issues/1269)."""
     fetched: str
     chats_listed: int
     new_since_capture: int
@@ -59,6 +59,7 @@ class Account:
     ends_compared: int | None = None
     lacking_files_handed_over: int | None = None
     chats: dict[str, Listed] | str = facts.named('chats', default='none')   # by chat
+    act: facts.Would | None = None
 
 
 @dataclass
@@ -92,13 +93,29 @@ def captured(provider: str, held_in: tuple[Path, Path] | None = None) -> dict[st
     return out
 
 
-def listed(provider: str, cid: str, standing: held.Standing, stage: Path, title: str | None = None, updated: str | None = None) -> Listed:
-    """A chat nothing held brings level, with the address that opens it and the command that
-    captures it over the stage folder it writes - never a bare id in a list that has left its
-    provider behind."""
+def listed(provider: str, cid: str, standing: held.Standing, title: str | None = None, updated: str | None = None) -> Listed:
+    """A chat nothing held brings level, with the address that opens it."""
     from capture import PROVIDERS
-    return Listed(title, PROVIDERS[provider]['chat_url'].format(id=cid), updated, standing,
-                  facts.Would(spell.line('browser', 'capture', provider=provider, id=cid), {held.shown(stage.joinpath(*CAPTURES[provider], cid)): 1}))
+    return Listed(title, PROVIDERS[provider]['chat_url'].format(id=cid), updated, standing)
+
+
+def sweep(provider: str, folders: dict[Path, int]) -> facts.Would | None:
+    """The bare sweep of a provider, over each stage folder it is to write, with how many it writes
+    there; None where there is nothing: what a status lists as uncaptured is what the sweep takes
+    (issues/1269)."""
+    return facts.Would(spell.line('browser', 'capture', provider=provider), {held.shown(folder): n for folder, n in folders.items()}) if folders else None
+
+
+def record_level(cid: str, updated: str, held_in: tuple[Path, Path] | None = None) -> bool:
+    """Whether the stage or the store holds a claude chat's record at the listing's update: of such a
+    chat the sweep fetches the files it lacks, alone."""
+    return claude_standing(cid, updated, held_in or held_roots())[2]
+
+
+def record_of(cid: str, held_in: tuple[Path, Path] | None = None) -> Path | None:
+    """The folder holding the latest record captured of a claude chat, the stage's or the store's."""
+    held_records = [folder for root in held_in or held_roots() for folder in [root.joinpath(*CAPTURES['claude'], cid)] if (folder / f'{cid}.json').is_file()]
+    return max(held_records, key=lambda folder: json.loads((folder / f'{cid}.json').read_text()).get('updated_at') or '', default=None)
 
 
 def claude_standing(cid: str, updated: str, roots: tuple[Path, Path], files: dict[Path, int] | None = None) -> tuple[held.Standing, bool, bool]:
@@ -166,15 +183,21 @@ def account(provider: str, record: Path, held_in: tuple[Path, Path] | None = Non
     if not record.is_file():
         return Unfetched(facts.phrase('unfetched - no fetch has recorded what the account holds'),
                          facts.Would(spell.line('browser', 'fetch', provider=provider), {f'{provider} account': 1}))
-    kept = json.loads(record.read_text())
+    return against(provider, json.loads(record.read_text()), held_in, files)
+
+
+def against(provider: str, kept: dict, held_in: tuple[Path, Path] | None = None, files: dict[str, dict[Path, int]] | None = None) -> Account:
+    """What a fetch read of a provider's account, against its captures: the one reading the status says
+    and the sweep captures by."""
     roots = held_in or held_roots()
     chats = captured(provider, roots)
     unlevel: dict[str, Listed] = {}
     new = grown = 0
     ends = lacking = None
+    writes: dict[Path, int] = {}
     if provider == 'claude':
+        from library import lacking_of, species_dir
         if files is None:
-            from library import lacking_of
             files = lacking_of()
         updated = kept['updated']
         titles = kept.get('title') or {}
@@ -184,13 +207,16 @@ def account(provider: str, record: Path, held_in: tuple[Path, Path] | None = Non
             standing, held_any, current = claude_standing(cid, updated[cid], roots, files.get(cid))
             if not standing.level:
                 title = facts.plain_words(titles[cid]) if titles.get(cid) else None
-                unlevel[cid] = listed(provider, cid, standing, roots[0], title, updated[cid])
+                unlevel[cid] = listed(provider, cid, standing, title, updated[cid])
                 if not held_any:
                     new += 1
                 elif not current:
                     grown += 1
                 else:
                     lacking += 1
+                    writes.update({species_dir(roots[0], folder.parent.name, cid): n for folder, n in files[cid].items()})
+                    continue
+                writes[roots[0].joinpath(*CAPTURES[provider], cid)] = 1
     else:
         ids = kept['listed']
         ends = 0
@@ -198,22 +224,23 @@ def account(provider: str, record: Path, held_in: tuple[Path, Path] | None = Non
             standing, held_any, compared = gemini_standing(cid, kept['ends'].get(cid), roots)
             ends += compared
             if not standing.level:
-                unlevel[cid] = listed(provider, cid, standing, roots[0])
+                unlevel[cid] = listed(provider, cid, standing)
                 new, grown = (new, grown + 1) if held_any else (new + 1, grown)
-    return Account(kept['fetched'], len(ids), new, grown, len(set(chats) - set(ids)), ends, lacking, unlevel or 'none')
+                writes[roots[0].joinpath(*CAPTURES[provider], cid)] = 1
+    return Account(kept.get('fetched', ''), len(ids), new, grown, len(set(chats) - set(ids)), ends, lacking, unlevel or 'none',
+                   sweep(provider, writes))
 
 
 @dataclass
 class Artifact:
     """One artifact of the listing: its title; the address that opens it - the one way to reach an
     invisible Doc, which the artifacts page does not show; the listing's update; its standing at
-    each folder its capture is held in; and, where a capture brings it level, that capture - or,
-    where it cannot run here, why."""
+    each folder its capture is held in; and, where a capture would bring it level but cannot run
+    here, why."""
     title: str
     address: str
     updated: str | None
     standing: held.Standing
-    act: facts.Would | None = None
     capture: str | None = None
 
 
@@ -244,12 +271,14 @@ class Code:
 class Artifacts:
     """The claude account's artifacts as last fetched, sorted first by the source the listing
     declares, then by what each is, as the folders the captures write read (issues/1262); an
-    artifact of no such source and type unsorted, with both."""
+    artifact of no such source and type unsorted, with both; and the one capture that brings each
+    level that a capture can (issues/1269)."""
     fetched: str
     artifacts_listed: int
     chat: Chat
     code: Code
     unsorted: dict[str, Unsorted] | None = None
+    act: facts.Would | None = None
 
 
 @dataclass
@@ -263,7 +292,7 @@ class Unheld:
 @dataclass
 class Uncaptured:
     """Every chat and artifact of the listings nothing held brings level that a capture brings
-    level, as bare corpus-yoga browser says each, without the capture it offers there - the spot
+    level, as bare corpus-yoga browser says each - the spot
     bare corpus-yoga status grafts. An artifact no group sorts, which no capture takes, is bare
     corpus-yoga browser's alone."""
     claude_chats: dict[str, Listed] | None = None
@@ -322,17 +351,20 @@ def standing(item: dict, kind: str, roots: tuple[Path, Path]) -> held.Standing:
 
 
 def offered(item: dict, kind: str, roots: tuple[Path, Path], title: str, address: str, agent: str | None) -> Artifact:
-    """The artifact with its standing and, where nothing held brings it level, the capture that
-    does - a Doc's only where a `claude` CLI is on PATH to export it, and otherwise why not."""
+    """The artifact with its standing and, where nothing held brings it level and its capture cannot
+    run here - a Doc's, where no `claude` CLI is on PATH to export it - why not."""
     held_here = standing(item, kind, roots)
     if held_here.level:
         return Artifact(title, address, item.get('updated_at'), held_here)
     if kind == 'doc' and agent is None:
         return Artifact(title, address, item.get('updated_at'), held_here,
                         capture=facts.phrase("cannot run - no claude CLI is on PATH; the README's prerequisites name it"))
-    return Artifact(title, address, item.get('updated_at'), held_here,
-                    facts.Would(spell.line('browser', 'capture', provider='claude', artifact=item['id']),
-                                {held.shown(roots[0] / PLACES[kind] / item['id']): 1}))
+    return Artifact(title, address, item.get('updated_at'), held_here)
+
+
+def to_capture(group: dict[str, Artifact] | str | None) -> list[str]:
+    """The ids of a group's artifacts nothing held brings level whose capture can run here."""
+    return [uuid for uuid, artifact in group.items() if not artifact.standing.level and artifact.capture is None] if isinstance(group, dict) else []
 
 
 def artifacts(record: Path, held_in: tuple[Path, Path] | None = None, agent: str | None = shutil.which('claude')) -> Artifacts | Unfetched:
@@ -342,7 +374,12 @@ def artifacts(record: Path, held_in: tuple[Path, Path] | None = None, agent: str
     if not record.is_file():
         return Unfetched(facts.phrase('unfetched - no fetch has recorded what the account holds'),
                          facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1}))
-    kept = json.loads(record.read_text())
+    return artifacts_against(json.loads(record.read_text()), held_in, agent)
+
+
+def artifacts_against(kept: dict, held_in: tuple[Path, Path] | None = None, agent: str | None = shutil.which('claude')) -> Artifacts:
+    """What a fetch read of the account's artifacts, against their captures: the one reading the
+    status says and the sweep captures by."""
     listed = kept['answer']['artifacts']
     roots = held_in if held_in is not None else held_roots()
     doc: dict[str, Artifact] = {}
@@ -358,15 +395,16 @@ def artifacts(record: Path, held_in: tuple[Path, Path] | None = None, agent: str
             code[item['id']] = offered(item, 'page', roots, title, address, agent)
         else:
             unsorted[item['id']] = Unsorted(title, address, source, type_)
-    return Artifacts(kept['fetched'], len(listed), Chat(doc or 'none', invisible_doc or 'none'), Code(code or 'none'), unsorted or None)
+    folders = {roots[0] / PLACES[kind] / uuid: 1 for kind, group in (('doc', doc), ('doc', invisible_doc), ('page', code)) for uuid in to_capture(group)}
+    return Artifacts(kept.get('fetched', ''), len(listed), Chat(doc or 'none', invisible_doc or 'none'), Code(code or 'none'), unsorted or None,
+                     sweep('claude', folders))
 
 
 def unlevel(group: dict[str, Artifact] | str | None) -> dict[str, Artifact] | None:
-    """The group's artifacts nothing held brings level, each without its act - the capture is
-    offered once, from the listing; None where none is."""
+    """The group's artifacts nothing held brings level; None where none is."""
     if not isinstance(group, dict):
         return None
-    return {uuid: replace(artifact, act=None) for uuid, artifact in group.items() if not artifact.standing.level} or None
+    return {uuid: artifact for uuid, artifact in group.items() if not artifact.standing.level} or None
 
 
 def unheld(reading: Artifacts | Unfetched) -> Unheld | None:
@@ -380,10 +418,8 @@ def unheld(reading: Artifacts | Unfetched) -> Unheld | None:
 
 
 def uncaptured(artifacts: Artifacts | Unfetched, accounts: dict[str, Account | Unfetched]) -> Uncaptured | None:
-    """Every chat of each account and every artifact nothing held brings level, each without its
-    act, since the capture is offered once, from the listing; None where nothing is unlevel."""
-    chats = {provider: {cid: replace(chat, act=None) for cid, chat in reading.chats.items()} or None
-             if isinstance(reading, Account) and isinstance(reading.chats, dict) else None
+    """Every chat of each account and every artifact nothing held brings level; None where nothing is unlevel."""
+    chats = {provider: reading.chats if isinstance(reading, Account) and isinstance(reading.chats, dict) else None
              for provider, reading in accounts.items()}
     found = Uncaptured(chats.get('claude'), chats.get('gemini'), unheld(artifacts))
     return found if found.claude_chats or found.gemini_chats or found.claude_artifacts else None

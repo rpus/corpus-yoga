@@ -14,16 +14,18 @@ system (data/input/<provider>/<channel>/<capture>/):
   DOM-capture : data/input/<provider>/chat/DOM-capture/<id>/<title>.md  (+ gemini's ordering.txt)
 The same conversation id names the capture dir under both roots — the id is the join.
 
-Discovery (the conversation-id listing) is shared: navigate to the provider's listing URL and scroll.
+What the account holds is read as corpus-yoga browser fetch reads it: claude's list whole, gemini's
+by scrolling its listing page.
 
 Two orthogonal behaviours, selected by targeting (the invoker — CLI, browser.sh, or the
 macOS Shortcut — is independent of the mode):
-  (no args)   Discover every conversation from the listing, then navigate through and
-              capture all of them — in a dedicated work tab; the user's front tab is
-              restored afterwards.
+  (no args)   Read what the account holds, then navigate through and capture each chat and
+              artifact nothing held brings level (issues/1269) - with --every, each it holds -
+              in a dedicated work tab; the user's front tab is restored afterwards.
   --id <id>   Capture ONE conversation. If the front tab already shows it, capture
               in place (no navigation — the capture-what-you're-reading workflow);
               otherwise navigate to it in a work tab, like discovery mode for one id.
+              With --files, the files its held record names and nothing holds, alone.
 
 Requires Safari open, focused, and logged into the site throughout.
 Called by capture.sh — do not invoke directly.
@@ -401,7 +403,10 @@ def ids_from_safari(provider, cfg):
     return ids
 
 
-def capture_all(provider, ids, api_root, dom_root, navigate=True, mechanisms=()):
+def capture_all(provider, ids, api_root, dom_root, navigate=True, mechanisms=(), files_alone=None):
+    """Each conversation by each mechanism; of one named in `files_alone`, which gives the folder
+    holding its record, the files that record names alone (issues/1235)."""
+    files_alone = files_alone or {}
     cfg = PROVIDERS[provider]
     do_api = 'API' in mechanisms
     do_scrape = 'DOM' in mechanisms
@@ -423,9 +428,11 @@ def capture_all(provider, ids, api_root, dom_root, navigate=True, mechanisms=())
     # the numbers this capture will change, at zero extra sends. 'Captured' means
     # every in-scope mechanism's dir exists for the id.
     roots = [r for r, on in ((api_root, do_api), (dom_root, do_scrape)) if on]
-    new = [i for i in ids if not all((root / i).is_dir() for root in roots)]
+    whole = [i for i in ids if i not in files_alone]
+    new = [i for i in whole if not all((root / i).is_dir() for root in roots)]
     emit('extent: ' + facts.phrase('{n} conversation(s) discovered - {new} never captured, {old} already captured (re-captured in place)',
-                                     n=len(ids), new=len(new), old=len(ids) - len(new)))
+                                     n=len(ids), new=len(new), old=len(whole) - len(new)) + (
+         ', ' + facts.phrase('{files} whose files alone are fetched', files=len(files_alone)) if files_alone else ''))
     print(f'--- {label} started {time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())} ---')
     emit(facts.phrase('capturing {n} conversations ({methods})', n=len(ids), methods=methods))
     safari_focus()
@@ -435,7 +442,7 @@ def capture_all(provider, ids, api_root, dom_root, navigate=True, mechanisms=())
         print(f'[{i+1}/{len(ids)}] {conv_id}')
         # one dir per mechanism, both named by the conversation id (the join key);
         # created only for the mechanism(s) this run performs — no empty twins
-        api_dir = api_root / conv_id if do_api else None
+        api_dir = api_root / conv_id if do_api and conv_id not in files_alone else None
         dom_dir = dom_root / conv_id if do_scrape else None
         for d in (api_dir, dom_dir):
             if d is not None:
@@ -449,11 +456,11 @@ def capture_all(provider, ids, api_root, dom_root, navigate=True, mechanisms=())
             if navigate:
                 wait_for_url(conv_id)
                 time.sleep(SETTLE_PAUSE)
-            j = fetch_api(conv_id, api_dir)
+            j = f'{conv_id}.json' if api_dir is None else fetch_api(conv_id, api_dir)
             if j:
-                files.append(j)
+                files.append(j if api_dir is not None else facts.phrase('its record left as it stands'))
                 if provider == 'claude':
-                    fetched, missed, notes = complete_files(conv_id, api_dir)
+                    fetched, missed, notes = complete_files(conv_id, api_dir or files_alone[conv_id])
                     if fetched:
                         files.append(f'{fetched} file asset(s)')
                     if missed:
@@ -474,7 +481,7 @@ def capture_all(provider, ids, api_root, dom_root, navigate=True, mechanisms=())
                                                     selector=cfg['ready_sel'], seconds=READY_TIMEOUT * 5, where=where))
             safari_eval_js(f'window.__capture_progress = "{i + 1}/{len(ids)}"')  # in-page "conversation i/N"
             files += scrape_one(dom_dir, js_script, evidence_dir) or []
-        fatal, note = outcome(do_api, do_scrape, files, had_md)
+        fatal, note = outcome(do_api and api_dir is not None, do_scrape, files, had_md)
         if note:
             print(f'  note: {note}', file=sys.stderr)
         verdict = (facts.phrase('FAILED - {why}', why=fatal) if fatal
@@ -510,22 +517,30 @@ def artifacts_listed() -> dict[str, tuple[str, dict]]:
     return {item['id']: (CAPTURED[key], item) for item in listed if (key := (item.get('source'), item.get('type_title'))) in CAPTURED}
 
 
-def artifacts_swept() -> dict[str, tuple[str, dict]]:
-    """What the sweep captures of the artifacts, where its capture can run here: what Claude Code
-    published whose listed update no held version has (issues/1264), and every Doc, since the
-    listing's update does not follow a Doc's edits (issues/1276)."""
+def swept(provider: str, every: bool, held_in: tuple[Path, Path] | None = None) -> tuple[list[str], list[str], dict[str, tuple[str, dict]], dict[str, Path]]:
+    """What a sweep of a provider captures, of what its account holds as the sweep reads it now, by the
+    reading corpus-yoga browser fetch records: each chat listed; of those, each to capture; and
+    each artifact to capture; and, by each chat whose record stands at the listing's update, the
+    folder holding it, the files it names being all there is to fetch (issues/1235). To capture is what bare corpus-yoga browser names as uncaptured
+    (issues/1269), or, with `every`, all of it, level or not - a change that leaves the listing's
+    update where it was, as a Doc's edit does, is on no list of what is uncaptured."""
     import account
-    record = account.artifact_record()
-    listed = artifacts_listed()
-    if not record.is_file():
-        return listed
-    reading = account.artifacts(record)
-    if not isinstance(reading, account.Artifacts):
-        return {}
-    pages = reading.code.page if isinstance(reading.code.page, dict) else {}
-    docs = {uuid: artifact for group in (reading.chat.doc, reading.chat.invisible_doc) if isinstance(group, dict) for uuid, artifact in group.items()}
-    swept = {uuid for uuid, artifact in pages.items() if artifact.act is not None} | {uuid for uuid, artifact in docs.items() if artifact.capture is None}
-    return {uuid: found for uuid, found in listed.items() if uuid in swept}
+    import fetch
+    kept = fetch.claude() if provider == 'claude' else {'listed': ids_from_safari(provider, PROVIDERS[provider]), 'ends': {}} if every else fetch.gemini()
+    listed = sorted(kept['updated']) if provider == 'claude' else kept['listed']
+    chats = account.against(provider, kept, held_in).chats
+    wanted = listed if every else [cid for cid in listed if isinstance(chats, dict) and cid in chats]
+    if provider != 'claude':
+        return listed, wanted, {}, {}
+    answer = fetch.claude_artifacts()
+    reading = account.artifacts_against(answer, held_in)
+    groups = (reading.chat.doc, reading.chat.invisible_doc, reading.code.page)
+    taken = {uuid for group in groups if isinstance(group, dict)
+             for uuid in ([uuid for uuid, artifact in group.items() if artifact.capture is None] if every else account.to_capture(group))}
+    level = {cid: folder for cid in wanted if not every and account.record_level(cid, kept['updated'][cid], held_in)
+             for folder in [account.record_of(cid, held_in)] if folder is not None}
+    artifacts = {item['id']: (CAPTURED[(item.get('source'), item.get('type_title'))], item) for item in answer['answer']['artifacts'] if item['id'] in taken}
+    return listed, wanted, artifacts, level
 
 
 def capture_artifacts(chosen: dict[str, tuple[str, dict]]) -> bool:
@@ -630,6 +645,10 @@ def main():
     ap.add_argument('--id', metavar='ID',
                     help='Capture ONE conversation — in place if the front tab shows it, '
                          'else navigated to in a work tab; default is to discover and capture all')
+    ap.add_argument('--files', action='store_true',
+                    help='with --id: the files the held record names and nothing holds, alone; the record is not captured again')
+    ap.add_argument('--every', action='store_true',
+                    help='with no --id: capture everything the account holds, level or not, rather than what is uncaptured')
     ap.add_argument('--artifact', metavar='ID',
                     help='Capture ONE artifact Claude Code published, or ONE Doc, by its id or a prefix of it '
                          '(issues/1264, issues/1276); requires --provider claude')
@@ -691,6 +710,8 @@ def main():
     api_root = Path(args.api_capture or tier.STAGE_INPUT / args.provider / 'chat' / 'API-capture').resolve()
     dom_root = Path(args.dom_capture or tier.STAGE_INPUT / args.provider / 'chat' / 'DOM-capture').resolve()
 
+    if args.files and (args.provider != 'claude' or not args.id):
+        ap.error('--files fetches the files one held claude conversation names: it takes --provider claude and --id')
     if args.artifact:
         if args.provider != 'claude' or args.id:
             ap.error('--artifact names an artifact of the claude.ai listing: it takes --provider claude, and no --id')
@@ -711,6 +732,19 @@ def main():
                 failed = capture_owed(full) or failed
             finally:
                 safari_close_work_tab(prev_tab)
+    elif args.files:
+        import account
+        full = resolve_id(args.id, sorted(account.captured('claude')))
+        record = account.record_of(full) if full is not None else None
+        if full is None or record is None:
+            emit('FAIL: ' + facts.phrase('{id} names {n} conversation(s) whose captured record is held - a prefix names exactly one',
+                                         id=args.id, n=sum(1 for i in account.captured('claude') if i.startswith(args.id))))
+            raise SystemExit(1)
+        prev_tab = safari_open_work_tab()
+        try:
+            failed = capture_all(args.provider, [full], api_root, dom_root, navigate=True, mechanisms=mechanisms, files_alone={full: record})
+        finally:
+            safari_close_work_tab(prev_tab)
     elif args.id:
         # Single capture. If the front tab already shows the conversation, capture it in
         # place (the capture-what-you're-reading workflow: no navigation, browser untouched);
@@ -747,12 +781,16 @@ def main():
         # work tab so the user's front tab survives, and restore it afterwards.
         prev_tab = safari_open_work_tab()
         try:
-            ids = ids_from_safari(args.provider, cfg)
-            write_ordering(cfg, ids, dom_root)
+            try:
+                listed_ids, ids, artifacts, files_alone = swept(args.provider, args.every)
+            except RuntimeError as unread:
+                emit('FAIL: ' + facts.phrase('the {provider} account could not be read, so nothing was captured - {why}', provider=args.provider, why=str(unread)))
+                raise SystemExit(1) from unread
+            write_ordering(cfg, listed_ids, dom_root)
             failed = capture_all(args.provider, ids, api_root, dom_root,
-                                 navigate=True, mechanisms=mechanisms)
+                                 navigate=True, mechanisms=mechanisms, files_alone=files_alone)
             if args.provider == 'claude' and 'API' in mechanisms:
-                failed = capture_artifacts(artifacts_swept()) or failed
+                failed = capture_artifacts(artifacts) or failed
                 failed = capture_owed(None) or failed
         finally:
             safari_close_work_tab(prev_tab)

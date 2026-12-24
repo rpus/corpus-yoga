@@ -471,9 +471,9 @@ def check_unit_state(run) -> None:
     anchored = (judged_at({'commit': '2d5dfa86'}, '4f5b9b08e2a1'), judged_at({'commit': '2d5dfa86'}, '2d5dfa86c3d0'), judged_at(None, '2d5dfa86c3d0')) if judged_at else None
     said = facts.Acts(tuple(rehearsals)).facts()
     offered = refused or next((by_would for by_line in said.values() for by_would in by_line.values()), None)
-    want_offer = {kind: {'judged at deadbeef': 3, 'unseen': 1}}
+    want_offer = {kind: {'judged at deadbeef': 2, 'unseen': 1}}   # the byte-equal unit is held already, and waits on no verdict
     ok_offer = anchored == ('2d5dfa86', None, None) and offered == want_offer
-    run("stage: a rehearsal is offered for every unit judged at another commit than the checkout's, and says why", ok_offer,
+    run("stage: a rehearsal is offered for every unit judged at another commit than the checkout's that the store does not hold already, and says why", ok_offer,
         None if ok_offer else f'judged_at reads {anchored}, where (2d5dfa86, None, None); the rehearsal is offered over {offered}, where it is {want_offer}',
         check='stage.rehearsal_offered_where_judged_elsewhere')
     run('stage: a directory the selection names with no file under it is incomplete', ok,
@@ -1771,7 +1771,7 @@ def check_library_handed_over(run) -> None:
     capturing = lambda line: line.startswith(spell.line('browser', 'capture', provider='claude'))   # noqa: E731
     offered = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items() if capturing(line)}
     presented = f'{root}/staged/claude/chat/presented-file'
-    want_offered = {capture_line(first): {f'{presented}/{first}/a-v1.pdf': 1, f'{presented}/{first}/b-v1.pdf': 1},
+    want_offered = {f'{capture_line(first)} --files': {f'{presented}/{first}/a-v1.pdf': 1, f'{presented}/{first}/b-v1.pdf': 1},
                     capture_line(second): {f'{presented}/{second}/c-v1.txt': 1}}
     unorganized_offered = sorted(line for line in status.facts.now_of(unorganized).get('MAY', {}) if line != spell.line('pipeline', 'collate'))
     offers = offered == want_offered and unorganized_offered == [fetch_line] and plain(unorganized) == want

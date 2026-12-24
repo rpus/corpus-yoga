@@ -24,6 +24,7 @@ import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+import corpus
 import provider as registry
 import facts  # the one printer of a status's facts (issues/753)
 import spell
@@ -103,14 +104,22 @@ def held(provider: str, session: str) -> list[transport.Session]:
 
 
 @functools.cache
-def _held_all(provider: str) -> tuple[transport.Session, ...]:
-    """Every session the provider's store holds, in every room's directory - listed once a
-    process, however many sessions are asked after (issues/1041)."""
+def _held_all(provider: str, staged: bool = False) -> tuple[transport.Session, ...]:
+    """Every session the provider's store holds, or its stage does, in every room's directory -
+    listed once a process, however many sessions are asked after (issues/1041)."""
     adapter = transport.adapter(provider)
     store = transport.store(provider)
+    if staged:
+        store = corpus.STAGED / store.relative_to(corpus.HELD)
     if adapter is None or not store.is_dir():
         return ()
     return tuple(s for room in sorted(p for p in store.iterdir() if p.is_dir()) for s in adapter.held_sessions(room))
+
+
+def staged(provider: str, session: str) -> bool:
+    """Whether a capture has staged the session, which the store does not hold yet: its next act is the
+    stage's to offer, and no other capture (issues/1235)."""
+    return any(s.id.startswith(session) for s in _held_all(provider, staged=True))
 
 
 def rooms_of(provider: str) -> list[str]:
@@ -165,6 +174,7 @@ def _capture(machine: str, provider: str, session: str) -> str:
 class Named:
     sessions_named: int
     held: int
+    staged_and_not_held: int | None = None
     held_nowhere: dict[str, facts.Would | str] | None = None   # by session: the capture that would hold it, or what the reader does first
 
 
@@ -189,7 +199,7 @@ class Brief:
 
 def brief() -> Brief | None:
     """The bare noun's facts: per provider, the sessions main names as drafters and how
-    many the store holds. Opens no session."""
+    many the store holds, or the stage where the store does not. Opens no session."""
     sessions, alone, _co, head = survey()
     if not sessions and not alone:
         return None
@@ -197,8 +207,9 @@ def brief() -> Brief | None:
     for provider in sorted({p for _m, p, _s in sessions}):
         named = sorted(k for k in sessions if k[1] == provider)
         absent = [k for k in named if not held(k[1], k[2])]
-        captures = {'/'.join(k): _capture(*k) for k in absent}
-        out.providers[provider] = Named(len(named), len(named) - len(absent), {
+        waiting = [k for k in absent if staged(k[1], k[2])]
+        captures = {'/'.join(k): _capture(*k) for k in absent if k not in waiting}
+        out.providers[provider] = Named(len(named), len(named) - len(absent), len(waiting) or None, {
             session: facts.Would(capture, {session: 1}) if capture.startswith('corpus-yoga ') else capture
             for session, capture in captures.items()} or None)
     return out
@@ -224,6 +235,10 @@ def report() -> int:
             name = '/'.join(key)
             if not copies[key] or adapter is None:
                 unheld.append(name)
+                if adapter is not None and staged(key[1], key[2]):
+                    print(f'    {name}: ' + facts.phrase('{n} message(s), staged and not held - the corpus is behind; {promote} once it is judged',
+                                                         n=len(texts), promote=spell.line('agent', 'promote', all=True)))
+                    continue
                 print(f'    {name}: ' + facts.phrase('{n} message(s), held nowhere - the corpus is behind; {capture}', n=len(texts), capture=_capture(*key)))
                 continue
             fullest = copies[key][0]
