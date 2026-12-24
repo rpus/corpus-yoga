@@ -190,7 +190,7 @@ def check_mcp_reproducible(run) -> None:
     ok, detail = True, None
     if daemon:
         # The script runs under the declaration whose sends it makes, and a refused send is a skip.
-        env = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/mcp/reproduce.json')})
+        env = planted_environment(REPO_ROOT, **{tier.DECLARATION: send.dispatched('src/main/cli/mcp/reproduce.json')})
         proc = subprocess.run([str(script)], capture_output=True, text=True, cwd=REPO_ROOT, env=env)
         ok = proc.returncode in (0, send.REFUSED_STATUS)
         if not ok:

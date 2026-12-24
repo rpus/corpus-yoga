@@ -66,7 +66,7 @@ export CORPUS_YOGA_ROOT="$repo"
 # header rules, whatever the cause.
 # shellcheck source=src/main/provider.sh
 source "$repo/src/main/provider.sh" || refuse "src/main/provider.sh could not be read"
-triad="$(provider_signature "$repo")" || refuse "the Signature could not be derived - the line above says why"
+triad="$(provider_signature)" || refuse "the Signature could not be derived - the line above says why"
 signature="Signature: $triad"
 # The registry's rows, rendered one per line with the fields separated by the ASCII unit
 # separator, so this hook parses no csv: the bot co-author patterns to strip.

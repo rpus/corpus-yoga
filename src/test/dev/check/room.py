@@ -17,6 +17,7 @@ from gate import (
     SRC,
     check,
 )
+import another_tree
 from member import members
 import cli
 import send
@@ -869,8 +870,8 @@ def check_commit_signature(run) -> None:
         tree = Path(scratch).resolve() / 'tree'
         room.mkdir()
         (room / 'machine-name.txt').write_text(machine + '\n')
-        environment = {name: value for name, value in os.environ.items()
-                       if not name.startswith('CORPUS_YOGA_') and name != 'CLAUDE_CODE_SESSION_ID' and not name.startswith('GIT_')}
+        environment = {name: value for name, value in another_tree.environment(tree).items()
+                       if not name.startswith('CORPUS_YOGA_') and name != 'CLAUDE_CODE_SESSION_ID'}
         environment |= {'CORPUS_YOGA_VENV': sys.prefix, 'CLAUDE_CODE_SESSION_ID': session,
                         'GIT_AUTHOR_NAME': 'a', 'GIT_AUTHOR_EMAIL': 'a@example.org', 'GIT_COMMITTER_NAME': 'a', 'GIT_COMMITTER_EMAIL': 'a@example.org'}
         def git(where: Path, *words: str, env: dict[str, str] = environment) -> subprocess.CompletedProcess:
@@ -974,7 +975,7 @@ def check_settle_gates_the_relocated_tree(run) -> None:
     with tempfile.TemporaryDirectory() as scratch:
         tree = Path(scratch).resolve() / 'relocated'
         (tree / 'src' / 'test' / 'dev').mkdir(parents=True)
-        subprocess.run(['git', 'init', '-q', str(tree)], check=True, env=planted_environment())
+        subprocess.run(['git', 'init', '-q', str(tree)], check=True, env=planted_environment(tree))
         launcher, tree_gate = tree / 'corpus-yoga', tree / 'src' / 'test' / 'dev' / 'run.sh'
         tree_pipeline = tree / 'src' / 'main' / 'cli' / 'pipeline' / 'pipeline.sh'
         tree_pipeline.parent.mkdir(parents=True)
@@ -982,8 +983,7 @@ def check_settle_gates_the_relocated_tree(run) -> None:
         tree_gate.write_text(stub)
         tree_pipeline.write_text(stub)
         launcher.chmod(0o755); tree_gate.chmod(0o755); tree_pipeline.chmod(0o755)
-        handed = {**planted_environment(), 'CORPUS_YOGA_ROOT': str(REPO_ROOT),
-                  tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}
+        handed = planted_environment(REPO_ROOT, **{tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')})
 
         def handed_root() -> str:
             said = tree / 'handed-root'
@@ -1247,7 +1247,7 @@ def check_forge_aim(run) -> None:
     # A relocation brings every local copy of the branch level with the forge's new head, checked
     # out or not, unless the copy holds commits the forge's old head lacked; and a PR is behind
     # its base by the forge's head, never by a local copy (issues/1147).
-    planted = planted_environment()
+    planted = planted_environment(REPO_ROOT)
 
     def git(repo: Path, *words: str) -> str:
         return subprocess.run(['git', '-C', str(repo), *words], capture_output=True, text=True, check=True, env=planted).stdout.strip()

@@ -402,7 +402,7 @@ main() {
   # the tree stood at, clean/dirty with the count, the arguments where there were any, the
   # rehearsal where there was one. Every claim below dereferences against it instead of against archaeology.
   local signature ref dirty
-  signature="$(provider_signature "$REPO_ROOT")"
+  signature="$(provider_signature)"
   ref="$(git -C "$REPO_ROOT" branch --show-current 2>/dev/null)"
   ref="${ref:-(detached)} @ $(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null || echo '(no git)')"
   dirty="$(git -C "$REPO_ROOT" status --porcelain 2>/dev/null | grep -c . || true)"

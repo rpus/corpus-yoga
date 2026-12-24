@@ -5,10 +5,17 @@
 # verb - the effect line is printed as the last line. Through src/main/facts.py, so that
 # no bash verb prints a tail of its own. Sourced after the script's root is known as
 # REPO_DIR or REPO_ROOT.
+
+# reporting_python <args...>: the reporter's own python under the reporter's own root - a line said
+# of a run in another tree (src/main/another_tree.sh) is still said by the tree that started it.
+reporting_python() {
+  CORPUS_YOGA_ROOT="${REPO_DIR:-$REPO_ROOT}" "${REPO_DIR:-$REPO_ROOT}/src/run_python_script.sh" "$@"
+}
+
 # phrase <phrase> [<place>=<value>]...: a phrase a status says, quoted as its noun's
 # declaration holds it, its places filled - facts.phrase's shell twin (issues/909, issues/935).
 phrase() {
-  "${REPO_DIR:-$REPO_ROOT}/src/run_python_script.sh" -c 'import sys; import facts
+  reporting_python -c 'import sys; import facts
 places = dict(part.split("=", 1) for part in sys.argv[2:])
 print(facts.phrase(sys.argv[1], **places))' "$@"
 }
@@ -18,7 +25,7 @@ print(facts.phrase(sys.argv[1], **places))' "$@"
 # (issues/805) - the faces of enact.sh say through it. opening prints the item's head alone,
 # before the command runs; outcome the lines beneath it, after.
 narrate() {
-  "${REPO_DIR:-$REPO_ROOT}/src/run_python_script.sh" -c 'import sys; import facts
+  reporting_python -c 'import sys; import facts
 mode, rest = sys.argv[1], sys.argv[2:]
 if mode == "item": said = facts.lines([rest[0]], facts.depth() + (int(rest[1]) if len(rest) > 1 else 0))
 elif mode == "opening": said = facts.narration({rest[0]: {"did": "done"}})[:1]
@@ -36,12 +43,12 @@ say() { narrate item "$(phrase "$@")"; }
 # at the narration depth plus the offset; a value of {} is the empty mapping - facts.opening's and facts.lines's shell faces, for a verb that prints its mapping
 # progressively.
 opening() {
-  "${REPO_DIR:-$REPO_ROOT}/src/run_python_script.sh" -c 'import sys; import facts
+  reporting_python -c 'import sys; import facts
 print(facts.opening(sys.argv[1], facts.depth() + int(sys.argv[2]) if len(sys.argv) > 2 else facts.depth()))' "$@"
 }
 
 pair() {
-  "${REPO_DIR:-$REPO_ROOT}/src/run_python_script.sh" -c 'import sys; import facts
+  reporting_python -c 'import sys; import facts
 value = {} if sys.argv[2] == "{}" else sys.argv[2]   # the one literal that is a shape, not a word: an empty mapping
 print("\n".join(facts.lines({sys.argv[1]: value}, facts.depth() + int(sys.argv[3]) if len(sys.argv) > 3 else facts.depth())))' "$@"
 }
@@ -49,7 +56,7 @@ print("\n".join(facts.lines({sys.argv[1]: value}, facts.depth() + int(sys.argv[3
 # spell <noun> [<verb>] [<positional>...] [--flag [value]]...: the command as typed, from its
 # declaration - spell.line's shell face (issues/885); an undeclared noun, verb or flag fails.
 spell() {
-  "${REPO_DIR:-$REPO_ROOT}/src/run_python_script.sh" -c 'import sys; import spell
+  reporting_python -c 'import sys; import spell
 noun, verb, positional, flags = "", "", [], {}
 words = sys.argv[1:]
 if words and not words[0].startswith("-"):
@@ -75,6 +82,6 @@ act() {  # <noun> <verb> - the act an effect line names, from its declaration, a
 }
 
 effect() {
-  "${REPO_DIR:-$REPO_ROOT}/src/run_python_script.sh" -c 'import sys; import facts
+  reporting_python -c 'import sys; import facts
 facts.report(None, sys.argv[1])' "$1"
 }
