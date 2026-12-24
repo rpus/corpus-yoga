@@ -41,15 +41,19 @@ rsc/naming/library_dir_vintages.csv.
 import functools
 import json
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, TYPE_CHECKING
 from declared_parser import command_parser
 import facts
 import folder
 import held
 import spell
 import tier  # the tiers, one home (issues/702)
+
+if TYPE_CHECKING:
+    import rerun
 
 REPO = tier.REPO
 INPUT = tier.DATA / 'input'
@@ -220,6 +224,7 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
 REBUILT = 'rebuilt'
 RERUN_INPUTS = tier.verb_cache('browser', 'rebuild')   # the digest of what each chat's last rerun read here, by the chat's uuid
 REFUSAL = '.txt'
+SUGGESTION = '.suggestion.txt'   # appended to the path of a revision the person suggested a copy of, holding the verdict on it
 ERROR = '.error.txt'   # appended to the path a revision the record cannot rebuild would stand at, holding why
 
 
@@ -380,7 +385,7 @@ def rebuilt_in(chat: Path | None) -> dict[str, Rebuilt]:
     for path in sorted(chat.iterdir()) if chat is not None and chat.is_dir() else []:
         if path.is_file() and path.name.endswith(ERROR):
             out.setdefault(path.name.removesuffix(ERROR), Rebuilt(None, path.read_text().strip()))
-        elif path.is_file():
+        elif path.is_file() and not path.name.endswith(SUGGESTION):
             out[path.name] = Rebuilt(path.read_bytes(), None)
     return out
 
@@ -627,8 +632,8 @@ def capture_act(read: Reading, org: str | None) -> facts.Would | None:
 
 
 def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Path = INPUT) -> str:
-    """The digest of what a chat's rerun reads: the image, the chat's held record and each upload
-    held for it - what the rerun's output is a function of."""
+    """The digest of what a chat's rerun reads: the image, the chat's held record, and each upload and
+    each suggested revision held for it - what the rerun's output is a function of."""
     import hashlib
     digest = hashlib.sha256(image.encode() + b'\0')
     record = captures / uuid / f'{uuid}.json'
@@ -637,6 +642,8 @@ def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Pat
     for path in sorted(held_uploads.iterdir()) if held_uploads.is_dir() else []:
         if path.is_file():
             digest.update(b'\0' + path.name.encode() + b'\0' + path.read_bytes())
+    for name, path in suggestions(uuid, captured).items():
+        digest.update(b'\0' + SUGGESTED.encode() + b'\0' + name.encode() + b'\0' + path.read_bytes())
     return digest.hexdigest()
 
 
@@ -676,6 +683,7 @@ def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, 
             continue
         folder = root / folder_name(uuid, dressing)
         named.update(path for placing in wanted for path in (folder / placing.own, folder / (placing.own + ERROR)))
+        named.update(folder / (name + SUGGESTION) for name in suggestions(uuid, captured))
         recorded = (inputs / uuid).read_text().split() if (inputs / uuid).is_file() else None
         absent = sum(1 for placing in wanted if not (folder / placing.own).is_file() and not (folder / (placing.own + ERROR)).is_file())
         if recorded is None:
@@ -696,34 +704,42 @@ def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, 
 
 class RerunRead(NamedTuple):
     """What a chat's rerun read: the digest of its inputs, the chat's folder of rebuilt/, and the
-    interval the record gives each call."""
+    interval the record gives each call; with its verdict on each suggested revision, by name."""
     digest: str
     folder: Path
     calls: tuple
+    verdicts: dict[str, 'rerun.Verdict'] = {}
 
 
-def suggested_against(reruns: dict[Path, bytes], read_inputs: dict[str, RerunRead], captured: Path = INPUT) -> dict[str, str | None]:
-    """Each copy the person saved of a revision the rerun remakes (issues/1337), by its path in the store
-    of suggested revisions, with how it differs from the rerun's, or None where it is the same up to
-    the declared latitude."""
-    import rerun
-    out: dict[str, str | None] = {}
-    for uuid, read in sorted(read_inputs.items()):
-        store = species_dir(captured, SUGGESTED, uuid)
-        for path in sorted(store.iterdir()) if store.is_dir() else []:
-            made = reruns.get(read.folder / path.name)
-            if made is not None and path.is_file():
-                out[f'{uuid}/{path.name}'] = rerun.difference(path.read_bytes(), made, path.name, calls=read.calls)
-    return out
+def suggestions(uuid: str, captured: Path = INPUT) -> dict[str, Path]:
+    """Each copy the person saved of a file of a chat, by the name of the revision they suggest it is;
+    the README.md beside them is their account, never a suggestion (issues/1334)."""
+    store = species_dir(captured, SUGGESTED, uuid)
+    return {path.name: path for path in sorted(store.iterdir()) if path.is_file() and path.name not in ('README.md', '.DS_Store')} if store.is_dir() else {}
+
+
+def suggestion_record(path: Path, verdict: 'rerun.Verdict') -> str:
+    """What stands beside a revision a suggestion was made for: the verdict, the answer that says so,
+    and where the suggestion came from."""
+    account = path.with_name('README.md')
+    saved = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(path.stat().st_mtime))
+    return ''.join(f'{line}\n' for line in (
+        facts.phrase('accepted - {why}', why=verdict.why) if verdict.accepted else facts.phrase('rejected - {why}', why=verdict.why),
+        *([facts.phrase('a defect of the acceptance - two candidates that differ are both consistent with the record')] if verdict.defect else []),
+        facts.phrase('accepted means consistent with every answer the record holds that turns on it, and never that Claude handed over these bytes'),
+        facts.phrase('suggested by the person, at {path}', path=held.shown(path, folder=False)),
+        facts.phrase('saved {at}, as the file has it', at=saved),
+        facts.phrase('their account is {path}', path=held.shown(account, folder=False) if account.is_file() else facts.phrase('none'))))
 
 
 def chat_reruns(dressing: dict[str, str], rerun_chat, captures: Path = CAPTURES, exports: Path = EXPORTS,
-                captured: Path = INPUT, output: Path = OUTPUT, image: str = '') -> tuple[dict[Path, bytes], dict[str, RerunRead]]:
+                captured: Path = INPUT, output: Path = OUTPUT, image: str = '', vet_chat=None) -> tuple[dict[Path, bytes], dict[str, RerunRead]]:
     """Each revision of a chat a capture was refused - its refusal held in data/input, never the
     stage's - with what the rerun writes for it (issues/1318, issues/1335): its bytes as the
     chat's calls rerun leave them, at rebuilt/<chat>/<stem>-v<n><ext>, else why not, at that path
     with .error.txt appended. `rerun_chat` reruns one conversation's record, the chats taken one at
-    a time; with each chat rerun, by its uuid, what it read."""
+    a time, and `vet_chat` one that holds suggested revisions, with its verdict on each, which stands
+    at the revision's path with .suggestion.txt appended; with each chat rerun, by its uuid, what it read."""
     import rerun
     out: dict[Path, bytes] = {}
     read_inputs: dict[str, RerunRead] = {}
@@ -731,9 +747,20 @@ def chat_reruns(dressing: dict[str, str], rerun_chat, captures: Path = CAPTURES,
         read = reading(uuid, title, handings, captures, captured=captured, staged=None)
         wanted = [placing for placing in read.placings() if not placing.level and placing.refused]
         record = record_of(uuid, captures) if wanted else None
-        given = rerun_chat(record, species_dir(captured, UPLOADED, uuid)) if record is not None else {}
+        given: dict[str, rerun.Rerun] = {}
+        verdicts: dict[str, rerun.Verdict] = {}
+        saved = suggestions(uuid, captured) if vet_chat is not None and record is not None else {}
+        if saved and vet_chat is not None:
+            uuids = {placing.own: placing.handing.uuid for placing in read.placings() if placing.handing.uuid}
+            given, verdicts = vet_chat(record, species_dir(captured, UPLOADED, uuid),
+                                       [rerun.Suggestion(name, uuids[name], path.read_bytes()) for name, path in saved.items() if name in uuids])
+            verdicts.update({name: rerun.Verdict(False, facts.phrase('the record hands over no revision of that name')) for name in saved if name not in uuids})
+            for name, verdict in verdicts.items():
+                out[rebuilt_root(output, 'chat') / folder_name(uuid, dressing) / (name + SUGGESTION)] = suggestion_record(saved[name], verdict).encode()
+        elif record is not None:
+            given = rerun_chat(record, species_dir(captured, UPLOADED, uuid))
         if record is not None:
-            read_inputs[uuid] = RerunRead(rerun_inputs(uuid, image, captures, captured), rebuilt_root(output, 'chat') / folder_name(uuid, dressing), rerun.windows(record))
+            read_inputs[uuid] = RerunRead(rerun_inputs(uuid, image, captures, captured), rebuilt_root(output, 'chat') / folder_name(uuid, dressing), rerun.windows(record), verdicts)
         for placing in wanted:
             got = given.get(placing.handing.uuid) if placing.handing.uuid else None
             data = got.data if got is not None else None
