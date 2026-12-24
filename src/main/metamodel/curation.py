@@ -254,9 +254,9 @@ def worksheet_rows() -> list[dict] | None:
 
 def _append_join_row(row: dict, relationship: str, note: str) -> None:
     """One disposal, one appended join.csv row - the worksheet's path
-    cells verbatim, the relationship and note the disposal's two fields."""
+    cells verbatim, about every tool, the relationship and note the disposal's two fields."""
     with JOIN.open('a', newline='') as fh:
-        csv.writer(fh, quoting=csv.QUOTE_ALL).writerow([row[c] for c in JOIN_PATH_COLUMNS] + [relationship, note])   # as every row of the table is written
+        csv.writer(fh, quoting=csv.QUOTE_ALL).writerow([row[c] for c in JOIN_PATH_COLUMNS] + ['', relationship, note])   # as every row of the table is written
 
 
 def accept_shared_name(row: dict, date: str) -> tuple[bool, str]:
@@ -350,18 +350,137 @@ def emptiness_violations(repo: Path) -> list:
         root = doc_roots[row['relationship']]
         if not root.is_dir():
             continue
-        hit = _first_value_bearing(root, required, field)
+        hit = _first_value_bearing(root, required, field, set(row['tools'].split()))
         if hit:
             out.append((i, row['relationship'], cell, str(hit.relative_to(repo))))
     return out
 
 
-def _first_value_bearing(root: Path, required: set, field: str):
+def _instantiates(node: dict, definition: dict) -> bool:
+    """Whether an object is one of the definition's: it holds each key the definition requires, and
+    none it does not declare where the definition closes them."""
+    declared = definition.get('properties') or {}
+    closed = definition.get('additionalProperties') is False and declared
+    return bool(definition.get('required')) and set(definition['required']) <= set(node) and (not closed or set(node) <= set(declared))
+
+
+def _paired(own, other):
+    """Each object of one record of a chat beside the object at its place in the other record of it:
+    messages are paired by uuid, every other list by position where the two are of one length, and
+    two objects of different type are at no one place."""
+    if isinstance(own, dict) and isinstance(other, dict):
+        if own.get('type') != other.get('type'):
+            return
+        yield own, other
+        for key in own.keys() & other.keys():
+            yield from _paired(own[key], other[key])
+    elif isinstance(own, list) and isinstance(other, list):
+        by_uuid = {item['uuid']: item for item in other if isinstance(item, dict) and 'uuid' in item}
+        if by_uuid:
+            for item in own:
+                if isinstance(item, dict) and item.get('uuid') in by_uuid:
+                    yield from _paired(item, by_uuid[item['uuid']])
+        elif len(own) == len(other):
+            for pair in zip(own, other):
+                yield from _paired(*pair)
+
+
+def _held_twice():
+    """Each chat held both as an API capture and in a bulk export: the capture's file, the exported
+    record and the captured one, once per export holding it."""
+    captures, exports = tier.DATA / 'input' / 'claude' / 'chat' / 'API-capture', corpus.store_cache('export')
+    for piece in sorted(exports.glob('*/json/*.json')) if exports.is_dir() and captures.is_dir() else []:
+        try:
+            exported = json.loads(piece.read_text())
+            capture = captures / exported['uuid'] / f'{exported["uuid"]}.json'
+            captured = json.loads(capture.read_text())
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        yield capture, exported, captured
+
+
+def _identified(record: dict) -> dict[tuple[str, str], tuple[dict, str]]:
+    """Each datum of a chat's record that carries its own identity, with the tool it is of: a message
+    by its uuid, a call by its id and a result by the id of the call it answers - which names the
+    tool, a result's own name being empty in some exports."""
+    out: dict[tuple[str, str], tuple[dict, str]] = {}
+    blocks = []
+    for message in record.get('chat_messages') or []:
+        out['message', message.get('uuid') or ''] = (message, '')
+        blocks += [block for block in message.get('content') or [] if isinstance(block, dict)]
+    tool = {block['id']: block.get('name') or '' for block in blocks if block.get('type') == 'tool_use' and block.get('id')}
+    for block in blocks:
+        if block.get('type') == 'tool_use' and block.get('id'):
+            out['tool_use', block['id']] = (block, tool[block['id']])
+        elif block.get('type') == 'tool_result' and block.get('tool_use_id'):
+            out['tool_result', block['tool_use_id']] = (block, tool.get(block['tool_use_id'], ''))
+    return out
+
+
+def _said(value):
+    """A value as its record says it, a key held null and a key left out being one."""
+    if isinstance(value, dict):
+        return {key: _said(held) for key, held in value.items() if held is not None}
+    return [_said(held) for held in value] if isinstance(value, list) else value
+
+
+def agreement_violations(repo: Path) -> list:
+    """Corpus evidence against the agreement edges (issues/1363): a datum one chat's bulk export and
+    API capture both hold, whose value at the pointed field differs between them. The scan names the
+    first datum falsifying each edge, and the capture holding it."""
+    agreement = {kind for kind, claim in kinds().items() if claim == 'agreement'}
+    open_rows = {}
+    for i, row in enumerate(_join_rows(), 2):
+        if row['relationship'] in agreement:
+            (own, _, field), (other, _, others) = (row[column].rpartition('/properties/') for column in ('conversations_path', 'apiConversation_path'))
+            open_rows[i] = (row['relationship'], row['conversations_path'], _resolve(own), _resolve(other), field, others, set(row['tools'].split()))
+    out = {}
+    for capture, exported, captured in _held_twice() if open_rows else ():
+        mine, theirs = _identified(exported), _identified(captured)
+        for key in mine:
+            if key not in theirs:
+                continue
+            (own, tool), (other, _) = mine[key], theirs[key]
+            for i, (kind, cell, definition, counterpart, field, others, tools) in list(open_rows.items()):
+                if ((not tools or tool in tools) and _instantiates(own, definition) and _instantiates(other, counterpart)
+                        and _said(own.get(field)) != _said(other.get(others))):
+                    out[i] = (i, kind, cell, f'{key[0]} {key[1]}', str(capture.relative_to(repo)))
+                    del open_rows[i]
+    return [out[i] for i in sorted(out)]
+
+
+def existence_violations(repo: Path) -> list:
+    """Corpus evidence against the existence edges relating the bulk export and the API capture
+    (issues/1362): a chat both hold, where the family the row leaves empty holds the row's field at
+    the place the other's object stands - whatever definition declares it there. The scan names the
+    first capture falsifying each edge; a row naming a whole definition is the dev gate's alone."""
+    columns = {'conversations_path': 0, 'apiConversation_path': 1}
+    existence = {kind for kind, claim in kinds().items() if claim == 'existence'}
+    open_rows = {}
+    for i, row in enumerate(_join_rows(), 2):
+        filled = [column for column in JOIN_PATH_COLUMNS if row[column]]
+        if row['relationship'] in existence and len(filled) == 1 and filled[0] in columns and '/properties/' in row[filled[0]]:
+            container, _, field = row[filled[0]].rpartition('/properties/')
+            open_rows[i] = (row['relationship'], row[filled[0]], columns[filled[0]], _resolve(container), field)
+    out = {}
+    for capture, exported, captured in _held_twice() if open_rows else ():
+        if not open_rows:
+            break
+        for pair in _paired(exported, captured):
+            for i, (kind, cell, side, definition, field) in list(open_rows.items()):
+                if field in pair[1 - side] and _instantiates(pair[side], definition):
+                    out[i] = (i, kind, cell, str(capture.relative_to(repo)))
+                    del open_rows[i]
+    return [out[i] for i in sorted(out)]
+
+
+def _first_value_bearing(root: Path, required: set, field: str, tools: set[str]):
     """The first json under root holding an object that instantiates the
-    definition (required keys a subset) with a NON-NULL value at field."""
+    definition (required keys a subset), of one of the tools where any is named,
+    with a NON-NULL value at field."""
     def walk(node):
         if isinstance(node, dict):
-            if required <= set(node) and node.get(field) is not None and field in node:
+            if required <= set(node) and node.get(field) is not None and (not tools or node.get('name') in tools):
                 return True
             return any(walk(v) for v in node.values())
         if isinstance(node, list):

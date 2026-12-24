@@ -265,9 +265,12 @@ only sharpens the frontier.
 
 Machines now hold part of this step: `identical`/`snake_cased` edges are re-verified
 structurally and falsified ones FAIL every `corpus-yoga metamodel` / pipeline run, as do
-always-null claims the corpus has outgrown (`rsc/metamodel/join_kinds.csv` states
-each kind's claim class and who re-verifies it). What stays yours is what no scan can
-do: recognizing cross-NAME counterparts, judging relationships, and the coupling
+always-null claims the corpus has outgrown, and one-sided claims about a field the bulk export
+and the API capture of one chat both hold at one place, and `same_value` claims a datum of
+such a chat breaks (`rsc/metamodel/join_kinds.csv` states each kind's claim class and who
+re-verifies it). The dev gate refuses a one-sided row whose field
+another family declares under the same definition name. What stays yours is what no scan can
+do: recognizing a counterpart under another FIELD name, judging relationships, and the coupling
 foresight of step 3 below.
 
 Whose duty (the maintainer's ruling, 2026-08-24): the assistant performs this
@@ -304,7 +307,12 @@ Open `rsc/metamodel/join.csv` and:
    the same relaxation in the same upgrade cycle. This was visible in join.csv
    *after the fact* — the goal is to catch it *before* committing only one side.
 
-4. **Add new rows** for any new definitions that have counterparts in other schemas.
+4. **Name what the rerun reads** - a tool declared in `rsc/sandbox/sandbox.json` is named in the
+   `tools` cell of a row for each field `src/main/cli/library/rerun.py` reads of its calls and
+   results: `same_value` where the export and the capture agree, a one-sided row where one lacks
+   it. The dev gate refuses a tool with a field no row names.
+
+5. **Add new rows** for any new definitions that have counterparts in other schemas.
    New tool types (`SearchMcpRegistryToolUseBlock`) and new message fields
    (`compaction_summary`) are examples.
 

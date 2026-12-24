@@ -33,6 +33,7 @@ DECLARATION = tier.REPO / 'rsc' / 'sandbox' / 'sandbox.json'
 NAMING = tier.REPO / 'rsc' / 'naming' / 'sandbox_upload_names.csv'
 EXACT, CONSISTENT = 'exact', 'consistent'
 HOME = '/home/claude'
+READ = {'tool_use': ('input', 'start_timestamp'), 'tool_result': ('content', 'is_error', 'file_deliveries')}   # rsc/metamodel/join.csv names each for every tool declared (issues/1363)
 VIEWED = re.compile(r'^\s*(\d+)\t(.*)$')
 
 
@@ -59,15 +60,20 @@ def handed(block: dict) -> list[tuple[str, str | None]]:
 def ordered(conversation: dict) -> list[tuple[dict, dict]]:
     """Each tool result the record holds, with the call it answers, in the order the calls were
     made: the call's start_timestamp, else its message's created_at - one sandbox serves every
-    branch."""
+    branch. A block comes with what READ names of it and what says which it is, and nothing else."""
+    def held(block: dict) -> dict:
+        return {key: block[key] for key in ('type', 'id', 'tool_use_id', 'name', *READ[block['type']]) if key in block}
+
     calls: dict[str, dict] = {}
     events: list[tuple[str, int, dict]] = []
     for message in conversation.get('chat_messages') or []:
         for block in message.get('content') or []:
-            if block.get('type') == 'tool_use':
+            if block.get('type') not in READ:
+                continue
+            block = held(block)
+            if block['type'] == 'tool_use':
                 calls[block.get('id') or ''] = block
-            if block.get('type') in ('tool_use', 'tool_result'):
-                events.append((message.get('created_at') or '', len(events), block))
+            events.append((message.get('created_at') or '', len(events), block))
 
     def when(event: tuple[str, int, dict]) -> tuple[str, int, int]:
         at, seq, block = event
