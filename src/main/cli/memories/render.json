@@ -1,0 +1,13 @@
+{
+  "help": "write the markdown of each held memory deposit, one file each, and remove the rest",
+  "would": "would render",
+  "modality": "MAY",
+  "args": [],
+  "step": "export",
+  "r": [
+    "data/input/claude/chat/memory-state"
+  ],
+  "w": [
+    "data/output/markdown/claude/chat/memories"
+  ]
+}

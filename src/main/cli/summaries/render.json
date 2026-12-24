@@ -1,0 +1,16 @@
+{
+  "help": "write each held summary reading beside its conversation, with the live capture's where no deposit is it, and each folder's index",
+  "would": "would render",
+  "modality": "MAY",
+  "args": [],
+  "step": "export",
+  "r": [
+    "data/output/markdown/claude/chat/conversations",
+    "cache/pipeline/run/claude/chat/bulk-export",
+    "data/input/claude/chat/API-capture",
+    "data/input/claude/chat/summary-reading"
+  ],
+  "w": [
+    "data/output/markdown/claude/chat/summaries"
+  ]
+}

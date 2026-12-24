@@ -76,10 +76,11 @@ def check_pipeline_declarations(run) -> None:
         # pipeline is named for the noun whose promote deposits what it reads, so its declared
         # input, <provider> one it serves and <qualifier> any name, matches exactly the
         # directories `corpus-yoga <name> promote` declares it writes, and covers every provider; a
-        # provider's store beyond the template's states its own input, and promote writes it too.
+        # provider's store beyond the template's, or one the pipeline's datum deposits into, states its own
+        # input, and promote writes it too.
         facts = json.loads(decl.read_text())
         declared = facts.get('input', '')
-        own = {store['input'] for stores in facts.get('provider', {}).values() for store in stores if 'input' in store}
+        own = {store['input'] for stores in facts.get('provider', {}).values() for store in stores if 'input' in store} | {store['input'] for store in facts.get('deposit', [])}
         served = PIPELINES[name].providers
         promote = SRC / 'main' / 'cli' / name / 'promote.json'
         written = json.loads(promote.read_text()).get('w', []) if promote.is_file() else []

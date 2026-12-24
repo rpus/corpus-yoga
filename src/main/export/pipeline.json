@@ -29,5 +29,37 @@
   "record": "manifest.json",
   "subject_depth": 1,
   "identity_depth": 1,
-  "diagnostic_skip": {}
+  "diagnostic_skip": {},
+  "deposit": [
+    {
+      "input": "data/input/claude/chat/memory-state",
+      "input_glob": "*.json",
+      "extra_input_glob": "",
+      "measure": "whole",
+      "extra_measure": "",
+      "unit": "memory-state",
+      "families": [],
+      "extra_unit": "",
+      "extra_families": [],
+      "companion": "",
+      "record": "",
+      "subject_depth": 1,
+      "identity_depth": 1
+    },
+    {
+      "input": "data/input/claude/chat/summary-reading",
+      "input_glob": "*/*.md",
+      "extra_input_glob": "",
+      "measure": "whole",
+      "extra_measure": "",
+      "unit": "summary-reading",
+      "families": [],
+      "extra_unit": "",
+      "extra_families": [],
+      "companion": "",
+      "record": "",
+      "subject_depth": 2,
+      "identity_depth": 2
+    }
+  ]
 }

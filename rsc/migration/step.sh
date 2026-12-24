@@ -139,6 +139,40 @@ fold() {
   fi
 }
 
+# deposit <from> <to> <folder>: each deposit a directory at a former address holds, moved into the
+# store - a file named by a snapshot's time, <stamp>.json or <stamp>.md, and no other file there.
+# <folder> is '' where the directory holds the deposits itself, and uuid where each of its folders
+# holds one conversation's, whose index.md names the uuid the store keeps them under. A deposit the
+# store holds with the same bytes is removed at its former address; one it holds with others halts,
+# as does a folder of deposits whose index names no uuid, before anything moves.
+deposit() {
+  local from="$1" to="$2" folder="$3" file place uuid n=0
+  local -a files=() places=()
+  uncached "$from" "$to"
+  [[ -d "$from" && ! -L "$from" ]] || return 0
+  while IFS= read -r file; do
+    [[ "${file##*/}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.(json|md)$ ]] || continue
+    place="$to"
+    if [[ "$folder" == uuid ]]; then
+      uuid="$(sed -n 's/^uuid: \([0-9a-f-]\{36\}\)$/\1/p' "$(dirname "$file")/index.md" 2>/dev/null | head -1)"
+      [[ -n "$uuid" ]] || { echo "FAIL: $file is a deposit whose folder's index.md names no conversation - resolve by hand, then run $MIGRATION again" >&2; exit 1; }
+      place="$to/$uuid"
+    fi
+    if [[ -e "$place/${file##*/}" ]] && ! cmp -s "$file" "$place/${file##*/}"; then
+      echo "FAIL: $file and $place/${file##*/} both exist and differ - resolve by hand, then run $MIGRATION again" >&2
+      exit 1
+    fi
+    files+=("$file"); places+=("$place"); n=$((n + 1))
+  done < <(find "$from" -type f | LC_ALL=C sort)
+  (( n > 0 )) || return 0
+  echo "deposit $from into $to - $n file(s)"
+  (( APPLY )) || { MOVED+=("${files[@]}"); return 0; }
+  for ((n = 0; n < ${#files[@]}; n++)); do
+    mkdir -p "${places[n]}"
+    if [[ -e "${places[n]}/${files[n]##*/}" ]]; then rm "${files[n]}"; else mv "${files[n]}" "${places[n]}/"; fi
+  done
+}
+
 # retire <directory>: a directory nothing writes any more, removed once empty - bare,
 # once the moves stated above it would have emptied it; a directory still holding
 # files is named and left. Finder's .DS_Store is no file of it: Finder writes one into

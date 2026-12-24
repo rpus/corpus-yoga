@@ -60,7 +60,7 @@ run_one() {
   # No blanket wipe of the batch's cache: each stage owns (wipes or overwrites) its own
   # output subtree. A blanket wipe would destroy the validation memoisation logs,
   # forcing full revalidation every run. (The paid captures are out of reach either
-  # way — they live in data/output/indexing/, not under cache/.)
+  # way — they live in data/input/indexing/, not under cache/.)
   map step validate           "$SCRIPT_DIR/validate.sh" --export "$batch"
   # archive_components: the batch's non-conversation components (memories/projects/
   # users) verbatim into the batch's cache — the cache dir is then the complete record of
@@ -119,21 +119,15 @@ collate_one() {
 # memories, summaries — are this pipeline's cli.steps(); the comparison after them is a
 # step and no command.
 run_tail() {
-  # memories: every distinct memory state deposits into the durable
-  # data/output/memories/ (snapshot-time-keyed, content-deduplicated — the memory document
-  # is mutable and lossy between exports, and bulk exports are its only log) and the
-  # timeline renders to data/output/markdown/claude/chat/memories/. A deposited state is the
-  # licence to delete a memories-divergent batch; the verdict below stays unprejudiced.
+  # memories: each held memory deposit's markdown, the timeline under
+  # data/output/markdown/claude/chat/memories/. The deposits themselves are inputs, staged by
+  # corpus-yoga export capture and promoted beside the export (issues/1350).
   reduce step memories "$REPO_DIR/src/run_python_script.sh" \
-    "$SCRIPT_DIR/memories.py" deposit
-  # summaries: the same deposit discipline per conversation — a summary is
-  # a per-snapshot oracle reading (stochastic; lossy between exports, and captures
-  # refresh in place), so every distinct reading deposits into
-  # data/output/markdown/claude/chat/summaries/<conversation>/ (export-snapshot-time-keyed,
-  # content-deduplicated). A deposited reading is the licence to delete a
-  # summaries-divergent batch; the verdict below stays unprejudiced.
+    "$SCRIPT_DIR/memories.py" render
+  # summaries: each held summary reading beside its conversation, under
+  # data/output/markdown/claude/chat/summaries/<conversation>/, with the live capture's.
   reduce step summaries "$REPO_DIR/src/run_python_script.sh" \
-    "$SCRIPT_DIR/summaries.py" deposit
+    "$SCRIPT_DIR/summaries.py" render
   # record: what this collate read, so the status offers the next only once the run's output moves (issues/1188)
   reduce step record "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validation_audit.py" --collated export
   # compare_captures: the latest batch against the live-capture corpus per

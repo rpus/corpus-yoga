@@ -33,7 +33,7 @@ classification determines every operation's semantics.
 | identity scheme | used when | instances |
 | --- | --- | --- |
 | **uuid** | the unit persists while presentation shifts around it | conversations, messages, sessions, captures, projects, library dirs (`<ordinal>-<slug>-<uuid8>`, uuid8 suffix is the key) |
-| **snapshot time** | units are versions of ONE mutable thing — ordination *is* identity | memory deposits (`data/output/memories/<ISO>.json`), batch names (export epoch) |
+| **snapshot time** | units are versions of ONE mutable thing — ordination *is* identity | memory deposits (`data/input/claude/chat/memory-state/<ISO>.json`), batch names (export epoch) |
 | **path / slug / ordinal** | presentation only — NEVER identity | filenames in `cache/`, ordinal prefixes, slug dressing |
 
 The governing slogan (earned twice by duplicated library dirs): *the LLM speaks
@@ -52,7 +52,7 @@ things — they are one thing at many times.
 The lifecycle roots follow from the classes: `data/input/` holds supplied inputs, `cache/`
 caches rebuildable derivations (coupled to no one pipeline — some subdirs are
 datum-scoped and die with their datum, others outlive any datum), `data/output/` holds what
-outlives any batch or run, `logs/` holds run-keyed diagnostics of the machinery. The
+the verbs remake from `data/input/`, `logs/` holds run-keyed diagnostics of the machinery. The
 non-reproducible **readings** of the corpus by the intelligences that tend it live
 in `data/output/` alongside the rest of the durable corpus — concept extraction is inference by
 a model (`data/output/indexing/inferred-*.json`); the repo privileges no intelligence over another. They are corpus-derived and stay out of git with the
@@ -130,8 +130,7 @@ per-corpus code.
   `rsc/naming/memory_deposit_vintages.csv`), so migration, healing, and
   maintenance are one operation, and running it on a current corpus proves
   itself by silence. (`library.py`'s `dir_for()` dressing refresh and its
-  normalise CLI; `memories.py`'s `normalise_stamps` — converged
-  independently, 2026-07-06.)
+  normalise CLI.)
 
 - **capture** — acquire a non-reproducible reading from an oracle: a model
   re-reading the corpus into a weighted concept list and a chat→category
@@ -142,7 +141,7 @@ per-corpus code.
   (deposited durably, never disposable) and homed by vettability: `data/output/indexing/`
   and `data/output/indexing/` for the corpus readings (durable, corpus-derived, shared
   across machines with the rest of `data/output/`); the `data/input/` browser-capture roots when large and
-  private; `data/output/memories/` when a versioned deposit. And *curation is capture of a
+  private; `data/input/claude/chat/memory-state/` when a versioned deposit. And *curation is capture of a
   user decision* — the same act with a human oracle (`rsc/metamodel/join.csv`,
   `rsc/metamodel/rejected.txt`); the repo privileges no intelligence over another (user insight,
   2026-07-09; sharpened 2026-07-13).

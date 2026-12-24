@@ -30,6 +30,7 @@ import zipfile
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import corpus
+import deposit as export_deposit   # renamed on import: this file's own deposit() places an archive
 import facts
 import send  # the one-use navigation is checked before anything is staged (issues/1022)
 from safari import (DOWNLOADS, PAGE_LOAD_WAIT, safari_close_work_tab, safari_eval_js,
@@ -230,6 +231,11 @@ def main(argv: list[str]) -> int:
     if fetched < len(files):
         facts.report(None, facts.act('export', 'capture') + ': NOT DONE - ' + facts.phrase('fetched {fetched} of {n} file(s) into {where}/, {manifest} within it',
                                                              fetched=fetched, n=len(files), where=where, manifest=staged_manifest.name))
+        return 1
+    # what the export alone records outlives it only as a deposit, staged here to be promoted beside it (issues/1350)
+    _staged, conflicts = export_deposit.deposit([target])
+    if conflicts:
+        facts.report(None, facts.act('export', 'capture') + ': NOT DONE - ' + facts.phrase('{n} deposit(s) in conflict, each left in place', n=conflicts))
         return 1
     # what an act reports (issues/801, issues/896): the effect; the launcher's reply names the
     # rehearsal that judges what was staged, as the store's status names it

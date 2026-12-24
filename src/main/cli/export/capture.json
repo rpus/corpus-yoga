@@ -1,5 +1,5 @@
 {
-  "help": "stage a manifest and its payload - the manifest moved from where the download left it, each file it lists downloaded by navigating Safari to its one-use export_url - the export page fetches a signed storage URL and Safari takes the download, unpacking it where it opens safe files - and deposited into the data-* directory sharing the manifest's star (manifest-<X>.json giving data-<X>/), the manifest within it as its record; refused if that directory is staged or held",
+  "help": "stage a manifest and its payload - the manifest moved from where the download left it, each file it lists downloaded by navigating Safari to its one-use export_url - the export page fetches a signed storage URL and Safari takes the download, unpacking it where it opens safe files - and deposited into the data-* directory sharing the manifest's star (manifest-<X>.json giving data-<X>/), the manifest within it as its record; refused if that directory is staged or held; then the export's memory state and summary readings that no deposit holds, staged beside it",
   "would": "would capture",
   "modality": "MAY",
   "args": [
@@ -33,9 +33,14 @@
   "r": [
     "data/input/claude/chat/bulk-export",
     "stage/data/input/claude/chat/bulk-export",
-    "rsc/naming/export_archive_members.csv"
+    "rsc/naming/export_archive_members.csv",
+    "data/input/claude/chat/memory-state",
+    "data/input/claude/chat/summary-reading",
+    "rsc/naming/memory_deposit_vintages.csv"
   ],
   "w": [
-    "stage/data/input/claude/chat/bulk-export"
+    "stage/data/input/claude/chat/bulk-export",
+    "stage/data/input/claude/chat/memory-state",
+    "stage/data/input/claude/chat/summary-reading"
   ]
 }

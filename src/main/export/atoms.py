@@ -11,8 +11,8 @@ project) and users (the canonical user object per user). Envelope timestamps are
 throughout: the measure claims retained DATA, not byte equality.
 
 The value of an export under a root is {component: the (unit key, atom) pairs it holds
-that no deposit holds} - a memory state deposited byte-identical in data/output/memories
-and a summary reading deposited verbatim in data/output/markdown/claude/chat/summaries
+that no deposit holds} - a memory state deposited byte-identical in data/input/claude/chat/memory-state
+and a summary reading deposited verbatim in data/input/claude/chat/summary-reading
 are kept whatever becomes of the export, so they count for nothing an export must still
 hold. One export is held whole within another when every component's pairs are a subset
 of the other's. This is the one home of the atoms: corpus.py's measure table loads it,
@@ -26,8 +26,8 @@ import facts  # the one face a sentence is said through (issues/909)
 
 REPO = tier.REPO
 
-MEMORIES_DEPOSIT = 'data/output/memories'
-SUMMARIES_DEPOSIT = 'data/output/markdown/claude/chat/summaries'
+MEMORIES_DEPOSIT = 'claude/chat/memory-state'      # beneath the input tree
+SUMMARIES_DEPOSIT = 'claude/chat/summary-reading'
 
 
 def canon(value) -> str:
@@ -114,14 +114,13 @@ def summaries_deposited(deposits: Path) -> set[str]:
     licence, since a deposit outlives every export and every capture refresh."""
     if not deposits.is_dir():
         return set()
-    return {fingerprint(f.read_text()) for f in deposits.glob('*/*.md') if f.name != 'index.md'}
+    return {fingerprint(f.read_text()) for f in deposits.glob('*/*.md')}
 
 
-def data_root(root: Path) -> Path:
-    """The data root whose deposits license a unit under root: the checkout's for the store
-    and for the stage, whose exports are judged against the deposits that will hold them;
-    the parent of any other root, so a scratch root carries its own."""
-    return tier.DATA if root in (tier.DATA / 'input', tier.STAGE_INPUT) else root.parent
+def deposits_under(root: Path) -> Path:
+    """The input tree whose deposits license a unit under root: the store's for the stage, since a
+    staged deposit is kept only once promoted; otherwise root itself."""
+    return tier.DATA / 'input' if root == tier.STAGE_INPUT else root
 
 
 def value(root: Path, unit) -> dict | None:
@@ -131,14 +130,14 @@ def value(root: Path, unit) -> dict | None:
     export = root / unit.path
     if not (export / 'conversations.json').is_file():
         return None
-    deposits = data_root(root)
+    deposits = deposits_under(root)
     out = {}
     for name, read in COMPONENTS:
         pairs = frozenset((key, atom) for key, (_name, atoms) in read(export).items() for atom in atoms)
-        if name == 'memories' and memories_deposited(export, deposits / Path(MEMORIES_DEPOSIT).relative_to('data')):
+        if name == 'memories' and memories_deposited(export, deposits / MEMORIES_DEPOSIT):
             pairs = frozenset()
         if name == 'summaries':
-            held = summaries_deposited(deposits / Path(SUMMARIES_DEPOSIT).relative_to('data'))
+            held = summaries_deposited(deposits / SUMMARIES_DEPOSIT)
             pairs = frozenset(p for p in pairs if p[1] not in held)
         out[name] = pairs
     return out
