@@ -1806,7 +1806,7 @@ def check_library_handed_over(run) -> None:
     got = plain(said)
     run('library: each conversation lacking a file is said in one line, and the revisions it lacks as the capture\'s work-list', got == want,
         None if got == want else f'it states {got!r}, where {want!r}', check='library.names_every_file_handed_over')
-    capture_line = lambda conversation: spell.line('browser', 'capture', f'claude/chat/API-capture/{conversation}')   # noqa: E731
+    capture_line = lambda conversation: f'corpus-yoga browser capture claude/chat/API-capture/{conversation}'   # noqa: E731
     fetch_line = spell.line('browser', 'fetch', provider='claude')
     capturing = lambda line: line.startswith('corpus-yoga browser capture claude/')   # noqa: E731
     offered = {line: things_of(next(iter(acts.values()))) for line, acts in status.facts.now_of(said).get('MAY', {}).items() if capturing(line)}

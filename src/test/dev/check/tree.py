@@ -358,7 +358,7 @@ def check_spelling(run) -> None:
             refused[name] = f'spelt {ask()!r}'
         except spell.Undeclared:
             refused[name] = None
-    spelt = {'agent capture claude': spell.line('agent', 'capture', 'claude'),
+    spelt = {'browser fetch --provider claude': spell.line('browser', 'fetch', provider='claude'),
              'server start --daemon': spell.line('server', 'start', daemon=True), 'export promote': spell.line('export', 'promote'),
              'forge merge 946': spell.line('forge', 'merge', 946)}
     wrong = {k: v for k, v in spelt.items() if v != f'corpus-yoga {k}'}

@@ -1820,6 +1820,8 @@ def check_promote_id_takes_each_unit_of_its_id(run) -> None:
                         found[case] = sorted(u.address.as_posix() for u in corpus.extent('browser', f'claude/chat/{asked}'))
                 except SystemExit:
                     found[case] = 'refused'
+                except TypeError as error:
+                    found[case] = f'raised {error}'
         finally:
             setattr(corpus, 'STAGED', staged)
     want = {'one id': [f'claude/chat/API-capture/{first}', f'claude/chat/presented-file/{first}/a-v1.pdf'], 'two ids': 'refused',
