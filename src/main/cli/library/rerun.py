@@ -77,6 +77,23 @@ def ordered(conversation: dict) -> list[tuple[dict, dict]]:
     return [(calls.get(block.get('tool_use_id') or '', {}), block) for _, _, block in sorted(events, key=when)
             if block.get('type') == 'tool_result']
 
+
+def called_at(use: dict, conversation: dict) -> str:
+    """When a call was made: its start_timestamp, else its message's created_at."""
+    return use.get('start_timestamp') or next((message.get('created_at') or '' for message in conversation.get('chat_messages') or []
+                                               if any(block is use for block in message.get('content') or [])), '')
+
+
+def unanswered(conversation: dict) -> dict[str, str]:
+    """Each message of the person's that no message answers, the chat's last apart, by its uuid with
+    when it was sent, in the order sent (issues/1336). Claude may have made calls in the chat's sandbox
+    in a reply the record does not hold, so the rerun cannot know what the sandbox held after one."""
+    messages = sorted(conversation.get('chat_messages') or [], key=lambda message: message.get('created_at') or '')
+    answered = {message.get('parent_message_uuid') for message in messages}
+    return {message['uuid']: message.get('created_at') or '' for message in messages[:-1]
+            if message.get('sender') == 'human' and message.get('uuid') not in answered}
+
+
 def declared() -> dict:
     """The sandbox as rsc/sandbox/sandbox.json declares it."""
     return json.loads(DECLARATION.read_text())
@@ -239,6 +256,7 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
     `sandbox` leaves it, and what it found of the calls."""
     tools = tools if tools is not None else declared()['tool']
     state, tally, out = State(), Tally(), {}
+    sent, given_at = list(unanswered(conversation).values()), {}   # when each unanswered message was sent; when each path was last given
     for use, block in ordered(conversation):
         how: dict = tools.get(use.get('name') or '') or {}
         given, failed = use.get('input') or {}, bool(block.get('is_error'))
@@ -303,5 +321,11 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
                 path = absolute(path)
                 data = sandbox.read(path)
                 why = state.untrusted.get(path) if data is not None else facts.phrase('the rerun leaves no file at its path')
+                at = called_at(use, conversation)
+                if why is None:
+                    given_at[path] = at
+                elif between := [when for when in sent if given_at.get(path, '') < when < at]:
+                    why = facts.phrase('{why}; {n} message(s) no reply answers came before it, when the sandbox may have changed with no record of it - {sent}',
+                                       why=why, n=len(between), sent=', '.join(between))
                 out[uuid] = Rerun(path, data if why is None else None, state.evidence.get(path, EXACT) if why is None else None, why)
     return out, tally

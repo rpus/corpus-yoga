@@ -877,16 +877,25 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
 
 
 @dataclass
+class Unanswered:
+    """The person's messages no message answers, by uuid with when each was sent, and what that leaves unknown."""
+    sandbox: str
+    sent: dict[str, str]
+
+
+@dataclass
 class Conversation:
     """One held conversation asked after: its folder of the rerun's revisions, said once; each revision it
     lacks, by the file's uuid, with the names read for it there; the files it holds that no record
-    explains; and the capture that fetches what it lacks, or the fetch that addresses it."""
+    explains; the person's messages no message answers; and the capture that fetches what it lacks,
+    or the fetch that addresses it."""
     conversation: str
     folder: str
     lacking: dict[str, Revision] | str
     uncapturable: dict[str, Revision] | None = None
     identified: dict[str, str] | None = None
     unexplained: list[str] | None = None
+    unanswered: Unanswered | None = None
     act: facts.Would | facts.Acts | None = None
 
 
@@ -901,6 +910,7 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
                        output: Path = OUTPUT, dressed: dict[str, str] | None = None, image: str | None = None,
                        inputs: Path = RERUN_INPUTS) -> Conversation | Unresolved:
     """One conversation's revisions; `dressed` names the rebuild's folders, the room's where none is given."""
+    import rerun
     held_conversations = conversations(captures, exports)
     named = [uuid for uuid in held_conversations if uuid.startswith(prefix)]
     if len(named) != 1:
@@ -919,8 +929,10 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
                             rebuild_act({}, output, folder, rerun_owed(dressed, image, captures, exports, captured, output, inputs, named[0]) if image else None))
             if act is not None]
     act = acts[0] if len(acts) == 1 else facts.Acts(tuple(acts)) if acts else None
+    sent = rerun.unanswered(record_of(named[0], captures) or {})
+    unanswered = Unanswered(facts.phrase('may have changed after each, with no record of it'), sent) if sent else None
     return Conversation(read.key, held.shown(read.folder), revisions or facts.phrase('none'), refused or None, known or None,
-                        read.unexplained() or None, act)
+                        read.unexplained() or None, unanswered, act)
 
 
 def main() -> int:
