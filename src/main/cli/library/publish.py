@@ -154,9 +154,21 @@ def publishes(sessions: Path) -> list[Publish]:
 
 def publishers(sessions: Path) -> dict[str, set[str]]:
     """Each address's publishing sessions, by the page uuid or slug the address names."""
+    return by_address(publishes(sessions))
+
+
+def page_addresses(version: Path) -> set[str]:
+    """A page version's addresses: its uuid, and the slug of its viewerPath."""
+    viewer = json.loads((version / 'openResponse.json').read_text()).get('viewerPath')
+    slug = viewer.rsplit('/', 1)[-1] if isinstance(viewer, str) and viewer.startswith('/artifact/') else ''
+    return {version.parent.name} | ({slug} if slug else set())
+
+
+def by_address(made: list[Publish]) -> dict[str, set[str]]:
+    """Each address's publishing sessions among the publishes given."""
     out: dict[str, set[str]] = {}
-    for made in publishes(sessions):
-        out.setdefault(made.address, set()).add(made.session)
+    for publish in made:
+        out.setdefault(publish.address, set()).add(publish.session)
     return out
 
 
@@ -310,9 +322,10 @@ def standing(owing: list[Owed], dressing: dict[str, str], output: Path = library
     return lines, acts
 
 
-def here() -> tuple[list[Owed], dict[str, str]]:
+def here(made: list[Publish] | None = None) -> tuple[list[Owed], dict[str, str]]:
     """The room's owed versions, read from its sessions, its store and the account's listing as
-    last fetched; and the corpus's dressing."""
+    last fetched; and the corpus's dressing. `made` is every publish the sessions record, where the
+    caller has read them."""
     import account
-    owing = owed(publishes(sessions_root()), store_root(), listed_pages(account.artifact_record()))
+    owing = owed(publishes(sessions_root()) if made is None else made, store_root(), listed_pages(account.artifact_record()))
     return owing, library.dressing(library.MARKDOWN)

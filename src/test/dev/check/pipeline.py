@@ -2462,3 +2462,95 @@ def check_doc_revisions_placed(run) -> None:
             and found.get('offered last') == [])
     run('doc: the library status says each minting chat in one line, offers the collate, then nothing', said,
         None if said else f'found {found}', check='doc.status_offers_collate_then_nothing')
+
+
+@check(tier='code', on=['src/main/cli/library'], says=(
+    'library.each_artifact_names_the_conversations_that_touched_it', 'library.an_artifact_no_store_holds_is_named',
+    'library.each_unheld_artifact_says_what_gets_it'))
+def check_artifact_joined_to_its_conversations(run) -> None:
+    """Each held artifact is joined to the held conversations whose tool calls touched it, by the
+    artifact's id, with what they did (issues/1250): a Doc by the connector's calls, whichever of the
+    Doc's id and its tabs' they name, and a page by the address a call opened or a session
+    published. An artifact no conversation touched says so, an id no store answers to is named with
+    the chat whose call names it, and a file handed over after a Doc's export in the same message
+    stands beside that export. Each artifact the account lists and no store holds says what gets it,
+    offered under now:, or that no act can (issues/1253). Held over planted chats, a planted session and planted stores."""
+    import json
+    import tempfile
+    import facts
+    page, by_hand, gone = 'cd7245ba-0000-4000-8000-000000000000', '44ee076b-0000-4000-8000-000000000000', '14a99fe6-0000-4000-8000-000000000000'
+    new_doc, new_page, odd = 'bbbbbbbb-0000-4000-8000-000000000000', 'cccccccc-0000-4000-8000-000000000000', 'dddddddd-0000-4000-8000-000000000000'
+    maker, session = 'eec062a0-0000-4000-8000-000000000001', 'f0f0f0f0-0000-4000-8000-000000000000'
+    found: dict[str, object] = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        for doc, tab, name in ((DOC, 'tab-a', 'Orpheus'), (by_hand, 'tab-b', 'Untitled')):
+            _held_doc(root / 'docs', doc, tab, f'{name}.md', 1, 'text')
+            (root / 'docs' / doc / 'rev-1' / 'readResponse.json').write_text(json.dumps({'name': name}))
+        version = root / 'captured' / 'claude' / 'code' / 'published-page' / page / '1788715024-77cd'
+        version.mkdir(parents=True)
+        (version / 'openResponse.json').write_text(json.dumps({'title': 'Dataflow', 'viewerPath': '/artifact/PAGE', 'files': []}))
+        making = _docs_chat(maker, 'Noh', [
+            _created(DOC, 'tab-a', 'First.', {}, ''), _edited(DOC, 'tab-a', [], 2),
+            ('export', {'ref': {'object': 'file', 'id': 'tab-a'}, 'format': 'pdf'}, {'verdict': 'allow'})])
+        making['chat_messages'][0]['content'].append({'type': 'tool_result', 'name': 'SendUserFile', 'tool_use_id': 'toolu_9', 'content': [],
+                                                      'file_deliveries': [{'path': '/home/claude/Noh.pdf', 'file_uuid': 'u1'}]})
+        other = _docs_chat(MINTING, 'Identities', [
+            ('create', {'container': {'kind': 'project', 'id': DOC}, 'object': 'utterance', 'payload': {}}, {'verdict': 'allow'}),
+            ('read', {'ref': {'object': 'project', 'id': gone}}, {'verdict': 'allow'})])
+        other['chat_messages'][0]['content'] += [
+            {'type': 'tool_use', 'id': 'toolu_8', 'name': 'Artifact', 'input': {'action': 'open', 'url': 'https://claude.ai/code/artifact/PAGE'}},
+            {'type': 'tool_result', 'tool_use_id': 'toolu_8', 'name': 'Artifact', 'content': []}]
+        for chat in (making, other):
+            (root / 'captures' / chat['uuid']).mkdir(parents=True)
+            (root / 'captures' / chat['uuid'] / f"{chat['uuid']}.json").write_text(json.dumps(chat))
+        (root / 'exports').mkdir()
+        try:
+            import library
+            import publish
+            import revision
+            import touch
+            said = library.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}), store=root / 'docs', captured=root / 'captured',
+                                        staged=root / 'staged', output=root / 'output')
+            plain = facts.plain(said)
+            found |= plain if isinstance(plain, dict) else {}
+            made = [publish.Publish(session, '/w/flow.html', 1, page, 't1', None)]
+            joined, _ = touch.joined(touch.held(root / 'docs', version.parent.parent), revision.records(root / 'captures', root / 'exports'),
+                                     publish.by_address(made), {session: '01-site'})
+            found['page'] = facts.plain(joined['cd7245ba Dataflow'])
+            listing = root / 'listing.json'
+            item = lambda uuid, title, source, type_: {'id': uuid, 'title': title, 'source': source, 'type_title': type_, 'open_url': f'https://claude.ai/artifact/{title}?org=ORG'}   # noqa: E731
+            listing.write_text(json.dumps({'fetched': 't', 'answer': {'artifacts': [
+                item(DOC, 'Orpheus', 'chat', 'Docs'), item(new_doc, 'Fresh', 'chat', 'Docs'), item(new_page, 'NEW', 'code', None), item(odd, 'Deck', 'chat', 'Slides')]}}))
+            reading = library.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}), store=root / 'docs', captured=root / 'captured',
+                                           staged=root / 'staged', output=root / 'output', listing=listing)
+            shown = facts.plain(reading)
+            found['listed'] = {key: said['had by'] for key, said in shown['artifacts no store holds'].items()} if isinstance(shown, dict) else shown
+            found['offered'] = sorted(line for line in facts.now_of(reading).get('MAY', {}) if '--artifact' in line)
+        except Exception as error:   # noqa: BLE001 - the failure IS the finding
+            found['raised'] = f'{type(error).__name__}: {error}'
+    want = {f'{DOC[:8]} Orpheus': {'eec062a0 Noh': {'did': ['made', 'changed', 'exported'], 'handed over in the message that exported it': ['Noh.pdf']},
+                                   '50eea711 Identities': {'did': ['commented on']}},
+            '44ee076b Untitled': 'no held conversation touched it',
+            'cd7245ba Dataflow': {'50eea711 Identities': {'did': ['opened']}}}
+    published = {'50eea711 Identities': {'did': ['opened']}, '01-site-f0f0f0f0': {'did': ['published']}}
+    whole = found.get('artifacts') == want and found.get('page') == published
+    run('library: each held artifact names the held conversations whose calls touched it and what they did, or that none did', whole,
+        None if whole else f"it says {found.get('artifacts')!r} and of the page {found.get('page')!r}; it raised {found.get('raised')}, where {want!r}",
+        check='library.each_artifact_names_the_conversations_that_touched_it')
+    unheld = {gone: {'had by': 'unknown until corpus-yoga browser fetch --provider claude records what the account holds',
+                     'touched by': {'50eea711 Identities': {'did': ['read']}}}}
+    run('library: an artifact a call names and no store holds is named, with the conversation that names it', found.get('artifacts no store holds') == unheld,
+        None if found.get('artifacts no store holds') == unheld else f"it names {found.get('artifacts no store holds')!r}, where {unheld!r}",
+        check='library.an_artifact_no_store_holds_is_named')
+    gets = {'bbbbbbbb Fresh': 'a Doc, exported by the Claude Docs connector', 'cccccccc NEW': 'a page, fetched from its content host',
+            'dddddddd Deck': 'no act - Slides of source chat, which no capture takes', gone: 'no act - the account lists it no longer'}
+    listed, offers = found.get('listed'), found.get('offered')
+    offered = offers if isinstance(offers, list) else []
+    no_agent = "cannot run - no claude CLI is on PATH; the README's prerequisites name it"
+    said_so = isinstance(listed, dict) and {**listed, 'bbbbbbbb Fresh': gets['bbbbbbbb Fresh'] if listed.get('bbbbbbbb Fresh') == no_agent else listed.get('bbbbbbbb Fresh')} == gets
+    acts = [f'corpus-yoga browser capture --provider claude --artifact {uuid}' for uuid in (new_doc, new_page)]
+    whole = said_so and set(offered) <= set(acts) and acts[1] in offered
+    run('library: each artifact the account lists and no store holds says what gets it, and offers the capture that does', whole,
+        None if whole else f"it says {listed!r} and offers {offered!r}, where {gets!r} and {acts!r}; it raised {found.get('raised')}",
+        check='library.each_unheld_artifact_says_what_gets_it')

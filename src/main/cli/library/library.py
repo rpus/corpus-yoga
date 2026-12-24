@@ -785,6 +785,22 @@ def unaddressed(read: Reading, org: str | None) -> bool:
 
 
 @dataclass
+class Touch:
+    """What one conversation's calls did to one artifact, each once in the order first done."""
+    did: list[str] = field(default_factory=list)
+    delivered: list[str] | None = facts.named('handed over in the message that exported it', default=None)
+
+
+@dataclass
+class Unheld:
+    """One artifact no store holds: what gets it, or that no act can; the held conversations whose
+    calls name it; and the act, where a verb is one."""
+    had_by: str
+    touched_by: dict[str, Touch] | None = None
+    act: facts.Would | None = None
+
+
+@dataclass
 class Status:
     """Bare corpus-yoga library: what the records say Claude handed over, against what the
     library holds - each conversation lacking a file in one line, and each file it holds that no
@@ -795,27 +811,41 @@ class Status:
     unexplained: dict[str, str] | str | None = None
     docs: dict[str, str] | None = None
     published: dict[str, str] | None = None
+    artifacts: dict[str, dict[str, Touch] | str] | None = None
+    unheld_artifacts: dict[str, Unheld] | None = facts.named('artifacts no store holds', default=None)
     acts: facts.Acts | None = None
 
 
 def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | None = None,
                  pages: tuple[list, dict[str, str]] | None = None, store: Path | None = None, captured: Path = INPUT,
-                 staged: Path = tier.STAGE_INPUT, output: Path = OUTPUT, image: str | None = None, inputs: Path = RERUN_INPUTS) -> Status:
+                 staged: Path = tier.STAGE_INPUT, output: Path = OUTPUT, image: str | None = None, inputs: Path = RERUN_INPUTS,
+                 listing: Path | None = None) -> Status:
     """The library's status over the records given; `pages` is what publish.here
     reads - the versions owed and the dressing - read from the room where none is given; `store`
     is the Doc store, the room's where none is given; `output` is where the rebuild remakes its
-    revisions; `image` is the sandbox image standing here, the rerun owed only where one is."""
+    revisions; `image` is the sandbox image standing here, the rerun owed only where one is;
+    `listing` is the account's artifacts as last fetched - the room's where neither it nor `pages`
+    is given, and none where `pages` alone is."""
+    import account
     import publish
     import revision
+    import touch
     owing = revision.owed(captures, exports, store)
-    page_owing, dressed = pages if pages is not None else publish.here()
+    publishes = publish.publishes(publish.sessions_root()) if pages is None else []
+    page_owing, dressed = pages if pages is not None else publish.here(publishes)
+    page_store = publish.store_root() if pages is None else captured / 'claude' / 'code' / 'published-page'
+    held_artifacts = touch.held(store if store is not None else revision.store_root(), page_store)
+    artifacts, touched = touch.joined(held_artifacts, revision.records(captures, exports), publish.by_address(publishes), dressed)
+    unheld_artifacts = touch.lacking(touched, held_artifacts, account.artifacts(
+        listing or (account.artifact_record() if pages is None else captured / 'listing.json'), (staged, captured)))
     revisions = names = held_names = handing_conversations = 0
     lacking_by_conversation: dict[str, str] = {}
     refused_by_conversation: dict[str, str] = {}
     unexplained_by_conversation: dict[str, str] = {}
     acts: list[facts.Would] = []
     waits = False
-    for uuid, (title, handings) in sorted(conversations(captures, exports).items(), key=lambda kv: kv[0]):
+    held_conversations = conversations(captures, exports)
+    for uuid, (title, handings) in sorted(held_conversations.items(), key=lambda kv: kv[0]):
         read = reading(uuid, title, handings, captures, captured, staged, rebuilt=rebuilt_root(output, 'chat') / folder_name(uuid, dressed))
         if read.by_name:
             handing_conversations += 1
@@ -850,9 +880,8 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
             acts.append(act)
         if read.unexplained():
             unexplained_by_conversation[read.key] = facts.phrase('{n} held, which no record explains', n=len(read.unexplained()))
-    recorded = {read_uuid for read_uuid in conversations(captures, exports)}
     unrecorded = sorted({d.name for root in (captured, staged) for species in (UPLOADED, PRESENTED, REFUSED)
-                         for d in (species_dir(root, species, '').iterdir() if species_dir(root, species, '').is_dir() else []) if d.is_dir() and d.name not in recorded})
+                         for d in (species_dir(root, species, '').iterdir() if species_dir(root, species, '').is_dir() else []) if d.is_dir() and d.name not in held_conversations})
     for uuid in unrecorded:
         unheld = shelf(uuid, captured, staged).files
         if unheld:
@@ -873,7 +902,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
     said = facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',
                         held=held_names, names=names, revisions=revisions, conversations=handing_conversations)
     return Status(said, lacking_by_conversation or facts.phrase('none'), refused_by_conversation or None, unexplained_by_conversation or facts.phrase('none'),
-                  docs or None, published or None, facts.Acts(tuple(acts)) if acts else None)
+                  docs or None, published or None, artifacts or None, unheld_artifacts or None, facts.Acts(tuple(acts)) if acts else None)
 
 
 @dataclass
