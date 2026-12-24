@@ -1,0 +1,2 @@
+id,status,pattern,note
+v1,current,"^(?P<stem>.+) (?P<n>[2-9]|[1-9]\d+)(?P<ext>\.[^.]+)?$","iCloud Drive's name for the copy it keeps when a file it syncs is replaced: the stem, a space, a number from 2, the extension - a copy only where <stem><ext> stands beside it. Observed in reading-room on 2026-12-19: cayley_dickson_construction_number_systems 2.md beside cayley_dickson_construction_number_systems.md"

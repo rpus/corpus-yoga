@@ -12,7 +12,7 @@ declaration selects, at an address. Three readings, and nothing written:
   duplicates  every unit whose content another unit of its kind holds - identical, the
               same at two addresses, or contained, whole within the other's by the measure
               its pipeline declares - with the unit that holds it;
-  surplus     every file inside a held unit that its measure does not read, which no
+  surplus     every file inside a held unit that its measure does not read, or that is iCloud's copy of another, which no
               capture wrote - a room's own sync puts one there (issues/833);
   staged      the stage against the store (issues/842): each staged unit as it stands to the held
               one of its address - promotable, re-rendered (the held unit by its measure, in
@@ -86,7 +86,7 @@ def entries() -> list[cleaner.Entry]:
                                  lambda d=d: _dispose_all([d]), '/'.join(shadow.split('/')[:3])))
     for unit, rel in corpus.surplus(corpus.HELD):
         out.append(cleaner.Entry('surplus file', rel.as_posix(),
-                                 {'surplus file': facts.phrase('its measure does not read it, and no capture wrote it'), 'beside': f'{unit.path.name}.json',
+                                 {'surplus file': facts.phrase('no capture wrote it'), 'beside': corpus.beside(unit, rel),
                                   'size': corpus.human(corpus.size_of(corpus.HELD / rel))},
                                  lambda rel=rel: _dispose_all([corpus.HELD / rel]), corpus.kind_of(unit)))
     return out

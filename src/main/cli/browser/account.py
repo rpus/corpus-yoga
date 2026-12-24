@@ -19,6 +19,7 @@ import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
+import conflict_copy
 import facts
 import held
 import spell
@@ -135,7 +136,7 @@ def gemini_standing(cid: str, end: str | None, roots: tuple[Path, Path]) -> tupl
     held_any = compared = level = False
     for root in roots:
         folder = root.joinpath(*CAPTURES['gemini'], cid)
-        mds = sorted(folder.glob('*.md')) if folder.is_dir() else []
+        mds = conflict_copy.own(folder.glob('*.md')) if folder.is_dir() else []
         if not mds:
             found[held.shown(folder)] = held.nothing()
             continue

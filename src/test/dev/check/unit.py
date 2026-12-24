@@ -609,6 +609,63 @@ def check_store(run) -> None:
         None if got == expected else f'surplus read {got}, where it is {expected}', check='store.surplus_is_found')
 
 
+@check(tier='code', on=['src/main', 'rsc/naming'], says=('store.a_conflict_copy_is_surplus', 'browser.a_conflict_copy_is_not_rendered'))
+def check_conflict_copy(run) -> None:
+    """The copy iCloud Drive makes beside a held file it replaced, `<stem> <n><ext>` beside
+    `<stem><ext>`, is surplus in any held unit, whatever its measure (issues/1320): `corpus-yoga store`
+    names it, `corpus-yoga store clean` removes it and leaves the file it copies, and no run renders
+    it. A file so named with no original beside it is the unit's own - a scrape whose title ends in a
+    number, `chapter 2.md` alone. Held over a planted store: a gemini scrape and a Doc version."""
+    import importlib.util
+    import tempfile
+    import corpus
+    import tier
+    spec = importlib.util.spec_from_file_location('gemini_render', SRC / 'main' / 'browser' / 'gemini' / 'render.py')
+    assert spec is not None and spec.loader is not None
+    render = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(render)
+    from markdown_projection import md_validator
+    turns = '# {title}\n\n## Human (1)\n\nA question.\n\n## Gemini (1)\n\nAn answer.\n'
+    with tempfile.TemporaryDirectory() as scratch:
+        held = Path(scratch) / 'data' / 'input'
+        copied, numbered = held / 'gemini/chat/DOM-capture/064e8c3628376bb3', held / 'gemini/chat/DOM-capture/164e8c3628376bb3'
+        version = held / 'claude/chat/exported-doc/33333333-cccc/rev-1'
+        for folder, names in ((copied, ('dickson.md', 'dickson 2.md')), (numbered, ('chapter 2.md',)),
+                              (version, ('readResponse.json', 'exportMetadata.json', 'exportMetadata 3.json'))):
+            folder.mkdir(parents=True)
+            for name in names:
+                (folder / name).write_text(turns.format(title=name) if name.endswith('.md') else '{}')
+        want = ['claude/chat/exported-doc/33333333-cccc/rev-1/exportMetadata 3.json', 'gemini/chat/DOM-capture/064e8c3628376bb3/dickson 2.md']
+        named = sorted(rel.as_posix() for _unit, rel in corpus.surplus(held))
+        cache_of, cached = tier.cache_of, Path(scratch) / 'cache'
+        try:
+            tier.cache_of = lambda unit: cached / Path(unit).name
+            for folder in (copied, numbered):
+                render.render_scrape(folder, md_validator())
+        finally:
+            tier.cache_of = cache_of
+        rendered = sorted(f.name for f in cached.rglob('*.md'))
+        facts_read = sorted(json.loads((cached / copied.name / render.FACTS).read_text()))
+        stood, corpus.HELD = corpus.HELD, held
+        try:
+            store_at = importlib.util.spec_from_file_location('store_noun', SRC / 'main' / 'cli' / 'store' / 'store.py')
+            assert store_at is not None and store_at.loader is not None
+            store = importlib.util.module_from_spec(store_at)
+            store_at.loader.exec_module(store)
+            entries = [entry for entry in store.entries() if entry.kind == 'surplus file']
+            for entry in entries:
+                entry.act()
+        finally:
+            corpus.HELD = stood
+        left = sorted(f.relative_to(held).as_posix() for f in held.rglob('*') if f.is_file())
+    whole = named == want and not set(want) & set(left) and len(left) == 4
+    run("store: iCloud's copy beside a held file is surplus in any unit, and the clean removes it alone", whole,
+        None if whole else f'surplus reads {named}, where it is {want}; after the clean the store holds {left}', check='store.a_conflict_copy_is_surplus')
+    own = rendered == ['chapter 2.md', 'dickson.md'] and facts_read == ['dickson.md']
+    run("browser: a run renders each scrape and no copy iCloud made beside one", own,
+        None if own else f'the run rendered {rendered}, its facts naming {facts_read}', check='browser.a_conflict_copy_is_not_rendered')
+
+
 @check(tier='code', on=['src/main/corpus.py', 'src/main/export/atoms.py', 'src/main/export/vintage.py'], says=(
     'store.export_is_held_within_a_later_one',
     'store.identical_exports_keep_the_newer',

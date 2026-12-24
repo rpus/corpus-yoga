@@ -88,6 +88,7 @@ from typing import Callable
 from append_only import Relation
 from markdown_projection import turn_extent
 import cache_io
+import conflict_copy
 import facts  # the one printer of a status's facts (issues/740)
 import provider as registry  # the provider registry, one home of a provider's id shape (issues/994)
 import spell
@@ -318,7 +319,7 @@ def _uuids_of(root: Path, unit: Unit):
 
 
 def _extent_of(root: Path, unit: Unit):
-    mds = sorted((root / unit.path).glob('*.md')) if (root / unit.path).is_dir() else []
+    mds = conflict_copy.own((root / unit.path).glob('*.md')) if (root / unit.path).is_dir() else []
     return max((turn_extent(m.read_text()) for m in mds), default=None)
 
 
@@ -327,7 +328,7 @@ def _tree_of(root: Path, unit: Unit):
     if not path.exists():
         return None
     return {f.relative_to(path).as_posix() if path.is_dir() else f.name: _digest((root / f if not f.is_absolute() else f).read_bytes())
-            for f in [root / rel for rel in _files_under(root, path)]}
+            for f in [root / rel for rel in conflict_copy.own(_files_under(root, path))]}
 
 
 def _leq_prefix(a, b) -> bool:
@@ -994,18 +995,27 @@ def _copy(unit: Unit) -> int:
 
 
 def surplus(root: Path) -> list[tuple[Unit, Path]]:
-    """Every file inside a held unit that its measure does not read (issues/833): the unit, and
-    the file's path relative to root. A room's own sync can put one there - iCloud's
-    conflict copy beside a capture is the first case - and no capture wrote it."""
+    """Every file inside a held unit that no capture wrote: the unit, and the file's path relative
+    to root - one its measure does not read (issues/833), or, whatever the measure, the copy iCloud
+    Drive made beside another file of the unit (issues/1320)."""
     out: list[tuple[Unit, Path]] = []
     for unit in units(root):
         reads = datum_files(unit)
-        if reads is None or not (root / unit.path).is_dir():
+        if not (root / unit.path).is_dir():
             continue
-        for rel in _files_under(root, root / unit.path):
-            if rel.relative_to(unit.path).as_posix() not in reads:
+        files = _files_under(root, root / unit.path)
+        copied = conflict_copy.copies(files)
+        for rel in files:
+            if rel in copied or (reads is not None and rel.relative_to(unit.path).as_posix() not in reads):
                 out.append((unit, rel))
     return out
+
+
+def beside(unit: Unit, rel: Path) -> str:
+    """The file of the unit a surplus one stands beside: the one it is iCloud's copy of, else the one
+    the unit's measure reads."""
+    of = conflict_copy.copies(_files_under(HELD, HELD / unit.path)).get(rel)
+    return of.name if of is not None else f'{unit.path.name}.json'
 
 
 PASSES = 3   # the Finder writes into a directory being emptied; a second pass is the whole remedy
@@ -1665,7 +1675,7 @@ def store_facts(live: frozenset[Path] = frozenset()) -> tuple[StoreStatus, int, 
             stray[unit.address.as_posix()] = Stray(human(size_of(HELD / unit.address)),
                                                    facts.phrase('no pipeline selects it and no capturing noun writes there'))
     twice = held_twice(HELD, live)
-    extra = {rel.as_posix(): Surplus(human(size_of(HELD / rel)), f'{unit.path.name}.json',
+    extra = {rel.as_posix(): Surplus(human(size_of(HELD / rel)), beside(unit, rel),
                                      facts.Would(spell.line('store', 'clean'), {kind_of(unit): 1}))
              for unit, rel in surplus(HELD)}
     return StoreStatus(
