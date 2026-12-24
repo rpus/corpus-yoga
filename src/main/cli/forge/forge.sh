@@ -22,6 +22,8 @@ DECLARED="$REPO_DIR/src/main/cli/forge/forge.csv"
 source "$REPO_DIR/src/main/send.sh"
 # shellcheck source=src/main/enact.sh
 source "$REPO_DIR/src/main/enact.sh"
+# shellcheck source=src/main/another_tree.sh
+source "$REPO_DIR/src/main/another_tree.sh"
 # shellcheck source=src/main/cli/parse_argv.sh
 source "$REPO_DIR/src/main/cli/parse_argv.sh"
 # shellcheck source=src/main/report.sh
@@ -440,8 +442,8 @@ pr_final_head() {  # <pr-number>
 # a commit touching nothing else yields an empty line.
 patch_ids() {  # <range> [<repo>]
   local sha repo="${2:-$REPO_DIR}"
-  for sha in $(git -C "$repo" rev-list "$1"); do
-    git -C "$repo" show "$sha" --format= -- . ':!rsc/test' | git patch-id --stable | cut -d' ' -f1
+  for sha in $(in_tree "$repo" git rev-list "$1"); do
+    in_tree "$repo" git show "$sha" --format= -- . ':!rsc/test' | git patch-id --stable | cut -d' ' -f1
     echo
   done | awk 'NF' | sort -u
 }
@@ -535,32 +537,32 @@ relocated() {  # <verb> <base> <head> <old-sha>
   else
     say "relocating in {worktree} - replaying {own} commit(s) from the merge-base {onto}" worktree="$wt" own="$own" onto="${onto:0:7}" >&2
   fi
-  if ! attempt git -C "$wt" -c advice.mergeConflict=false -c advice.resolveConflict=false rebase --onto "refs/remotes/origin/$base" "$onto" >&2; then
+  if ! in_tree "$wt" attempt git -C "$wt" -c advice.mergeConflict=false -c advice.resolveConflict=false rebase --onto "refs/remotes/origin/$base" "$onto" >&2; then
     say "rebase paused on conflicts - classifying against the syntactic rule (CONTRIBUTING.md)" >&2
-    while [[ -d "$(git -C "$wt" rev-parse --git-path rebase-merge)" ]]; do
+    while [[ -d "$(in_tree "$wt" git rev-parse --git-path rebase-merge)" ]]; do
       guard=$((guard + 1))
       if (( guard > 50 )); then
-        enact git -C "$wt" rebase --abort >&2
+        in_tree "$wt" enact git -C "$wt" rebase --abort >&2
         say "relocation halted - the rebase did not converge in 50 steps; resolve in review" >&2
         dispose; return 1
       fi
-      conflicted="$(git -C "$wt" diff --name-only --diff-filter=U)"
+      conflicted="$(in_tree "$wt" git diff --name-only --diff-filter=U)"
       outside="$(outside_the_syntactic_class <<< "$conflicted")"
       if [[ -n "$outside" ]]; then
         say "conflict outside the regenerated artifacts - the syntactic rule does not apply" >&2
         while IFS= read -r conflicted_file; do narrate item "$conflicted_file" 1 >&2; done <<< "$outside"
-        enact git -C "$wt" rebase --abort >&2
+        in_tree "$wt" enact git -C "$wt" rebase --abort >&2
         say "relocation halted - a real conflict lands in the source; resolve it by hand, in review" >&2
         dispose; return 1
       fi
       if [[ -n "$conflicted" ]]; then
         say "conflict confined to the regenerated artifacts - the syntactic class, each taken from the branch" >&2
         while IFS= read -r conflicted_file; do
-          enact git -C "$wt" checkout --theirs -- "$conflicted_file" >&2 || { dispose; return 1; }
-          enact git -C "$wt" add -- "$conflicted_file" >&2 || { dispose; return 1; }
+          in_tree "$wt" enact git -C "$wt" checkout --theirs -- "$conflicted_file" >&2 || { dispose; return 1; }
+          in_tree "$wt" enact git -C "$wt" add -- "$conflicted_file" >&2 || { dispose; return 1; }
         done <<< "$conflicted"
       fi
-      GIT_EDITOR=true attempt git -C "$wt" -c advice.mergeConflict=false rebase --continue >&2 || true
+      in_tree "$wt" attempt git -C "$wt" -c core.editor=true -c advice.mergeConflict=false rebase --continue >&2 || true
     done
   fi
   settle "$wt" \
@@ -568,29 +570,28 @@ relocated() {  # <verb> <base> <head> <old-sha>
          kept_at="$(kept_settle "$wt" "$LOGS_DIR/forge/$verb/$(stamp_of forge "$verb")")"
          say "relocation halted - the settle run failed; a red check on the relocated head is a real failure - its run.log and report are kept at {kept}" kept="${kept_at#"$REPO_DIR/"}" >&2
          dispose; return 1; }
-  if [[ -n "$(git -C "$wt" status --porcelain rsc/test/)" ]]; then
-    if ! enact git -C "$wt" add rsc/test/ >&2 \
-       || ! enact git -C "$wt" commit -m "regenerated artifacts settle on the relocated base" >&2; then
+  if [[ -n "$(in_tree "$wt" git status --porcelain rsc/test/)" ]]; then
+    if ! in_tree "$wt" enact git -C "$wt" add rsc/test/ >&2 \
+       || ! in_tree "$wt" enact git -C "$wt" commit -m "regenerated artifacts settle on the relocated base" >&2; then
       say "relocation halted - the settle commit failed; the gate's veto above says why" >&2
       dispose; return 1
     fi
   fi
-  (cd "$wt" && send enact relocate --force-with-lease="refs/heads/$head:$old_sha" origin "HEAD:refs/heads/$head") >&2 \
+  in_tree "$wt" send enact relocate --force-with-lease="refs/heads/$head:$old_sha" origin "HEAD:refs/heads/$head" >&2 \
     || { say "relocation halted - the lease refused; the branch moved under the relocation" >&2; dispose; return 1; }
-  oid="$(git -C "$wt" rev-parse HEAD)"
+  oid="$(in_tree "$wt" git rev-parse HEAD)"
   dispose
   echo "$oid"
 }
 
 # settle <worktree>: the dev gate's settle run on a relocated tree. The worktree is a fresh tree:
 # the machine-local parsers (src/gen, issues/597) are generated there before the gate needs them,
-# and the settle runs FROM there, handed the worktree as its root: src/test/dev/run.sh refuses a root
-# other than the tree it stands in, and the forge's own root is the checkout it was run in (issues/1230).
+# and the settle runs FROM there: src/test/dev/run.sh refuses a root other than the tree it stands in (issues/1230).
 settle() {  # <worktree>
   local wt="$1"
-  (cd "$wt" && labour "$wt/corpus-yoga" grammar generate) >&2 \
+  in_tree "$wt" labour "$wt/corpus-yoga" grammar generate >&2 \
     || say "the parsers could not be generated in the worktree - the settle below will say what it lacks" >&2
-  (cd "$wt" && labour env CORPUS_YOGA_ROOT="$wt" "$wt/src/test/dev/run.sh" --settle) >&2
+  in_tree "$wt" labour "$wt/src/test/dev/run.sh" --settle >&2
 }
 
 # kept_settle <worktree> <dest>: a red settle's evidence kept before its worktree is disposed of -
@@ -618,17 +619,16 @@ gate_worktree() {
   for root in cache data ext fetch logs stage machine-name.txt; do
     [[ -e "$REPO_DIR/$root" ]] && ln -s "$REPO_DIR/$root" "$wt/$root"
   done
-  (cd "$wt" && PYTHONDONTWRITEBYTECODE=1 quiet "$wt/corpus-yoga" grammar generate) >&2 \
+  PYTHONDONTWRITEBYTECODE=1 in_tree "$wt" quiet "$wt/corpus-yoga" grammar generate >&2 \
     || say "the parsers could not be generated in the worktree - the gate below will say what it lacks" >&2
   echo "$wt"
 }
 
-# gate_pipeline <worktree> <verb>: the data gate's pipeline <verb>, the worktree's own, handed the
-# worktree as its root (issues/1230), over this checkout's corpus reached by link. The gate's python writes no bytecode (issues/1069): the gate's
+# gate_pipeline <worktree> <verb>: the data gate's pipeline <verb>, the worktree's own, over this checkout's corpus reached by link. The gate's python writes no bytecode (issues/1069): the gate's
 # worktree reaches the checkout's cache by link and lives for this one run, so what it wrote there
 # would outlive its sources as an orphan of the cache.
 gate_pipeline() {  # <worktree> <verb>
-  CORPUS_YOGA_ROOT="$1" PYTHONDONTWRITEBYTECODE=1 "$1/src/main/cli/pipeline/pipeline.sh" "$2"
+  PYTHONDONTWRITEBYTECODE=1 in_tree "$1" "$1/src/main/cli/pipeline/pipeline.sh" "$2"
 }
 
 dispose_worktree() {  # <path>
@@ -693,7 +693,7 @@ relocate() {  # <verb>
 # nothing of its own, and one holding a commit the forge does not is known to.
 holds_nothing_new() {  # <repo> <local-ref> <forge-ref>
   local repo="$1" local_ref="$2" forge_ref="$3" merge_base forge_ids id
-  merge_base="$(git -C "$repo" merge-base "$local_ref" "$forge_ref" 2>/dev/null)" || return 1
+  merge_base="$(in_tree "$repo" git merge-base "$local_ref" "$forge_ref" 2>/dev/null)" || return 1
   forge_ids="$(patch_ids "$merge_base..$forge_ref" "$repo")"
   for id in $(patch_ids "$forge_ref..$local_ref" "$repo"); do
     grep -qx "$id" <<< "$forge_ids" || return 1
@@ -709,8 +709,8 @@ holds_nothing_new() {  # <repo> <local-ref> <forge-ref>
 level_local() {  # <repo> <head> <here>
   local repo="$1" head="$2" here="$3"
   PR_LOCAL=none
-  git -C "$repo" show-ref --verify --quiet "refs/heads/$head" || return 0
-  if [[ "$(git -C "$repo" rev-parse "refs/heads/$head")" == "$(git -C "$repo" rev-parse "refs/remotes/origin/$head")" ]]; then
+  in_tree "$repo" git show-ref --verify --quiet "refs/heads/$head" || return 0
+  if [[ "$(in_tree "$repo" git rev-parse "refs/heads/$head")" == "$(in_tree "$repo" git rev-parse "refs/remotes/origin/$head")" ]]; then
     PR_LOCAL=same
     return 0
   fi
@@ -720,11 +720,11 @@ level_local() {  # <repo> <head> <here>
     return 0
   fi
   if [[ "$here" == "$head" ]]; then
-    enact git -C "$repo" checkout "$head" && enact git -C "$repo" reset --hard "refs/remotes/origin/$head" || return 1
+    in_tree "$repo" enact git -C "$repo" checkout "$head" && in_tree "$repo" enact git -C "$repo" reset --hard "refs/remotes/origin/$head" || return 1
     PR_LOCAL=resynced
     say "resynced this checkout - {head} is the relocated copy of what was reviewed" head="$head"
   else
-    enact git -C "$repo" branch -f "$head" "refs/remotes/origin/$head" || return 1
+    in_tree "$repo" enact git -C "$repo" branch -f "$head" "refs/remotes/origin/$head" || return 1
     PR_LOCAL=level
     say "the local {head} brought level with the relocated copy" head="$head"
   fi
@@ -734,8 +734,8 @@ level_local() {  # <repo> <head> <here>
 # (issues/1147) - the head the rebase acts on, never a local copy, which can lag the forge; false
 # where this clone does not hold the head, which cannot be judged here.
 pr_behind() {  # <repo> <base> <head-oid>
-  git -C "$1" cat-file -e "$3^{commit}" 2>/dev/null || return 1
-  ! git -C "$1" merge-base --is-ancestor "refs/remotes/origin/$2" "$3" 2>/dev/null
+  in_tree "$1" git cat-file -e "$3^{commit}" 2>/dev/null || return 1
+  ! in_tree "$1" git merge-base --is-ancestor "refs/remotes/origin/$2" "$3" 2>/dev/null
 }
 
 # The rebase is the merge's relocation on the reader's word (issues/1147): the refusals and the
@@ -876,7 +876,7 @@ merge_chain() {
   done
   # The gate regenerates rsc/test/ where the branch's committed artifacts are stale; those
   # files are derived, and the worktree that holds them is disposed of either way.
-  if [[ -n "$(git -C "$gate_wt" status --porcelain)" ]]; then
+  if [[ -n "$(in_tree "$gate_wt" git status --porcelain)" ]]; then
     dispose_worktree "$gate_wt"
     effect "$(act forge merge): NOT DONE - $(phrase "data gate green at {head} but it left rsc/test/ changed - the branch's committed artifacts are stale; run corpus-yoga test run on it and push" head="${oid:0:8}")"
     return 1

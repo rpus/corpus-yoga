@@ -21,6 +21,8 @@ source "$REPO_DIR/src/main/tier.sh"
 source "$REPO_DIR/src/main/send.sh"
 # shellcheck source=src/main/enact.sh
 source "$REPO_DIR/src/main/enact.sh"
+# shellcheck source=src/main/another_tree.sh
+source "$REPO_DIR/src/main/another_tree.sh"
 # shellcheck source=src/main/cli/parse_argv.sh
 source "$REPO_DIR/src/main/cli/parse_argv.sh"
 # shellcheck source=src/main/report.sh
@@ -127,7 +129,7 @@ sync() {
   local rows ahead
   rows="$(landing "$mount" "$OUT")"
   # commits the clone holds and rpus.co does not are pushed whatever the files say
-  ahead="$(git -C "$mount" rev-list --count "$served..HEAD" 2>/dev/null || echo 0)"
+  ahead="$(in_tree "$mount" git rev-list --count "$served..HEAD" 2>/dev/null || echo 0)"
   if [[ -z "$rows" && "$ahead" == 0 ]]; then
     effect "$(act site sync): DONE - $(phrase "no effect; rpus.co's clone already holds the publish tree as assembled")"
     return 0
@@ -138,13 +140,13 @@ sync() {
   fi
   send_cleared push || return 1
   enact cp -R "$OUT/" "$mount/" || return 1
-  enact git -C "$mount" add -A || return 1
-  if [[ -n "$(git -C "$mount" status --porcelain)" ]]; then
-    enact git -C "$mount" commit -m "publish" || return 1
+  in_tree "$mount" enact git -C "$mount" add -A || return 1
+  if [[ -n "$(in_tree "$mount" git status --porcelain)" ]]; then
+    in_tree "$mount" enact git -C "$mount" commit -m "publish" || return 1
   else
     echo "  $(phrase "nothing to commit - the clone already held the tree")"
   fi
-  (cd "$mount" && send enact push "HEAD:${served#*/}") || return 1
+  in_tree "$mount" send enact push "HEAD:${served#*/}" || return 1
   effect "$(act site sync): DONE - $(phrase "rpus.co serves the publish tree on Netlify's next build")"
 }
 

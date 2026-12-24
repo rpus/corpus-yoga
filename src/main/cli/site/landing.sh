@@ -2,12 +2,12 @@
 # landing.sh - what corpus-yoga site sync would land on rpus.co, read against rpus.co as it
 # stands (issues/1020): the publish tree against the clone's origin as last fetched, never
 # against the clone's files as they last stood. Sourced by src/main/cli/site/site.sh after
-# tier.sh, report.sh, send.sh and enact.sh; each function takes the clone, and the tree where it reads one.
+# tier.sh, report.sh, send.sh, enact.sh and another_tree.sh; each function takes the clone, and the tree where it reads one.
 
 # clone_served <clone>: the branch rpus.co serves, the remote's default as the clone records it
 # (origin/HEAD), whatever branch the clone has checked out (issues/1026); nothing where it records none.
 clone_served() {
-  git -C "$1" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || true
+  in_tree "$1" git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || true
 }
 
 # off_served <clone>: the branch the clone stands on, where it is not the one rpus.co serves;
@@ -15,7 +15,7 @@ clone_served() {
 off_served() {
   local served branch
   served="$(clone_served "$1")"
-  branch="$(git -C "$1" branch --show-current)"
+  branch="$(in_tree "$1" git branch --show-current)"
   [[ -n "$served" && "$branch" != "${served#*/}" ]] && echo "${branch:-a detached HEAD}"
   return 0
 }
@@ -24,7 +24,7 @@ off_served() {
 # `fetch <words>` where it could not be, so that what is read after it is said as last fetched.
 clone_fetch() {
   local status=0
-  (cd "$1" && send quiet fetch) || status=$?
+  in_tree "$1" send quiet fetch || status=$?
   if [[ "$status" -eq "$SEND_REFUSED" ]]; then
     printf 'fetch\t%s\n' "$(phrase "unverified - CORPUS_YOGA_NO_SEND=1 refuses the fetch; read against rpus.co as last fetched")"
   elif [[ "$status" -ne 0 ]]; then
@@ -50,7 +50,7 @@ clone_position() {
       "git -C ext/mnt/site switch ${served#*/}" "$(phrase "stands it on the branch rpus.co serves")"
     return 0
   fi
-  read -r ahead behind < <(git -C "$1" rev-list --left-right --count "HEAD...$served")
+  read -r ahead behind < <(in_tree "$1" git rev-list --left-right --count "HEAD...$served")
   if (( ahead == 0 && behind == 0 )); then
     printf 'clone\t%s\n' "$(phrase "level with {origin}" origin="$served")"
   elif (( ahead == 0 )); then
@@ -77,7 +77,7 @@ landing() {
   held="$(scratch_file site-landing)"
   while IFS= read -r f; do
     rel="${f#"$tree"/}"
-    if ! git -C "$clone" show "$origin:$rel" > "$held" 2>/dev/null; then
+    if ! in_tree "$clone" git show "$origin:$rel" > "$held" 2>/dev/null; then
       printf 'land\t%s\t%s\n' "$rel" "$(phrase "new on rpus.co")"
     elif ! cmp -s "$f" "$held"; then
       if [[ "$rel" == index.html ]]; then
@@ -101,7 +101,7 @@ landing() {
     fi
   done < <(find "$tree" -type f | sort)
   rm -f "$held"
-  [[ -n "$(git -C "$clone" status --porcelain)" ]] && printf 'land\t%s\t%s\n' "(the clone's own uncommitted changes)" "$(phrase "committed with the copy")"
+  [[ -n "$(in_tree "$clone" git status --porcelain)" ]] && printf 'land\t%s\t%s\n' "(the clone's own uncommitted changes)" "$(phrase "committed with the copy")"
   return 0
 }
 
@@ -113,5 +113,5 @@ level_clone() {
   send_cleared level || return
   served="$(clone_served "$1")"
   [[ -n "$served" && -z "$(off_served "$1")" ]] || return 1
-  (cd "$1" && send enact level "${served#*/}")
+  in_tree "$1" send enact level "${served#*/}"
 }

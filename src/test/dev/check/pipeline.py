@@ -10,6 +10,7 @@ from gate import (
     _cache_io_resolves,
     check,
 )
+import another_tree
 from markdown_projection import turn_seq
 import accumulate as _accumulate
 import cache_io
@@ -350,10 +351,9 @@ def _room_environment(room: Path) -> dict:
     """The environment a pipeline runs in as the room's own, outside the gate: the room its root."""
     import os
     import sys
-    environment = {name: value for name, value in os.environ.items()
+    environment = {name: value for name, value in another_tree.environment(room).items()
                    if name not in ('CORPUS_YOGA_DEV_GATE', 'CORPUS_YOGA_REHEARSAL', 'CORPUS_YOGA_GATE_CHECK')}
     environment['CORPUS_YOGA_VENV'] = sys.prefix
-    environment['CORPUS_YOGA_ROOT'] = str(room)
     return environment
 
 
@@ -1383,8 +1383,7 @@ def check_doc_placed(run) -> None:
     batch = json.dumps({'verdict': 'allow', 'created': {'verdict': 'allow', 'minted': DOC_UUID, 'bound': True}}) + '\n\nThe doc\'s viewer is open.'
     conversation = {'uuid': chat, 'name': 'a chat', 'chat_messages': [{'content': [
         {'type': 'tool_result', 'name': 'mcp__Claude_Docs__batch', 'content': [{'type': 'text', 'text': batch}]}]}]}
-    plan = subprocess.run([str(SRC / 'main' / 'browser' / 'run.sh'), '--plan', '--collate'], capture_output=True, text=True,
-                          env={**os.environ, 'CORPUS_YOGA_ROOT': str(REPO_ROOT)}).stdout
+    plan = subprocess.run([str(SRC / 'main' / 'browser' / 'run.sh'), '--plan', '--collate'], capture_output=True, text=True).stdout
     stepped = 'place_doc --unit version --input' in plan
     found: dict = {}
     with tempfile.TemporaryDirectory() as scratch:
@@ -1485,8 +1484,7 @@ def check_file_store_copied(run) -> None:
     dressing = {named: '007-a_chat'}
     declared = json.loads((SRC / 'main' / 'browser' / 'pipeline.json').read_text())['provider']['claude']
     stores = {row['unit']: Path(row['input']).relative_to('data/input') for row in declared if row.get('input_glob') == '*/*'}
-    plan = subprocess.run([str(SRC / 'main' / 'browser' / 'run.sh'), '--plan', '--collate'], capture_output=True, text=True,
-                          env={**os.environ, 'CORPUS_YOGA_ROOT': str(REPO_ROOT)}).stdout
+    plan = subprocess.run([str(SRC / 'main' / 'browser' / 'run.sh'), '--plan', '--collate'], capture_output=True, text=True).stdout
     written = json.loads((SRC / 'main' / 'cli' / 'pipeline' / 'collate.json').read_text())['w']
     found: dict = {'unstepped': [unit for unit in stores if f'place_{unit.replace("-", "_")} --unit {unit} --input' not in plan],
                    'undeclared': [unit for unit, address in stores.items() if f'data/output/{address.as_posix()}' not in written]}
@@ -2098,8 +2096,7 @@ def check_page_placed(run) -> None:
         use('toolu_1', 'Artifact'), result('toolu_1', f'Published /tmp/bread.html at https://claude.ai/code/artifact/{PAGE_UUID}\n\nLive subscription: arming'),
         use('toolu_2', 'Artifact'), result('toolu_2', [{'type': 'text', 'text': f'Published /tmp/flow.html at https://claude.ai/artifact/{slug} (Version 2)'}]),
         use('toolu_3', 'Bash'), result('toolu_3', f'Published /tmp/other.html at https://claude.ai/code/artifact/{stray}')]) + '\n'
-    plan = subprocess.run([str(SRC / 'main' / 'browser' / 'run.sh'), '--plan', '--collate'], capture_output=True, text=True,
-                          env={**os.environ, 'CORPUS_YOGA_ROOT': str(REPO_ROOT)}).stdout
+    plan = subprocess.run([str(SRC / 'main' / 'browser' / 'run.sh'), '--plan', '--collate'], capture_output=True, text=True).stdout
     stepped = 'place_page --unit live --input' in plan
     found: dict = {}
     with tempfile.TemporaryDirectory() as scratch:

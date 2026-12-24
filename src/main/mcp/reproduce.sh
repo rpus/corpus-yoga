@@ -52,6 +52,8 @@ source "$REPO_DIR/src/main/tier.sh"   # scratch_dir (issues/906)
 source "$REPO_DIR/src/main/report.sh"   # effect - what an act reports after its lines (issues/876)
 # shellcheck source=src/main/enact.sh
 source "$REPO_DIR/src/main/enact.sh"
+# shellcheck source=src/main/another_tree.sh
+source "$REPO_DIR/src/main/another_tree.sh"
 # shellcheck source=src/main/send.sh
 source "$REPO_DIR/src/main/send.sh"
 
@@ -73,17 +75,14 @@ echo "reproduce: $UPSTREAM @ $PIN, lineage $LINEAGE"
 
 WORK="$(scratch_dir mcp-reproduce)"
 trap 'rm -rf "$WORK"' EXIT
-# A git hook exports GIT_DIR, GIT_INDEX_FILE and their kin, which would aim every git
-# command below at the repository being committed rather than at the clone in $WORK.
-unset "${!GIT_@}"
 
 # Upstream at the pinned commit: only what the check reads.
-git -C "$WORK" init -q
-git -C "$WORK" remote add origin "$UPSTREAM"
-git -C "$WORK" sparse-checkout set --no-cone \
+in_tree "$WORK" git init -q
+in_tree "$WORK" git remote add origin "$UPSTREAM"
+in_tree "$WORK" git sparse-checkout set --no-cone \
   '/package.json' '/package-lock.json' '/.nvmrc' '/tsconfig.json' '/scripts/generate-schemas.ts' '/schema/'
-(cd "$WORK" && send enact upstream "$PIN")
-git -C "$WORK" checkout -q FETCH_HEAD
+in_tree "$WORK" send enact upstream "$PIN"
+in_tree "$WORK" git checkout -q FETCH_HEAD
 
 # The committed schema.ts stands in for upstream's, so the generation is over our bytes.
 cp "$PROJECT/$LINEAGE/schema.ts" "$WORK/schema/$LINEAGE/schema.ts"

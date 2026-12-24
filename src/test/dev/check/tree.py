@@ -18,6 +18,7 @@ from gate import (
     check,
     planted_environment,
 )
+import another_tree
 from member import members
 import provider
 import xref  # the gate's sibling, src/test/dev/xref.py
@@ -198,7 +199,7 @@ def check_root_handed(run) -> None:
         moved = room / 'src' / 'moved' / 'elsewhere' / 'run_python_script.sh'
         moved.parent.mkdir(parents=True)
         shutil.copy(room / 'src' / 'run_python_script.sh', moved)
-        environment = {**os.environ, 'CORPUS_YOGA_ROOT': str(room), 'CORPUS_YOGA_VENV': sys.prefix}
+        environment = another_tree.environment(room, CORPUS_YOGA_VENV=sys.prefix)
         ran = subprocess.run([str(moved), '-c', 'import tier; print(tier.REPO)'], cwd=room, env=environment,
                              capture_output=True, text=True, timeout=60)
         said = (ran.stdout.strip() or ran.stderr.strip()).replace(str(room), '<room>').splitlines()
@@ -543,7 +544,7 @@ def check_cache_clean(run) -> None:
     whole = {'cache/metamodel', 'cache/indexing', 'cache/mcp', 'cache/pipeline/run/claude/empty'}
     with tempfile.TemporaryDirectory() as scratch:
         room = Path(scratch).resolve()
-        subprocess.run(['git', 'init', '-q', str(room)], check=True, env=planted_environment())
+        subprocess.run(['git', 'init', '-q', str(room)], check=True, env=planted_environment(room))
         for name in ('src', 'rsc', 'corpus-yoga', 'pyrightconfig.json'):
             (room / name).symlink_to(REPO_ROOT / name)
         shutil.copy(REPO_ROOT / '.gitignore', room / '.gitignore')
@@ -553,8 +554,8 @@ def check_cache_clean(run) -> None:
             else:
                 (room / path).parent.mkdir(parents=True, exist_ok=True)
                 (room / path).write_text('held\n')
-        environment = {name: value for name, value in os.environ.items() if not name.startswith('CORPUS_YOGA_') and not name.startswith('GIT_')}
-        environment |= {'CORPUS_YOGA_ROOT': str(room), 'CORPUS_YOGA_VENV': sys.prefix}
+        environment = {name: value for name, value in another_tree.environment(room).items()
+                       if not name.startswith('CORPUS_YOGA_') or name == 'CORPUS_YOGA_ROOT'} | {'CORPUS_YOGA_VENV': sys.prefix}
         said = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'cache' / 'cache.py')],
                               capture_output=True, text=True, env=environment, timeout=120)
     named = {line.strip().rstrip(':').rstrip('/') for line in said.stdout.split('orphans:', 1)[-1].split('now:', 1)[0].splitlines()
@@ -589,7 +590,7 @@ def check_layout(run) -> None:
         anchored == want, None if anchored == want else f'.gitignore anchors {anchored}, where {want}', check='layout.gitignore_anchors_the_roots')
     with tempfile.TemporaryDirectory() as scratch:
         room = Path(scratch).resolve()
-        subprocess.run(['git', 'init', '-q', str(room)], check=True, env=planted_environment())
+        subprocess.run(['git', 'init', '-q', str(room)], check=True, env=planted_environment(room))
         for name in ('src', 'rsc', 'corpus-yoga', 'pyrightconfig.json'):
             (room / name).symlink_to(REPO_ROOT / name)
         shutil.copy(REPO_ROOT / '.gitignore', room / '.gitignore')
@@ -597,8 +598,8 @@ def check_layout(run) -> None:
         (room / 'cache' / 'pipeline').mkdir(parents=True)
         (room / 'cache' / 'no-such-command').mkdir()
         (room / 'stray').mkdir()
-        environment = {name: value for name, value in os.environ.items() if not name.startswith('CORPUS_YOGA_') and not name.startswith('GIT_')}
-        environment |= {'CORPUS_YOGA_ROOT': str(room), 'CORPUS_YOGA_VENV': sys.prefix}
+        environment = {name: value for name, value in another_tree.environment(room).items()
+                       if not name.startswith('CORPUS_YOGA_') or name == 'CORPUS_YOGA_ROOT'} | {'CORPUS_YOGA_VENV': sys.prefix}
         said = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'layout' / 'layout.py')],
                               capture_output=True, text=True, env=environment, timeout=120)
     undeclared = said.stdout.split('undeclared:', 1)[1] if 'undeclared:' in said.stdout else ''
@@ -608,3 +609,154 @@ def check_layout(run) -> None:
     run('layout: the status names what stands undeclared - at the root, and where a directory\'s children are declared - and nothing declared',
         ok, None if ok else (f'the status failed: {said.stderr.strip()[-200:]}' if said.returncode else f'it named {names} of the two undeclared, and {wrong} declared'),
         check='layout.status_names_the_undeclared')
+
+
+OWN_TREE = {'REPO', 'REPO_ROOT', 'REPO_DIR', 'CORPUS_YOGA_ROOT'}   # what a call site names its own tree
+
+
+Scope = dict[str, list[ast.expr]]   # each name one function binds, with what it is bound to
+
+
+def _python_starts(source: str) -> list[tuple[int, str]]:
+    """Each call site of a python source that starts git or a script in another tree without handing it
+    what src/main/another_tree.py makes, or writes CORPUS_YOGA_ROOT itself, by its line."""
+    returned: dict[str, tuple[Scope, list[ast.expr]]] = {}
+
+    def scope_of(statement: ast.stmt) -> Scope:
+        assigned: Scope = {}
+        for node in ast.walk(statement):
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        assigned.setdefault(target.id, []).append(node.value)
+            elif isinstance(node, ast.FunctionDef):
+                named = [*node.args.posonlyargs, *node.args.args]
+                for argument, default in [*zip(reversed(named), reversed(node.args.defaults)), *zip(node.args.kwonlyargs, node.args.kw_defaults)]:
+                    if default is not None:
+                        assigned.setdefault(argument.arg, []).append(default)
+        return assigned
+
+    def handed(value: ast.expr, scope: Scope, seen: frozenset[str] = frozenset()) -> bool:
+        for node in ast.walk(value):
+            if isinstance(node, ast.Call):
+                name = str(getattr(node.func, 'attr', None) or getattr(node.func, 'id', None))
+                if name in ('environment', 'planted_environment'):
+                    return True
+                within, returns = returned.get(name, ({}, []))
+                calls = frozenset(each for each in seen if each.endswith('()')) | {f'{name}()'}   # a name is its own function's
+                if f'{name}()' not in seen and returns and all(handed(each, within, calls) for each in returns):
+                    return True
+            elif isinstance(node, ast.Name) and node.id not in seen and node.id in scope and all(
+                    handed(each, scope, seen | {node.id}) for each in scope[node.id]):
+                return True
+        return False
+    body = ast.parse(source).body
+    module: Scope = {}
+    scopes = []
+    for statement in body:
+        scope = scope_of(statement)
+        scopes.append((statement, scope))
+        if isinstance(statement, ast.FunctionDef):
+            returned[statement.name] = (scope, [node.value for node in ast.walk(statement) if isinstance(node, ast.Return) and node.value is not None])
+        else:
+            module |= scope
+    found = []
+    for node, scope in ((node, {**module, **scope}) for statement, scope in scopes for node in ast.walk(statement)):
+        writes = (node.keys if isinstance(node, ast.Dict) else [target.slice for target in node.targets if isinstance(target, ast.Subscript)]
+                  if isinstance(node, ast.Assign) else [])
+        if isinstance(node, (ast.Dict, ast.Assign)) and any(isinstance(key, ast.Constant) and key.value == 'CORPUS_YOGA_ROOT' for key in writes):
+            found.append((node.lineno, 'writes CORPUS_YOGA_ROOT'))
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and getattr(node.func.value, 'id', None) == 'subprocess'
+                and node.args and isinstance(node.args[0], ast.List) and node.args[0].elts):
+            continue
+        words = node.args[0].elts
+        given = {keyword.arg: keyword.value for keyword in node.keywords}
+        literal = [word.value if isinstance(word, ast.Constant) else None for word in words]
+        if literal[0] == 'git':
+            where = (words[literal.index('-C') + 1] if '-C' in literal else words[-1] if len(literal) > 1 and literal[1] in ('init', 'clone')
+                     else given.get('cwd'))
+        elif literal[0] is None and 'executable' not in ast.unparse(words[0]):
+            where = given.get('cwd')
+        else:
+            continue
+        if isinstance(where, ast.Call) and getattr(where.func, 'id', None) == 'str':
+            where = where.args[0]
+        if where is not None and ast.unparse(where) not in OWN_TREE and not ('env' in given and handed(given['env'], scope)):
+            found.append((node.lineno, f'starts {literal[0] or ast.unparse(words[0])} in {ast.unparse(where)}'))
+    return found
+
+
+def _shell_starts(source: str) -> list[tuple[int, str]]:
+    """Each call site of a shell source that starts git or a corpus-yoga script in another tree but not
+    through src/main/another_tree.sh's in_tree, or writes CORPUS_YOGA_ROOT itself, by its line. A tree
+    git names as the one it is run for (rev-parse --show-toplevel) is the starter's own."""
+    own = OWN_TREE | set(re.findall(r'(\w+)="\$\(git rev-parse --show-toplevel', source))
+    starts = re.compile(r'(?P<git>\bgit -C "\$\{?(\w+))|(?P<moved>\(cd "\$\{?(\w+)[^"]*" && (?!pwd))|(?P<root>\bCORPUS_YOGA_ROOT="\$\{?(\w+))'
+                        r'|(?P<script>(?:^|(?<=[\s;(]))"\$\{?(\w+)\}?/(?:corpus-yoga|src/[^"]*\.sh)")')
+    found = []
+    for number, line in enumerate(source.splitlines(), 1):
+        if line.lstrip().startswith(('#', 'source ', '. ', '[[ ', 'if [[ ')) and 'git -C' not in line:
+            continue
+        for match in starts.finditer(line):
+            kind = str(match.lastgroup)
+            tree = next(name for name in match.groups()[1::2] if name)
+            before = re.split(r'\$\(|<\(|&&|\|\||;|\|', line[:match.start()])[-1]
+            if tree in own or 'in_tree ' in before or before.count('"') % 2:
+                continue
+            found.append((number, f'{"writes CORPUS_YOGA_ROOT" if kind == "root" else "starts a run"} in {tree}'))
+    return found
+
+
+@check(tier='code', on='TREE', says=('structure.another_tree_is_handed_its_root',))
+def check_another_tree(run) -> None:
+    """A run started in a tree other than the starter's is handed that tree's root and none of the
+    starter's git environment, through one function in python and one in shell (issues/1232): each
+    call site that starts git or a corpus-yoga script in another tree without it is named. Both are
+    held over a planted git environment, and the reading over planted call sites of each kind."""
+    import tempfile
+    kept = {name: os.environ.get(name) for name in ('GIT_DIR', 'GIT_INDEX_FILE')}
+    shell_face, python_face = SRC / 'main' / 'another_tree.sh', SRC / 'main' / 'another_tree.py'
+    said = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        tree = Path(scratch).resolve()
+        probe = ['bash', '-c', 'echo "$CORPUS_YOGA_ROOT ${!GIT_@}"']
+        os.environ.update({'GIT_DIR': '/planted', 'GIT_INDEX_FILE': '/planted/index'})
+        try:
+            if python_face.is_file():
+                import another_tree
+                said['python'] = subprocess.run(probe, capture_output=True, text=True, env=another_tree.environment(tree)).stdout.strip()
+            if shell_face.is_file():
+                said['shell'] = subprocess.run(['bash', '-c', 'source "$1"; in_tree "$2" "${@:3}"', '_', str(shell_face), str(tree), *probe],
+                                               capture_output=True, text=True).stdout.strip()
+        finally:
+            for name, value in kept.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+        want = {'python': str(tree), 'shell': str(tree)}
+    run('structure: a run started in another tree is handed its root and no git environment, in python and the shell alike', said == want,
+        None if said == want else f'handed {said}, where {want}', check='structure.another_tree_is_handed_its_root')
+
+    planted = {'python': (_python_starts, {
+        "subprocess.run(['git', '-C', str(room), 'add', 'f'])": 1, "subprocess.run(['git', '-C', str(REPO_ROOT), 'add', 'f'])": 0,
+        "subprocess.run(['git', 'init', str(room)], env=environment(room))": 0, "subprocess.run([str(script)], cwd=room, env=os.environ)": 1,
+        "env = environment(room)\nsubprocess.run([str(script)], cwd=room, env=env)": 0, "env = {**os.environ, 'CORPUS_YOGA_ROOT': str(room)}": 1}),
+        'shell': (_shell_starts, {
+            'enact git -C "$wt" add f': 1, 'in_tree "$wt" enact git -C "$wt" add f': 0, 'git -C "$REPO_DIR" add f': 0,
+            '(cd "$wt" && send enact push)': 1, 'here="$(cd "$wt" && pwd)"': 0, 'CORPUS_YOGA_ROOT="$wt" run': 1, '"$wt/src/test/dev/run.sh" --settle': 1,
+            'in_tree "$wt" labour "$wt/corpus-yoga" test': 0, 'top="$(git rev-parse --show-toplevel)"\nexport CORPUS_YOGA_ROOT="$top"': 0})}
+    misread = [f'{language}: {source!r} read as {len(reads(source))} site(s), not {count}'
+               for language, (reads, sources) in planted.items() for source, count in sources.items() if len(reads(source)) != count]
+    run('structure: the reading of call sites tells each planted one that hands nothing', not misread, '; '.join(misread) or None,
+        check='structure.another_tree_is_handed_its_root')
+
+    sites = []
+    faces = {shell_face, python_face}
+    shells = [*SRC.rglob('*.sh'), *(REPO_ROOT / 'rsc').rglob('*.sh')]
+    for reads, paths in ((_python_starts, SRC.rglob('*.py')), (_shell_starts, shells)):
+        for path in sorted(paths):
+            if path not in faces and 'gen' not in path.relative_to(REPO_ROOT).parts[:2]:
+                sites += [f'{path.relative_to(REPO_ROOT)}:{line} {what}' for line, what in reads(path.read_text())]
+    run('structure: every run started in another tree goes through src/main/another_tree', not sites,
+        None if not sites else f'{len(sites)} call site(s) hand it nothing: ' + '; '.join(sites), check='structure.another_tree_is_handed_its_root')

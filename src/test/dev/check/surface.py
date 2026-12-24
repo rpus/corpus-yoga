@@ -17,6 +17,7 @@ from gate import (
     SRC,
     check,
 )
+import another_tree
 from member import is_member
 from member import members
 from send import SWITCH as SEND_SWITCH
@@ -1239,9 +1240,9 @@ def check_gate_logs(run) -> None:
     import gate
     reached: object = 'gate has no planted_environment'
     if hasattr(gate, 'planted_environment'):
-        bare = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
         with tempfile.TemporaryDirectory() as scratch:
             sentinel, planted_repo = Path(scratch) / 'sentinel', Path(scratch) / 'planted'
+            bare = another_tree.environment(planted_repo)
             for repo in (sentinel, planted_repo):
                 subprocess.run(['git', 'init', '-q', str(repo)], check=True, env=bare)
             (planted_repo / 'file').write_text('planted\n')
@@ -1249,7 +1250,7 @@ def check_gate_logs(run) -> None:
             kept = {name: os.environ.get(name) for name in hooked}
             os.environ.update(hooked)
             try:
-                subprocess.run(['git', '-C', str(planted_repo), 'add', 'file'], env=gate.planted_environment(), capture_output=True)
+                subprocess.run(['git', '-C', str(planted_repo), 'add', 'file'], env=gate.planted_environment(planted_repo), capture_output=True)
             finally:
                 for name, value in kept.items():
                     if value is None:

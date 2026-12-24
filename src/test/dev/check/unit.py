@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+import another_tree
 from gate import (
     REPO_ROOT,
     SRC,
@@ -782,7 +783,7 @@ def check_effective_acts(run) -> None:
         def ran(*flags: str) -> subprocess.CompletedProcess:
             if not script.is_file():
                 return subprocess.CompletedProcess([str(script)], 127, '', 'rsc/migration/1063.sh is absent')
-            return subprocess.run([str(script), *flags], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
+            return subprocess.run([str(script), *flags], capture_output=True, text=True, env=another_tree.environment(checkout), timeout=60)
         bare, applied, again = ran(), ran('--apply'), ran()
         stripped = (bare.returncode == 0 and len(bare.stdout.splitlines()) == 1 and applied.returncode == 0 and again.stdout == ''
                     and index.read_text() == '- [mine](mine.md)\n- [theirs](theirs.md)\n')
@@ -831,7 +832,7 @@ def check_bytecode(run) -> None:
         def ran(*flags: str) -> subprocess.CompletedProcess:
             if not script.is_file():
                 return subprocess.CompletedProcess([str(script)], 127, '', 'rsc/migration/1052.sh is absent')
-            return subprocess.run([str(script), *flags], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
+            return subprocess.run([str(script), *flags], capture_output=True, text=True, env=another_tree.environment(checkout), timeout=60)
         bare, applied, again = ran(), ran('--apply'), ran()
         left = sorted(p.relative_to(checkout).as_posix() for p in (checkout / 'src').rglob('*'))
         cleared = (bare.returncode == 0 and len(bare.stdout.splitlines()) == 6 and applied.returncode == 0 and again.stdout == ''
@@ -1001,7 +1002,7 @@ def check_sweep(run) -> None:
         def ran(*flags: str) -> subprocess.CompletedProcess:
             if not script.is_file():
                 return subprocess.CompletedProcess([str(script)], 127, '', 'rsc/migration/1069.sh is absent')
-            return subprocess.run([str(script), *flags], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
+            return subprocess.run([str(script), *flags], capture_output=True, text=True, env=another_tree.environment(checkout), timeout=60)
         bare, applied, again = ran(), ran('--apply'), ran()
         stands = sorted(p.name for p in new.iterdir()) if new.is_dir() else []
         moved_bodies = (bare.returncode == 0 and len(bare.stdout.splitlines()) == 2 and applied.returncode == 0 and again.stdout == ''
@@ -1161,7 +1162,7 @@ def check_migration_leaves_the_cache(run) -> None:
                 called = ' '.join(argument.format(path=path) for argument in arguments)
                 script.write_text(f'#!/usr/bin/env bash\nset -euo pipefail\nsource "${{BASH_SOURCE[0]%/*}}/step.sh"\n{step} {called}\n')
                 script.chmod(0o755)
-                got = subprocess.run([str(script), '--apply'], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
+                got = subprocess.run([str(script), '--apply'], capture_output=True, text=True, env=another_tree.environment(checkout), timeout=60)
                 if got.returncode == 0 or 'FAIL' not in got.stderr or not (checkout / path / 'held').is_file():
                     wrong.append(f'{step} {called}: exit {got.returncode}, said {(got.stdout + got.stderr).strip()!r}')
     run('migration: every step rsc/migration/step.sh declares refuses a path under a cache, and leaves it standing', not wrong,
@@ -1249,7 +1250,7 @@ def check_migration_idempotent(run) -> None:
         for path, text in planted.items():
             Path(path).parent.mkdir(parents=True, exist_ok=True)
             Path(path).write_text(text)
-        env = {**os.environ, 'HOME': str(home), 'CORPUS_YOGA_ROOT': str(checkout)}
+        env = another_tree.environment(checkout, HOME=str(home))
         def state() -> dict[str, str]:
             return {p.relative_to(root).as_posix(): ('-> ' + os.readlink(p)) if p.is_symlink() else p.read_text() if p.is_file() else '/'
                     for p in sorted(root.rglob('*')) if 'rsc' not in p.relative_to(root).parts}
@@ -1318,7 +1319,7 @@ def check_agent_memory_disposed(run) -> None:
         def ran(*flags: str) -> subprocess.CompletedProcess:
             if not script.is_file():
                 return subprocess.CompletedProcess([str(script)], 127, '', 'rsc/migration/1090.sh is absent')
-            return subprocess.run([str(script), *flags], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
+            return subprocess.run([str(script), *flags], capture_output=True, text=True, env=another_tree.environment(checkout), timeout=60)
         bare, applied, again = ran(), ran('--apply'), ran()
         left = sorted(p.relative_to(checkout).as_posix() for p in checkout.rglob('memory') if p.is_dir())
         sessions = sorted(p.relative_to(checkout).as_posix() for p in checkout.rglob('*.jsonl'))
@@ -1427,7 +1428,7 @@ def check_roots_migration(run) -> None:
         def ran(*flags: str) -> subprocess.CompletedProcess:
             if not script.is_file():
                 return subprocess.CompletedProcess([str(script)], 127, '', 'rsc/migration/1170.sh is absent')
-            return subprocess.run([str(script), *flags], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
+            return subprocess.run([str(script), *flags], capture_output=True, text=True, env=another_tree.environment(checkout), timeout=60)
         bare, applied, again = ran(), ran('--apply'), ran()
         left = sorted(p.relative_to(checkout).as_posix() for p in checkout.rglob('*')
                       if p.is_file() and p.relative_to(checkout).parts[0] != 'rsc')
@@ -1478,7 +1479,7 @@ def check_stage_migration(run) -> None:
         def ran(*flags: str) -> subprocess.CompletedProcess:
             if not script.is_file():
                 return subprocess.CompletedProcess([str(script)], 127, '', 'rsc/migration/1171.sh is absent')
-            return subprocess.run([str(script), *flags], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
+            return subprocess.run([str(script), *flags], capture_output=True, text=True, env=another_tree.environment(checkout), timeout=60)
         bare, applied, again = ran(), ran('--apply'), ran()
         if (checkout / 'stage' / 'dev' / 'input').is_dir():
             (checkout / 'stage' / 'dev' / 'input').chmod(stat.S_IRWXU)
@@ -1524,7 +1525,7 @@ def check_stage_layout_migration(run) -> None:
         def ran(*flags: str) -> subprocess.CompletedProcess:
             if not script.is_file():
                 return subprocess.CompletedProcess([str(script)], 127, '', 'rsc/migration/1163.sh is absent')
-            return subprocess.run([str(script), *flags], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
+            return subprocess.run([str(script), *flags], capture_output=True, text=True, env=another_tree.environment(checkout), timeout=60)
         bare, applied, again = ran(), ran('--apply'), ran()
         left = sorted(p.relative_to(checkout).as_posix() for p in checkout.rglob('*')
                       if (p.is_file() or p.is_symlink() or not any(p.iterdir())) and p.relative_to(checkout).parts[0] != 'rsc')
@@ -1564,7 +1565,7 @@ def check_indexing_judgement_migration(run) -> None:
         def ran(*flags: str) -> subprocess.CompletedProcess:
             if not script.is_file():
                 return subprocess.CompletedProcess([str(script)], 127, '', 'rsc/migration/1189.sh is absent')
-            return subprocess.run([str(script), *flags], capture_output=True, text=True, env={**os.environ, 'CORPUS_YOGA_ROOT': str(checkout)}, timeout=60)
+            return subprocess.run([str(script), *flags], capture_output=True, text=True, env=another_tree.environment(checkout), timeout=60)
         bare, applied, again = ran(), ran('--apply'), ran()
         left = sorted(p.relative_to(checkout).as_posix() for p in checkout.rglob('*') if p.is_file() and p.relative_to(checkout).parts[0] != 'rsc')
         counted = bare.stdout.count(' - 1 line(s), 8 bytes') == 2

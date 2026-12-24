@@ -119,7 +119,7 @@ def check_site_reads_rpus_co(run) -> None:
         root = Path(scratch)
         # the remote is a local directory, so nothing leaves the machine; the clone's sends are
         # publish's, run against a planted origin
-        environment = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/site/sync.json')})
+        environment = planted_environment(REPO_ROOT, **{tier.DECLARATION: send.dispatched('src/main/cli/site/sync.json')})
         environment.pop('CORPUS_YOGA_NO_SEND', None)
         def git(*words, cwd=root):
             subprocess.run(['git', *words], cwd=cwd, env=environment, check=True, capture_output=True)
@@ -147,7 +147,7 @@ def check_site_reads_rpus_co(run) -> None:
         (tree / 'page.html').write_text('two')
         def said(function, *arguments):
             script = (f'REPO_DIR={str(REPO_ROOT)!r}; source "$REPO_DIR/src/main/tier.sh"; source "$REPO_DIR/src/main/report.sh"; source "$REPO_DIR/src/main/send.sh"; '
-                      f'source "$REPO_DIR/src/main/enact.sh"; source "$REPO_DIR/src/main/cli/site/landing.sh"; {function} "$@"')
+                      f'source "$REPO_DIR/src/main/enact.sh"; source "$REPO_DIR/src/main/another_tree.sh"; source "$REPO_DIR/src/main/cli/site/landing.sh"; {function} "$@"')
             done = subprocess.run(['bash', '-c', script, 'landing', *map(str, arguments)], env=environment, capture_output=True, text=True)
             return done.returncode, [line.split('\t') for line in done.stdout.splitlines() if line]
         _, landed = said('landing', root / 'behind', tree)
