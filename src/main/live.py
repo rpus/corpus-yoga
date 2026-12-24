@@ -52,7 +52,7 @@ class Ahead:
         if self.state in ('new', 'grown', 'diverged'):
             selection = corpus.selection_of('agent', self.provider, self.kind)
             key = f'{registry.MOUNT_ROOT.relative_to(registry.REPO).as_posix()}/{selection}' if selection else f'{self.provider} {self.kind}'
-            staged_by = facts.Would(spell.line('agent', 'capture', provider=self.provider), {key: 1})
+            staged_by = facts.Would(spell.line('agent', 'capture', provider=self.provider), facts.on_path(key, 1) if selection else facts.on(key, facts.ROOM, 1))
         then = {'diverged': facts.phrase('a capture of it would be refused at promotion; the reader reconciles the two'),
                 'behind': facts.phrase('the {tier} copy holds more than the live store does', tier=self.tier)}.get(self.state)
         return {'state': self.state, 'live': self.live, self.tier: self.copy or None,
@@ -173,7 +173,7 @@ def ahead() -> tuple[list[Ahead], list[str]]:
 def ahead_facts(rows: list[Ahead], absent: list[str]) -> tuple[dict[str, Ahead | AbsentMount], int, int]:
     """The reading as facts: the absent mounts, by path, then each live thing that is not
     level with its copy, by what it is called; returns (the items, ahead, level)."""
-    items: dict[str, Ahead | AbsentMount] = {m: AbsentMount(act=facts.Would(spell.line('agent', 'mount'), {m: 1})) for m in absent}
+    items: dict[str, Ahead | AbsentMount] = {m: AbsentMount(act=facts.Would(spell.line('agent', 'mount'), facts.on('absent mounts', facts.HERE, [m]))) for m in absent}
     items.update({r.key: r for r in rows if r.state != 'level'})
     found = sum(1 for r in rows if r.state in ('new', 'grown', 'changed', 'diverged'))
     return items, found, sum(1 for r in rows if r.state == 'level')

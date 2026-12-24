@@ -228,7 +228,7 @@ def list_agents() -> Census:
             if live is not None and live.is_dir():
                 absent[mount_path.relative_to(REPO).as_posix()] = Mount(
                     facts.phrase('absent - no local {provider} rows', provider=provider),
-                    facts.Would(spell.line('agent', 'mount'), {mount_path.relative_to(REPO).as_posix(): 1}))
+                    facts.Would(spell.line('agent', 'mount'), facts.on('absent mounts', facts.HERE, [mount_path.relative_to(REPO).as_posix()])))
             else:   # mount links only a live store this machine holds, so it is no act here
                 absent[mount_path.relative_to(REPO).as_posix()] = Mount(
                     facts.phrase('absent - this machine holds no {provider} live store', provider=provider))
@@ -287,7 +287,7 @@ def summary(log: transport.Log, bundle: Path) -> dict:
 def pull_act(machine: str, log: transport.Log) -> facts.Would | None:
     """The pull from a peer, of what its dry run would write (issues/1064): none where it
     would write nothing."""
-    return facts.would(spell.line('agent', 'pull', **{'from': machine, 'all': True}), {machine: len(log.by.get(log.key('wrote'), {}))})
+    return facts.would(spell.line('agent', 'pull', **{'from': machine, 'all': True}), facts.on(f'files from {machine}', facts.ROOM, len(log.by.get(log.key('wrote'), {}))))
 
 
 def peers() -> dict[str, Peer | str] | str:

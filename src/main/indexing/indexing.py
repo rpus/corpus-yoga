@@ -388,7 +388,7 @@ def status(markdown_root: Path) -> Indexing:
         out.index = Index(facts.phrase('current - built from the capture in use and the corpus as they stand'))
     else:
         out.index = Index(facts.phrase('stale - the capture in use or the corpus moved since it was built'),
-                          facts.Would(spell.line('indexing', 'build'), {INDEXED_FILE.relative_to(REPO).as_posix() if INDEXED_FILE.is_relative_to(REPO) else str(INDEXED_FILE): 1}))
+                          facts.Would(spell.line('indexing', 'build'), facts.on('indexes', facts.SHARED, [INDEXED_FILE.relative_to(REPO).as_posix() if INDEXED_FILE.is_relative_to(REPO) else str(INDEXED_FILE)])))
     return out
 
 
@@ -434,7 +434,7 @@ def captures() -> Captures:
         n = conversation_count()
         if n > 0:
             # always offered, paid: a capture is a fresh, non-deterministic reading of every title
-            out.corpus = Currency(n, rows[CATEGORIES_FILE.name] or 0, facts.Would(spell.line('indexing', 'capture'), {'data/output/markdown': n}))
+            out.corpus = Currency(n, rows[CATEGORIES_FILE.name] or 0, facts.Would(spell.line('indexing', 'capture'), facts.on_path('data/output/markdown', n)))
     names = {d.name for d in held}
     staged = [d for d in held_captures(tier.STAGE_INPUT) if d.name not in names]
     if staged:

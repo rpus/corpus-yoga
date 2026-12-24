@@ -1277,9 +1277,9 @@ def stage_orphans() -> dict[str, 'Orphan']:
     if spent(units(STAGED)):
         at = tier.STAGE.relative_to(REPO).as_posix() if tier.STAGE.is_relative_to(REPO) else str(tier.STAGE)
         return {at: Orphan(human(size_of(tier.STAGE)), facts.phrase('no unit is staged - its input, output, cache, logs and rehearsal record serve none'),
-                           facts.Would(spell.line('stage', 'clean'), {at: 1}))}
+                           facts.Would(spell.line('stage', 'clean'), facts.on('spent stages', facts.HERE, [at])))}
     return {named(e): Orphan(human(size_of(e)), facts.phrase('nothing reads it'),
-                             facts.Would(spell.line('stage', 'clean'), {named(e): 1}))
+                             facts.Would(spell.line('stage', 'clean'), facts.on('orphans', facts.HERE, [named(e)])))
             for e in orphans()}
 
 
@@ -1388,17 +1388,17 @@ def acts_on_staged(rows: list[Judged], elsewhere: str | None | bool = True) -> l
     for row in rows:
         kind = kind_of(row.unit, INPUT_STAGED)
         if row.state == 'unjudged':
-            acts.append(facts.Would(spell.line('pipeline', 'run', stage_rehearsal=True), {kind: {NOT_JUDGED[row.judgement]: 1}}))
+            acts.append(facts.Would(spell.line('pipeline', 'run', stage_rehearsal=True), facts.on_path(kind, {NOT_JUDGED[row.judgement]: 1})))
         elif elsewhere and row.judgement in JUDGED:
-            acts.append(facts.Would(spell.line('pipeline', 'run', stage_rehearsal=True), {kind: {facts.phrase('judged at {commit}', commit=elsewhere): 1}}))
+            acts.append(facts.Would(spell.line('pipeline', 'run', stage_rehearsal=True), facts.on_path(kind, {facts.phrase('judged at {commit}', commit=elsewhere): 1})))
         if row.state in ('promotable', 're-rendered') and (noun := noun_of(row.unit)) is not None:
-            acts.append(facts.Would(spell.line(noun, 'promote', all=True) if spell.takes(noun, 'promote', 'all') else spell.line(noun, 'promote'), {kind: {row.state: 1}}))
+            acts.append(facts.Would(spell.line(noun, 'promote', all=True) if spell.takes(noun, 'promote', 'all') else spell.line(noun, 'promote'), facts.on_path(kind, {row.state: 1})))
             if noun in pipelines():       # a pipeline's unit: the one command that promotes every pipeline's, beside its noun's (issues/1203)
-                acts.append(facts.Would(spell.line('stage', 'promote'), {kind: {row.state: 1}}))
+                acts.append(facts.Would(spell.line('stage', 'promote'), facts.on_path(kind, {row.state: 1})))
         if row.state == 'incomplete' and (again := recapture_of(row.unit)):
-            acts.append(facts.Would(again, {kind: 1}))
+            acts.append(facts.Would(again, facts.on_path(kind, 1)))
         if row.state in ('held already', 'incomplete'):
-            acts.append(facts.Would(spell.line('stage', 'clean'), {kind: {JANITOR_KINDS['duplicate' if row.state == 'held already' else 'incomplete unit']: 1}}))
+            acts.append(facts.Would(spell.line('stage', 'clean'), facts.on_path(kind, {JANITOR_KINDS['duplicate' if row.state == 'held already' else 'incomplete unit']: 1})))
     return acts
 
 
@@ -1629,7 +1629,7 @@ class HeldTwice:
         return {'kind': d.unit.kind, 'size': self.size,
                 HOW[d.how]: d.holder.address,
                 'holder size': self.holder_size, 'by': d.by,
-                'act': facts.Would(spell.line('store', 'clean'), {kind_of(d.unit, INPUT_HELD): 1})}
+                'act': facts.Would(spell.line('store', 'clean'), facts.on_path(kind_of(d.unit, INPUT_HELD), 1))}
 
 
 @dataclass
@@ -1670,13 +1670,13 @@ def store_facts(live: frozenset[Path] = frozenset()) -> tuple[StoreStatus, int, 
                                                    facts.phrase('no pipeline selects it and no capturing noun writes there'))
     twice = held_twice(HELD, live)
     extra = {rel.as_posix(): Surplus(human(size_of(HELD / rel)), f'{unit.path.name}.json',
-                                     facts.Would(spell.line('store', 'clean'), {kind_of(unit, INPUT_HELD): 1}))
+                                     facts.Would(spell.line('store', 'clean'), facts.on_path(kind_of(unit, INPUT_HELD), 1)))
              for unit, rel in surplus(HELD)}
     return StoreStatus(
         Held(human(size_of(HELD)), sum(len(u.files) for u in held), len(held)),
         held=dict(sorted(kinds.items())), stray=stray, surplus=extra,
         orphaned_shadows={d.relative_to(REPO).as_posix(): Orphan(human(size_of(d)), facts.phrase('the store holds no unit it derives from'),
-                                                                 facts.Would(spell.line('store', 'clean'), {'/'.join(d.relative_to(REPO).as_posix().split('/')[:3]): 1}))
+                                                                 facts.Would(spell.line('store', 'clean'), facts.on_path('/'.join(d.relative_to(REPO).as_posix().split('/')[:3]), 1)))
                           for d in orphaned_shadows()},
         duplicates={d.unit.address.as_posix(): HeldTwice(d, human(size_of(HELD / d.unit.path)), human(size_of(HELD / d.holder.path)))
                     for d in twice},
@@ -1717,7 +1717,7 @@ def deposits_facts(noun: str) -> Deposits:
                 out.staged[unit.address.name] = Deposit(standing=facts.phrase('complete'))
                 continue
             out.staged[unit.address.name] = Deposit(standing=facts.phrase('incomplete - missing {missing}', missing=', '.join(unit.missing)),
-                                                    act=facts.Would(spell.line('stage', 'clean'), {f'{INPUT_STAGED}/{unit.address.as_posix()}': 1}))
+                                                    act=facts.Would(spell.line('stage', 'clean'), facts.on(JANITOR_KINDS['incomplete unit'], facts.HERE, [f'{INPUT_STAGED}/{unit.address.as_posix()}'])))
     return out
 
 

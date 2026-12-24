@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from gate import (
+    acts_by_thing,
+    over,
     GATE_FILES,
     CLI,
     PLAIN_PHRASE_REMEDY,
@@ -1163,15 +1165,50 @@ def check_acts_said_once(run) -> None:
         rest: list
         now: object = None
     one, other = 'logs/site/one', 'logs/site/other'
-    body = Body({'a': {'act': would('corpus-yoga logs clean', {one: 1})}},
-                [{'act': would('corpus-yoga logs clean', {other: 1})}, {'b': {'act': would('corpus-yoga logs clean', {one: 1})}}],
+    body = Body({'a': {'act': would('corpus-yoga logs clean', over(one, 1))}},
+                [{'act': would('corpus-yoga logs clean', over(other, 1))}, {'b': {'act': would('corpus-yoga logs clean', over(one, 1))}}],
                 {'corpus-yoga logs clean': {'would remove': {'logs/site/elsewhere': 1}}})
-    gathered = now_of(body)
-    said = facts.plain({'orphan': 'a fact', 'act': would('corpus-yoga logs clean', {one: 1}), 'only acts': {'act': would('corpus-yoga logs clean', {one: 1})}})
+    gathered = acts_by_thing(now_of(body))
+    said = facts.plain({'orphan': 'a fact', 'act': would('corpus-yoga logs clean', over(one, 1)), 'only acts': {'act': would('corpus-yoga logs clean', over(one, 1))}})
     want = {'MAY': {'corpus-yoga logs clean': {'would remove': {one: 2, other: 1}}}}
     same = gathered == want and said == {'orphan': 'a fact'}
     run("status: a noun's now: is every act its body names, gathered", same,
         None if same else f'gathered {gathered!r} and said {said!r}', check='status.now_is_gathered_from_the_body')
+
+
+@check(tier='code', on=['src/main/facts.py', 'src/main/cli/forge/status.py'], says=('facts.an_offer_says_kind_and_place', 'forge.clean_says_where_each_kind_stands'))
+def check_offer_says_kind_and_place(run) -> None:
+    """An act a status offers says, of what it would act on, the kind and where it stands, as groups
+    (issues/1242): a group holds a count, or its things by name in a list, so that no thing is ever
+    counted 1; an act over anything but a group is refused where it is built, and the names two
+    acts give one group are listed together, each once. And corpus-yoga forge, over planted rows, offers its
+    clean over each of the three kinds it removes, saying which stand on the forge."""
+    import facts
+    on, would = getattr(facts, 'on', None), facts.Would
+    line = 'corpus-yoga logs clean'
+    if on is None:
+        why = 'src/main/facts.py builds an offer over any mapping, its kinds and places unsaid'
+    else:
+        try:
+            would(line, {'one': 1})   # pyright: ignore[reportArgumentType]
+            why = 'an act was built over a thing counted 1, its kind and place unsaid'
+        except AssertionError:
+            gathered = facts.now_of([would(line, on('orphans', 'here', ['one', 'two'])), would(line, on('orphans', 'here', ['two', 'three'])), would(line, on('spent stages', 'there', 2))])
+            want = {'MAY': {line: {'would remove': {'orphans (here)': ['one', 'two', 'three'], 'spent stages (there)': 2}}}}
+            why = None if gathered == want else f'gathered {gathered}, where {want}'
+    run('status: an offer says the kind and place of what it acts on, and counts groups alone', why is None, why, check='facts.an_offer_says_kind_and_place')
+    rows = [('refs', 'STALE', 'origin/issue-1', 'the forge no longer has this branch'), ('refs', 'STALE', 'origin/issue-2', 'the forge no longer has this branch'),
+            ('branches', 'SERVER_DELETABLE', 'issue-3', 'its PR closed unmerged'), ('branches', 'DELETABLE', 'issue-4', 'main holds its work')]
+    ran = subprocess.run([str(SRC / 'run_python_script.sh'), str(CLI / 'forge' / 'status.py')], input=''.join('\t'.join(row) + '\n' for row in rows),
+                         capture_output=True, text=True, cwd=REPO_ROOT, timeout=120)
+    try:
+        cleaning = facts.load(ran.stdout)['now']['MAY']['corpus-yoga forge clean']['would remove']
+    except (ValueError, KeyError, TypeError) as error:
+        cleaning = f'{type(error).__name__} {error} - {(ran.stderr or ran.stdout).strip()[-200:]}'
+    want = {'stale remote-tracking refs (this checkout)': ['origin/issue-1', 'origin/issue-2'], 'server branches of closed-unmerged PRs (on GitHub)': ['issue-3'],
+            'local branches whose work is held elsewhere (this checkout)': ['issue-4']}
+    run('forge: its clean is offered over each kind it removes, and where each stands', cleaning == want,
+        None if cleaning == want else f'it would remove {cleaning}, where {want}', check='forge.clean_says_where_each_kind_stands')
 
 
 @check(tier='code', says=('verbs.status_is_the_dry_run',), on=['src/main/cli'])

@@ -199,7 +199,7 @@ def brief() -> Brief | None:
         absent = [k for k in named if not held(k[1], k[2])]
         captures = {'/'.join(k): _capture(*k) for k in absent}
         out.providers[provider] = Named(len(named), len(named) - len(absent), {
-            session: facts.Would(capture, {session: 1}) if capture.startswith('corpus-yoga ') else capture
+            session: facts.Would(capture, facts.on('sessions', facts.ROOM, [session])) if capture.startswith('corpus-yoga ') else capture
             for session, capture in captures.items()} or None)
     return out
 

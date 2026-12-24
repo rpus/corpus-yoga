@@ -56,7 +56,7 @@ def book_index() -> BookIndex | None:
     if held is not None and INDEX_MD.is_file() and INDEX_MD.read_text() == index_markdown(held):
         return BookIndex(facts.phrase('current - written from the index'))
     return BookIndex(facts.phrase('stale - the index moved since it was written'),
-                     facts.Would(spell.line('server', 'build'), {'data/output/markdown/index.md': 1}))
+                     facts.Would(spell.line('server', 'build'), facts.on('book indexes', facts.SHARED, ['data/output/markdown/index.md'])))
 
 
 @dataclass
@@ -70,9 +70,9 @@ def daemon_act(running: bool, index: BookIndex | None) -> facts.Would | None:
     is down and the book index is current, as site sync waits on site build (issues/1125); none
     otherwise, the index's own line saying what it waits on."""
     if running:
-        return facts.Would(spell.line('server', 'stop'), {'serve_markdown daemon': 1})
+        return facts.Would(spell.line('server', 'stop'), facts.on('daemons', facts.ROOM, ['serve_markdown daemon']))
     if index is not None and index.act is None and index.standing == facts.phrase('current - written from the index'):
-        return facts.Would(spell.line('server', 'start', daemon=True), {'data/output/markdown': 1})
+        return facts.Would(spell.line('server', 'start', daemon=True), facts.on('markdown trees', facts.SHARED, ['data/output/markdown']))
     return None
 
 
@@ -91,7 +91,7 @@ def main() -> int:
     out = Status(Server(facts.phrase('running (pid {pid})', pid=found[0]) if found else facts.phrase('not running'), render_assets=Assets(
         facts.phrase('{got}/{total} in ext/lib/serve_markdown', got=len(wanted) - len(missing), total=len(wanted)), versions or None,
         (facts.phrase('all of them') if len(missing) == len(wanted) else missing) or None,
-        facts.would(spell.line('server', 'ensure-assets'), {'ext/lib/serve_markdown': len(missing)}))))
+        facts.would(spell.line('server', 'ensure-assets'), facts.on_path('ext/lib/serve_markdown', len(missing))))))
     out.server.index = book_index()
     out.server.act = daemon_act(bool(found), out.server.index)
     out.now = facts.now_of(out) or facts.phrase('none - nothing to do')

@@ -50,7 +50,7 @@ def owed_runs() -> dict[str, facts.Would]:
     for name, declared in frontier.pipelines():
         owed = validation_audit.owed_by_selection(name, declared)
         if owed:
-            out[name] = facts.Would(spell.line('pipeline', 'run', name), owed)
+            out[name] = facts.Would(spell.line('pipeline', 'run', name), facts.on_paths(owed))
     return out
 
 
@@ -67,7 +67,7 @@ def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | None:
     store, markdown = memories.stores()
     if (unrendered := memories.unrendered(store, markdown)):
         due[markdown.relative_to(tier.DATA_ROOT).as_posix()] = unrendered
-    return facts.Would(spell.line('pipeline', 'collate'), due) if due else None
+    return facts.Would(spell.line('pipeline', 'collate'), facts.on_paths(due)) if due else None
 
 
 def steps_of(name: str) -> list[str]:
