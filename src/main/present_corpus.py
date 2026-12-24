@@ -39,6 +39,8 @@ from datetime import datetime
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import facts
+import page_build  # what the page says it was built from (issues/1240)
+from page_declaration import corpus_declarations
 from markdown_projection import corpus_index, turn_seq  # the format authority owns the parsers
 from page_declaration import declared_of, turn_instants  # the one reading of what a conversation declares and when its turns were (issues/1000, issues/1007)
 from word_freq_literal import words_from, filtered, tables  # one tokenizer for both presenters
@@ -216,6 +218,7 @@ def main() -> int:
     html.write_text(re.sub(r'<title>.*?</title>',
                            f'<title>{title}</title>\n  <meta name="corpus-yoga-built-from" content="{built_from(index_file, categories_file)}">',
                            html.read_text(), count=1))
+    build = page_build.building(page_build.store_state(corpus_declarations(md_root), built_from(index_file, categories_file)))
     # The page declares the inputs it was rendered from (issues/494): the corpus it folds
     # (the title) and the paid layer's coverage - so a render over lagging captures
     # reads as exactly what it is, anchored, never laundered.
@@ -232,13 +235,18 @@ def main() -> int:
     # data tables (self-contained, inlined above) stay behind in the cache workshop.
     page_out.mkdir(parents=True, exist_ok=True)
     page = page_out / 'index.html'
-    if page.exists() and page.read_bytes() == html.read_bytes():
+    # the build standing is kept, its own room and instant with it, where this store and this code
+    # would make it again
+    standing = page.read_text() if page.exists() else ''
+    held = page_build.stated(standing)
+    if held is not None and held.store == build.store and page_build.code_moved(held) is None and page_build.unstated(standing) == html.read_text():
         # content-keyed (issues/494): current inputs mean no write, and a quiet run stays quiet
         html.unlink()
         facts.report(None, facts.act('site', 'build') + ': DONE - ' + (
             facts.phrase('{placed} page(s) placed; index.html already current', placed=args.placed) if args.placed
             else facts.phrase('no effect; data/output/site/ already holds rsc/site/ and the corpus page as built')))
         return 0
+    html.write_text(page_build.state(html.read_text(), build))
     page.unlink(missing_ok=True)
     shutil.move(str(html), str(page))
     print(f'  title: {title}')

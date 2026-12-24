@@ -869,8 +869,8 @@ rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,100,history,src/main/mcp/gener
 rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,106,history,rsc/schema/mcp/mcpMessage,N,"`rsc/schema/mcp/mcpMessage/`, the layout by writer that moved the family beside"
 rsc/site/README.md,1,doc,rsc/site,Y,"# rsc/site - the rpus.co web surface, as authored"
 rsc/site/README.md,10,doc,rsc/site/corpus-yoga.html,Y,"naming the page, where a page's source has left. `rsc/site/corpus-yoga.html` is the corpus-yoga landing, served at"
-rsc/site/README.md,37,doc,src/main/compare_pages.py,Y,"(`src/main/compare_pages.py`, issues/652), since a line diff of two renders"
-rsc/site/README.md,39,doc,rsc/site,Y,"never deletes one, so a page that left rsc/site/ would stay on rpus.co unseen;"
+rsc/site/README.md,41,doc,src/main/compare_pages.py,Y,"(`src/main/compare_pages.py`, issues/652), since a line diff of two renders"
+rsc/site/README.md,43,doc,rsc/site,Y,"never deletes one, so a page that left rsc/site/ would stay on rpus.co unseen;"
 rsc/test/prepare-commit-msg-hook.sh,6,comment,src/main/stamp_signature.sh,Y,# worktree runs the worktree's own src/main/stamp_signature.sh (issues/1216). A tree that holds no
 src/declared_parser.py,121,comment,src/main/tier.py,Y,"A declared repo-relative path under the tiers in force (src/main/tier.py, issues/702): a"
 src/main/agent/claude/list_sessions.sh,6,comment,src/main/agent/claude/list_sessions.sh,Y,#   src/main/agent/claude/list_sessions.sh <store>/<machine>/<project>
@@ -1203,8 +1203,8 @@ src/main/cli/server/start.json,28,path_str,src/main/cli/server/serve_assets.txt,
 src/main/cli/site/build.json,7,path_str,rsc/site,Y,"""rsc/site"","
 src/main/cli/site/landing.sh,4,comment,src/main/cli/site/site.sh,Y,# against the clone's files as they last stood. Sourced by src/main/cli/site/site.sh after
 src/main/cli/site/landing.sh,69,comment,src/main/compare_pages.py,Y,"# removals), the corpus page in the page's own terms (src/main/compare_pages.py, issues/652),"
-src/main/cli/site/site.json,81,path_str,src/main/cli/site/site.sh,Y,"""target"": ""src/main/cli/site/site.sh"","
-src/main/cli/site/site.json,95,path_str,rsc/site,Y,"""rsc/site"","
+src/main/cli/site/site.json,91,path_str,src/main/cli/site/site.sh,Y,"""target"": ""src/main/cli/site/site.sh"","
+src/main/cli/site/site.json,105,path_str,rsc/site,Y,"""rsc/site"","
 src/main/cli/site/site.sh,12,comment,rsc/site/index.template.html,Y,"# rsc/site/index.template.html, the one file under rsc/site/ that is not a page."
 src/main/cli/site/site.sh,18,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/cli/site/site.sh,20,comment,src/main/send.sh,Y,# shellcheck source=src/main/send.sh
@@ -1214,7 +1214,8 @@ src/main/cli/site/site.sh,26,comment,src/main/report.sh,Y,# shellcheck source=sr
 src/main/cli/site/site.sh,31,comment,src/main/corpus_shape.sh,Y,# shellcheck source=src/main/corpus_shape.sh
 src/main/cli/site/site.sh,33,comment,src/main/cli/site/landing.sh,Y,# shellcheck source=src/main/cli/site/landing.sh
 src/main/cli/site/site.sh,34,call,src/main/cli/site/landing.sh,Y,"source ""$SCRIPT_DIR/landing.sh""   # what publish would land, read against rpus.co as it stands (issues/1020)"
-src/main/cli/site/status.py,127,path_str,rsc/site,Y,"site = Site('data/output/site/ (rpus.co)', 'rsc/site/', stale or standing, index,"
+src/main/cli/site/status.py,129,path_str,rsc/site,Y,"site = Site('data/output/site/ (rpus.co)', 'rsc/site/', stale or standing, index,"
+src/main/cli/site/sync.json,26,path_str,rsc/site,Y,"""rsc/site"""
 src/main/cli/status/report.py,13,comment,src/main/standing.py,Y,"(src/main/standing.py, issues/949) with the acts the rows name - every act under MAY or MUST, as"
 src/main/cli/status/satisfy.json,31,path_str,rsc/machine,Y,"""rsc/machine"","
 src/main/cli/status/satisfy.json,32,path_str,rsc/test,Y,"""rsc/test"","
@@ -1394,6 +1395,9 @@ src/main/metamodel/metamodel.py,120,path_str,rsc/metamodel/rejected.txt,Y,"['rsc
 src/main/metamodel/metamodel.py,123,path_str,rsc/metamodel/join.csv,Y,"['rsc/metamodel/join.csv', 'rsc/metamodel/metamodel.json']) for name in orphans} or 'none',"
 src/main/metamodel/metamodel.py,123,path_str,rsc/metamodel/metamodel.json,Y,"['rsc/metamodel/join.csv', 'rsc/metamodel/metamodel.json']) for name in orphans} or 'none',"
 src/main/metamodel/metamodel.py,125,path_str,rsc/metamodel/metamodel.json,Y,"['rsc/metamodel/metamodel.json']) for name, fams in sorted(gaps.items())} or 'none')"
+src/main/page_build.py,7,comment,src/main/page_declaration.py,Y,"(src/main/page_declaration.py), and the index and categories. The code is current while the files"
+src/main/page_build.py,29,path_str,src/main,Y,"CODE = ('src/main', 'rsc/site')   # the files the page is made by"
+src/main/page_build.py,29,path_str,rsc/site,Y,"CODE = ('src/main', 'rsc/site')   # the files the page is made by"
 src/main/project_markdown.py,6,comment,src/main/browser/claude/render.py,Y,src/main/browser/claude/render.py)
 src/main/project_markdown.py,9,comment,src/main/export/render.py,Y,src/main/export/render.py)
 src/main/project_markdown.py,11,comment,src/main/markdown_projection.py,Y,The markdown CLI over the shared primitives in src/main/markdown_projection.py. Markdown is
@@ -1723,10 +1727,15 @@ src/test/dev/check/site.py,98,path_str,src/main/cli/site,Y,"@check(tier='code', 
 src/test/dev/check/site.py,98,path_str,src/main/enact.sh,Y,"@check(tier='code', on=['src/main/cli/site', 'src/main/enact.sh', 'src/main/send.sh', 'src/main/report.sh'], says=("
 src/test/dev/check/site.py,98,path_str,src/main/send.sh,Y,"@check(tier='code', on=['src/main/cli/site', 'src/main/enact.sh', 'src/main/send.sh', 'src/main/report.sh'], says=("
 src/test/dev/check/site.py,98,path_str,src/main/report.sh,Y,"@check(tier='code', on=['src/main/cli/site', 'src/main/enact.sh', 'src/main/send.sh', 'src/main/report.sh'], says=("
-src/test/dev/check/site.py,185,path_str,src/main/cli/server/status.py,Y,"@check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=("
-src/test/dev/check/site.py,185,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=("
+src/test/dev/check/site.py,185,path_str,src/main/cli/site,Y,"@check(tier='code', on=['src/main/cli/site', 'src/main/page_build.py', 'src/main/present_corpus.py', 'rsc/site'], says=("
+src/test/dev/check/site.py,185,path_str,src/main/page_build.py,Y,"@check(tier='code', on=['src/main/cli/site', 'src/main/page_build.py', 'src/main/present_corpus.py', 'rsc/site'], says=("
+src/test/dev/check/site.py,185,path_str,src/main/present_corpus.py,Y,"@check(tier='code', on=['src/main/cli/site', 'src/main/page_build.py', 'src/main/present_corpus.py', 'rsc/site'], says=("
+src/test/dev/check/site.py,185,path_str,rsc/site,Y,"@check(tier='code', on=['src/main/cli/site', 'src/main/page_build.py', 'src/main/present_corpus.py', 'rsc/site'], says=("
+src/test/dev/check/site.py,265,path_str,src/main/cli/server/status.py,Y,"@check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=("
+src/test/dev/check/site.py,265,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=("
 src/test/dev/check/site.py,34,path_str,src/main/page_declaration.py,Y,"'src/main/page_declaration.py is absent: nothing declares what the page was rendered from', check='site.lag_is_read_from"
 src/test/dev/check/site.py,122,path_str,src/main/cli/site/sync.json,Y,environment = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/site/sync.json')})
+src/test/dev/check/site.py,213,path_str,src/main/cli/site/sync.json,Y,"environment = planted_environment(CORPUS_YOGA_ROOT=str(room), CORPUS_YOGA_VENV=sys.prefix, **{tier.DECLARATION: send.dis"
 src/test/dev/check/surface.py,128,comment,rsc/CALCULUS.md,Y,calculus term a row cites is defined in rsc/CALCULUS.md (the vocabulary is
 src/test/dev/check/surface.py,134,comment,src/main/cli/pipeline/pipeline.sh,Y,a declared `step` marks is invoked BY COMMAND AND VERB in the src/main/cli/pipeline/pipeline.sh run --plan
 src/test/dev/check/surface.py,1682,comment,src/main/cli/README.md,Y,The CLI's grammar (the law list in src/main/cli/README.md) and the checks that enforce
