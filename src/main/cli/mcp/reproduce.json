@@ -1,10 +1,13 @@
 {
-  "help": "reproduce the snapshot - fetch upstream at the pinned commit, run its own generator over the committed schema.ts in a node container, and diff the result against the committed schema.json - the diff if any, then one verdict",
+  "help": "reproduce the snapshot - run upstream's own generator, at the pinned commit, over the committed schema.ts in a node container with no network, and diff the result against the committed schema.json - the diff if any, then one verdict; each input the run lacks - upstream's files by commit, the node image by digest, the npm packages by lock file - is fetched once and kept, and a run that cannot fetch one says it did not run",
   "would": "would reproduce",
   "modality": "MAY",
   "args": [],
   "r": [
     "rsc/reference/mcp"
+  ],
+  "w": [
+    "cache/mcp/reproduce"
   ],
   "x": [
     "git",
@@ -15,14 +18,21 @@
       "runs": "git fetch -q --depth 1 origin",
       "refused": "fails",
       "does": [
-        "a shallow sparse fetch of what upstream's generator reads, at the pinned commit, into a temporary directory removed on exit"
+        "where the cache lacks them, a shallow sparse fetch of what upstream's generator reads, at the pinned commit"
       ]
     },
-    "generate": {
+    "image": {
+      "runs": "docker pull",
+      "refused": "fails",
+      "does": [
+        "where the cache holds no digest for it, or docker no image of that digest, pulls the node image of the version upstream's .nvmrc names"
+      ]
+    },
+    "packages": {
       "runs": "docker run --rm",
       "refused": "fails",
       "does": [
-        "pulls the node image and installs upstream's locked dependencies from the npm registry, then runs scripts/generate-schemas.ts unchanged"
+        "where the cache lacks them, installs upstream's locked dependencies from the npm registry, in the node image"
       ]
     }
   }
