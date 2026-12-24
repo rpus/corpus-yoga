@@ -198,7 +198,7 @@ def sources(name: str, facts: dict) -> list[Source]:
     """Each store a pipeline reads: one, or each a provider's capture writes where the declared
     input carries <provider> (issues/635) - each store's cache at its own input address under
     cache/pipeline/run (issues/1192). The stores are src/main/corpus.py's rows over the same declaration (issues/687)."""
-    stores = corpus.stores({name: facts})
+    stores = [s for s in corpus.stores({name: facts}) if s.judged]   # what no family judges has no run output
     alone = {s.provider for s in stores if sum(t.provider == s.provider for t in stores) == 1}   # a provider of one store is named by the provider alone
     return [Source(name if s.provider is None else f'{name}/{s.provider}' if s.provider in alone else f'{name}/{s.input.as_posix()}',
                    s, corpus.store_cache_of(s.input)) for s in stores]

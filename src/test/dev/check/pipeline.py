@@ -155,7 +155,7 @@ def check_cache_io(run) -> None:
     import corpus
     import tier
     stored = sorted((store.pipeline, corpus.store_cache_of(store.input).relative_to(tier.DATA_ROOT).as_posix())
-                    for store in corpus.stores())
+                    for store in corpus.stores() if any(g.families for g in store.globs))   # a store no family judges has no run output
     registered = sorted((r['pipeline'], r['cache_path']) for r in rows if r['pipeline'])
     run("cache_io: each store's cache is a registry row tagged with its pipeline, and each tagged row a store's cache", stored == registered,
         None if stored == registered else f'the stores cache at {stored}, where the registry says {registered}', check='cache_io.pipeline_cache_is_the_registrys')
@@ -185,8 +185,7 @@ def check_accumulate_contract(run) -> None:
     d = Path(tempfile.mkdtemp())
     try:
         def acc(stamp, content):
-            return _accumulate.accumulate(d, stamp, content,
-                                          suffix='.md', exclude={'index.md'})
+            return _accumulate.accumulate(d, stamp, content, suffix='.md')
         # A→B→A: every leg is a trajectory event, so all three deposit — the
         # return is exactly what a folder-wide content set would erase.
         cases = [
@@ -204,10 +203,16 @@ def check_accumulate_contract(run) -> None:
             ('conflict leaves deposit immutable',
                 (d / '2026-01-03T000000Z.md').read_text() == 'A'),
         ]
-        # a non-deposit sibling never enters the comparison.
-        (d / 'index.md').write_text('B')
-        cases.append(('non-deposit sibling excluded',
-                      acc('2026-01-06T000000Z', 'A') == 'unchanged'))
+        # a deposit beside, in the store a staged one is promoted into, enters the comparison as one here does.
+        def staged(stamp, content):
+            try:
+                return _accumulate.accumulate(d / 'staged', stamp, content, suffix='.md', beside=(d,))
+            except TypeError as unknown:
+                return f'no store is read beside the one written ({unknown})'
+        cases += [('a reading the store beside holds is not staged', staged('2026-01-06T000000Z', 'A') == 'unchanged'),
+                  ('a new reading is staged, the store beside untouched',
+                   staged('2026-01-07T000000Z', 'C') == 'deposited' and not (d / '2026-01-07T000000Z.md').exists()),
+                  ('a stamp the store beside holds with other content is a conflict', staged('2026-01-03T000000Z', 'Z') == 'conflict')]
         failed = [name for name, ok in cases if not ok]
         run('accumulate: the CALCULUS trajectory contract (issues/22)',
             not failed, 'cases failed: ' + '; '.join(failed) if failed else None, law='L1 L6', check='accumulate.trajectory_contract')
@@ -607,6 +612,100 @@ def check_export_run_renders(run) -> None:
            'the collate deposited no file, or not the whole rendering' if collated != projection.render(lean, frontmatter=frontmatter) else None)
     run("pipeline: the export run renders each batch's conversations at the batch's own cache address, and the collate composes them unchanged",
         why is None, why, check='pipeline.export_run_renders_each_batch')
+
+
+@check(tier='code', on=['src/main/export', 'src/main/cli/memories', 'src/main/cli/summaries', 'src/main/corpus.py', 'src/main/pipeline.schema.json', 'rsc/migration'],
+       says=('deposit.staged_as_an_input', 'deposit.output_is_remade_from_input', 'deposit.migrated_into_its_store'))
+def check_deposits_are_inputs(run) -> None:
+    """What an export alone records reaches data/input as every input does, and data/output is remade
+    from it (issues/1350). In a scratch copy of the checkout holding one export with a memory state and a
+    summary: the deposits write to the stage and nothing under data/output; once they stand in the
+    store and the export is gone, data/output deleted and rendered again holds the same files, the
+    state and the reading among them; a reading data/output holds and the store does not is left and
+    refused. And rsc/migration/1350.sh, over a room whose deposits stand under data/output, puts each
+    in its store, a second run finding nothing to do."""
+    import json
+    import shutil
+    import tempfile
+    uuid, stamp, batch = 'cccccccc-0000-4000-8000-000000000000', '2026-02-03T000000Z', 'data-2026-02-03-00-00-00-batch-0000'
+    state, reading = json.dumps({'account_uuid': 'a', 'conversations_memory': 'what was remembered'}), 'The summary, as it was read.'
+    memory, summary = Path('claude', 'chat', 'memory-state', f'{stamp}.json'), Path('claude', 'chat', 'summary-reading', uuid, f'{stamp}.md')
+    projected = f'---\nuuid: {uuid}\n---\n\n# a chat\n'
+
+    def files(root: Path) -> dict[str, str]:
+        return {f.relative_to(root).as_posix(): f.read_text() for f in sorted(root.rglob('*')) if f.is_file()} if root.is_dir() else {}
+
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        store, output, staged = room / 'data' / 'input', room / 'data' / 'output', room / 'stage' / 'data' / 'input'
+        export = store / 'claude' / 'chat' / 'bulk-export' / batch
+        export.mkdir(parents=True)
+        (export / 'memories.json').write_text(state)
+        (export / 'conversations.json').write_text(json.dumps([{'uuid': uuid, 'name': 'a chat', 'summary': reading, 'chat_messages': []}]))
+        chat = output / 'markdown' / 'claude' / 'chat'
+
+        def project() -> None:
+            (chat / 'conversations').mkdir(parents=True)
+            (chat / 'conversations' / '1-a_chat.md').write_text(projected)
+
+        def script_of(name: str) -> Path:
+            return room / 'src' / 'main' / 'export' / f'{name}.py'
+
+        def act(name: str, *verb: str) -> int:
+            return subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(script_of(name)), *verb],
+                                  cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120).returncode
+
+        def rendering() -> list[int]:
+            return [act('memories', 'render'), act('summaries', 'render')]
+
+        project()
+        before = files(output)
+        # a tree without the export's own deposit has each noun's
+        deposited = [act('deposit')] if script_of('deposit').is_file() else [act('memories', 'deposit'), act('summaries', 'deposit')]
+        wrote = sorted(set(files(output)) - set(before))
+        got = files(staged)
+        why = (f'the deposits wrote {wrote} under data/output' if wrote else f'the deposits exited {deposited}' if any(deposited) else
+               f'the stage holds {sorted(got)}' if got != {memory.as_posix(): state, summary.as_posix(): reading} else None)
+        run('deposit: a memory state and a summary reading are staged as inputs, and nothing under data/output is written', why is None, why,
+            check='deposit.staged_as_an_input')
+
+        shutil.rmtree(export)
+        for address, text in ((memory, state), (summary, reading)):
+            (store / address).parent.mkdir(parents=True, exist_ok=True)
+            (store / address).write_text(text)
+        shutil.rmtree(output)
+        project()
+        first, made = rendering(), files(output)
+        shutil.rmtree(output)
+        project()
+        second, again = rendering(), files(output)
+        unheld = chat / 'summaries' / '1-a_chat' / '2026-01-01T000000Z.md'
+        kept = None
+        if unheld.parent.is_dir():
+            unheld.write_text('a reading no store holds')
+            kept = rendering()[1], unheld.is_file()
+        why = (f'the renderings exited {first} and {second}' if any(first + second) else f'remade, it holds {sorted(again)} where it held {sorted(made)}' if made != again else
+               'the state or the reading is not rendered' if not any('what was remembered' in text for text in again.values()) or reading not in again.values() else
+               f'of a reading no store holds, the exit and whether it stands were {kept}' if kept != (1, True) else None)
+        run('deposit: data/output, deleted, is rendered the same from the store, and a reading the store does not hold is never removed', why is None, why,
+            check='deposit.output_is_remade_from_input')
+
+        script = room / 'rsc' / 'migration' / '1350.sh'
+        former = {output / 'memories' / f'{stamp}.json': state, chat / 'summaries' / '1-a_chat' / f'{stamp}.md': reading,
+                  chat / 'summaries' / '1-a_chat' / 'index.md': f'---\nuuid: {uuid}\n---\n'}
+        for tree in (output, store):
+            shutil.rmtree(tree)
+        for file, text in former.items():
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(text)
+        said = [subprocess.run(['bash', str(script), *apply], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=60)
+                for apply in ([], ['--apply'], [])]
+        moved = files(store)
+        why = (f'{script.name} exited {[s.returncode for s in said]}: {said[1].stderr.strip()[-160:].replace(str(room), "<room>")}' if any(s.returncode for s in said) else
+               f'the store holds {sorted(moved)}' if moved != {memory.as_posix(): state, summary.as_posix(): reading} else
+               'bare, it stated no move' if not said[0].stdout.strip() else 'run again, it had more to do' if said[2].stdout.strip() else None)
+        run('deposit: rsc/migration/1350.sh puts each deposit a room holds under data/output into its store', why is None, why,
+            check='deposit.migrated_into_its_store')
 
 
 @check(tier='code', on=['src/main/agent', 'src/main/markdown_projection.py'], says=('pipeline.agent_run_renders_each_session',))

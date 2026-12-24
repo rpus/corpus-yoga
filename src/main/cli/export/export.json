@@ -18,7 +18,10 @@
     "{size} bytes, unpacked here",
     "unpacked by Safari as {name}",
     "nothing arrived within {seconds}s; the page says {said}",
-    "fetched {fetched} of {n} file(s) into {where}/, {manifest} within it"
+    "fetched {fetched} of {n} file(s) into {where}/, {manifest} within it",
+    "{n} deposit(s) in conflict, each left in place",
+    "{staged} staged, {held} held or staged already",
+    "{n} deposit(s) staged"
   ],
   "target": "src/main/cli/export/export.sh",
   "calculus": "capture L4 L10",
