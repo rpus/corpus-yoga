@@ -32,6 +32,10 @@ The site deploys from a separate private GitHub repo that Netlify watches; its
 root is the publish directory. `corpus-yoga site` says what a deploy would land, and
 its `now:` names the command that lands it.
 
+The corpus page says at its foot what it was built from: a digest of the store it folds,
+the commit of the code, the room and the instant. `corpus-yoga site sync` refuses, saying which
+moved, where the store or the code of this checkout is no longer what built it.
+
 Netlify builds on push. The dry run states what changes in the corpus page in the
 page's own terms, each data table compared by its identity column
 (`src/main/compare_pages.py`, issues/652), since a line diff of two renders

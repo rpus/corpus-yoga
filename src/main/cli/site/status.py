@@ -16,6 +16,7 @@ import facts
 import spell
 import tier
 import indexing
+import page_build
 import page_declaration as declared  # what the page declares, read back against the corpus (issues/1000)
 from present_corpus import built_from
 
@@ -25,6 +26,7 @@ REPO = tier.REPO
 @dataclass
 class CorpusPage:
     title: str = facts.named('the corpus page')
+    built: str | None = None           # what the page says it was built from (issues/1240)
     indexing: str | None = None        # the page's index and categories against those held
 
 
@@ -135,8 +137,14 @@ def main() -> int:
     moved = indexing_moved()
     if isinstance(site.index, CorpusPage) and moved:
         site.index.indexing = facts.phrase('stale - the index or the categories moved since the page was built')
+    page_file = tier.DATA / 'output' / 'site' / 'index.html'
+    build = page_build.stated(page_file.read_text()) if page_file.is_file() else None
+    elsewhere = page_build.code_moved(build) if build is not None else facts.phrase('the page does not say what it was built from')
+    if isinstance(site.index, CorpusPage):
+        site.index.built = (facts.phrase('store {store}, commit {commit}, in {room} at {at}', store=build.store, commit=build.commit, room=build.room, at=build.at)
+                            + (f' - {elsewhere}' if elsewhere else '')) if build is not None else elsewhere
     due = {name: 1 for name, stands in (('data/output/site/', absent or bool(stale)),
-                                         ('index.html', title == 'ABSENT' and not unprojected or lagging or moved)) if stands}
+                                         ('index.html', title == 'ABSENT' and not unprojected or lagging or moved or title != 'ABSENT' and not unprojected and elsewhere is not None)) if stands}
     if due:
         waits = indexing.waits_on(indexing.MARKDOWN_DIR) if not unprojected else None
         site.build = (Build(waits) if waits is not None else

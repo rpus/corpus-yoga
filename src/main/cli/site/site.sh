@@ -102,6 +102,14 @@ sync() {
     effect "$(act site sync): NOT DONE - $(phrase "no publish tree at data/output/site/")"
     return 1
   fi
+  # only a build this store and this checkout would make is published (issues/1240)
+  local reasons
+  if ! reasons="$("$REPO_DIR/src/run_python_script.sh" "$MAIN_DIR/page_build.py")"; then
+    echo "the build is not current:"
+    printf '%s\n' "$reasons"
+    effect "$(act site sync): NOT DONE - $(phrase "the publish tree is not what this store and this checkout build; corpus-yoga site build writes it")"
+    return 1
+  fi
   # the branch rpus.co serves, whatever the clone has checked out (issues/1026): a clone that
   # records none, or stands on another, is refused before any copy or commit, by name
   local served off

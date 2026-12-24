@@ -182,6 +182,86 @@ def check_site_reads_rpus_co(run) -> None:
             check='site.reads_the_served_branch')
 
 
+@check(tier='code', on=['src/main/cli/site', 'src/main/page_build.py', 'src/main/present_corpus.py', 'rsc/site'], says=(
+    'site.page_says_what_it_was_built_from',
+    'site.sync_publishes_only_a_current_build',
+))
+def check_site_page_says_its_build(run) -> None:
+    """The corpus page says what it was built from - the store's state, the commit, the room and the
+    instant - and a sync publishes only what this store and this checkout build (issues/1240): in a
+    scratch copy of the checkout under git, with one conversation and a clone of a local origin, the
+    sync is refused, naming which moved, after the store does and after the code does, and lands
+    after each rebuild; and a rebuild over nothing new leaves the page as it stands."""
+    import re
+    import shutil
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        room = root / 'room'
+        for name in ('src', 'rsc'):
+            shutil.copytree(REPO_ROOT / name, room / name, ignore=shutil.ignore_patterns('__pycache__', 'gen', 'reference', 'test', 'schema'))
+        for name in ('pyrightconfig.json', '.gitignore'):
+            shutil.copy(REPO_ROOT / name, room / name)
+        (room / 'machine-name.txt').write_text('a-room\n')
+        conversation = room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations' / '1-a_chat.md'
+        conversation.parent.mkdir(parents=True)
+
+        def say(turns: int) -> None:
+            body = ''.join(f'## Human ({n}) <a id="h{n}" data-at="2026-02-0{n}T00:00:00Z"></a>\n\nhi\n\n---\n\n' for n in range(1, turns + 1))
+            conversation.write_text(f'---\nuuid: aaaaaaaa-0000-4000-8000-000000000000\nhuman: {turns}\nassistant: 0\n---\n\n# a chat\n\n{body}')
+        environment = planted_environment(CORPUS_YOGA_ROOT=str(room), CORPUS_YOGA_VENV=sys.prefix, **{tier.DECLARATION: send.dispatched('src/main/cli/site/sync.json')})
+        for name in ('CORPUS_YOGA_NO_SEND', 'CORPUS_YOGA_DEV_GATE', 'CORPUS_YOGA_REHEARSAL', 'CORPUS_YOGA_GATE_CHECK'):
+            environment.pop(name, None)
+
+        def ran(*words: str, cwd: Path = room) -> tuple[int, str]:
+            done = subprocess.run(words, cwd=cwd, env=environment, capture_output=True, text=True, timeout=120)
+            return done.returncode, (done.stdout + done.stderr).replace(str(room), '<room>')
+
+        def commit(clone: Path, why: str) -> None:
+            ran('git', 'add', '-A', cwd=clone)
+            ran('git', 'commit', '-q', '-m', why, cwd=clone)
+        site = lambda verb: ran(str(room / 'src' / 'main' / 'cli' / 'site' / 'site.sh'), verb)  # noqa: E731
+        ran('git', 'init', '-q', '-b', 'main', cwd=room)
+        commit(room, 'the code')
+        ran('git', 'init', '-q', '--bare', '-b', 'main', str(root / 'origin.git'))
+        ran('git', 'clone', '-q', str(root / 'origin.git'), str(root / 'publisher'))
+        (root / 'publisher' / 'README.md').write_text('the site\n')
+        commit(root / 'publisher', 'the site')
+        ran('git', 'push', '-q', 'origin', 'HEAD:main', cwd=root / 'publisher')
+        (room / 'ext' / 'mnt').mkdir(parents=True)
+        ran('git', 'clone', '-q', str(root / 'origin.git'), str(room / 'ext' / 'mnt' / 'site'))
+        page = room / 'data' / 'output' / 'site' / 'index.html'
+        say(1)
+        built = site('build')
+        first = page.read_text() if page.is_file() else ''
+        head = ran('git', 'rev-parse', '--short=12', 'HEAD')[1].strip()
+        stated = re.search(r'Built from store [0-9a-f]{12} by commit (\S+), in (\S+), at \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\.', first)
+        site('build')
+        same = page.is_file() and page.read_text() == first
+        synced = {'built': site('sync')}
+        say(2)
+        synced['the store moved'] = site('sync')
+        site('build')
+        synced['rebuilt over the store'] = site('sync')
+        (room / 'src' / 'main' / 'present_corpus.py').open('a').write('# another line\n')
+        commit(room, 'other code')
+        synced['the code moved'] = site('sync')
+        site('build')
+        synced['rebuilt by the code'] = site('sync')
+        served = ran('git', 'show', 'main:index.html', cwd=root / 'origin.git')[1]
+    ok = stated is not None and stated.groups() == (head, 'a-room') and same
+    run('site: the corpus page says the store, the commit, the room and the instant it was built from, and a rebuild over nothing new leaves it', ok,
+        None if ok else f'the build ended {built[1].strip().splitlines()[-1:]}; the page says {stated.groups() if stated else "nothing of its build"}, where it is {(head, "a-room")}; rebuilt, it is {"the same" if same else "another"}',
+        check='site.page_says_what_it_was_built_from')
+    refused = {'the store moved': 'the store is now', 'the code moved': 'this checkout holds other code'}
+    wrong = [f'{when}, the sync exited {code} saying {said.strip().splitlines()[-1:]}' for when, (code, said) in synced.items()
+             if (code == 0) == (when in refused) or refused.get(when, '') not in said]
+    ok = not wrong and 'corpus-yoga-build' in served
+    run('site: a sync publishes only what this store and this checkout build, and says which moved', ok,
+        None if ok else '; '.join(wrong) or 'the page served says nothing of its build', check='site.sync_publishes_only_a_current_build')
+
+
 @check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=(
     'server.now_names_the_stop_or_the_start',
 ))
