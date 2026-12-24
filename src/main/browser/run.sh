@@ -137,8 +137,11 @@ collate_corpus() {
   # the input as it stands, or the collate stops here, naming what the run is owed (issues/1183)
   reduce step current "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validation_audit.py" --owed browser
   # project_markdown: the run's renderings, each named for its place among them all and
-  # dressed with what the whole corpus says of it
-  reduce step_if "$has_api" "where claude's API captures stand" project_markdown "$REPO_DIR/src/run_python_script.sh" \
+  # dressed with what the whole corpus says of it - each held chat's, an export's where no capture
+  # holds it (issues/1352)
+  local has_chat="$has_api"
+  if compgen -G "$DATA_DIR/input/claude/chat/bulk-export/*/conversations.json" > /dev/null; then has_chat=1; fi
+  reduce step_if "$has_chat" "where claude's API captures or bulk exports stand" project_markdown "$REPO_DIR/src/run_python_script.sh" \
     "$REPO_DIR/src/main/project_markdown.py" --api-capture "$root"
   # gemini: each rendered scrape placed in the presentation tree beside claude's projections
   # (data/output/markdown/{claude,gemini}); a slug collision gets the conversation id prefixed.
