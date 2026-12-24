@@ -7,8 +7,8 @@
 #
 # Usage:
 #   corpus-yoga browser                                      # free, local: are the captures any good?
-#   corpus-yoga browser capture --all                        # every provider, every mechanism it has
-#   corpus-yoga browser capture --provider gemini            # one provider (--mechanism API|DOM restricts too)
+#   corpus-yoga browser capture --all                        # everything each account holds, held already or not
+#   corpus-yoga browser capture --provider gemini            # what is uncaptured of one provider (--mechanism API|DOM restricts too)
 #   corpus-yoga browser capture --provider claude --id <id>  # one conversation
 #   corpus-yoga browser capture --provider claude --artifact <id>  # one artifact Claude Code published, or one Doc
 #   corpus-yoga browser promote --all | --provider <p> [--id <id>]   # what capture staged, into data/input
@@ -137,7 +137,7 @@ main() {
     mechs="${provider_mechs[$i]}"
     echo "$p: capturing by ${mechs//+/ and }"
     "$SCRIPT_DIR/capture.sh" --progress "${logs[$i]}" --provider "$p" ${mechanism:+--mechanism "$mechanism"} \
-      ${id:+--id "$id"} ${artifact:+--artifact "$artifact"} || rc=$?
+      ${id:+--id "$id"} ${artifact:+--artifact "$artifact"} ${all:+--every} || rc=$?
     i=$((i + 1))
   done
   # what an act reports (issues/876, issues/896): the effect, the last line where no launcher asked for

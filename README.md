@@ -15,7 +15,7 @@ the corpus more fully than the provider does.
 ./corpus-yoga                        # suggests what to run next; runs none of it
 ./corpus-yoga status                 # read-only: whether everything is well, and what needs doing
 ./corpus-yoga walkthrough            # walk the room's state: n next, m members, v value, b back, x runs the command it stands on
-./corpus-yoga browser capture --all  # acquire: Safari sweep into the stage, stage/data/input/
+./corpus-yoga browser capture --all  # acquire: Safari sweep into the stage, stage/data/input/ - everything; --provider <p>, what is uncaptured
 ./corpus-yoga pipeline run --stage-rehearsal  # judge what is staged, by the checkout's own code
 ./corpus-yoga stage promote          # every pipeline's promote: what the rehearsal found valid, into data/input/
 ./corpus-yoga pipeline run           # the usr gate's first half: each unit validated, extracted and rendered on its own (--plan previews)

@@ -14,13 +14,14 @@ system (data/input/<provider>/<channel>/<capture>/):
   DOM-capture : data/input/<provider>/chat/DOM-capture/<id>/<title>.md  (+ gemini's ordering.txt)
 The same conversation id names the capture dir under both roots — the id is the join.
 
-Discovery (the conversation-id listing) is shared: navigate to the provider's listing URL and scroll.
+What the account holds is read as corpus-yoga browser fetch reads it: claude's list whole, gemini's
+by scrolling its listing page.
 
 Two orthogonal behaviours, selected by targeting (the invoker — CLI, browser.sh, or the
 macOS Shortcut — is independent of the mode):
-  (no args)   Discover every conversation from the listing, then navigate through and
-              capture all of them — in a dedicated work tab; the user's front tab is
-              restored afterwards.
+  (no args)   Read what the account holds, then navigate through and capture each chat and
+              artifact nothing held brings level (issues/1269) - with --every, each it holds -
+              in a dedicated work tab; the user's front tab is restored afterwards.
   --id <id>   Capture ONE conversation. If the front tab already shows it, capture
               in place (no navigation — the capture-what-you're-reading workflow);
               otherwise navigate to it in a work tab, like discovery mode for one id.
@@ -510,22 +511,26 @@ def artifacts_listed() -> dict[str, tuple[str, dict]]:
     return {item['id']: (CAPTURED[key], item) for item in listed if (key := (item.get('source'), item.get('type_title'))) in CAPTURED}
 
 
-def artifacts_swept() -> dict[str, tuple[str, dict]]:
-    """What the sweep captures of the artifacts, where its capture can run here: what Claude Code
-    published whose listed update no held version has (issues/1264), and every Doc, since the
-    listing's update does not follow a Doc's edits (issues/1276)."""
+def swept(provider: str, every: bool, held_in: tuple[Path, Path] | None = None) -> tuple[list[str], list[str], dict[str, tuple[str, dict]]]:
+    """What a sweep of a provider captures, of what its account holds as the sweep reads it now, by the
+    reading corpus-yoga browser fetch records: each chat listed; of those, each to capture; and
+    each artifact to capture. To capture is what bare corpus-yoga browser names as uncaptured
+    (issues/1269), or, with `every`, all of it, level or not - a change that leaves the listing's
+    update where it was, as a Doc's edit does, is on no list of what is uncaptured."""
     import account
-    record = account.artifact_record()
-    listed = artifacts_listed()
-    if not record.is_file():
-        return listed
-    reading = account.artifacts(record)
-    if not isinstance(reading, account.Artifacts):
-        return {}
-    pages = reading.code.page if isinstance(reading.code.page, dict) else {}
-    docs = {uuid: artifact for group in (reading.chat.doc, reading.chat.invisible_doc) if isinstance(group, dict) for uuid, artifact in group.items()}
-    swept = {uuid for uuid, artifact in pages.items() if artifact.act is not None} | {uuid for uuid, artifact in docs.items() if artifact.capture is None}
-    return {uuid: found for uuid, found in listed.items() if uuid in swept}
+    import fetch
+    kept = fetch.claude() if provider == 'claude' else {'listed': ids_from_safari(provider, PROVIDERS[provider]), 'ends': {}} if every else fetch.gemini()
+    listed = sorted(kept['updated']) if provider == 'claude' else kept['listed']
+    chats = account.against(provider, kept, held_in).chats
+    wanted = listed if every else [cid for cid in listed if isinstance(chats, dict) and cid in chats]
+    if provider != 'claude':
+        return listed, wanted, {}
+    answer = fetch.claude_artifacts()
+    reading = account.artifacts_against(answer, held_in)
+    groups = (reading.chat.doc, reading.chat.invisible_doc, reading.code.page)
+    taken = {uuid for group in groups if isinstance(group, dict)
+             for uuid in ([uuid for uuid, artifact in group.items() if artifact.capture is None] if every else account.to_capture(group))}
+    return listed, wanted, {item['id']: (CAPTURED[(item.get('source'), item.get('type_title'))], item) for item in answer['answer']['artifacts'] if item['id'] in taken}
 
 
 def capture_artifacts(chosen: dict[str, tuple[str, dict]]) -> bool:
@@ -630,6 +635,8 @@ def main():
     ap.add_argument('--id', metavar='ID',
                     help='Capture ONE conversation — in place if the front tab shows it, '
                          'else navigated to in a work tab; default is to discover and capture all')
+    ap.add_argument('--every', action='store_true',
+                    help='with no --id: capture everything the account holds, level or not, rather than what is uncaptured')
     ap.add_argument('--artifact', metavar='ID',
                     help='Capture ONE artifact Claude Code published, or ONE Doc, by its id or a prefix of it '
                          '(issues/1264, issues/1276); requires --provider claude')
@@ -747,12 +754,16 @@ def main():
         # work tab so the user's front tab survives, and restore it afterwards.
         prev_tab = safari_open_work_tab()
         try:
-            ids = ids_from_safari(args.provider, cfg)
-            write_ordering(cfg, ids, dom_root)
+            try:
+                listed_ids, ids, artifacts = swept(args.provider, args.every)
+            except RuntimeError as unread:
+                emit('FAIL: ' + facts.phrase('the {provider} account could not be read, so nothing was captured - {why}', provider=args.provider, why=str(unread)))
+                raise SystemExit(1) from unread
+            write_ordering(cfg, listed_ids, dom_root)
             failed = capture_all(args.provider, ids, api_root, dom_root,
                                  navigate=True, mechanisms=mechanisms)
             if args.provider == 'claude' and 'API' in mechanisms:
-                failed = capture_artifacts(artifacts_swept()) or failed
+                failed = capture_artifacts(artifacts) or failed
                 failed = capture_owed(None) or failed
         finally:
             safari_close_work_tab(prev_tab)
