@@ -722,6 +722,80 @@ def check_artifact_listing(run) -> None:
         None if offered else f'with no listing kept it read {unfetched!r} and named {acts!r}', check='browser.artifact_listing_is_sorted')
 
 
+@check(tier='code', says=('browser.fetch_keeps_no_credential', 'migration.kept_listing_loses_its_credentials'),
+       on=['src/main/cli/browser', 'rsc/migration'])
+def check_listing_keeps_no_credential(run) -> None:
+    """The artifact listing `corpus-yoga browser fetch --provider claude` keeps holds no credential
+    (issues/1279): each URL stands without its query, where a thumbnail's __frame_t travels, and no
+    field named for a token is kept, at any depth; everything else stands as claude.ai answered. A
+    listing an earlier fetch kept whole is rewritten so by rsc/migration/1279.sh, which states how
+    many it removes, bare and applied, and says nothing once none is left. Held over the fetch
+    itself, in process, the account's answers planted in place of Safari's."""
+    import contextlib
+    import importlib
+    import io
+    import json
+    import os
+    import shutil
+    import subprocess
+    import sys
+    import tempfile
+    from pathlib import Path
+    fetch, account = importlib.import_module('fetch'), importlib.import_module('account')
+    thumbnail = 'https://thumbs.frame.claudeusercontent.com/d/_thumb.img'
+    answer = {'answer': {'artifacts': [
+        {'id': 'cd7245ba', 'title': 'A page: is it?', 'thumbnail_url': f'{thumbnail}?__frame_t=SECRET', 'thumbnail_dark_url': None,
+         'open_url': 'https://claude.ai/artifact/cd7245ba?org=ORG', 'inner': [{'assetToken': 'SECRET', 'kind': 'page'}]}], 'folders_enabled': True}}
+    want = {'answer': {'artifacts': [
+        {'id': 'cd7245ba', 'title': 'A page: is it?', 'thumbnail_url': thumbnail, 'thumbnail_dark_url': None,
+         'open_url': 'https://claude.ai/artifact/cd7245ba', 'inner': [{'kind': 'page'}]}], 'folders_enabled': True}}
+    with tempfile.TemporaryDirectory() as scratch:
+        room = Path(scratch).resolve()
+        kept = room / 'fetch' / 'claude' / 'artifact' / 'listing.json'
+        planted = {(fetch, 'REPO'): room, (fetch, 'safari_open_work_tab'): lambda: '1', (fetch, 'safari_close_work_tab'): lambda _tab: None,
+                   (fetch, 'claude'): lambda: {'org': 'ORG', 'updated': {}, 'title': {}}, (fetch, 'claude_artifacts'): lambda: answer,
+                   (account, 'record'): lambda provider: room / 'fetch' / provider / 'chat' / 'listing.json', (account, 'artifact_record'): lambda: kept}
+        stood, argv = {spot: getattr(*spot) for spot in planted}, sys.argv
+        try:
+            for (module, name), value in planted.items():
+                setattr(module, name, value)
+            sys.argv = ['fetch.py', '--provider', 'claude']
+            with contextlib.redirect_stdout(io.StringIO()):
+                fetch.main()
+        finally:
+            sys.argv = argv
+            for (module, name), value in stood.items():
+                setattr(module, name, value)
+        written = json.loads(kept.read_text()) if kept.is_file() else {}
+        written.pop('fetched', None)
+        run('browser: the artifact listing a fetch keeps holds no URL query and no field named for a token', written == want,
+            None if written == want else f'the listing keeps {json.dumps(written)[:400]}', check='browser.fetch_keeps_no_credential')
+
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text(json.dumps({'fetched': '2026-12-14T105733Z', **answer}, indent=1) + '\n')
+        shutil.copytree(REPO_ROOT / 'src', room / 'src', ignore=shutil.ignore_patterns('__pycache__', 'gen'))
+        shutil.copy(REPO_ROOT / 'pyrightconfig.json', room / 'pyrightconfig.json')
+        (room / 'rsc' / 'migration').mkdir(parents=True)
+        for part in ('step.sh', '1279.sh'):
+            if (REPO_ROOT / 'rsc' / 'migration' / part).is_file():
+                shutil.copy2(REPO_ROOT / 'rsc' / 'migration' / part, room / 'rsc' / 'migration' / part)
+        script = room / 'rsc' / 'migration' / '1279.sh'
+        environment = {k: v for k, v in os.environ.items() if k not in ('PYTHONPATH', 'CORPUS_YOGA_IMPORT_ROOTS')} | {'CORPUS_YOGA_ROOT': str(room), 'CORPUS_YOGA_VENV': sys.prefix}
+        def ran(*flags: str) -> subprocess.CompletedProcess:
+            if not script.is_file():
+                return subprocess.CompletedProcess([str(script)], 127, '', 'rsc/migration/1279.sh is absent')
+            return subprocess.run([str(script), *flags], capture_output=True, text=True, env=environment, timeout=60)
+        bare = ran()
+        untouched = 'SECRET' in kept.read_text()
+        applied, again = ran('--apply'), ran()
+        left = json.loads(kept.read_text())
+        step = 'redact 3 credential(s) from fetch/claude/artifact/listing.json\n'
+        migrated = (bare.returncode, bare.stdout, applied.returncode, applied.stdout, again.returncode, again.stdout) == (0, step, 0, step, 0, '') and untouched and left == {'fetched': '2026-12-14T105733Z', **want}
+    run('migration: rsc/migration/1279.sh rewrites a kept artifact listing without its credentials, the count stated', migrated,
+        None if migrated else f'bare said {bare.stdout!r} {bare.stderr[-200:]!r}; applied said {applied.stdout!r} {applied.stderr[-200:]!r}; again said {again.stdout!r}; the listing holds {json.dumps(left)[:200]}',
+        check='migration.kept_listing_loses_its_credentials')
+
+
 @check(tier='code', says=('browser.uncaptured_chat_gives_its_address', 'browser.chat_standing_names_each_folder'),
        on=['src/main/cli/browser/account.py', 'src/main/cli/browser/capture.py', 'src/main/cli/browser/fetch.py', 'src/main/held.py',
            'src/main/cli/library/library.py'])

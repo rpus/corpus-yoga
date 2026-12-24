@@ -8,7 +8,7 @@ claude - one read of the account's chat list, each chat with the time it was las
 title, beside the organization that serves the account's files (issues/1247); and
 the account's artifacts, recorded at fetch/claude/artifact/listing.json as the artifacts page
 answers its own listing request with the Docs it leaves out - the invisible Docs - put back
-(issues/1258).
+(issues/1258), less every credential it carries (issues/1279).
 gemini - its list holds no such time, so each captured chat is opened and the end of its last
 exchange recorded as it renders; a chat holds what it held, so a changed end is a grown chat.
 """
@@ -20,6 +20,7 @@ import tier  # the tiers, one home (issues/702)
 import facts
 import send  # every Apple Event is the browser noun's declared safari send (issues/1022)
 import account
+from claude.credential import stripped
 from declared_parser import verb_parser
 from safari import PAGE_LOAD_WAIT, safari_close_work_tab, safari_eval_js, safari_navigate, safari_open_work_tab
 
@@ -160,7 +161,7 @@ def main() -> int:
     if artifacts is not None:
         kept = account.artifact_record()
         kept.parent.mkdir(parents=True, exist_ok=True)
-        kept.write_text(json.dumps({'fetched': stamp, **artifacts}, indent=1, ensure_ascii=False) + '\n')
+        kept.write_text(json.dumps({'fetched': stamp, **stripped(artifacts)}, indent=1, ensure_ascii=False) + '\n')
         said += '; ' + facts.phrase('{n} artifact(s) recorded at {record}', n=len(artifacts['answer'].get('artifacts', [])), record=kept.relative_to(REPO))
     facts.report(None, facts.act('browser', 'fetch') + ': DONE - ' + said)
     return 0

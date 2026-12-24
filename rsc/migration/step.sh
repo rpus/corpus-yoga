@@ -62,6 +62,19 @@ strip() {
   if (( APPLY )); then awk -v p="$prefix" 'index($0, p) != 1' "$file" > "$file.stripped" && mv "$file.stripped" "$file"; fi
 }
 
+# redact <file>: a kept JSON answer's credentials - each field named for a token, each URL's query -
+# removed by the one reader the fetch writes through, src/main/cli/browser/claude/credential.py;
+# everything else kept as it stands.
+redact() {
+  local file="$1" n
+  uncached "$file"
+  [[ -f "$file" ]] || return 0
+  n="$("$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/browser/claude/credential.py" "$file")"
+  (( n > 0 )) || return 0
+  echo "redact $n credential(s) from $file"
+  if (( APPLY )); then "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/browser/claude/credential.py" "$file" --apply > /dev/null; fi
+}
+
 # discard <entry>: a file or directory of rebuildable derivations at a retired address,
 # removed with what it holds, its read-only directories made writable first; only a __pycache__
 # under src (issues/1052), stage/dev, which every dev gate run made afresh (issues/1171), or the
