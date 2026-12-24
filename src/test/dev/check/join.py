@@ -254,3 +254,79 @@ def check_metamodel_corpus_decides_one_sided(run) -> None:
     run('model: a one-sided row is falsified where both records of one chat hold its field at one place, and only there', got == [2],
         None if got == [2] else 'nothing reads the corpus against a one-sided row' if got is None else f'the rows falsified are {got}, where row 2 alone names a field both records hold',
         check='metamodel.corpus_decides_one_sided_rows')
+
+
+def _unnamed_reads(rows: list[dict[str, str]], read: dict[str, tuple[str, ...]], tools: list[str]) -> list[str]:
+    """Each field the rerun reads of a declared tool that no row says is the same in both records or
+    held by one alone."""
+    bases = {'tool_use': ('ToolUseBlockBase', 'ApiToolUseBlockBase'), 'tool_result': ('ToolResultBlockBase', 'ApiToolResultBlockBase')}
+    claims = {kind for kind, claim in curation.kinds().items() if claim in ('agreement', 'emptiness', 'existence')}
+    named: dict[str, list[set[str]]] = {}
+    for row in rows:
+        if row['relationship'] in claims:
+            for cell in (row['conversations_path'], row['apiConversation_path']):
+                named.setdefault(cell.partition('#/definitions/')[2], []).append(set((row.get('tools') or '').split()))
+    return [f'{tool}: {field} of its {block}' for tool in tools for block, fields in read.items() for field in fields
+            if not any(not about or tool in about for base in bases[block] for about in named.get(f'{base}/properties/{field}', []))]
+
+
+@check(tier='schema', says=('metamodel.each_field_the_rerun_reads_is_joined',), on=['rsc/schema', 'rsc/metamodel', 'rsc/sandbox', 'src/main/metamodel', 'src/main/cli/library/rerun.py'])
+def check_metamodel_rerun_reads(run) -> None:
+    """Each field the rerun reads of a tool rsc/sandbox/sandbox.json declares is named by a row saying
+    the API capture and the bulk export hold the same value, or that one of them holds none
+    (issues/1363), and each tool a row names is one both schemas admit."""
+    import rerun
+    with (RSC_METAMODEL / 'join.csv').open(newline='') as fh:
+        rows = list(csv.DictReader(fh))
+    read = getattr(rerun, 'READ', {'tool_use': ('input', 'start_timestamp'), 'tool_result': ('content', 'is_error', 'file_deliveries')})
+    unnamed = _unnamed_reads(rows, read, list(rerun.declared()['tool']))
+    admitted = [{name for definition in json.loads(curation.latest_versions()[family].read_text())['definitions'].values()
+                 for name in ((definition.get('properties') or {}).get('name') or {}).get('enum') or []}
+                for family in ('export/claude/conversations', 'browser/claude/apiConversation')]
+    unknown = sorted({tool for row in rows for tool in (row.get('tools') or '').split()} - (admitted[0] & admitted[1]))
+    run('model: each field the rerun reads of a declared tool is named by a row on its agreement', not unnamed and not unknown,
+        None if not unnamed and not unknown else f'{len(unnamed)} field(s) no row names: ' + '; '.join(unnamed[:4]) if unnamed
+        else f'no schema admits the tool(s) {unknown}', check='metamodel.each_field_the_rerun_reads_is_joined')
+
+
+@check(tier='schema', says=('metamodel.corpus_decides_same_value_rows',), on=['src/main/metamodel'])
+def check_metamodel_corpus_decides_same_value(run) -> None:
+    """A same_value row is falsified by a call, of a tool it names, whose value differs between one
+    chat's bulk export and API capture, the call named; a key null in one and absent in the other is
+    no difference, nor is a call of another tool (issues/1363). Held over a planted chat."""
+    import tempfile
+    from pathlib import Path
+    from unittest import mock
+    chat, said = 'a0a0a0a0-0000-4000-8000-000000000000', 'a0a0a0a0-0000-4000-8000-000000000001'
+    export, capture = 'rsc/schema/export/claude/conversations#/definitions', 'rsc/schema/browser/claude/apiConversation#/definitions'
+    use, result = {'required': ['id', 'input'], 'properties': {'input': {}}}, {'required': ['tool_use_id', 'content'], 'properties': {'content': {}}}
+    definitions = {f'{family}/{name}': definition for family in (export, capture) for name, definition in (('Use', use), ('Result', result))}
+
+    def row(name: str, field: str, tools: str) -> dict:
+        return {**{column: '' for column in curation.JOIN_PATH_COLUMNS}, 'conversations_path': f'{export}/{name}/properties/{field}',
+                'apiConversation_path': f'{capture}/{name}/properties/{field}', 'tools': tools, 'relationship': 'same_value'}
+
+    def record(command: str, path: str, uuid: dict, name: str) -> dict:
+        return {'uuid': chat, 'chat_messages': [{'uuid': said, 'content': [
+            {'type': 'tool_use', 'id': 'toolu_1', 'name': 'run', 'input': {'command': command}},
+            {'type': 'tool_result', 'tool_use_id': 'toolu_1', 'name': name, 'content': [{'text': 'ok', **uuid}]},
+            {'type': 'tool_use', 'id': 'toolu_2', 'name': 'recall', 'input': {'path': path}}]}]}
+
+    rows = [row('Use', 'input', 'run'), row('Use', 'input', 'recall'), row('Result', 'content', 'run'), row('Use', 'input', '')]
+    decide = getattr(curation, 'agreement_violations', None)
+    got = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        held, piece = root / 'data' / 'input' / 'claude' / 'chat' / 'API-capture' / chat / f'{chat}.json', root / 'exports' / 'batch' / 'json' / '1-a_chat.json'
+        for path in (held, piece):
+            path.parent.mkdir(parents=True)
+        held.write_text(json.dumps(record('ls', '/a', {}, 'run')))
+        with (mock.patch.object(curation.tier, 'DATA', root / 'data'), mock.patch.object(curation.corpus, 'store_cache', lambda pipeline: root / 'exports'),
+              mock.patch.object(curation, '_join_rows', lambda: rows), mock.patch.object(curation, '_resolve', definitions.get)):
+            for case, command, path in (('level', 'ls', '/a'), ('differing', 'ls', '/b')):
+                piece.write_text(json.dumps(record(command, path, {'uuid': None}, '')))
+                got[case] = [(line, datum) for line, _, _, datum, _ in decide(root)] if decide is not None else None
+    want = {'level': [], 'differing': [(3, 'tool_use toolu_2'), (5, 'tool_use toolu_2')]}
+    run('model: a same_value row is falsified by the first datum of its tools whose two records differ', got == want,
+        None if got == want else 'nothing compares the two records of a chat' if decide is None else f'found {got}, where {want} was planted',
+        check='metamodel.corpus_decides_same_value_rows')

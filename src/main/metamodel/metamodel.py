@@ -22,7 +22,7 @@ from pathlib import Path
 from catalogue import generate
 from curation import (JOIN_PATH_COLUMNS, documented, rejected, edge_queue,
                             orphan_entries, coverage_gaps, unrecorded_collisions,
-                            shared_name_candidates, identity_violations, emptiness_violations, existence_violations,
+                            shared_name_candidates, identity_violations, emptiness_violations, existence_violations, agreement_violations,
                             worksheet_rows, accept_shared_name, reject_shared_name)
 import tier  # the tiers, one home (issues/702)
 import corpus
@@ -145,6 +145,10 @@ def curation_report() -> tuple[Table, Join]:
             rows[f'row {line} ({kind})'] = facts.Finding(
                 facts.phrase('falsified by the corpus - the field of {cell} stands at the same place in {datum} and in the bulk export', cell=cell, datum=datum),
                 facts.Would(spell.line('metamodel', 'list-candidates'), {f'row {line}': 1}))
+        for line, kind, cell, datum, held in agreement_violations(REPO_ROOT):
+            rows[f'row {line} ({kind})'] = facts.Finding(
+                facts.phrase('falsified by the corpus - {cell} differs between {held} and the bulk export at {datum}', cell=cell, datum=datum, held=held),
+                facts.Would(spell.line('metamodel', 'list-candidates'), {f'row {line}': 1}))
         checked = facts.phrase('checked against the corpus')
     else:
         checked = facts.Unsettled(facts.phrase('unchecked - no API-capture or export corpus in this room'), 'metamodel')
@@ -253,8 +257,10 @@ def list_candidates() -> None:
             print('  falsified emptiness edge: ' + facts.phrase('row {line} ({kind}) - {cell} carries a value in {datum} - re-judge the kind in rsc/metamodel/join.csv', line=line, kind=kind, cell=cell, datum=datum))
         for line, kind, cell, datum in existence_violations(REPO_ROOT):
             print('  falsified existence edge: ' + facts.phrase('row {line} ({kind}) - the field of {cell} stands at the same place in {datum} and in the bulk export - re-judge the kind in rsc/metamodel/join.csv', line=line, kind=kind, cell=cell, datum=datum))
+        for line, kind, cell, datum, held in agreement_violations(REPO_ROOT):
+            print('  falsified agreement edge: ' + facts.phrase('row {line} ({kind}) - {cell} differs between {held} and the bulk export at {datum} - re-judge the kind in rsc/metamodel/join.csv', line=line, kind=kind, cell=cell, datum=datum, held=held))
     else:
-        print('  emptiness and existence edges: ' + facts.phrase('unchecked - no API-capture or export corpus in this room'))
+        print('  emptiness, existence and agreement edges: ' + facts.phrase('unchecked - no API-capture or export corpus in this room'))
 
 
 def _disposal_rows(parser, args):
