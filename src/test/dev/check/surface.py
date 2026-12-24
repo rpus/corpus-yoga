@@ -1430,6 +1430,93 @@ def check_reply(run) -> None:
         None if named else f'the reply said {bounded!r}', check='reply.names_each_noun_unread')
 
 
+@check(tier='code', on=['src/main'], says=('reply.a_refusal_hands_its_reason_up', 'reply.no_act_refuses_around_the_effect_line'))
+def check_refusals_hand_their_reason_up(run) -> None:
+    """An act's refusal says why in its effect line (issues/1365): each refusal of `agent capture`,
+    `agent pull` and a noun's `promote` hands its reason up as `<act>: NOT DONE - <why>` and exits 1,
+    so that the launcher's reply never says the verb handed up no effect line; and no source under
+    src/main exits on a string that opens with `error:`, which hands nothing up. The mounts and the
+    sessions are planted, so that every room probes the same refusals."""
+    import ast
+    import contextlib
+    import importlib
+    import io
+    import tempfile
+    from types import SimpleNamespace
+    facts, corpus = importlib.import_module('facts'), importlib.import_module('corpus')
+    agent, transport = importlib.import_module('agent'), importlib.import_module('transport')
+    claude, gemini = transport.adapter('claude'), transport.adapter('gemini')
+    assert claude is not None and gemini is not None, 'transport serves no claude or no gemini adapter'
+    twin = [SimpleNamespace(project='one', id='aaaa0000'), SimpleNamespace(project='two', id='aaaa1111')]
+    row = {'provider': 'claude'}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        mounted, twice, empty = root / 'mounted', root / 'twice', root / 'empty'
+        for made in (mounted, empty, *(twice / f'-Users-{name}' for name in ('one', 'two'))):
+            made.mkdir(parents=True)
+        for session, name in (('aaaa0000', 'one'), ('aaaa1111', 'two')):
+            (twice / f'-Users-{name}' / f'{session}.jsonl').write_text('')
+        def serving(place: Path, sessions: list) -> dict:
+            adapter = SimpleNamespace(live_sessions=lambda _mount: sessions)
+            return {'served': lambda: [(row, place, adapter)], 'REPO': root}
+        found = {'_summaries': lambda _mount: {}}
+        probes = [
+            ('agent capture', agent, serving(mounted, []), lambda: agent.capture(None, 'no-such')),
+            ('agent capture', agent, serving(mounted, []), lambda: agent.capture('aaaa', None)),
+            ('agent capture', agent, serving(root / 'absent', []), lambda: agent.capture(None, None)),
+            ('agent capture', agent, serving(mounted, []), lambda: agent.capture('aaaa', 'claude')),
+            ('agent capture', agent, serving(mounted, twin), lambda: agent.capture('aaaa', 'claude')),
+            ('agent capture', gemini, {**found, 'live_sessions': lambda _mount: []}, lambda: gemini.capture(empty, empty, empty, 'aaaa')),
+            ('agent capture', gemini, {**found, 'live_sessions': lambda _mount: twin}, lambda: gemini.capture(empty, empty, empty, 'aaaa')),
+            ('agent pull', agent, {}, lambda: agent.peer_bundle('no-such-peer')),
+            ('agent pull', agent, {'REPO': root, 'registry': SimpleNamespace(provider=lambda _name: row, mount=lambda _row: root / 'absent')}, agent._claude),
+            ('agent pull', claude, {}, lambda: claude.pick_session(empty, 'aaaa')),
+            ('agent pull', claude, {}, lambda: claude.pick_session(twice, 'aaaa')),
+            ('browser promote', corpus, {}, lambda: corpus.extent('browser', None, False, 'aaaa')),
+            ('browser promote', corpus, {}, lambda: corpus.extent('browser', 'no-such', False, None)),
+            ('browser promote', corpus, {}, lambda: corpus.extent('browser', None, False, None)),
+            ('browser promote', corpus, {'units': lambda _root: []}, lambda: corpus.extent('browser', 'claude', False, 'aaaa')),
+        ]
+        silent = []
+        for at, (act, module, planted, refuse) in enumerate(probes, 1):
+            handed = root / f'{at}.effect'
+            kept = {name: getattr(module, name) for name in planted}
+            kept_environ = dict(os.environ)
+            os.environ.update({facts.ACT: act, facts.EFFECT: str(handed)})
+            code: object = 'no exit'
+            try:
+                for name, value in planted.items():
+                    setattr(module, name, value)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    refuse()
+            except SystemExit as left:
+                code = left.code
+            finally:
+                for name, value in kept.items():
+                    setattr(module, name, value)
+                os.environ.clear()
+                os.environ.update(kept_environ)
+            read = facts.load(handed.read_text()) if handed.is_file() else {}
+            effect = str(read.get('effect', '')) if isinstance(read, dict) else ''
+            if code != 1 or not effect.startswith(f'{act}: NOT DONE - ') or len(effect) < len(act) + 20:
+                silent.append(f'{act} (probe {at}) exits {code!r}, handing up {effect!r}')
+    run('reply: each refusal of agent capture, agent pull and promote hands its reason up as the effect line', not silent,
+        None if not silent else f'{len(silent)} of {len(probes)} hand up no reason: {"; ".join(silent[:3])}', check='reply.a_refusal_hands_its_reason_up')
+
+    def opens_on_error(node: ast.AST) -> bool:
+        while isinstance(node, ast.BinOp):
+            node = node.left
+        if isinstance(node, ast.JoinedStr) and node.values:
+            node = node.values[0]
+        return isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith('error:')
+    around = [f'{path.relative_to(REPO_ROOT)}:{node.lineno}' for path in sorted((SRC / 'main').rglob('*.py'))
+              for node in ast.walk(ast.parse(path.read_text()))
+              if isinstance(node, ast.Call) and node.args and opens_on_error(node.args[0])
+              and ast.unparse(node.func) in ('sys.exit', 'SystemExit')]
+    run('reply: no source under src/main exits on an error string, which hands no effect line up', not around,
+        None if not around else f'{len(around)} exit(s): {", ".join(around)}', check='reply.no_act_refuses_around_the_effect_line')
+
+
 @check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=(
     'completions.follows_its_own_change',
     'completions.offers_the_commands_as_they_are',

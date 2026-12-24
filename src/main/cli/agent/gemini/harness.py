@@ -20,10 +20,10 @@ not decoded here - issues/634 describes that record; model_rows says so.
 """
 import json
 import sqlite3
-import sys
 import tempfile
 from collections.abc import Iterator
 from pathlib import Path
+from facts import act, refuse
 from transport import LIVE, STAGED, HELD, Log, Relation, Session, fact, may_replace, project_key, relate, strings
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
 
@@ -202,9 +202,9 @@ def capture(mount: Path, outbox: Path, held: Path, uuid8: str | None) -> Log:
     if uuid8 is not None:
         matches = [s for s in sessions if s.id.startswith(uuid8)]
         if not matches:
-            sys.exit(f'error: no session matching {uuid8!r} in {mount}')
+            refuse(act('agent', 'capture'), f'no session matching {uuid8!r} in {mount}')
         if len(matches) > 1:
-            sys.exit(f'error: {uuid8!r} is ambiguous here - matches: ' + ', '.join(s.id[:8] for s in matches))
+            refuse(act('agent', 'capture'), f'{uuid8!r} is ambiguous here - it matches ' + ', '.join(s.id[:8] for s in matches))
         sessions = matches
     log = Log(STAGED)
     for s in sessions:

@@ -36,7 +36,7 @@ import shutil
 import sys
 from dataclasses import dataclass, field, fields, is_dataclass
 from pathlib import PurePath
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 import tier  # the launcher's names, one home
 
@@ -614,3 +614,11 @@ def report(outcomes, effect: str) -> None:
     if said:
         pad = ' ' * (depth() * STEP)
         print('\n'.join(pad + line for line in said), flush=True)
+
+
+def refuse(refused: str, why: str) -> NoReturn:
+    """An act refused before it does anything (issues/1365): the reason said in its effect line,
+    `<noun> <verb>: NOT DONE - <why>`, handed up as any effect is, and the exit 1. The act is
+    named as `act` names it."""
+    report(None, f'{refused}: NOT DONE - {why}')
+    raise SystemExit(1)

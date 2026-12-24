@@ -48,7 +48,7 @@ import facts  # the one face a sentence is said through (issues/909)
 import spell
 from safari import (
     osascript, safari_focus, safari_navigate, safari_run_js_file, safari_eval_js,
-    safari_open_work_tab, safari_close_work_tab, collect_md_and_log,
+    JavaScriptBlocked, safari_open_work_tab, safari_close_work_tab, collect_md_and_log,
     SendRefused,
     PAGE_LOAD_WAIT,
 )
@@ -769,6 +769,9 @@ if __name__ == '__main__':
         # no result to report -- it was refused before reaching the account.
         print(e, file=sys.stderr)
         raise SystemExit(3)
+    except JavaScriptBlocked as blocked:
+        emit(f'FAIL: {blocked}')
+        raise SystemExit(1)
     except KeyboardInterrupt:
         # A ctrl-C is a verdict the log records, never an eraser (issues/415): the
         # anchor is already down, everything shown is already flushed

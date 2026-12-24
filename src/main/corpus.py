@@ -907,16 +907,16 @@ def extent(noun: str, provider: str | None, everything: bool, unit_id: str | Non
     chat's record and each file captured with it (issues/1300) - never a prefix without its
     provider, whose shape does not say whose unit it is."""
     if unit_id is not None and provider is None:
-        sys.exit('error: --id names a unit within a provider - say which with --provider')
+        facts.refuse(facts.act(noun, 'promote'), '--id names a unit within a provider - say which with --provider')
     roots = roots_of(noun)
     if provider is not None:
         mine = [r for r in roots if r.parts[0] == provider]
         if not mine:
-            sys.exit(f'error: {noun} captures nothing of {provider!r} - it captures: '
+            facts.refuse(facts.act(noun, 'promote'), f'{noun} captures nothing of {provider!r} - it captures: '
                      + ', '.join(sorted({r.parts[0] for r in roots})))
         roots = mine
     elif not everything and any(r.parts[0] in ('claude', 'gemini') for r in roots) and len({r.parts[0] for r in roots}) > 1:
-        sys.exit(f'error: corpus-yoga {noun} promote names its extent: --all, --provider <p>, or --provider <p> --id <prefix>')
+        facts.refuse(facts.act(noun, 'promote'), f'corpus-yoga {noun} promote names its extent: --all, --provider <p>, or --provider <p> --id <prefix>')
     chosen = [u for u in units(STAGED) if any(u.address.is_relative_to(r) for r in roots)]
     if unit_id is None:
         return chosen
@@ -924,7 +924,7 @@ def extent(noun: str, provider: str | None, everything: bool, unit_id: str | Non
     ids = sorted({part for u in hits for part in u.address.parts[1:] if part.startswith(unit_id)})
     if len(ids) != 1:
         names = ', '.join(ids) or 'nothing'
-        sys.exit(f'error: --id {unit_id!r} names {len(ids)} id(s) among the staged units of {provider}: {names} - '
+        facts.refuse(facts.act(noun, 'promote'), f'--id {unit_id!r} names {len(ids)} id(s) among the staged units of {provider}: {names} - '
                  f'--id names one; corpus-yoga {noun} lists them')
     return hits
 
