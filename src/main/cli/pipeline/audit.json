@@ -9,8 +9,10 @@
     }
   ],
   "r": [
-    "cache",
     "data/input",
     "rsc/schema"
+  ],
+  "reads_cache_of": [
+    "pipeline run"
   ]
 }

@@ -19,11 +19,9 @@
   "r": [
     "src",
     "rsc",
-    "data",
-    "cache"
+    "data"
   ],
   "w": [
-    "cache/test/run",
     "logs/test",
     "rsc/test/run.log",
     "rsc/test/xref.csv"

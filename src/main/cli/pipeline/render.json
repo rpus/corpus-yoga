@@ -11,15 +11,9 @@
     }
   ],
   "r": [
-    "cache",
     "rsc/schema"
   ],
-  "w": [
-    "cache/pipeline/run/claude/chat/API-capture",
-    "cache/pipeline/run/gemini/chat/DOM-capture",
-    "cache/pipeline/run/claude/chat/bulk-export",
-    "cache/pipeline/run/claude/code/machine-transport",
-    "cache/pipeline/run/gemini/code/machine-transport",
-    "cache/pipeline/run/indexing/API-capture"
+  "reads_cache_of": [
+    "pipeline run"
   ]
 }

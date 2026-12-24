@@ -141,7 +141,8 @@ def curation_report() -> tuple[Table, Join]:
             rows[f'row {line} ({kind})'] = facts.Finding(
                 facts.phrase('falsified by the corpus - {cell} carries a value in {datum}', cell=cell, datum=datum),
                 facts.Would(spell.line('metamodel', 'list-candidates'), {f'row {line}': 1}))
-        emptiness = facts.phrase('checked against the corpus')
+        owed = corpus.run_owed('export')
+        emptiness = facts.Unsettled(owed, 'metamodel') if owed else facts.phrase('checked against the corpus')
     else:
         emptiness = facts.Unsettled(facts.phrase('unchecked - no API-capture or export corpus in this room'), 'metamodel')
     return table, Join(collisions, None if shared else facts.phrase('every cross-family shared name disposed'), rows, emptiness)
@@ -247,6 +248,8 @@ def list_candidates() -> None:
     if any(r.is_dir() for r in corpus_roots):
         for line, kind, cell, datum in emptiness_violations(REPO_ROOT):
             print('  falsified emptiness edge: ' + facts.phrase('row {line} ({kind}) - {cell} carries a value in {datum} - re-judge the kind in rsc/metamodel/join.csv', line=line, kind=kind, cell=cell, datum=datum))
+        if owed := corpus.run_owed('export'):
+            print('  emptiness edges: ' + owed)
     else:
         print('  emptiness edges: ' + facts.phrase('unchecked - no API-capture or export corpus in this room'))
 

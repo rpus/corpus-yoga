@@ -3,8 +3,7 @@
   "reads": "rsc/reference/mcp/<lineage>/schema.ts",
   "needs": "src/gen/grammar/TypeScript",
   "writes": [
-    "rsc/schema/mcp/<lineage>/mcpMessage",
-    "cache/mcp/derive"
+    "rsc/schema/mcp/<lineage>/mcpMessage"
   ],
   "witness": "rsc/reference/mcp/<lineage>/schema.json",
   "arbiter": "corpus-yoga test run"

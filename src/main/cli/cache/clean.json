@@ -4,8 +4,7 @@
   "modality": "MAY",
   "args": [],
   "r": [
-    "rsc/cache_io.csv",
-    "cache"
+    "rsc/layout.csv"
   ],
   "consumes": [
     "cache"

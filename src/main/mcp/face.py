@@ -20,7 +20,7 @@ it sends against the PRODUCER face.
   (closing only restricts).
 
 Both are written under cache/mcp/derive/ by `corpus-yoga mcp derive` beside the
-derivation's other faces (rsc/cache_io.csv), never committed: they are readings of
+derivation's other faces, never committed: they are readings of
 the committed version file, and the dev gate holds them derivable from it and
 valid draft-04 (mcp.faces_derivable).
 """

@@ -9,8 +9,12 @@
   ],
   "additionalProperties": false,
   "dependencies": {
-    "would": ["modality"],
-    "modality": ["would"]
+    "would": [
+      "modality"
+    ],
+    "modality": [
+      "would"
+    ]
   },
   "properties": {
     "explanation": {
@@ -45,7 +49,10 @@
       "description": "What the verb would do, in the words every status says it in (issues/1028): a status names the act as the command and what it acts on, and reads these words from here - one home for them. An acting verb - one with w, x, sends or consumes - declares them."
     },
     "modality": {
-      "enum": ["MAY", "MUST"],
+      "enum": [
+        "MAY",
+        "MUST"
+      ],
       "description": "Whether the room must or may run the act, in RFC 2119's words (issues/1050): MUST where the room fails a property some check states until the act runs - every such verb one status satisfy runs - and MAY where the act waits on the reader's choice. A status says each act it names under now:, beneath its modality, and nowhere else. A verb that declares would declares this."
     },
     "step": {
@@ -53,7 +60,9 @@
       "description": "Names the pipeline this verb is a corpus-wide step of, when it is one. src/main/cli/pipeline/pipeline.sh --plan must invoke it by command AND verb (G10)."
     },
     "log": {
-      "enum": ["self"],
+      "enum": [
+        "self"
+      ],
       "description": "This verb writes its own run log under logs/<command>/<verb>/, so the dispatcher's derived logging (issues/453: a verb with declared w or sends leaves an anchored log) stands down for it."
     },
     "args": {
@@ -68,18 +77,34 @@
       "minItems": 1,
       "items": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "not": {
+          "pattern": "^cache(/|$)"
+        }
       },
-      "description": "Reads (issues/29): repo-relative path prefixes this declaration reads - the r of the rwx triad. A row names the narrowest prefixes that cover what the code opens - two narrow rows before one wide one - since a prefix nothing under it is read by says nothing, and covers a stale literal as readily as a live one (effects.extent_covered reads rows against literals). The entry is a claim the gate may hold."
+      "description": "Reads (issues/29): repo-relative path prefixes this declaration reads - the r of the rwx triad. A row names the narrowest prefixes that cover what the code opens - two narrow rows before one wide one - since a prefix nothing under it is read by says nothing, and covers a stale literal as readily as a live one (effects.extent_covered reads rows against literals). The entry is a claim the gate may hold. No path of the cache is named: what a verb keeps there stands at cache/<command>/<verb>/, which follows from its name (issues/1338)."
+    },
+    "reads_cache_of": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z-]* [a-z][a-z-]*$"
+      },
+      "description": "The verbs, each as <command> <verb>, whose cache this declaration reads (issues/1338). A cache missing means that its verb is owed: the reader says so by that verb, and never answers as though it had read it."
     },
     "w": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "not": {
+          "pattern": "^cache(/|$)"
+        }
       },
-      "description": "Writes (issues/29): repo-relative path prefixes this declaration writes - the w of the triad. effects.writers_disjoint holds that no prefix is claimed by two commands, exactly or by containment."
+      "description": "Writes (issues/29): repo-relative path prefixes this declaration writes - the w of the triad. effects.writers_disjoint holds that no prefix is claimed by two commands, exactly or by containment. No path of the cache is named: what a verb keeps there stands at cache/<command>/<verb>/, which follows from its name (issues/1338)."
     },
     "consumes": {
       "type": "array",

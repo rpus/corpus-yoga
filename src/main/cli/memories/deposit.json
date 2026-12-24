@@ -5,8 +5,10 @@
   "args": [],
   "step": "export",
   "r": [
-    "cache/pipeline/run/claude/chat/bulk-export",
     "rsc/naming/memory_deposit_vintages.csv"
+  ],
+  "reads_cache_of": [
+    "pipeline run"
   ],
   "w": [
     "data/output/memories",

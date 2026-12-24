@@ -5,12 +5,13 @@
   "args": [],
   "r": [
     "data/input",
-    "cache",
     "ext/mnt/claude/code/machine-transport",
     "ext/mnt/gemini/code/machine-transport",
     "rsc/provider/providers.csv",
-    "rsc/naming/export_archive_members.csv",
-    "rsc/cache_io.csv"
+    "rsc/naming/export_archive_members.csv"
+  ],
+  "reads_cache_of": [
+    "pipeline run"
   ],
   "consumes": [
     "data/input",

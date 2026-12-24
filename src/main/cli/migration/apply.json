@@ -7,7 +7,6 @@
     "rsc/migration",
     "data/input",
     "data/output",
-    "cache",
     "logs",
     "stage",
     "fetch",

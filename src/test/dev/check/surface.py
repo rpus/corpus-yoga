@@ -999,7 +999,7 @@ def check_effects(run):
         # a consumed prefix is a dequeue from another command's w (issues/687): no claim on
         # the file, but the consumer reads what it removes - held here
         for c in d.get('consumes', []):
-            if not any(c.rstrip('/') == r.rstrip('/') or c.startswith(r.rstrip('/') + '/') for r in d.get('r', [])):
+            if c.rstrip('/') != 'cache' and not any(c.rstrip('/') == r.rstrip('/') or c.startswith(r.rstrip('/') + '/') for r in d.get('r', [])):
                 unread.append(f'{owner} consumes:{c} without an r row covering it')
     bad = []
     for i in range(len(claims)):
@@ -1008,7 +1008,6 @@ def check_effects(run):
             if a[0] == b[0]:
                 continue
             # ownership is per-COMMAND: two verbs of one command share its workshop
-            # (indexing capture writes cache/indexing/capture — one owner)
             if a[4] == b[4]:
                 continue
             pa, pb = a[1], b[1]
@@ -1033,7 +1032,7 @@ def check_effects(run):
     # and paths built by helpers a command imports are not seen; targets under
     # src/test are not scanned (the gate names every path as its subject).
     roots = ('cache', 'data', 'ext', 'fetch', 'logs', 'rsc', 'stage', 'tmp')
-    ignore = ('logs',)          # the logging convention: never a declared row
+    ignore = ('logs', 'cache')  # the logging convention, and the cache, which follows from a verb's name (issues/1338): never a declared row
     sh_token = re.compile(
         r'(?:^|[\s"\'=(:/])((?:cache|data|ext|fetch|logs|rsc|stage|tmp)/[A-Za-z0-9_.\-/]*[A-Za-z0-9_\-]|machine-name\.txt)')
 

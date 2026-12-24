@@ -15,7 +15,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import cache_io  # the declared cache/ IO registry (check_cache_io)
 import cli  # the CLI table machinery (check_cli_surface)
 import tier  # the act's stamp, one reading (issues/912)
 from latest import latest_file  # the one reading of the latest
@@ -276,31 +275,6 @@ def _schema_families() -> dict:
     in-memory at projection time) and must still be checked."""
     return {d.relative_to(RSC_SCHEMA).as_posix(): d
             for d in sorted({v.parent for v in RSC_SCHEMA.rglob('v*.json')})}
-
-
-def _cache_io_resolves(entry: str, commands: set[str]) -> bool:
-    """A cache_io written_by/read_by entry resolves iff it is an `external:*` reader
-    (exempt), a CANONICAL `corpus-yoga` invocation — `corpus-yoga <command> [<verb>]`, both
-    resolved against the declaration tree — or a path (its first token) that
-    exists in the repo. Two rules from the pull/109 review: the verb is checked
-    (a cell naming `indexing candidates` read as clean after the verb became
-    `list-candidates`), and `./corpus-yoga` is REJECTED, not tolerated — the cell is a
-    name (one referent, one name, G14); the runnable `./` form is presentation,
-    derived at execution (L5). Tolerating both spellings is how
-    the old cells dodged the command branch and resolved as the launcher file's
-    path. Tokens after the verb (a pipeline name, a flag) are arguments, not
-    resolution targets."""
-    if entry.startswith('external:'):
-        return True
-    words = entry.split()
-    if not words:
-        return False
-    if words[0].lstrip('./') == 'corpus-yoga':
-        if words[0] != 'corpus-yoga' or len(words) < 2 or words[1] not in commands:
-            return False
-        verb = words[2] if len(words) > 2 and not words[2].startswith('-') else None
-        return verb is None or verb in cli.subcommands_of(words[1])
-    return (REPO_ROOT / words[0].lstrip('./')).exists()
 
 
 def _deref(node, root, _seen=None):

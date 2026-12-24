@@ -32,7 +32,6 @@
     "rsc/test",
     "data/input",
     "data/output",
-    "cache",
     "ext/lib/serve_markdown",
     "ext/mnt",
     "src/requirements.txt",

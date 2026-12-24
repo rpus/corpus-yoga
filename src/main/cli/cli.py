@@ -329,7 +329,7 @@ def _forms(c: dict) -> list[str]:
     return command_forms(c['command'])
 
 
-EFFECT = {'r': 'reads', 'w': 'writes', 'consumes': 'consumes', 'x': 'runs', 'sends': 'sends'}   # a declaration's effects, in words
+EFFECT = {'r': 'reads', 'reads_cache_of': 'reads the cache of', 'w': 'writes', 'consumes': 'consumes', 'x': 'runs', 'sends': 'sends'}   # a declaration's effects, in words
 
 
 def _said(declared: dict, summary: str, form: str, usage: str | None = None) -> dict:
@@ -476,9 +476,9 @@ PATH_ARG_TYPES = {'<dir>', '<path>', '<file>', '<scratch-dir>', '<machine|dir>'}
 
 
 def enacting(row: dict, rest: list[str]) -> dict | None:
-    """The verb's declaration where the invocation is an act - a verb with declared w,
-    consumes, x or sends (issues/708): it writes, dequeues, runs something or reaches outside
-    the tree - not a help face; None for a read face, which leaves no log and gets no
+    """The verb's declaration where the invocation is an act - a verb that declares what it would do
+    (issues/708, issues/1050): it writes, dequeues, runs something, reaches outside the tree or
+    remakes its cache, which no list names (issues/1338) - not a help face; None for a read face, which leaves no log and gets no
     reply."""
     verb = rest[0] if rest else ''
     declaration = CLI / row['command'] / f'{verb}.json'
@@ -487,7 +487,7 @@ def enacting(row: dict, rest: list[str]) -> dict | None:
     if any(t in ('-h', '--help') for t in rest):
         return None  # a help invocation is a read-only face, log-free by construction (issues/474)
     d = json.loads(declaration.read_text())
-    return d if (d.get('w') or d.get('consumes') or d.get('x') or d.get('sends')) else None
+    return d if d.get('would') else None
 
 
 def _log_enacting(row: dict, verb: str, d: dict, stamp: str, rest: list[str]) -> None:

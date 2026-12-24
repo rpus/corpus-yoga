@@ -32,7 +32,6 @@
     "rsc/site/index.template.html"
   ],
   "w": [
-    "cache/indexing/capture",
     "stage/data/input/indexing/API-capture"
   ]
 }

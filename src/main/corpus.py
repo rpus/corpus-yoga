@@ -87,7 +87,6 @@ from pathlib import Path
 from typing import Callable
 from append_only import Relation
 from markdown_projection import turn_extent
-import cache_io
 import facts  # the one printer of a status's facts (issues/740)
 import provider as registry  # the provider registry, one home of a provider's id shape (issues/994)
 import spell
@@ -213,6 +212,20 @@ def store_cache_of(store: Path) -> Path:
     """A store's cache root: its input, relative to the input tree, re-rooted under cache/pipeline/run
     (issues/1192), every unit's run output beneath it at the unit's own address."""
     return tier.cache_of(tier.DATA / 'input' / store)
+
+
+def is_run(unit: Unit, cache_root: Path) -> bool:
+    """Whether a run output of the unit stands under its store's cache root."""
+    return (cache_root / Path(*unit.subject) / 'validation').is_dir()
+
+
+def run_owed(pipeline: str) -> str | None:
+    """What a reader of the run's cache says where a unit of the pipeline's store has no run output
+    to read (issues/1338); None where each has one."""
+    unread = [unit for store in stores() if store.input == store_input(pipeline)
+              for unit in select(HELD, store) if not unit.missing and not is_run(unit, store_cache_of(store.input))]
+    return facts.phrase('{n} unit(s) of {store} have no run output to read; {command} writes it', n=len(unread),
+                        store=store_input(pipeline).as_posix(), command=spell.line('pipeline', 'run')) if unread else None
 
 
 def _files_under(root: Path, path: Path) -> list[Path]:
