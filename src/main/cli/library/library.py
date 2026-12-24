@@ -44,6 +44,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from declared_parser import command_parser
+import chat_record
 import facts
 import folder
 import held
@@ -562,22 +563,16 @@ def refused_revision(placing: Placed, read: Reading) -> Revision:
                                    rebuilt_name(placing.own): facts.phrase('not rebuildable - {why}', why=why)}, False))
 
 
-def record_of(uuid: str, captures: Path) -> dict | None:
-    """A conversation's held API capture, the record that holds its tool calls."""
-    path = captures / uuid / f'{uuid}.json'
-    record = json.loads(path.read_text()) if path.is_file() else None
-    return record if isinstance(record, dict) else None
-
-
 def reading(uuid: str, title: str, handings: list[Handing], captures: Path = CAPTURES, captured: Path = INPUT,
-            staged: Path | None = tier.STAGE_INPUT, record: dict | None = None, rebuilt: Path | None = None) -> Reading:
+            staged: Path | None = tier.STAGE_INPUT, record: dict | None = None, rebuilt: Path | None = None,
+            exports: Path = EXPORTS) -> Reading:
     """A conversation's handings against what it holds: the files a capture fetched and a promote
     took into the stores, and the ones a capture has fetched into the stage - which a capture
     fetches no more and the promote takes - where `staged` is given; `record` is the conversation's
-    API capture where the caller holds it, else the one held under `captures`; `rebuilt` is the
+    API capture where the caller holds it, else the record chat_record.py chooses; `rebuilt` is the
     chat's folder of data/output/claude/chat/rebuilt, whose files the rerun left, where it is given."""
     store = shelf(uuid, *(root for root in (captured, staged) if root is not None))
-    record = record if record is not None else record_of(uuid, captures)
+    record = record if record is not None else chat_record.record(uuid, captures, exports)
     rebuilds = rebuilt_in(rebuilt) if handings else {}
     folder = rebuilt if rebuilt is not None else rebuilt_root(OUTPUT, 'chat') / uuid
     return Reading(uuid, f'{uuid[:8]} {title}'.rstrip(), folder, store, placed(handings, store, rebuilds),
@@ -591,7 +586,7 @@ def lacking_of(captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Pat
     its presented revisions', for each whose uuid the record names - with how many it lacks."""
     out: dict[str, dict[Path, int]] = {}
     for uuid, (title, handings) in conversations(captures, exports).items():
-        read = reading(uuid, title, handings, captures, captured=captured, staged=staged)
+        read = reading(uuid, title, handings, captures, captured=captured, staged=staged, exports=exports)
         counts = {species_dir(captured, species, uuid): n for species, n in (
             (UPLOADED, sum(1 for upload in read.uploads_lacking() if upload.routed)),
             (PRESENTED, sum(1 for placing in read.wanted() if placing.handing.uuid is not None))) if n}
@@ -624,13 +619,14 @@ def capture_act(read: Reading, org: str | None) -> facts.Would | None:
     return facts.Would(spell.line('browser', 'capture', provider='claude', id=read.uuid), names) if names else None
 
 
-def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Path = INPUT) -> str:
+def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Path = INPUT, exports: Path = EXPORTS) -> str:
     """The digest of what a chat's rerun reads: the image, the chat's held record and each upload
     held for it - what the rerun's output is a function of."""
     import hashlib
     digest = hashlib.sha256(image.encode() + b'\0')
     record = captures / uuid / f'{uuid}.json'
-    digest.update(record.read_bytes() if record.is_file() else b'')
+    exported = None if record.is_file() else chat_record.record(uuid, captures, exports)
+    digest.update(record.read_bytes() if record.is_file() else json.dumps(exported, sort_keys=True).encode() if exported is not None else b'')
     held_uploads = species_dir(captured, UPLOADED, uuid)
     for path in sorted(held_uploads.iterdir()) if held_uploads.is_dir() else []:
         if path.is_file():
@@ -668,7 +664,7 @@ def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, 
     for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
         if only is not None and uuid != only:
             continue
-        read = reading(uuid, title, handings, captures, captured=captured, staged=None)
+        read = reading(uuid, title, handings, captures, captured=captured, staged=None, exports=exports)
         wanted = [placing for placing in read.placings() if not placing.level and placing.refused]
         if not wanted:
             continue
@@ -678,7 +674,7 @@ def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, 
         absent = sum(1 for placing in wanted if not (folder / placing.own).is_file() and not (folder / (placing.own + ERROR)).is_file())
         if recorded is None:
             out[folder] = {facts.phrase('never rerun here'): len(wanted)}
-        elif recorded[0] != rerun_inputs(uuid, image, captures, captured):
+        elif recorded[0] != rerun_inputs(uuid, image, captures, captured, exports):
             out[folder] = {facts.phrase('rerun from other inputs'): len(wanted)}
         elif absent:
             out[folder] = {facts.phrase('not standing'): absent}
@@ -702,12 +698,12 @@ def chat_reruns(dressing: dict[str, str], rerun_chat, captures: Path = CAPTURES,
     out: dict[Path, bytes] = {}
     read_inputs: dict[str, tuple[str, Path]] = {}
     for uuid, (title, handings) in sorted(conversations(captures, exports).items()):
-        read = reading(uuid, title, handings, captures, captured=captured, staged=None)
+        read = reading(uuid, title, handings, captures, captured=captured, staged=None, exports=exports)
         wanted = [placing for placing in read.placings() if not placing.level and placing.refused]
-        record = record_of(uuid, captures) if wanted else None
+        record = chat_record.record(uuid, captures, exports) if wanted else None
         given = rerun_chat(record, species_dir(captured, UPLOADED, uuid)) if record is not None else {}
         if record is not None:
-            read_inputs[uuid] = (rerun_inputs(uuid, image, captures, captured), rebuilt_root(output, 'chat') / folder_name(uuid, dressing))
+            read_inputs[uuid] = (rerun_inputs(uuid, image, captures, captured, exports), rebuilt_root(output, 'chat') / folder_name(uuid, dressing))
         for placing in wanted:
             got = given.get(placing.handing.uuid) if placing.handing.uuid else None
             data = got.data if got is not None else None
@@ -816,7 +812,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
     acts: list[facts.Would] = []
     waits = False
     for uuid, (title, handings) in sorted(conversations(captures, exports).items(), key=lambda kv: kv[0]):
-        read = reading(uuid, title, handings, captures, captured, staged, rebuilt=rebuilt_root(output, 'chat') / folder_name(uuid, dressed))
+        read = reading(uuid, title, handings, captures, captured, staged, rebuilt=rebuilt_root(output, 'chat') / folder_name(uuid, dressed), exports=exports)
         if read.by_name:
             handing_conversations += 1
         missing_files = 0
@@ -908,7 +904,7 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
     title, handings = held_conversations[named[0]]
     dressed = dressed if dressed is not None else dressing(MARKDOWN)
     folder = rebuilt_root(output, 'chat') / folder_name(named[0], dressed)
-    read = reading(named[0], title, handings, captures, captured, staged, rebuilt=folder)
+    read = reading(named[0], title, handings, captures, captured, staged, rebuilt=folder, exports=exports)
     by = lambda placing: placing.handing.uuid or facts.phrase('no uuid in the record - {name} at {at}', name=placing.handing.name, at=placing.handing.at)  # noqa: E731
     revisions = {by(placing): lacking_revision(placing, org, read) for placing in read.lacking()}
     refused = {by(placing): refused_revision(placing, read) for placing in read.refused()}
