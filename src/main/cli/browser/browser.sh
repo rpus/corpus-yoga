@@ -2,24 +2,23 @@
 # Capture conversations from browser-reachable providers into the room's input,
 # stage/data/input/<provider>/chat/{API,DOM}-capture/, via Safari (open and logged in), and
 # promote what was captured into data/input/ - the same extent words for both, a bare
-# call of either refused (issues/641). Scope is two independent restrictions, intersected;
-# neither adds: a provider has the mechanisms it has (claude API; gemini DOM).
+# call of either refused (issues/641). A provider is captured by the mechanisms it has
+# (claude API; gemini DOM).
 #
 # Usage:
 #   corpus-yoga browser                                      # free, local: are the captures any good?
-#   corpus-yoga browser capture --all                        # every provider, every mechanism it has
-#   corpus-yoga browser capture --provider gemini            # one provider (--mechanism API|DOM restricts too)
-#   corpus-yoga browser capture --provider claude --id <id>  # one conversation
-#   corpus-yoga browser capture --provider claude --artifact <id>  # one artifact Claude Code published, or one Doc
-#   corpus-yoga browser promote --all | --provider <p> [--id <id>]   # what capture staged, into data/input
+#   corpus-yoga browser capture --all                        # every provider
+#   corpus-yoga browser capture gemini                       # everything of one provider
+#   corpus-yoga browser capture claude/chat/API-capture/<id> # one conversation, by its address
+#   corpus-yoga browser capture claude/code/published-page/<id>   # one page Claude Code published
+#   corpus-yoga browser promote --all | <address>            # what capture staged, into data/input
 #   corpus-yoga browser rebuild                              # each revision claude.ai refused a capture
 #                                                            # that the held record rebuilds, under data/output/claude
 #
 #   A claude capture COMPLETES each conversation's record (issues/422): the JSON, and the file
 #   assets it names, staged into the store of each one's kind under stage/data/input/claude/chat
 #   when absent.
-#   --id requires --provider (an id's shape cannot say whose it is); restrictions
-#   intersecting to nothing are reported, never defaulted around.
+#   A unit is named by its address, as corpus-yoga browser prints it (issues/1272).
 #   CORPUS_YOGA_NO_SEND=1 refuses every outward call: a capture has no scratch form, so refusing
 #   it is the only way to exercise these paths without reaching the account.
 
@@ -42,68 +41,17 @@ main() {
     fetch) shift; parse_argv browser fetch "$@"; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/browser/fetch.py" "$@" ;;
     rebuild) shift; parse_argv browser rebuild "$@"; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/library/rebuild.py" "$@" ;;
     --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-    *) echo "Usage: corpus-yoga browser capture (--provider claude|gemini | --all) [--mechanism API|DOM] [--id <id>]  (corpus-yoga browser -h for details)" >&2; exit 1 ;;
+    *) echo "Usage: corpus-yoga browser capture <address> | --all  (corpus-yoga browser -h for details)" >&2; exit 1 ;;
   esac
-  local provider="" mechanism="" id="" artifact="" all=""
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      --all) all="1"; shift ;;
-      --provider)
-        case "${2-}" in
-          claude|gemini) provider="$2"; shift 2 ;;
-          *) echo "error: --provider takes claude | gemini (got: ${2-})" >&2; exit 1 ;;
-        esac ;;
-      --mechanism)
-        case "${2-}" in
-          API|DOM) mechanism="$2"; shift 2 ;;
-          *) echo "error: --mechanism takes API | DOM (got: ${2-})" >&2; exit 1 ;;
-        esac ;;
-      --id)
-        case "${2-}" in
-          ''|--*) echo "error: --id takes a conversation id (got: ${2-})" >&2; exit 1 ;;
-          *) id="$2"; shift 2 ;;
-        esac ;;
-      --artifact)
-        case "${2-}" in
-          ''|--*) echo "error: --artifact takes the id of what Claude Code published, or of a Doc (got: ${2-})" >&2; exit 1 ;;
-          *) artifact="$2"; shift 2 ;;
-        esac ;;
-      --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-      *) echo "Unknown argument: $1"; echo "Usage: corpus-yoga browser capture (--provider claude|gemini | --all) [--mechanism API|DOM] [--id <id>]"; echo "Pass corpus-yoga browser -h for more information."; exit 1 ;;
-    esac
-  done
-  # The extent is named, never inferred (issues/641): --all, or one provider, or one of its
-  # conversations - the same three words corpus-yoga browser promote takes.
-  if [[ -z "$provider" && -z "$all" ]]; then
-    echo "error: corpus-yoga browser capture names its extent: --all, --provider claude|gemini, or --provider claude|gemini --id <id>" >&2
-    exit 1
-  fi
-
-  # An id belongs to exactly one provider, and its SHAPE cannot say which: a claude chat
-  # uuid and a code-session uuid are both 36 chars. So --id is meaningless without
-  # --provider, and asking is better than guessing wrong and capturing into the wrong tree.
-  if [[ -n "$id" && -z "$provider" ]]; then
-    echo "error: --id names one conversation, and an id's shape does not say whose — pass --provider claude|gemini with it" >&2
-    exit 1
-  fi
-  if [[ -n "$artifact" && ( "$provider" != "claude" || -n "$id" ) ]]; then
-    echo "error: --artifact names an artifact of the claude.ai listing - pass --provider claude with it, and no --id" >&2
-    exit 1
-  fi
+  # parse_argv has refused an argv the declaration does not express: what is left is --all or one address
+  local address=""
+  [[ "$1" == "--all" ]] || address="$1"
 
   echo "${SCRIPT_DIR#"$REPO_DIR/"}/$(basename "$0")"
 
   # The extent, read off the one declaration: which providers, by which mechanisms.
-  # Two restrictions can intersect to nothing, and that is an answer — reported with
-  # what does exist, never silently substituted with a default.
   local scope
-  scope="$("$REPO_DIR/src/run_python_script.sh" "$SCRIPT_DIR/capture.py" --scope \
-    ${provider:+--provider "$provider"} ${mechanism:+--mechanism "$mechanism"})"
-  if [[ -z "$scope" ]]; then
-    echo "error: --provider $provider --mechanism $mechanism selects nothing to capture; what exists:" >&2
-    "$REPO_DIR/src/run_python_script.sh" "$SCRIPT_DIR/capture.py" --scope >&2
-    exit 1
-  fi
+  scope="$("$REPO_DIR/src/run_python_script.sh" "$SCRIPT_DIR/capture.py" --scope ${address:+--address "$address"})"
 
   # No audit preamble (issues/418): the capture-health audit is bare `corpus-yoga browser`'s
   # own output, on demand — re-running it before every capture duplicated what
@@ -127,17 +75,15 @@ main() {
     logs+=("$LOGS_DIR/browser/capture/$stamp.$p.progress")
     mkdir -p "$LOGS_DIR/browser/capture"
   done <<< "$scope"
-  # Capture each provider the restrictions leave in scope, regardless of another
+  # Capture each provider in scope, regardless of another
   # failing, then surface a non-zero exit if any did. The scope comes from
   # capture.py's declaration, so this loop holds no second copy of which
-  # provider has which mechanism — the pair a restriction leaves empty simply does
-  # not appear here.
+  # provider has which mechanism.
   local rc=0 i=0
   for p in ${providers[@]+"${providers[@]}"}; do
     mechs="${provider_mechs[$i]}"
     echo "$p: capturing by ${mechs//+/ and }"
-    "$SCRIPT_DIR/capture.sh" --progress "${logs[$i]}" --provider "$p" ${mechanism:+--mechanism "$mechanism"} \
-      ${id:+--id "$id"} ${artifact:+--artifact "$artifact"} || rc=$?
+    "$SCRIPT_DIR/capture.sh" --progress "${logs[$i]}" --provider "$p" ${address:+--address "$address"} || rc=$?
     i=$((i + 1))
   done
   # what an act reports (issues/876, issues/896): the effect, the last line where no launcher asked for

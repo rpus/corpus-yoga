@@ -128,19 +128,19 @@ def curation_report() -> tuple[Table, Join]:
     if shared:
         collisions = facts.Finding(
             facts.phrase('{n} definition name(s) appear in two or more schema families with no row recording whether the definitions are one shared type or mere namesakes', n=len(shared)),
-            facts.Would(spell.line('metamodel', 'list-candidates'), {'shared names': len(shared)}))
+            facts.Would(spell.line('metamodel', 'list-candidates'), facts.on('shared definition names', facts.HERE, len(shared))))
     rows: dict[str, facts.Finding] = {}
     for line, kind, cells in identity_violations():
         rows[f'row {line} ({kind})'] = facts.Finding(
             facts.phrase('no longer holds at latest - {cells}', cells=cells),
-            facts.Would(spell.line('metamodel', 'list-candidates'), {f'row {line}': 1}))
+            facts.Would(spell.line('metamodel', 'list-candidates'), facts.on('rows of rsc/metamodel/join.csv', facts.HERE, [f'row {line}'])))
     corpus_roots = (tier.DATA / 'input' / 'claude' / 'chat' / 'API-capture',
                     corpus.store_cache('export'))
     if any(r.is_dir() for r in corpus_roots):
         for line, kind, cell, datum in emptiness_violations(REPO_ROOT):
             rows[f'row {line} ({kind})'] = facts.Finding(
                 facts.phrase('falsified by the corpus - {cell} carries a value in {datum}', cell=cell, datum=datum),
-                facts.Would(spell.line('metamodel', 'list-candidates'), {f'row {line}': 1}))
+                facts.Would(spell.line('metamodel', 'list-candidates'), facts.on('rows of rsc/metamodel/join.csv', facts.HERE, [f'row {line}'])))
         emptiness = facts.phrase('checked against the corpus')
     else:
         emptiness = facts.Unsettled(facts.phrase('unchecked - no API-capture or export corpus in this room'), 'metamodel')

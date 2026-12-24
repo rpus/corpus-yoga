@@ -68,12 +68,12 @@ def commit_hook() -> Hook:
         return Hook(facts.phrase('no - not a git clone, so no hook to install'))
     if hook.is_symlink():
         return Hook(facts.phrase('as a symlink to {target} - a rename dangles it and git then skips it in silence', target=os.readlink(hook)),
-                    facts.Would(INSTALL, {'pre-commit': 1}))
+                    facts.Would(INSTALL, facts.on('git hooks', facts.HERE, ['.git/hooks/pre-commit'])))
     if hook.is_file() and hook.read_bytes() == (REPO / 'rsc' / 'test' / 'pre-commit-hook.sh').read_bytes():
         return Hook(facts.phrase('yes - a copy of rsc/test/pre-commit-hook.sh, which runs corpus-yoga test run'))
     if hook.exists():
-        return Hook(facts.phrase('no - another pre-commit hook stands in its place'), facts.Would(INSTALL, {'pre-commit': 1}))
-    return Hook(facts.phrase('no - nothing vets a commit'), facts.Would(INSTALL, {'pre-commit': 1}))
+        return Hook(facts.phrase('no - another pre-commit hook stands in its place'), facts.Would(INSTALL, facts.on('git hooks', facts.HERE, ['.git/hooks/pre-commit'])))
+    return Hook(facts.phrase('no - nothing vets a commit'), facts.Would(INSTALL, facts.on('git hooks', facts.HERE, ['.git/hooks/pre-commit'])))
 
 
 def signature_hook() -> Hook:
@@ -85,12 +85,12 @@ def signature_hook() -> Hook:
         return Hook(facts.phrase('no - not a git clone, so no hook to install'))
     if hook.is_symlink():
         return Hook(facts.phrase('as a symlink to {target} - it runs whichever version of that file the checkout holds, so the hook changes when the checkout does; a copy does not', target=os.readlink(hook)),
-                    facts.Would(INSTALL, {'prepare-commit-msg': 1}))
+                    facts.Would(INSTALL, facts.on('git hooks', facts.HERE, ['.git/hooks/prepare-commit-msg'])))
     if hook.is_file() and hook.read_bytes() == (REPO / 'rsc' / 'test' / 'prepare-commit-msg-hook.sh').read_bytes():
         return Hook(facts.phrase("yes - a copy of rsc/test/prepare-commit-msg-hook.sh, which runs the committing tree's src/main/stamp_signature.sh"))
     if hook.exists():
-        return Hook(facts.phrase('no - another prepare-commit-msg hook stands in its place'), facts.Would(INSTALL, {'prepare-commit-msg': 1}))
-    return Hook(facts.phrase('no - a commit goes unstamped by its Signature'), facts.Would(INSTALL, {'prepare-commit-msg': 1}))
+        return Hook(facts.phrase('no - another prepare-commit-msg hook stands in its place'), facts.Would(INSTALL, facts.on('git hooks', facts.HERE, ['.git/hooks/prepare-commit-msg'])))
+    return Hook(facts.phrase('no - a commit goes unstamped by its Signature'), facts.Would(INSTALL, facts.on('git hooks', facts.HERE, ['.git/hooks/prepare-commit-msg'])))
 
 
 def main() -> int:

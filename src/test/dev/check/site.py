@@ -4,6 +4,8 @@ import sys
 from pathlib import Path
 
 from gate import (
+    acts_by_thing,
+    over,
     planted_environment,
     REPO_ROOT,
     SRC,
@@ -202,11 +204,11 @@ def check_server_standing(run) -> None:
     spell = sys.modules.get('spell') or __import__('spell')
     index = {'current': module.BookIndex(facts.phrase('current - written from the index')),
              'due': module.BookIndex(facts.phrase('stale - the index moved since it was written'),
-                                     facts.Would(spell.line('server', 'build'), {'data/output/markdown/index.md': 1})),
+                                     facts.Would(spell.line('server', 'build'), over('data/output/markdown/index.md', 1))),
              'waiting': module.BookIndex(facts.phrase('waits on corpus-yoga indexing build')),
              'no corpus': None}
     cases = [(True, 'current'), (True, 'due'), (False, 'current'), (False, 'due'), (False, 'waiting'), (False, 'no corpus')]
-    said = {case: (facts.now_of({'daemon': daemon_act(case[0], index[case[1]])}) or 'none - nothing to do') for case in cases} if daemon_act else {}
+    said = {case: (acts_by_thing(facts.now_of({'daemon': daemon_act(case[0], index[case[1]])})) or 'none - nothing to do') for case in cases} if daemon_act else {}
     stop = {'MAY': {'corpus-yoga server stop': {'would stop': {'serve_markdown daemon': 1}}}}
     want = {(True, 'current'): stop, (True, 'due'): stop,
             (False, 'current'): {'MAY': {'corpus-yoga server start --daemon': {'would serve': {'data/output/markdown': 1}}}},

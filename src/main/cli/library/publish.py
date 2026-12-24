@@ -291,7 +291,7 @@ def standing(owing: list[Owed], dressing: dict[str, str], output: Path = library
     asked after, and how many of those stand rebuilt - with the capture that asks after each page's
     unasked ones, over the path in the stage's refusal store it records each refusal at."""
     lines: dict[str, str] = {}
-    asks: dict[str, dict[str, int]] = {}
+    asks: dict[str, list[str]] = {}
     by_session: dict[str, list[Owed]] = {}
     for owe in owing:
         by_session.setdefault(owe.publish.session, []).append(owe)
@@ -302,11 +302,11 @@ def standing(owing: list[Owed], dressing: dict[str, str], output: Path = library
                 asked += 1
                 rebuilt += owe.publish.rebuilt is not None and library.rebuilt_at(output, 'code', session, owe.publish.own, owe.publish.rebuilt, dressing).is_file()
             else:
-                asks.setdefault(owe.page, {})[held.shown(refused_at(owe, staged), folder=False)] = 1
+                asks.setdefault(owe.page, []).append(held.shown(refused_at(owe, staged), folder=False))
         lines[library.folder_name(session, dressing)] = facts.phrase('{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt',
                                                                          asked=asked, owed=len(owes), rebuilt=rebuilt)
     lines = dict(sorted(lines.items()))
-    acts = [facts.Would(spell.line('browser', 'capture', provider='claude', artifact=page), names) for page, names in sorted(asks.items())]
+    acts = [facts.Would(spell.line('browser', 'capture', f'claude/code/published-page/{page}'), facts.on('answers to stage', facts.HERE, names)) for page, names in sorted(asks.items())]
     return lines, acts
 
 

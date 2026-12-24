@@ -4,28 +4,10 @@
   "modality": "MAY",
   "args": [
     {
-      "name": "--provider",
-      "type": "claude|gemini",
+      "name": "address",
+      "type": "<address>",
       "cardinality": "1/browser-capture-1",
-      "help": "every conversation of one provider, claude or gemini; with --id, one of them"
-    },
-    {
-      "name": "--mechanism",
-      "type": "API|DOM",
-      "cardinality": "",
-      "help": "restrict to one mechanism, API or DOM; every mechanism the provider has unless named"
-    },
-    {
-      "name": "--id",
-      "type": "<uuid-prefix>",
-      "cardinality": "",
-      "help": "capture ONE conversation, by its full id or a prefix naming exactly one of the listing - filed under the full id, which a sweep overwrites in place (the audit FAILs name it); requires --provider - an id's shape does not say whose it is"
-    },
-    {
-      "name": "--artifact",
-      "type": "<uuid-prefix>",
-      "cardinality": "",
-      "help": "capture ONE artifact Claude Code published, or ONE Doc, by its full id or a prefix naming exactly one of the artifact listing corpus-yoga browser fetch keeps - the page's live version, filed at stage/data/input/claude/code/published-page/<uuid>/<live>/, or the Doc as it stands, exported by a claude CLI session and filed at stage/data/input/claude/chat/exported-doc/<uuid>/rev-<a>.<b>/, named by each tab's revision in the tabs' order, where no version held has every tab at that revision, each beside any held before; requires --provider claude"
+      "help": "its address as corpus-yoga browser prints it, <provider>/<surface>/<mechanism>/<id>, the id by a prefix naming exactly one; cut short, everything beneath it - every conversation of claude or gemini. claude/chat/API-capture/<id> and gemini/chat/DOM-capture/<id> are one conversation, filed under its full id, which a sweep overwrites in place. claude/code/published-page/<id> is one page Claude Code published, its live version filed beneath it, and claude/chat/exported-doc/<id> one Doc as it stands, exported by a claude CLI session where no version held has every tab at its revision - each named by a prefix of one id of the artifact listing corpus-yoga browser fetch keeps, and filed beside any held before"
     },
     {
       "name": "--all",

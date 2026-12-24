@@ -246,20 +246,20 @@ def standing() -> Completions:
         return Completions(facts.phrase('not applicable - this machine has no zsh'))
     if not found:
         return Completions(facts.phrase('not set up in zsh'),
-                           facts.Would(INSTALL, {'~/.zshrc': 1}))
+                           facts.Would(INSTALL, facts.on('shell startup files', facts.ROOM, ['~/.zshrc'])))
     if found == [block()[1:-1]]:
         return Completions(facts.phrase('set up')) if loaded else Completions(
             facts.phrase('written in ~/.zshrc, but zsh does not load it'),
-            facts.Would(INSTALL, {'~/.zshrc': 1}))
+            facts.Would(INSTALL, facts.on('shell startup files', facts.ROOM, ['~/.zshrc'])))
     aliased = [match.group(1) for lines in found for line in lines
                if (match := re.fullmatch(r"alias corpus-yoga='(.*)'", line))]
     other = next((Path(a).expanduser() for a in aliased if Path(a).expanduser() != LAUNCHER), None)
     if other is None:
         return Completions(facts.phrase('set up, but not as corpus-yoga completions install sets it up'),
-                           facts.Would(INSTALL, {'~/.zshrc': 1}))
+                           facts.Would(INSTALL, facts.on('shell startup files', facts.ROOM, ['~/.zshrc'])))
     return Completions(facts.phrase('set up for a different copy of corpus-yoga, at {where}', where=tilde(other.parent)) if other.exists()
                        else facts.phrase('set up for a copy of corpus-yoga that is gone, at {where}', where=tilde(other.parent)),
-                       facts.Would(INSTALL, {'~/.zshrc': 1}))
+                       facts.Would(INSTALL, facts.on('shell startup files', facts.ROOM, ['~/.zshrc'])))
 
 
 def completion_status() -> int:

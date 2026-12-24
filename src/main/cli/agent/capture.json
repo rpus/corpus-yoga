@@ -4,16 +4,10 @@
   "modality": "MAY",
   "args": [
     {
-      "name": "--provider",
-      "type": "<provider>",
+      "name": "address",
+      "type": "<address>",
       "cardinality": "1/agent-capture-1",
-      "help": "every session of ONE served provider (the named totality of that provider's live store), or with --id one of them"
-    },
-    {
-      "name": "--id",
-      "type": "<uuid-prefix>",
-      "cardinality": "",
-      "help": "one session of the provider --provider names, by a uuid prefix matching exactly one; requires --provider - a uuid's shape does not say whose it is, as the browser capture's --id says"
+      "help": "its address as corpus-yoga agent prints it, <provider>/<surface>/<mechanism>/<id>, the id by a prefix naming exactly one; cut short, everything beneath it - every session of one provider this machine holds; one session is <provider>/code/machine-transport/<machine>/<project>/<id>, where <project> may be *"
     },
     {
       "name": "--all",

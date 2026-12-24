@@ -190,8 +190,8 @@ def status() -> int:
     answering = answers()
     standing = answering and stands()
     orphaned = orphans(held(), tag()) if answering else []
-    acts = [act for act in (None if standing or not answering else facts.Would(spell.line('sandbox', 'build'), {tag(): 1}),
-                            facts.Would(spell.line('sandbox', 'prune'), {image: 1 for image in orphaned}) if orphaned else None) if act is not None]
+    acts = [act for act in (None if standing or not answering else facts.Would(spell.line('sandbox', 'build'), facts.on('docker images', facts.ROOM, [tag()])),
+                            facts.Would(spell.line('sandbox', 'prune'), facts.on('docker images', facts.ROOM, orphaned)) if orphaned else None) if act is not None]
     facts.say_standing(Status(facts.phrase('answers') if answering else facts.phrase('no docker daemon answers here'), tag(),
                               facts.phrase('built') if standing else facts.phrase('not built here'),
                               facts.phrase('the sandbox stands') if standing else

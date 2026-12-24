@@ -113,7 +113,7 @@ def main():
           f"| api-only {len(api_only)}, bulk-only {len(bulk_only)}")
     for u in stale:
         print(f"FAIL: capture-stale {api_names.get(u, '')!r} ({u}) - the export extends the capture; to recapture:")
-        print(f"    → run: corpus-yoga browser capture --provider claude --id {u}"
+        print(f"    → run: corpus-yoga browser capture claude/chat/API-capture/{u}"
               f"  # first front https://claude.ai/chat/{u} in Safari (logged in)")
     for u in divergent:
         print(f"FAIL: divergent {api_names.get(u, '')!r} ({u}) - the two sources disagree inside "

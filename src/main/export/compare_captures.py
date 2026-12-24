@@ -82,14 +82,14 @@ def compare(export: Path, captures_root: Path) -> None:
                   'the export holds its complete record; nothing to capture')
             continue
         print(f'FAIL: export-only {mine[u][0]} ({u}) - no capture of it here; to capture:')
-        print(f'    → run: corpus-yoga browser capture --provider claude --id {u}'
+        print(f'    → run: corpus-yoga browser capture claude/chat/API-capture/{u}'
               f'  # first front https://claude.ai/chat/{u} in Safari (logged in)')
     for u in capture_only:
         print(f'  capture-only {cap_names.get(u, "")!r} ({u}): in the captures, absent from this export')
     for u in stale:
         print(f'FAIL: capture-stale {cap_names.get(u, "")!r} ({u}) - the export holds '
               f'{len(mine[u][1] - caps[u])} message(s) the capture lacks — to recapture:')
-        print(f'    → run: corpus-yoga browser capture --provider claude --id {u}'
+        print(f'    → run: corpus-yoga browser capture claude/chat/API-capture/{u}'
               f'  # first front https://claude.ai/chat/{u} in Safari (logged in)')
     for u in anomalies:
         print(f'FAIL: anomaly {cap_names.get(u, "")!r} ({u}) - unique messages on both sides - investigate')

@@ -33,10 +33,9 @@
     "{medium} is missing - link data/ to the shared iCloud tree (corpus-yoga status shows the convention), then run this again; skipped",
     "no {store}/{name}/ - machines present {machines}; a directory source is path-shaped, ./{name}",
     "{provider} is not a provider the agent verb serves - served {names}",
-    "--id names a session within a provider - say which with --provider",
     "no live store mounted - corpus-yoga agent mount creates the symlinks",
     "no {provider} session matching {uuid8} in {mount}",
-    "{uuid8} names {n} records - {records} - --id names one session; to capture every record, take the provider's totality, --provider {provider}",
+    "{uuid8} names {n} records - {records} - an address names one session; to capture every record, take the provider's totality, {provider}",
     "{mount} missing - corpus-yoga agent mount creates the symlink",
     "machine-name.txt binds no machine, and the mount carries the machine; corpus-yoga status says how to bind one",
     "observes no live store - nothing to mount",
@@ -46,7 +45,9 @@
     "exists and is not the link to {live} - not touched; remove it by hand",
     "did create {created}, present {present}",
     "a link at another target is not touched",
-    "nothing to transport"
+    "nothing to transport",
+    "{address} is no session of this machine - a capture takes {store}/{machine}, or a session's address beneath it",
+    "{address} names no peer - a pull takes {store}/<machine>, or a session's address beneath it"
   ],
   "target": "src/main/cli/agent/agent.py",
   "calculus": "transport supersession merge L1 L3 L4 L6",

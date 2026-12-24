@@ -51,7 +51,7 @@ Once promoted, `corpus-yoga pipeline collate` copies each file of each of these 
 that fetches what it lacks and `corpus-yoga browser rebuild`, which reruns the chat's calls in a
 container that sends nothing and writes each refused revision at
 `data/output/claude/chat/rebuilt/<chat>/<stem>-v<n><ext>`, or why not at that path with
-`.error.txt` appended; with `--id`, one conversation's lacking revisions. A page a held Claude
+`.error.txt` appended; with a conversation's address, its lacking revisions. A page a held Claude
 Code session published that claude.ai no longer serves - a page the account no longer holds, or
 an earlier version of one the store holds - has claude.ai's answer to its capture under
 `claude/code/download-refusal/<session uuid>/`, and `corpus-yoga browser rebuild` writes the
@@ -70,8 +70,8 @@ relates to the held one without loss - new, identical, extends, never ahead or d
 and every family its pipeline declares finds it valid at origin/main's version; the rest
 it names (issues/687). Promotion is a copy: the stage is never written by it, and `corpus-yoga
 stage clean` removes the units the store holds byte-equal.
-So: `browser capture --provider claude`, `pipeline run --stage-rehearsal`, `browser promote
---provider claude` (or `stage promote`, every pipeline's), `pipeline run browser`, `pipeline
+So: `browser capture claude`, `pipeline run --stage-rehearsal`, `browser promote
+claude` (or `stage promote`, every pipeline's), `pipeline run browser`, `pipeline
 collate browser`; `corpus-yoga stage` reports the tier, and
 each noun's bare status the units; `corpus-yoga store` reads shared storage in the same
 terms - what is held, what is duplicated, and what the stage holds against it; the

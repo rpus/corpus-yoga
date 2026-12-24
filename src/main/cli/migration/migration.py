@@ -95,7 +95,7 @@ def status_facts(seen: dict[str, tuple[int, list[str]]] | None = None) -> Status
                                halted=facts.Finding(lines[-1].removeprefix('FAIL: ') if lines else facts.phrase('it exits {code}', code=code)))
         elif lines:
             pending += 1
-            out[name] = Script(steps=lines, act=facts.Would(spell.line('migration', 'apply'), {name: len(lines)}))
+            out[name] = Script(steps=lines, act=facts.Would(spell.line('migration', 'apply'), facts.on('migration steps', facts.ROOM, {name: len(lines)})))
         else:
             out[name] = facts.phrase('none pending')
     return Status(out, facts.phrase('{n} script(s) - {pending} with steps pending, {halted} halted', n=len(out), pending=pending, halted=halted))

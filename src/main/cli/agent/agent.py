@@ -55,15 +55,16 @@ itself and has no undo.
     corpus-yoga agent list-sessions           # each session, where the bare status counts them
     corpus-yoga agent list-drafters           # src/main/cli/agent/drafters.py: main's Signatures against the sessions held
     corpus-yoga agent mount
-    corpus-yoga agent capture --provider <provider> --id <uuid-prefix>
-    corpus-yoga agent capture --provider <provider>
-    corpus-yoga agent pull --id <uuid-prefix> --from <machine|dir>
+    corpus-yoga agent capture <provider>/code/machine-transport/<machine>/<project>/<uuid-prefix>
+    corpus-yoga agent capture <provider>
+    corpus-yoga agent pull claude/code/machine-transport/<machine>/<project>/<uuid-prefix>
     corpus-yoga agent capture --all
-    corpus-yoga agent pull --all --from <machine|dir>
+    corpus-yoga agent pull claude/code/machine-transport/<machine> | --from <dir>
 
-capture takes --provider <name> (every session of one provider), --provider
-<name> --id <uuid-prefix> (one of them, by uuid prefix, exactly one) or --all;
-pull takes --id or --all: a NAMED agent, a named provider's totality,
+capture and promote take an address (issues/1272) - a provider, every session of
+it; a session's address, that one, its id by a prefix naming exactly one - or --all;
+pull takes a peer's address in the store, a session's beneath it, or --from a
+directory outside it: a NAMED agent, a named provider's totality,
 or the named TOTALITY — git push --all /
 pull --all, safe because each per-session placement independently lands on
 the lattice (silence / fast-forward / ahead / loud CONFLICT). What is never
@@ -105,6 +106,7 @@ import corpus  # the stage report, and the type of a staged unit
 from cache_io import human, size_of  # a size as a reader reads it
 from machine import bound_machine
 from declared_parser import command_parser
+import address
 import provider as registry
 import transport
 
@@ -228,7 +230,7 @@ def list_agents() -> Census:
             if live is not None and live.is_dir():
                 absent[mount_path.relative_to(REPO).as_posix()] = Mount(
                     facts.phrase('absent - no local {provider} rows', provider=provider),
-                    facts.Would(spell.line('agent', 'mount'), {mount_path.relative_to(REPO).as_posix(): 1}))
+                    facts.Would(spell.line('agent', 'mount'), facts.on('absent mounts', facts.HERE, [mount_path.relative_to(REPO).as_posix()])))
             else:   # mount links only a live store this machine holds, so it is no act here
                 absent[mount_path.relative_to(REPO).as_posix()] = Mount(
                     facts.phrase('absent - this machine holds no {provider} live store', provider=provider))
@@ -287,7 +289,7 @@ def summary(log: transport.Log, bundle: Path) -> dict:
 def pull_act(machine: str, log: transport.Log) -> facts.Would | None:
     """The pull from a peer, of what its dry run would write (issues/1064): none where it
     would write nothing."""
-    return facts.would(spell.line('agent', 'pull', **{'from': machine, 'all': True}), {machine: len(log.by.get(log.key('wrote'), {}))})
+    return facts.would(spell.line('agent', 'pull', (transport.store('claude') / machine).relative_to(tier.DATA / 'input').as_posix()), facts.on(f'files from {machine}', facts.ROOM, len(log.by.get(log.key('wrote'), {}))))
 
 
 def peers() -> dict[str, Peer | str] | str:
@@ -346,33 +348,34 @@ def model_census() -> int:
     return 0
 
 
-def capture(uuid8: str | None, provider: str | None) -> int:
+def capture(said: str | None) -> int:
     """The extent, named: --all is every session of every served provider whose
-    mount is present, each into its own store; --provider <name> is every
-    session of that provider; --provider <name> --id <uuid-prefix> is one of
-    them. A session is named within its provider, as the browser capture names
-    a conversation within its provider - a uuid's shape does not say whose it is.
+    mount is present, each into its own store; an address (issues/1272) is every
+    session of the provider it opens with, or the one session it names on this machine.
     The log is facts nested by outcome under each provider's address (issues/857), then
     now:, then the one verdict."""
     names = [row['provider'] for row, _, _ in served()]
+    asked = address.of('agent', 'capture', said) if said is not None else None
+    provider, uuid8 = (asked.provider, asked.id if len(asked.under) == 3 else None) if asked is not None else (None, None)
     if provider is not None and provider not in names:
         sys.exit('error: ' + facts.phrase('{provider} is not a provider the agent verb serves - served {names}', provider=repr(provider), names=', '.join(names)))
-    if uuid8 is not None and provider is None:
-        sys.exit('error: ' + facts.phrase('--id names a session within a provider - say which with --provider'))
+    if asked is not None and asked.under and (asked.under[0] != bound_machine() or len(asked.under) not in (1, 3)):
+        sys.exit('error: ' + facts.phrase("{address} is no session of this machine - a capture takes {store}/{machine}, or a session's address beneath it", address=repr(said), store=asked.stores[0], machine=bound_machine()))
     targets = [(row, mount_path, adapter) for row, mount_path, adapter in served()
                if mount_path.is_dir() and (provider is None or row['provider'] == provider)]
     if not targets:
         sys.exit('error: ' + facts.phrase('no live store mounted - corpus-yoga agent mount creates the symlinks'))
     if uuid8 is not None:
         row, mount_path, adapter = targets[0]
-        matches = [s for s in adapter.live_sessions(mount_path) if s.id.startswith(uuid8)]
+        assert asked is not None
+        matches = [s for s in adapter.live_sessions(mount_path) if s.id.startswith(uuid8) and asked.under[1] in ('*', s.project)]
         if not matches:
             sys.exit('error: ' + facts.phrase('no {provider} session matching {uuid8} in {mount}', provider=provider, uuid8=repr(uuid8), mount=mount_path.relative_to(REPO)))
         if len(matches) > 1:
             # one session can sit under two projects (the fork a repository rename leaves),
             # so more of the uuid resolves nothing: name each record with its project, and
-            # the act that takes them all - --id names one session
-            sys.exit('error: ' + facts.phrase("{uuid8} names {n} records - {records} - --id names one session; to capture every record, take the provider's totality, --provider {provider}",
+            # the act that takes them all - an address names one session
+            sys.exit('error: ' + facts.phrase("{uuid8} names {n} records - {records} - an address names one session; to capture every record, take the provider's totality, {provider}",
                                                 uuid8=repr(uuid8), n=len(matches), records=', '.join(f'{s.project}/{s.id}' for s in matches), provider=row['provider']))
     out: dict[str, object] = {}
     logs: list[transport.Log] = []
@@ -441,7 +444,7 @@ def mount() -> int:
 
 def main() -> int:
     # Whole surface declared (issues/476, issues/477); the keyword collision on --from
-    # (dest) is the tree's one surviving override. The --id|--all
+    # (dest) is the tree's one surviving override. The address|--all
     # exclusivity is the declared 1/-class, enforced at parse — bare noun stays
     # the census: subparsers are not required.
     args = command_parser('agent', overrides={
@@ -470,16 +473,19 @@ def main() -> int:
         import drafters
         return drafters.report()
     if args.verb == 'capture':
-        return 1 if capture(args.id, args.provider) else 0
+        return 1 if capture(args.address) else 0
     if args.verb == 'promote':
-        return corpus.promote('agent', corpus.extent('agent', args.provider, args.all, args.id))
+        return corpus.promote('agent', corpus.extent('agent', args.address))
 
     projects, claude = _claude()
-    bundle = peer_bundle(args.source)
-    if args.all:
+    asked = address.read(args.address, [transport.store('claude').relative_to(tier.DATA / 'input')], 'corpus-yoga agent pull') if args.address else None
+    if asked is not None and len(asked.under) not in (1, 3):
+        sys.exit('error: ' + facts.phrase("{address} names no peer - a pull takes {store}/<machine>, or a session's address beneath it", address=repr(args.address), store=asked.stores[0]))
+    bundle = peer_bundle(asked.under[0] if asked is not None else args.source)
+    if asked is None or len(asked.under) == 1:
         log = claude.pull_all(bundle, projects, True)
     else:
-        session = claude.pick_session(bundle, args.id)
+        session = claude.pick_session(bundle, asked.under[2], asked.under[1])
         log = claude.pull_move(session.parent, projects, session, True)
     # the log is facts nested by outcome under the bundle's address (issues/857), then the one
     # effect; what an pull would write is corpus-yoga agent's status (issues/881)

@@ -14,7 +14,7 @@
     "scrape failed - {error}",
     "scrape stalled at {n} message(s) - skipping",
     "navigating to {url}",
-    "Safari is logged out of {provider} (landed on {landed}) - log in and re-run corpus-yoga browser capture --provider {provider}",
+    "Safari is logged out of {provider} (landed on {landed}) - log in and re-run corpus-yoga browser capture {provider}",
     "navigation to {url} landed on {landed} - proceeding, but a moved listing page truncates discovery (issues/424)",
     "loading all conversations",
     "hit MAX_SCROLLS ({n}) - list may be longer than discovered",
@@ -29,7 +29,6 @@
     "FAILED - {why}",
     "done in {seconds}s - {files}",
     "re-sweeps after the cause the FAIL lines above name is fixed",
-    "{provider} has no {mechanism} mechanism - it has {mechanisms}; nothing to capture",
     "{path} not found",
     "none - no API capture exists, so nothing corroborates the record itself",
     "nothing flagged",
@@ -96,7 +95,8 @@
     "claude.ai answered {status} {message}",
     "no answer within the wait",
     "rerun {n} chat revision(s) in {chats} chat(s) - {remade} remade, {unremade} each at its path with {suffix} appended",
-    "against what rebuilt/ held, {same} the same up to the declared latitude, {other} other"
+    "against what rebuilt/ held, {same} the same up to the declared latitude, {other} other",
+    "{address} is captured with what it belongs to - name a conversation, {chats}/<id>, or a page, {pages}/<id>"
   ],
   "target": "src/main/cli/browser/browser.sh",
   "calculus": "capture",

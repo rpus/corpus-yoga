@@ -314,15 +314,49 @@ def named(label: str, **kwargs):
     return field(metadata={'key': label}, **kwargs)
 
 
+HERE = 'this checkout'
+SHARED = "every room's shared data"
+ROOM = 'this room, outside the checkout'
+FORGE = 'on GitHub'
+
+
+def service(provider: str) -> str:
+    """The place a provider's own service is, outside every room."""
+    return f"{provider}'s own service"
+
+
+class Group(str):
+    """What an act would act on, as a reader of the act alone is told it (issues/1242): the kind of
+    the things and where they stand, as `on` and `on_path` make it. An act takes groups and
+    nothing else, so that a count is always a group's and never a thing's."""
+
+
+def on(kind: str, place: str, what: int | list[str] | dict) -> dict[Group, int | list[str] | dict]:
+    """The things of one kind that stand in one place: how many, or their names as a list, or what
+    of them would change with how many."""
+    return {Group(f'{kind} ({place})'): what}
+
+
+def on_path(path: str, what: int | dict) -> dict[Group, int | list[str] | dict]:
+    """What a path from the repository root holds, a glob among them: the path is the kind, and its
+    first directory says where it stands (rsc/layout.csv)."""
+    return on(path, {'data': SHARED, 'ext': ROOM}.get(path.split('/', 1)[0], HERE), what)
+
+
+def on_paths(counted: dict) -> dict[Group, int | list[str] | dict]:
+    """on_path of each path and its count."""
+    return {group: what for path, n in counted.items() for group, what in on_path(path, n).items()}
+
+
 def found(acts_on) -> bool:
-    """Whether a dry run found something to act on: a count above nothing, or a mapping
+    """Whether a dry run found something to act on: a count above nothing, a name, or a mapping
     holding one."""
     if isinstance(acts_on, dict):
         return any(found(value) for value in acts_on.values())
     return bool(acts_on)
 
 
-def would(line: str, acts_on: dict) -> Would | None:
+def would(line: str, acts_on: dict[Group, int | list[str] | dict]) -> Would | None:
     """The act of a command over what its dry run found (issues/1064), or none where it found
     nothing - so that a status offers no act with nothing to do."""
     return Would(line, acts_on) if found(acts_on) else None
@@ -330,17 +364,19 @@ def would(line: str, acts_on: dict) -> Would | None:
 
 @dataclass(frozen=True)
 class Would:
-    """An act a status names (issues/1028): the command as typed, and what it would act on -
-    each thing with how many, or with what changes in it beneath. What the act would do, and
+    """An act a status names (issues/1028): the command as typed, and what it would act on, by
+    group (issues/1242) - each with how many, the names of its things, or what changes in it beneath. What the act would do, and
     whether the room must or may do it, are what its verb declares (`would` and `modality`,
     src/main/cli/<noun>/<verb>.json), never the caller's; a noun's now: is every act its body
     holds, gathered by now_of, so that an act is said once, in one shape, and only there."""
     line: str
-    acts_on: dict
+    acts_on: dict[Group, int | list[str] | dict]
 
     def __post_init__(self) -> None:
         # an act over nothing is no act: one is built of what a dry run found (issues/1064)
         assert found(self.acts_on), f'{self.line} is named over nothing - facts.would gives no act where a dry run found nothing'
+        ungrouped = [key for key in self.acts_on if not isinstance(key, Group)]
+        assert not ungrouped, f'{self.line} is named over {ungrouped}, whose kind and place are unsaid - facts.on and facts.on_path say them'
 
     def facts(self) -> dict:
         return {self.line: {would_of(self.line): self.acts_on}}
@@ -398,8 +434,8 @@ def would_of(line: str) -> str:
 
 def merge(into: dict, more: dict, once: bool = False) -> dict:
     """More acts into a mapping of acts: counts of one thing added - or, where the same act is
-    named twice (`once`, two nouns naming one unit), the larger kept - mappings merged, and a
-    value that is neither taken as it stands."""
+    named twice (`once`, two nouns naming one unit), the larger kept - names of one group listed
+    together, each once, mappings merged, and any other value taken as it stands."""
     import copy
     for key, value in more.items():
         held = into.get(key)
@@ -407,6 +443,8 @@ def merge(into: dict, more: dict, once: bool = False) -> dict:
             into[key] = max(held, value) if once else held + value
         elif isinstance(value, dict) and isinstance(held, dict):
             merge(held, value, once)
+        elif isinstance(value, list) and isinstance(held, list):
+            into[key] = held + [name for name in value if name not in held]
         else:
             into[key] = copy.deepcopy(value)
     return into

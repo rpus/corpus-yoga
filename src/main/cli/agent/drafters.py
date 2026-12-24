@@ -153,7 +153,7 @@ def _capture(machine: str, provider: str, session: str) -> str:
     room whose live store holds a session can capture it. A machine that is no room of
     the store - a session run in the provider's cloud, or under no binding - has no such
     store, so the session is resumed on a room first."""
-    capture = spell.line('agent', 'capture', provider=provider, id=session)
+    capture = spell.line('agent', 'capture', f'{provider}/code/machine-transport/{machine}/*/{session}')
     if machine == bound_machine():
         return capture
     if machine in rooms_of(provider):
@@ -199,7 +199,7 @@ def brief() -> Brief | None:
         absent = [k for k in named if not held(k[1], k[2])]
         captures = {'/'.join(k): _capture(*k) for k in absent}
         out.providers[provider] = Named(len(named), len(named) - len(absent), {
-            session: facts.Would(capture, {session: 1}) if capture.startswith('corpus-yoga ') else capture
+            session: facts.Would(capture, facts.on('sessions', facts.ROOM, [session])) if capture.startswith('corpus-yoga ') else capture
             for session, capture in captures.items()} or None)
     return out
 

@@ -169,7 +169,7 @@ def _add_arguments(parser, rows: list[dict], overrides: dict) -> None:
                 kwargs.setdefault('metavar', r['arg-type'])
             if card == '*':
                 kwargs.setdefault('nargs', '*')
-            elif not card or card.startswith('?/'):
+            elif not card or '/' in card:
                 kwargs.setdefault('nargs', '?')
         holder.add_argument(r['arg-name'], **kwargs)  # type: ignore[attr-defined]
 

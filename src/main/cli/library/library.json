@@ -1,5 +1,5 @@
 {
-  "summary": "the files Claude handed over in claude.ai conversations, as the held records name them, against what holds them - the files a capture fetched, in the stores under data/input/claude/chat - uploaded-file, presented-file and download-refusal - or in the stage awaiting the promote - each conversation lacking a file, in one line, with the capture that fetches what it lacks and the rebuild that remakes what the record rebuilds under data/output/claude; with --id, one conversation's lacking revisions, each with its address and each name read for it, and the files identified as a rebuilt revision by their bytes",
+  "summary": "the files Claude handed over in claude.ai conversations, as the held records name them, against what holds them - the files a capture fetched, in the stores under data/input/claude/chat - uploaded-file, presented-file and download-refusal - or in the stage awaiting the promote - each conversation lacking a file, in one line, with the capture that fetches what it lacks and the rebuild that remakes what the record rebuilds under data/output/claude; with a conversation's address, one conversation's lacking revisions, each with its address and each name read for it, and the files identified as a rebuilt revision by their bytes",
   "standing": true,
   "explanation": {
     "library": "the library whole - how many of the files handed over it holds by name, and how many revisions were handed over in how many conversations",
@@ -57,16 +57,17 @@
     "member {member} differs",
     "never rerun here",
     "rerun from other inputs",
-    "not what the last rerun here left"
+    "not what the last rerun here left",
+    "{address} names every conversation - corpus-yoga library, bare, says them all"
   ],
   "target": "src/main/cli/library/library.py",
   "calculus": "project",
   "args": [
     {
-      "name": "--id",
-      "type": "<uuid-prefix>",
+      "name": "address",
+      "type": "<address>",
       "cardinality": "",
-      "help": "one held conversation, by its full id or a prefix naming exactly one - its library directory, then each revision it lacks by the file's uuid, and each a capture was refused with the answer claude.ai gave, with its name, which revision of how many, when it was handed over, the address that serves it, and what each name read for it there holds"
+      "help": "one held conversation, by its address, claude/chat/API-capture/<id>, the id by a prefix naming exactly one - its library directory, then each revision it lacks by the file's uuid, and each a capture was refused with the answer claude.ai gave, with its name, which revision of how many, when it was handed over, the address that serves it, and what each name read for it there holds"
     }
   ],
   "r": [

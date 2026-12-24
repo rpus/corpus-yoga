@@ -5,7 +5,7 @@ each conversation.
 
     corpus-yoga library                 # status: each conversation lacking a file, in one line, and
                                         # the capture that fetches what it lacks, by the names it writes
-    corpus-yoga library --id <prefix>   # one conversation: each revision it lacks, by its uuid, with
+    corpus-yoga library claude/chat/API-capture/<prefix>   # one conversation: each revision it lacks, by its uuid, with
                                         # the address that serves it and each name read for it
 
 A file is handed over by a tool call whose result names it: `present_files` as a `local_resource`
@@ -614,14 +614,14 @@ def fetches(read: Reading, org: str | None) -> list[tuple[str, str, Path]]:
 
 def fetch_act() -> facts.Would:
     """The fetch that records the account's organization, which addresses every file handed over."""
-    return facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1})
+    return facts.Would(spell.line('browser', 'fetch', provider='claude'), facts.on('accounts', facts.service('claude'), ['claude']))
 
 
 def capture_act(read: Reading, org: str | None) -> facts.Would | None:
     """The capture that fetches the revisions one conversation lacks, over the paths it writes them
     at; none where no organization addresses them or none has a uuid."""
-    names = {held.shown(directory / name, folder=False): 1 for _, name, directory in fetches(read, org)}
-    return facts.Would(spell.line('browser', 'capture', provider='claude', id=read.uuid), names) if names else None
+    names = [held.shown(directory / name, folder=False) for _, name, directory in fetches(read, org)]
+    return facts.Would(spell.line('browser', 'capture', f'claude/chat/API-capture/{read.uuid}'), facts.on('files to stage', facts.HERE, names)) if names else None
 
 
 def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Path = INPUT) -> str:
@@ -765,7 +765,7 @@ def rebuild_act(tree: dict[Path, str], output: Path = OUTPUT, within: Path | Non
     for path in sorted(root.rglob('*')) if root.is_dir() else []:
         if path.is_file() and path.name != '.DS_Store' and path not in tree and (within is None or path.is_relative_to(within)):
             note(path, facts.phrase('no longer rebuilt'))
-    return facts.Would(spell.line('browser', 'rebuild'), changes) if changes else None
+    return facts.Would(spell.line('browser', 'rebuild'), facts.on_paths(changes)) if changes else None
 
 
 def write_rebuilds(tree: dict[Path, str], output: Path = OUTPUT) -> None:
@@ -863,7 +863,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
     collating = revision.collate_act(owing, dressed, output)
     copying = copies_owed(dressed, captured, output)
     if collating is not None or copying:
-        acts.append(facts.Would(spell.line('pipeline', 'collate'), {**(collating.acts_on if collating is not None else {}), **copying}))
+        acts.append(facts.Would(spell.line('pipeline', 'collate'), {**(collating.acts_on if collating is not None else {}), **facts.on_paths(copying)}))
     published, page_acts = publish.standing(page_owing, dressed, output, captured, staged)
     acts += page_acts
     tree = publish.rebuilds(page_owing, dressed, output, captured)
@@ -924,13 +924,20 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
 
 
 def main() -> int:
-    asked = command_parser('library').parse_args().id
+    asked = command_parser('library').parse_args().address
     import sandbox
     image = sandbox.tag() if sandbox.answers() and sandbox.stands() else None
     if asked is None:
         facts.say_standing(status_facts(org=organization(), image=image))
         return 0
-    said = conversation_facts(asked, org=organization(), image=image)
+    import address
+    try:
+        named = address.read(asked, [Path('claude/chat/API-capture')], 'corpus-yoga library')
+    except address.Unreached as refused:
+        sys.exit(f'error: {refused}')
+    if named.id is None:
+        sys.exit('error: ' + facts.phrase('{address} names every conversation - corpus-yoga library, bare, says them all', address=repr(asked)))
+    said = conversation_facts(named.id, org=organization(), image=image)
     facts.say_standing(said)
     return 1 if isinstance(said, Unresolved) else 0
 

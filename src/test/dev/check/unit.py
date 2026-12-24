@@ -5,7 +5,10 @@ from pathlib import Path
 from gate import (
     REPO_ROOT,
     SRC,
+    acts_by_thing,
     check,
+    over,
+    things_of,
 )
 
 
@@ -239,7 +242,7 @@ def check_held_item_superseded(run) -> None:
     run('stage: a held item is valid when a passing staged copy supersedes its held copy, the held copy stated failing', held,
         None if held else f'FAIL for {sorted(failing)}, stated superseded for {sorted(stated)}, where FAIL for {sorted(want_failing)} '
         f'and superseded for {sorted(want_stated)}', check='stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it')
-    want_status = {f'{store.input.as_posix()}/{store.globs[0].pattern}': {'fails apiConversation v1, superseded by its staged copy': 2}}
+    want_status = {f'data/input/{store.input.as_posix()}/{store.globs[0].pattern}': {'fails apiConversation v1, superseded by its staged copy': 2}}
     run("stage: the store's status counts the held copies a passing staged copy supersedes, by the version each fails",
         stated_in_status == want_status, None if stated_in_status == want_status else f'it states {stated_in_status!r}, where {want_status!r}',
         check='stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it')
@@ -432,7 +435,7 @@ def check_unit_state(run) -> None:
                 rehearsals = [act for act in corpus.acts_on_staged(judged + unseen, elsewhere='deadbeef') if act.line.endswith(' --stage-rehearsal')]
             except TypeError as error:
                 rehearsals, refused = [], f'raised {error}'
-            kind = corpus.kind_of(judged[0].unit) if judged else None
+            kind = f'stage/data/input/{judged[0].unit.selection}' if judged else None
             # the promote over the same units, each judged valid: its verdict counts each by the state
             # it stood in before the copy (issues/1157)
             import contextlib
@@ -456,7 +459,7 @@ def check_unit_state(run) -> None:
         check='stage.re_rendered_is_told_apart')
     import facts
     said = facts.Acts(tuple(promotes)).facts() if promotes else {}
-    offered = next((by_would for by_line in said.values() for by_would in by_line.values()), None)
+    offered = next((things_of(by_would) for by_line in said.values() for by_would in by_line.values()), None)
     want_offer = {kind: {'promotable': 1, 're-rendered': 1}}
     run("stage: the promote a status offers counts the re-rendered apart from the promotable", offered == want_offer,
         None if offered == want_offer else f'the promote is offered over {offered}, where it is {want_offer}',
@@ -470,7 +473,7 @@ def check_unit_state(run) -> None:
     judged_at = getattr(corpus, 'judged_at', None)
     anchored = (judged_at({'commit': '2d5dfa86'}, '4f5b9b08e2a1'), judged_at({'commit': '2d5dfa86'}, '2d5dfa86c3d0'), judged_at(None, '2d5dfa86c3d0')) if judged_at else None
     said = facts.Acts(tuple(rehearsals)).facts()
-    offered = refused or next((by_would for by_line in said.values() for by_would in by_line.values()), None)
+    offered = refused or next((things_of(by_would) for by_line in said.values() for by_would in by_line.values()), None)
     want_offer = {kind: {'judged at deadbeef': 3, 'unseen': 1}}
     ok_offer = anchored == ('2d5dfa86', None, None) and offered == want_offer
     run("stage: a rehearsal is offered for every unit judged at another commit than the checkout's, and says why", ok_offer,
@@ -524,7 +527,7 @@ def check_unit_state(run) -> None:
         for name in ('d11565d6', 'd11565d6-640e-465a-9aca-b77a96404d49'):
             (root / store.input / name).mkdir(parents=True)
         offered = {u.address.name: (recapture(u) if recapture else None) for u in corpus.select(root, store)}
-    full = 'corpus-yoga browser capture --provider claude --id d11565d6-640e-465a-9aca-b77a96404d49'
+    full = 'corpus-yoga browser capture claude/chat/API-capture/d11565d6-640e-465a-9aca-b77a96404d49'
     ok = recapture is not None and offered.get('d11565d6') is None and offered.get('d11565d6-640e-465a-9aca-b77a96404d49') == full
     run('stage: an empty unit is offered its capture again only where its directory is a full id', ok,
         None if ok else f'the offers read {offered}, where a prefix-named directory gets none and a full-id one gets {full!r}',
@@ -607,6 +610,42 @@ def check_store(run) -> None:
     expected = ['claude/chat/API-capture/aaaaaaaa-0000-4000-8000-000000000000/aaaaaaaa-0000-4000-8000-000000000000 2.json']
     run('store: a file inside a held unit that its measure does not read is found', got == expected,
         None if got == expected else f'surplus read {got}, where it is {expected}', check='store.surplus_is_found')
+
+
+@check(tier='code', on=['src/main'], says=('facts.an_offer_counts_units_by_their_path',))
+def check_offer_counts_units_by_path(run) -> None:
+    """Every count of input units an offer gives is labelled by a path from the repository root, in
+    the tier where the units it counts stand (issues/1326): a live session by its mount under
+    ext/mnt, a staged unit under stage/data/input, a held one under data/input - over planted
+    sessions, in each tier."""
+    import tempfile
+    import corpus
+    import live
+    import tier
+    import validation_audit
+    judgement = corpus.Judgement
+    pattern = 'claude/code/machine-transport/*/*/*.jsonl'
+    ahead = live.Ahead('claude', 'session', 'aaaa0000', 'new', '10 bytes', '').facts()['act']
+    said = {'ext/mnt': [ahead.acts_on]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        session = Path('claude/code/machine-transport/reading-room/one/aaaa0000.jsonl')
+        for under in ('stage/data/input', 'data/input'):
+            (root / under / session).parent.mkdir(parents=True)
+            (root / under / session).write_text('{}\n')
+        kept = corpus.HELD, corpus.STAGED, tier.DATA
+        try:
+            corpus.HELD, corpus.STAGED, tier.DATA = root / 'data' / 'input', root / 'stage' / 'data' / 'input', root / 'data'
+            staged = next(u for u in corpus.units(corpus.STAGED) if u.pipeline == 'agent')
+            said['stage/data/input'] = [act.acts_on for state in (judgement.VALID, judgement.UNSEEN)
+                                        for act in corpus.acts_on_staged([corpus.Judged(staged, corpus.Relation.ABSENT, '', state, '')], elsewhere=None)]
+            said['data/input'] = [validation_audit.owed_by_selection('agent', corpus.pipelines()['agent'])]
+        finally:
+            corpus.HELD, corpus.STAGED, tier.DATA = kept
+    wrong = [f'under {under} an offer counts {sorted(acts_on)}' for under, offers in said.items()
+             for acts_on in offers or [{'nothing': 0}] if list(things_of(acts_on)) != [f'{under}/{pattern}']]
+    run('status: each offer counts input units by their path from the repository root, in the tier where they stand', not wrong,
+        '; '.join(wrong) or None, check='facts.an_offer_counts_units_by_their_path')
 
 
 @check(tier='code', on=['src/main/corpus.py', 'src/main/export/atoms.py', 'src/main/export/vintage.py'], says=(
@@ -732,13 +771,14 @@ def check_effective_acts(run) -> None:
     import transport
     would = getattr(facts, 'would', None)
     orphan = '/'.join(('logs', 'site', 'one'))
-    built = (would('corpus-yoga logs clean', {}), would('corpus-yoga logs clean', {orphan: 2})) if callable(would) else None
+    orphans = over(orphan, 2)
+    built = (would('corpus-yoga logs clean', {}), would('corpus-yoga logs clean', orphans)) if callable(would) else None
     try:
         facts.Would('corpus-yoga logs clean', {})
         empty = 'an act over nothing was built'
     except (AssertionError, ValueError):
         empty = None
-    effective = built is not None and built[0] is None and built[1] == facts.Would('corpus-yoga logs clean', {orphan: 2}) and empty is None
+    effective = built is not None and built[0] is None and built[1] == facts.Would('corpus-yoga logs clean', orphans) and empty is None
     run('status: an act is built of what a dry run found, and none stands over nothing', effective,
         None if effective else 'src/main/facts.py has no would(line, found)' if built is None else f'would gave {built!r}; {empty}',
         check='status.an_act_has_something_to_act_on')
@@ -752,7 +792,7 @@ def check_effective_acts(run) -> None:
     busy.say('wrote', 'p/s.jsonl', {'new': '1 bytes'}, 'session')
     said = (offer('home-room', idle), offer('home-room', busy)) if callable(offer) else None
     verbs = sorted(d.stem for d in (SRC / 'main' / 'cli' / 'agent').glob('*.json') if d.stem != 'agent')
-    pulled = (said is not None and said[0] is None and isinstance(said[1], facts.Would) and said[1].line == 'corpus-yoga agent pull --all --from home-room'
+    pulled = (said is not None and said[0] is None and isinstance(said[1], facts.Would) and said[1].line == 'corpus-yoga agent pull claude/code/machine-transport/home-room'
               and 'pull' in verbs and 'install' not in verbs and 'demerge' not in verbs)
     run('agent: a pull from a peer is offered only where its dry run would write something, and the agent declares no install and no undo', pulled,
         None if pulled else f'src/main/cli/agent/agent.py has no pull_act(machine, log); the agent declares {verbs}' if said is None
@@ -1766,10 +1806,10 @@ def check_library_handed_over(run) -> None:
     got = plain(said)
     run('library: each conversation lacking a file is said in one line, and the revisions it lacks as the capture\'s work-list', got == want,
         None if got == want else f'it states {got!r}, where {want!r}', check='library.names_every_file_handed_over')
-    capture_line = lambda conversation: spell.line('browser', 'capture', provider='claude', id=conversation)   # noqa: E731
+    capture_line = lambda conversation: f'corpus-yoga browser capture claude/chat/API-capture/{conversation}'   # noqa: E731
     fetch_line = spell.line('browser', 'fetch', provider='claude')
-    capturing = lambda line: line.startswith(spell.line('browser', 'capture', provider='claude'))   # noqa: E731
-    offered = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items() if capturing(line)}
+    capturing = lambda line: line.startswith('corpus-yoga browser capture claude/')   # noqa: E731
+    offered = {line: things_of(next(iter(acts.values()))) for line, acts in status.facts.now_of(said).get('MAY', {}).items() if capturing(line)}
     presented = f'{root}/staged/claude/chat/presented-file'
     want_offered = {capture_line(first): {f'{presented}/{first}/a-v1.pdf': 1, f'{presented}/{first}/b-v1.pdf': 1},
                     capture_line(second): {f'{presented}/{second}/c-v1.txt': 1}}
@@ -1827,7 +1867,7 @@ def check_library_numbers_by_name(run) -> None:
         (beneath / 'x.txt').write_text('beneath')
         said = status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}),
                                    captured=root / 'captured', staged=root / 'staged')
-    acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
+    acts = {line: things_of(next(iter(acts.values()))) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     numbered = next(iter(acts.values()), None)
     want = {f'{root}/staged/claude/chat/presented-file/{conversation}/{name}': 1 for name in ('README-v1.md', 'README-v2.md', 'README-v3.md')}
     run('library: the revisions of a name are numbered across every path that handed it over, and a name is held at any depth of a store',
@@ -1871,7 +1911,7 @@ def check_library_refused_is_uncapturable(run) -> None:
         said = status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}), output=root / 'output', **stores)
         asked = status.conversation_facts('c4cc', root / 'captures', root / 'exports', org='ORG', output=root / 'output', dressed={}, **stores)
         lacking = status.lacking_of(root / 'captures', root / 'exports', **stores)
-    acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
+    acts = {line: things_of(next(iter(acts.values()))) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     uncapturable = getattr(said, 'uncapturable', None)
     want_status = {'c4cccccc fourth': f"1 revision(s) refused - claude.ai's answer to each stands in {directory}/"}
@@ -1914,7 +1954,7 @@ def check_library_offers_each_upload_the_capture_fetches(run) -> None:
         stores = {'captured': root / 'captured', 'staged': root / 'staged'}
         said = status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}), **stores)
         lacking = status.lacking_of(root / 'captures', root / 'exports', **stores)
-    acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
+    acts = {line: things_of(next(iter(acts.values()))) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     uploaded = f'{root}/staged/claude/chat/uploaded-file/{conversation}'
     want_offer = {f'{uploaded}/a.png': 1, f'{uploaded}/c.py': 1}
@@ -1948,7 +1988,7 @@ def check_library_numbers_each_repeated_upload(run) -> None:
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
         stores = {'captured': root / 'captured', 'staged': root / 'staged'}
         said = status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}), **stores)
-    acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
+    acts = {line: things_of(next(iter(acts.values()))) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     uploaded = f'{root}/staged/claude/chat/uploaded-file/{conversation}'
     want = {f'{uploaded}/a.png': 1, f'{uploaded}/a-v2.png': 1}
@@ -1982,7 +2022,7 @@ def check_library_holds_claudes_files_as_claudes(run) -> None:
         (root / 'captures' / conversation / f'{conversation}.json').write_text(json.dumps(capture))
         stores = {'captured': root / 'captured', 'staged': root / 'staged'}
         said = status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {}), **stores)
-    acts = {line: next(iter(acts.values())) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
+    acts = {line: things_of(next(iter(acts.values()))) for line, acts in status.facts.now_of(said).get('MAY', {}).items()}
     offered = next(iter(acts.values()), None)
     staged = f'{root}/staged/claude/chat'
     want = {f'{staged}/uploaded-file/{conversation}/a.png': 1,
@@ -2065,7 +2105,7 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
             stores = {'captured': captured, 'staged': staged, 'output': output}
             facts_of = lambda: status.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], dressed),  # noqa: E731
                                                    image='image-a', inputs=inputs, **stores)
-            offered = {line: acts for line, acts in status.facts.now_of(facts_of()).get('MAY', {}).items()}
+            offered = acts_by_thing(status.facts.now_of(facts_of())).get('MAY', {})
 
             def rebuilt() -> None:
                 reruns, read = status.chat_reruns(dressed, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
@@ -2272,7 +2312,7 @@ def check_library_offers_each_owed_rerun(run) -> None:
                 said = library.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {conversation: '001-planted_chat'}),
                                             captured=root / 'captured', staged=root / 'staged', output=output, image=image, inputs=inputs)
                 acts = library.facts.now_of(said).get('MAY', {}).get(line) or {}
-                return next(iter(acts.values()), {}).get(library.held.shown(folder))
+                return things_of(next(iter(acts.values()), {})).get(library.held.shown(folder))
             found['no image'] = offered(None)
             found['never'] = offered('image-a')
             read = library.rerun_inputs(conversation, 'image-a', root / 'captures', root / 'captured')

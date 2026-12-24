@@ -290,7 +290,7 @@ def collect_md_and_log(after_time, dest_dir, evidence_dir):
               f'.md into {dest_dir} by hand, or recapture '
               'from an already-granted Terminal:\n'
               f'    → run: corpus-yoga browser capture '
-              f'--provider {dest_dir.parent.name} --id {dest_dir.name}'
+              f'{"/".join(dest_dir.parts[-4:])}'
               '  # first front the conversation in Safari',
               file=sys.stderr)
         return moved
@@ -328,8 +328,7 @@ def collect_md_and_log(after_time, dest_dir, evidence_dir):
                   f'against {before[0]} of {before[1]} already recorded — an append-only '
                   f'conversation cannot shrink, so the walk failed partway. The record is '
                   f'untouched; the short capture is kept at {evidence}')
-            print(f'    → run: corpus-yoga browser capture --provider {dest_dir.parent.parent.parent.name} '
-                  f'--id {dest_dir.name}  # retry the walk')
+            print(f'    → run: corpus-yoga browser capture {"/".join(dest_dir.parts[-4:])}  # retry the walk')
             return []
         for m in fresh_md:
             shutil.move(str(m), dest_dir / m.name)

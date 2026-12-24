@@ -4,6 +4,8 @@ import subprocess
 from pathlib import Path
 
 from gate import (
+    acts_by_thing,
+    things_of,
     PIPELINES,
     REPO_ROOT,
     SRC,
@@ -774,7 +776,7 @@ def check_uncaptured_chat(run) -> None:
                 f'src/main/cli/browser/account.py reads no stage beside the store, or no file the library lacks ({e})', check='browser.chat_standing_names_each_folder')
             return
         said = {provider: facts.plain(reading) for provider, reading in readings.items()}
-        acts = json.dumps(facts.now_of(readings['claude']))
+        acts = json.dumps(acts_by_thing(facts.now_of(readings['claude'])))
     folder = lambda root, provider, kind, uuid: f'{root}/{provider}/chat/{kind}/{uuid}/'   # noqa: E731
     nothing = lambda provider, kind, uuid: {folder(root, provider, kind, uuid): 'nothing' for root in (stage, store)}   # noqa: E731
     expected = {'claude': {
@@ -794,7 +796,7 @@ def check_uncaptured_chat(run) -> None:
     want_addressed = {provider: {uuid: chat['address'] for uuid, chat in held.items()} for provider, held in expected.items()}
     run('browser: a chat new since its capture is said with the address that opens it', addressed == want_addressed,
         None if addressed == want_addressed else f'the reader said {chats!r}, where {expected!r}', check='browser.uncaptured_chat_gives_its_address')
-    offered = {uuid[:8]: f'--id {uuid}' in acts for uuid in (fresh, grown, level)}
+    offered = {uuid[:8]: f'capture claude/chat/API-capture/{uuid}' in acts for uuid in (fresh, grown, level)}
     # each capture names the folder it writes, never the id its command already names
     writes = {uuid[:8]: (f'"{stage}/claude/chat/API-capture/{uuid}/": 1' in acts, f'"{uuid}": 1' in acts) for uuid in (fresh, grown, level)}
     claude_said = said['claude'] if isinstance(said['claude'], dict) else {}
@@ -848,7 +850,7 @@ def check_page_standing(run) -> None:
                 f'src/main/cli/browser/account.py reads no held version of a page ({e})', check='browser.page_standing_offers_capture')
             return
         said = facts.plain(reading)
-        acts = json.dumps(facts.now_of(reading))
+        acts = json.dumps(acts_by_thing(facts.now_of(reading)))
     published = said.get('code', {}).get('page', {}) if isinstance(said, dict) else {}
     standings = {uuid[:8]: (published.get(uuid) or {}).get('standing') for uuid in (fresh, moved, level)}
     folder = lambda root, uuid: f'{root}/claude/code/published-page/{uuid}/'   # noqa: E731
@@ -857,7 +859,7 @@ def check_page_standing(run) -> None:
                 level[:8]: {folder(stage, level): '2-bbbb, updated 2026-09-06T17:17:04Z', folder(store, level): 'nothing'}}
     updated = {uuid[:8]: (published.get(uuid) or {}).get('updated') for uuid in (fresh, moved, level)}
     listed = {fresh[:8]: '2026-12-13T10:00:00Z', moved[:8]: '2026-12-13T11:00:00Z', level[:8]: '2026-09-06T17:17:04Z'}
-    offered = {uuid[:8]: f'--artifact {uuid}' in acts for uuid in (fresh, moved, level)}
+    offered = {uuid[:8]: f'capture claude/code/published-page/{uuid}' in acts for uuid in (fresh, moved, level)}
     writes = {uuid[:8]: (f'"{folder(stage, uuid)}": 1' in acts, f'"{uuid}": 1' in acts) for uuid in (fresh, moved)}
     held = (standings == expected and updated == listed and offered == {fresh[:8]: True, moved[:8]: True, level[:8]: False}
             and writes == {fresh[:8]: (True, False), moved[:8]: (True, False)})
@@ -917,8 +919,8 @@ def check_uncaptured_listed(run) -> None:
         said_claude = facts.plain(claude)
         said_chats = said_claude.get('chats') if isinstance(said_claude, dict) else None
         chat = said_chats.get(fresh) if isinstance(said_chats, dict) else None
-        offers_chat = json.dumps(facts.now_of(view)).count(f'--id {fresh}')
-        offers = json.dumps(facts.now_of(reading)).count(f'--artifact {fresh}') + json.dumps(facts.now_of(view)).count(f'--artifact {fresh}')
+        offers_chat = json.dumps(acts_by_thing(facts.now_of(view))).count(f'capture claude/chat/API-capture/{fresh}')
+        offers = json.dumps(acts_by_thing(facts.now_of(reading))).count(f'capture claude/code/published-page/{fresh}') + json.dumps(acts_by_thing(facts.now_of(view))).count(f'capture claude/code/published-page/{fresh}')
     grafts = (tier.REPO / 'src' / 'main' / 'cli' / 'status' / 'status.sh').read_text()
     grafted = 'graft browser "/uncaptured" standing' in grafts and 'graft library "/lacking"' not in grafts
     published = whole.get('code', {}).get('page', {}) if isinstance(whole, dict) else {}
@@ -1231,20 +1233,20 @@ def check_doc_standing(run) -> None:
                 f'src/main/cli/browser/account.py offers no Doc a capture ({e})', check='browser.doc_standing_offers_capture')
             return
         said, without = facts.plain(present), facts.plain(absent)
-        acts, acts_without = json.dumps(facts.now_of(present)), json.dumps(facts.now_of(absent))
+        acts, acts_without = json.dumps(acts_by_thing(facts.now_of(present))), json.dumps(acts_by_thing(facts.now_of(absent)))
     docs = said.get('chat', {}).get('doc', {}) if isinstance(said, dict) else {}
     folder = lambda where, uuid: f'{where}/claude/chat/exported-doc/{uuid}/'   # noqa: E731
     standings = {uuid[:8]: (docs.get(uuid) or {}).get('standing') for uuid in (fresh, level)}
     expected = {fresh[:8]: {folder(stage, fresh): 'nothing', folder(store, fresh): 'nothing'},
                 level[:8]: {folder(stage, level): 'nothing', folder(store, level): 'rev-12, captured by session sess-9'}}
-    offered = {uuid[:8]: f'--artifact {uuid}' in acts for uuid in (fresh, level)}
+    offered = {uuid[:8]: f'capture claude/chat/exported-doc/{uuid}' in acts for uuid in (fresh, level)}
     writes = f'"{folder(stage, fresh)}": 1' in acts
     skipped = ((without.get('chat', {}).get('doc', {}) if isinstance(without, dict) else {}).get(fresh) or {}).get('capture')
     whole = (standings == expected and offered == {fresh[:8]: True, level[:8]: False} and writes
-             and '--artifact' not in acts_without and skipped == 'cannot run - no claude CLI is on PATH; the README\'s prerequisites name it')
+             and 'capture claude/chat/exported-doc' not in acts_without and skipped == 'cannot run - no claude CLI is on PATH; the README\'s prerequisites name it')
     run('browser: each Doc is said with its standing, and its capture offered', whole,
         None if whole else f'the standings read {standings}, where {expected}; the captures offered {offered}, the stage folder named {writes}; '
-                           f'without a claude CLI the Doc says {skipped!r}, and now: offers {"a capture" if "--artifact" in acts_without else "none"}',
+                           f'without a claude CLI the Doc says {skipped!r}, and now: offers {"a capture" if "capture claude/chat/exported-doc" in acts_without else "none"}',
         check='browser.doc_standing_offers_capture')
 
 
@@ -1791,11 +1793,11 @@ def check_capture_stages_files(run) -> None:
 
 @check(tier='code', says=('promote.id_takes_each_unit_of_its_id',), on=['src/main/corpus.py'])
 def check_promote_id_takes_each_unit_of_its_id(run) -> None:
-    """corpus-yoga browser promote --provider claude --id <prefix> takes every staged unit whose
+    """corpus-yoga browser promote claude/chat/API-capture/<prefix> takes every staged unit whose
     address carries the one id the prefix names - a chat's record and each file captured with it,
     each a unit of its own (issues/1300) - and refuses a prefix that names two ids. Held over
-    corpus.extent in process, the stage planted with two chats' records and one file of the
-    first."""
+    corpus.extent in process, the stage planted with two chats' records and a file of one
+    name for each, which its own address takes alone."""
     import contextlib
     import io
     import tempfile
@@ -1807,21 +1809,24 @@ def check_promote_id_takes_each_unit_of_its_id(run) -> None:
         for chat in (first, second):
             (stage / 'claude' / 'chat' / 'API-capture' / chat).mkdir(parents=True)
             (stage / 'claude' / 'chat' / 'API-capture' / chat / f'{chat}.json').write_text('{}')
-        (stage / 'claude' / 'chat' / 'presented-file' / first).mkdir(parents=True)
-        (stage / 'claude' / 'chat' / 'presented-file' / first / 'a-v1.pdf').write_text('a')
+            (stage / 'claude' / 'chat' / 'presented-file' / chat).mkdir(parents=True)
+            (stage / 'claude' / 'chat' / 'presented-file' / chat / 'a-v1.pdf').write_text('a')
         staged = corpus.STAGED
         setattr(corpus, 'STAGED', stage)
         try:
-            for case, prefix in (('one id', 'c6aa'), ('two ids', 'c6')):
+            for case, asked in (('one id', 'API-capture/c6aa'), ('two ids', 'API-capture/c6'), ('one file', f'presented-file/{first}/a-v1.pdf')):
                 try:
                     with contextlib.redirect_stderr(io.StringIO()):
-                        found[case] = sorted(u.address.as_posix() for u in corpus.extent('browser', 'claude', False, prefix))
+                        found[case] = sorted(u.address.as_posix() for u in corpus.extent('browser', f'claude/chat/{asked}'))
                 except SystemExit:
                     found[case] = 'refused'
+                except TypeError as error:
+                    found[case] = f'raised {error}'
         finally:
             setattr(corpus, 'STAGED', staged)
-    want = {'one id': [f'claude/chat/API-capture/{first}', f'claude/chat/presented-file/{first}/a-v1.pdf'], 'two ids': 'refused'}
-    run("promote: --id takes every staged unit carrying the one id it names - a chat's record and each file captured with it",
+    want = {'one id': [f'claude/chat/API-capture/{first}', f'claude/chat/presented-file/{first}/a-v1.pdf'], 'two ids': 'refused',
+            'one file': [f'claude/chat/presented-file/{first}/a-v1.pdf']}
+    run("promote: a chat's address takes every staged unit carrying the one id it names - a chat's record and each file captured with it",
         found == want, None if found == want else f'found {found}, where {want}', check='promote.id_takes_each_unit_of_its_id')
 
 
@@ -2252,7 +2257,7 @@ def check_page_refusal_rebuilt(run) -> None:
             owing = publish.owed(publish.publishes(root / 'sessions'), root / 'store', {LISTED_PAGE: '7KSbGR4YkUrfoGGF7XhB9j', HELD_PAGE: 'SNReHbUa6PKYga4MVMkfg8'})
             _lines, before = publish.standing(owing, dressing, output, captured, staged)
             found['offered first'] = sorted(act.line for act in before)
-            found['first names'] = sorted(Path(name).relative_to(staged).as_posix() for act in before for name in act.acts_on)
+            found['first names'] = sorted(Path(name).relative_to(staged).as_posix() for act in before for name in things_of(act.acts_on))
             publish.ask(owing, ask_page, ask_version, '2026-12-15T21:00:00Z', captured, staged)
             publish.ask(owing, ask_page, ask_version, '2026-12-15T21:05:00Z', captured, staged)
             found['asked'] = asked
@@ -2287,9 +2292,9 @@ def check_page_refusal_rebuilt(run) -> None:
                and held.get(f'{publishing}/yoga-landing-v1.html') == '<p>first</p>')
     run('page: once its refusal is promoted, the rebuild writes under data/output/claude/code/rebuilt what the session rebuilds, and why not where it does not', rebuilt,
         None if rebuilt else f'found {found}, where {want_rebuilt}', check='page.rebuilt_beside_its_refusal')
-    capture = f'corpus-yoga browser capture --provider claude --artifact'
+    capture = 'corpus-yoga browser capture'
     names = sorted(notes)
-    offered = (found.get('offered first') == sorted([f'{capture} {GONE_PAGE}', f'{capture} {HELD_PAGE}'])
+    offered = (found.get('offered first') == sorted([f'{capture} claude/code/published-page/{GONE_PAGE}', f'{capture} claude/code/published-page/{HELD_PAGE}'])
                and found.get('first names') == sorted(names)
                and found.get('offered then') == ['corpus-yoga browser rebuild'] and found.get('offered last') == []
                and (found.get('said') or {}).get(yoga) == '2 of 2 published version(s) claude.ai no longer serves asked after - 1 rebuilt')

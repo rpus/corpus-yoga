@@ -4,22 +4,16 @@
   "modality": "MAY",
   "args": [
     {
-      "name": "--id",
-      "type": "<uuid-prefix>",
+      "name": "address",
+      "type": "<address>",
       "cardinality": "1/agent-pull-1",
-      "help": "uuid(8) prefix of the agent to pull - identity is never guessed"
-    },
-    {
-      "name": "--all",
-      "type": "",
-      "cardinality": "1/agent-pull-1",
-      "help": "pull every session the peer transported"
+      "help": "a peer's sessions by their address in the store, claude/code/machine-transport/<machine>, or one of them, <machine>/<project>/<id> beneath it, where <project> may be * and the id a prefix naming exactly one - identity is never guessed"
     },
     {
       "name": "--from",
-      "type": "<machine|dir>",
-      "cardinality": "1",
-      "help": "the peer store to pull from - a machine name (bare token) or a directory (./dir or a path)"
+      "type": "<dir>",
+      "cardinality": "1/agent-pull-1",
+      "help": "every session of a peer store outside the corpus, by its directory"
     }
   ],
   "r": [
