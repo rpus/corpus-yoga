@@ -5,6 +5,11 @@
     "sessionConversation"
   ],
   "input": "data/input/<provider>/code/machine-transport",
+  "places": [
+    "data/output/markdown/claude/code/conversations",
+    "data/output/markdown/gemini/code/conversations"
+  ],
+  "deposits": [],
   "provider": {
     "claude": [
       {

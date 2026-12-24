@@ -11,6 +11,13 @@
     "claude/suggestedRevision"
   ],
   "input": "data/input/<provider>/chat/<qualifier>-capture",
+  "places": [
+    "data/output/markdown/claude/chat/conversations",
+    "data/output/markdown/gemini/chat/conversations",
+    "data/output/claude/chat/exported-doc",
+    "data/output/claude/code/published-page"
+  ],
+  "deposits": [],
   "provider": {
     "claude": [
       {

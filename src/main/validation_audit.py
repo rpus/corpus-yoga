@@ -174,8 +174,39 @@ def owed_collate_by_selection(name: str, facts: dict) -> dict[str, int]:
     return counts
 
 
+PLACED = tier.CACHE / 'pipeline' / 'collate'   # <pipeline>.json: each file under data/output its last collate left, with its digest (issues/1330)
+
+
+def _standing(address: str) -> dict[str, str]:
+    """Each file at or under an address of data/output, by its path from the checkout, with the digest of its content."""
+    import hashlib
+    at = tier.DATA_ROOT / address
+    files = [at] if at.is_file() else sorted(at.rglob('*')) if at.is_dir() else []
+    return {f.relative_to(tier.DATA_ROOT).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest()
+            for f in files if f.is_file() and f.name != '.DS_Store'}
+
+
+def misplaced(name: str, facts: dict) -> dict[str, int]:
+    """By each folder the pipeline's collate writes, how many of its files are not as the last collate
+    left them (issues/1330): absent, and, in a folder the collate makes hold exactly what it places,
+    of other bytes or left by no collate. Where no collate has left a record, every file standing there is."""
+    record = PLACED / f'{name}.json'
+    left = json.loads(record.read_text()) if record.is_file() else {}
+    out: dict[str, int] = {}
+    for address in [*facts['places'], *facts['deposits']]:
+        now = _standing(address)
+        was = {path: digest for path, digest in left.items() if path == address or path.startswith(f'{address}/')}
+        moved = sum(1 for path in was if path not in now)
+        if address in facts['places']:
+            moved += sum(1 for path, digest in now.items() if was.get(path) != digest)
+        if moved:
+            out[address] = moved
+    return out
+
+
 def record_collated(name: str, facts: dict) -> None:
-    """The collate's step after those that place and deposit: each store's units' tokens, as this collate read them, at its cache root."""
+    """The collate's step after those that place and deposit: each store's units' tokens, as this collate
+    read them, at its cache root, and each file it left under data/output."""
     for source in sources(name, facts):
         read, record = _tokens(source), source.cache_root / COLLATED
         if read:
@@ -183,7 +214,10 @@ def record_collated(name: str, facts: dict) -> None:
             record.write_text(json.dumps(read, indent=1, sort_keys=True) + '\n')
         else:                             # a store holding nothing keeps no record: an empty one would count as none does
             record.unlink(missing_ok=True)
-    print(f'{name}: the collate\'s reading recorded')
+    left = {path: digest for address in [*facts['places'], *facts['deposits']] for path, digest in _standing(address).items()}
+    PLACED.mkdir(parents=True, exist_ok=True)
+    (PLACED / f'{name}.json').write_text(json.dumps(left, indent=1, sort_keys=True) + '\n')
+    print(f'{name}: the collate\'s reading, and what it left, recorded')
 
 
 @dataclass(frozen=True)

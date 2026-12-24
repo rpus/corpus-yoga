@@ -456,6 +456,72 @@ def check_status_offers_collate(run) -> None:
         why is None, why, check='pipeline.status_offers_collate_where_one_is_owed')
 
 
+@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser', 'src/main/export', 'src/main/agent', 'src/main/indexing'],
+       says=('pipeline.status_offers_collate_for_each_misplaced_file', 'pipeline.each_collated_folder_is_declared'))
+def check_status_offers_collate_for_misplaced_files(run) -> None:
+    """The pipeline's status offers the collate, counted under the folder it would write, whenever a file
+    the last collate left is absent or holds other bytes, or one it would remove stands (issues/1330): in a
+    scratch copy of the checkout holding a gemini scrape and a claude capture, run and collated, each such act
+    brings the offer and the collate after it clears it. And every address under data/output that
+    corpus-yoga pipeline collate declares it writes is one a pipeline's declaration places or deposits, or
+    a file store's copy, whose own reading is corpus-yoga library's."""
+    import json
+    import shutil
+    import tempfile
+    rows = ''.join(f'pipeline\t{name}\n' for name in ('agent', 'browser', 'export'))
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        scrape = room / 'data' / 'input' / 'gemini' / 'chat' / 'DOM-capture' / '064e8c3628376bb3'
+        scrape.mkdir(parents=True)
+        (scrape / 'a question.md').write_text('# a question\n\n## Human (1)\n\nA question.\n\n## Gemini (1)\n\nAn answer.\n')
+        uuid, at = 'ffffffff-0000-4000-8000-000000000000', '2026-02-01T00:00:00.000000Z'
+        capture = room / 'data' / 'input' / 'claude' / 'chat' / 'API-capture' / uuid
+        capture.mkdir(parents=True)
+        turn = {'content': [], 'created_at': at, 'updated_at': at, 'attachments': [], 'files': []}
+        (capture / 'apiConversation.json').write_text(json.dumps({
+            'uuid': uuid, 'name': 'a chat', 'summary': '', 'created_at': at, 'updated_at': at, 'model': 'claude-x',
+            'current_leaf_message_uuid': 'ffffffff-0000-4000-8000-000000000001', 'chat_messages': [
+                {**turn, 'uuid': 'ffffffff-0000-4000-8000-000000000001', 'parent_message_uuid': '00000000-0000-4000-8000-000000000000', 'sender': 'human', 'text': 'hi'}]}))
+        status = [str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'pipeline' / 'status.py')]
+        browser = str(room / 'src' / 'main' / 'browser' / 'run.sh')
+        conversations = room / 'data' / 'output' / 'markdown' / 'gemini' / 'chat' / 'conversations'
+        chats = room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations'
+
+        def offered(folder: Path) -> int:
+            said = subprocess.run(status, input=rows, cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300).stdout
+            _, _, collate = said.rpartition('corpus-yoga pipeline collate:')
+            at = f'{folder.relative_to(room).as_posix()}: '
+            return next((int(line.strip().removeprefix(at)) for line in collate.splitlines() if line.strip().startswith(at)), 0)
+
+        def collated() -> None:
+            subprocess.run([browser, '--collate'], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+
+        subprocess.run([browser], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+        collated()
+        placed = next(iter(conversations.glob('*.md')), conversations / 'none placed')
+        wrong = [f'after the collate, the status offers {folder.name} again' for folder in (conversations, chats) if offered(folder)]
+        for what, folder, act in (('the conversations folder is removed', conversations, lambda: shutil.rmtree(conversations)),
+                                  ('a conversation holds other bytes', conversations, lambda: placed.write_text('other')),
+                                  ('a file no collate left stands', conversations, lambda: (conversations / 'stray.md').write_text('stray')),
+                                  ('the other provider\'s folder is removed', chats, lambda: shutil.rmtree(chats))):
+            act()
+            if not offered(folder):
+                wrong.append(f'after {what}, the status offers no collate over it')
+            collated()
+            if offered(folder):
+                wrong.append(f'after {what} and the collate, the status offers it again')
+    run('pipeline: the status offers the collate over each folder holding a file that is not as the last collate left it, and not after the collate',
+        not wrong, '; '.join(wrong) or None, check='pipeline.status_offers_collate_for_each_misplaced_file')
+    declared = {p.parent.name: json.loads(p.read_text()) for p in sorted((SRC / 'main').glob('*/pipeline.json'))}
+    placing = {address for facts in declared.values() for address in [*facts.get('places', ()), *facts.get('deposits', ())]}
+    copies = {row['input'].replace('data/input', 'data/output', 1) for row in declared['browser']['provider']['claude'] if row.get('input_glob') == '*/*'}
+    written = {path for path in json.loads((SRC / 'main' / 'cli' / 'pipeline' / 'collate.json').read_text())['w'] if path.startswith('data/output/')}
+    beneath = lambda one, others: any(one == other or one.startswith(f'{other}/') or other.startswith(f'{one}/') for other in others)   # noqa: E731
+    unread = sorted({path for path in written if not beneath(path, placing | copies)} | {path for path in placing if not beneath(path, written)})
+    run("pipeline: each address of data/output the collate writes is one a pipeline's declaration names, and each it names is one the collate writes",
+        not unread, None if not unread else f'named by one alone: {", ".join(unread)}', check='pipeline.each_collated_folder_is_declared')
+
+
 @check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.status_offers_collate_for_a_judged_doc',))
 def check_status_offers_collate_for_doc(run) -> None:
     """A Doc version the run has judged owes the collate that places it in the library (issues/1283),
