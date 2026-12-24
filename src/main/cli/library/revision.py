@@ -471,7 +471,7 @@ def placed_root(output: Path = library.OUTPUT) -> Path:
 def placed_at(owe: Owed, dressing: dict[str, str], root: Path) -> Path:
     """Where a revision stands beside its Doc's held versions: <chat folder>/<doc uuid>/rebuilt/<own>
     where the replay vouches for it, else that path with .error.txt appended."""
-    path = library.canonical_dir(owe.chat, dressing.get(owe.chat, ''), root) / owe.doc / library.REBUILT / owe.own
+    path = library.canonical_dir(owe.chat, dressing, root) / owe.doc / library.REBUILT / owe.own
     return path if owe.text is not None else path.with_name(path.name + library.ERROR)
 
 

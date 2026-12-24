@@ -2,17 +2,17 @@
 render_corpus.py — place every session the run rendered
 (cache/pipeline/run/<provider>/code/machine-transport/<machine>/<project>/<session>/conversation.md, with
 facts.json beside it, src/main/agent/render.py) in the served corpus, each provider's under its own
-root: data/output/markdown/<provider>/code/conversations/<ordinal>-<slug>.md. Machines dedupe: the
+root: data/output/markdown/<provider>/code/conversations/<ordinal>-<slug>-<uuid8>.md. Machines dedupe: the
 same session held by several machines is placed once, from its maximal copy.
 
 The code source joins the corpus exactly as claude and gemini do: files carry
-the '<ordinal>-<slug>' stem corpus_index requires, an h1 title, and
+the '<ordinal>-<slug>-<uuid8>' stem corpus_index reads, an h1 title, and
 frontmatter whose uuid line is the identity conv_id reads back — so serve,
 the book index, and the concept capture see sessions like any other
 conversations. Ordinals are a fresh 1..N enumeration over ALL of one provider's local sessions
 in created order (sessionConversation.created, the session's whole span):
-presentation dressing, renumbered freely; the uuid is the identity, and a
-slug collision is disambiguated by uuid8 (assign_name). folder.reconcile keeps
+presentation dressing, renumbered freely; the uuid is the identity.
+folder.reconcile keeps
 the write idempotent: an unchanged file keeps its mtime, a departed session's
 file is pruned.
 
@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import corpus
-from markdown_projection import FACTS, RENDERED, REPO, assign_name, deposit, disagreement
+from markdown_projection import FACTS, RENDERED, REPO, conv_id, corpus_name, deposit, disagreement, slug
 
 REPO_ROOT = tier.REPO
 
@@ -71,11 +71,11 @@ def render_provider(provider: str, cache: Path, out: Path) -> int:
         return 0
 
     width = len(str(len(convs)))  # ordered()'s width rule — the one enumeration style
-    files, seen = {}, set()
+    files = {}
     for i, c in enumerate(convs, 1):
-        name = assign_name(c['title'] or c['session_id'][:8], c['session_id'], seen)
-        files[f'{i:0{width}d}-{name}.md'] = (c['at'] / RENDERED).read_text()
-    deposit(out, files, f'{provider}/code: {len(files)} session(s)', refuses=disagreement,
+        name = corpus_name(i, width, slug(c['title'] or c['session_id'][:8]), c['session_id'])
+        files[f'{name}.md'] = (c['at'] / RENDERED).read_text()
+    deposit(out, files, f'{provider}/code: {len(files)} session(s)', identity=conv_id, refuses=disagreement,
             because='its session left the store')
     return len(files)
 

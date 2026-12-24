@@ -141,7 +141,7 @@ collate_corpus() {
   reduce step_if "$has_api" "where claude's API captures stand" project_markdown "$REPO_DIR/src/run_python_script.sh" \
     "$REPO_DIR/src/main/project_markdown.py" --api-capture "$root"
   # gemini: each rendered scrape placed in the presentation tree beside claude's projections
-  # (data/output/markdown/{claude,gemini}); a slug collision gets the conversation id prefixed.
+  # (data/output/markdown/{claude,gemini}).
   reduce step_if "$has_dom" "where gemini's DOM captures stand" gemini_project_markdown "$REPO_DIR/src/run_python_script.sh" \
     "$SCRIPT_DIR/gemini/project_markdown.py" --dom-capture "$dom_root"
   # place_doc: each Doc version copied into the folder of the chat that minted it, named

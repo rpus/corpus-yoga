@@ -3,14 +3,14 @@ atomise_bulk.py — Split a bulk export's conversations.json (one big array) int
 per-conversation JSON files, one per Conversation, each validated against the Conversation
 definition in the latest conversations schema (inner-ref; no separate/duplicated schema).
 
-  data/input/claude/chat/bulk-export/<batch>/conversations.json  -->  cache/pipeline/run/claude/chat/bulk-export/<batch>/json/<ordinal>-<slug>.json
+  data/input/claude/chat/bulk-export/<batch>/conversations.json  -->  cache/pipeline/run/claude/chat/bulk-export/<batch>/json/<ordinal>-<slug>-<uuid8>.json
 
 This is the ONLY reader of the 24 MB array. Everything downstream consumes the per-conversation
 pieces instead: src/main/export/render.py renders them, project_markdown.py places the renderings in
 markdown/, compare_sources.py cross-checks
 them against the live captures. Nothing is skipped -- invalid conversations are written and
 flagged, so failures show up in the filesystem. Names come from markdown_projection.ordered() --
-the one canonical "<ordinal>-<slug>" (created_at order, 1-based, zero-padded) shared with the
+the one canonical "<ordinal>-<slug>-<uuid8>" (created_at order, 1-based, zero-padded) shared with the
 timeline and the markdown/ files -- so json/<name>.json, markdown/<name>.md, and timeline
 conversation <ordinal> all correspond, and a plain filesystem sort is conversation order.
 
@@ -50,7 +50,7 @@ def atomise(batch_dir, out_dir):
     bad = empty = 0
     detail = []  # per-piece detail is a file, not a log spray: an old export not
     # matching the LATEST definition is ordinary schema history, one count's worth
-    for idx, name, raw in ordered(convs):  # canonical <ordinal>-<slug>, created_at order
+    for idx, name, raw in ordered(convs):  # canonical <ordinal>-<slug>-<uuid8>, created_at order
         (out_dir / f"{name}.json").write_text(json.dumps(raw, indent=2, ensure_ascii=False) + '\n')
         if idx is None:
             empty += 1  # content-free stub, written under its quarantine name; not "invalid"

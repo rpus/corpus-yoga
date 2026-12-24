@@ -2057,7 +2057,7 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
                 refused.mkdir(parents=True)
                 for own in owns:
                     (refused / f'{own}.txt').write_text(refusal)
-            dressed = {conversation: '001-planted_chat'}
+            dressed = {conversation: f'001-planted_chat-{conversation[:8]}'}
             folder = output / 'chat' / 'rebuilt' / f'001-planted_chat-{conversation[:8]}'
             unnamed = output / 'chat' / 'rebuilt' / conversation
             unnamed.mkdir(parents=True)
@@ -2229,7 +2229,7 @@ def check_rebuild_reruns_each_refused_revision(run) -> None:
             for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
                 (refused / f'{own}.txt').write_text('answered: 404 Missing files\n')
             output = root / 'output'
-            given, _ = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
+            given, _ = library.chat_reruns({conversation: f'001-planted_chat-{conversation[:8]}'}, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
                                            root / 'captures', root / 'exports', root / 'captured', output)
             folder = output / 'chat' / 'rebuilt' / f'001-planted_chat-{conversation[:8]}'
             got = {path.relative_to(folder).as_posix(): data for path, data in given.items()}
@@ -2269,7 +2269,7 @@ def check_library_offers_each_owed_rerun(run) -> None:
             line = library.spell.line('browser', 'rebuild')
 
             def offered(image):
-                said = library.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {conversation: '001-planted_chat'}),
+                said = library.status_facts(root / 'captures', root / 'exports', org='ORG', pages=([], {conversation: f'001-planted_chat-{conversation[:8]}'}),
                                             captured=root / 'captured', staged=root / 'staged', output=output, image=image, inputs=inputs)
                 acts = library.facts.now_of(said).get('MAY', {}).get(line) or {}
                 return next(iter(acts.values()), {}).get(library.held.shown(folder))

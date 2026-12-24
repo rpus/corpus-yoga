@@ -28,8 +28,8 @@ the record rebuilds at rebuilt/<chat>/<stem>-v<n><ext>, each it does not at that
 .error.txt appended, holding why (issues/1313) - wherever what it would write differs from what
 stands, read by content. A capture and the store read nothing under data/output.
 
-A conversation's folder under data/output is keyed by identity with presentation as dressing:
-<ordinal>-<slug>-<uuid8>, where <uuid8> (the first 8 hex digits of the conversation uuid) is the
+A conversation's folder under data/output is named as its markdown file is (issues/1317), a name
+markdown_projection.corpus_name makes: <ordinal>-<slug>-<uuid8>, where <uuid8> (the first 8 hex digits of the conversation uuid) is the
 resolution key and <ordinal>-<slug> the corpus's presentation name - carried for humans (listings
 read and sort in conversation order) but never trusted by machines: ordinals renumber whenever the
 corpus changes, so dir_for() refreshes the dressing to the current numbering every time a
@@ -70,13 +70,13 @@ def find(uuid: str, root: Path) -> Path | None:
     a slug tail would have to equal this conversation's uuid8 exactly.)"""
     if not root.is_dir():
         return None
-    hits = sorted(root.glob(f'*-{uuid[:8]}')) or sorted(root.glob(f'{uuid[:8]}-*'))
+    hits = sorted(root.glob(f'*-{uuid[:8]}')) or sorted(root.glob(f'{uuid[:8]}*'))
     return hits[0] if hits else None
 
 
-def canonical_dir(uuid: str, dressing: str, root: Path) -> Path:
-    """The folder a conversation's files are placed in under root: its dressing, then its uuid8."""
-    return root / f'{dressing}-{uuid[:8]}'
+def canonical_dir(uuid: str, dressing: dict[str, str], root: Path) -> Path:
+    """The folder a conversation's files are placed in under root."""
+    return root / folder_name(uuid, dressing)
 
 
 def store_copies(store: Path, dressing: dict[str, str], root: Path) -> dict[str, Path]:
@@ -86,7 +86,7 @@ def store_copies(store: Path, dressing: dict[str, str], root: Path) -> dict[str,
     for conversation in sorted(store.iterdir()) if store.is_dir() else []:
         if not conversation.is_dir():
             continue
-        within = canonical_dir(conversation.name, dressing.get(conversation.name, ''), root)
+        within = canonical_dir(conversation.name, dressing, root)
         for path in sorted(conversation.rglob('*')):
             if path.is_file() and path.name != '.DS_Store':
                 out[(within / path.relative_to(conversation)).relative_to(root).as_posix()] = path
@@ -118,10 +118,10 @@ def copies_owed(dressing: dict[str, str], captured: Path = INPUT, output: Path =
     return changes
 
 
-def dir_for(uuid: str, dressing: str, root: Path) -> Path:
+def dir_for(uuid: str, dressing: dict[str, str], root: Path) -> Path:
     """The folder for this conversation under root, renamed to carry the CURRENT
-    presentation dressing (the corpus's "<ordinal>-<slug>" name) if it exists
-    under stale dressing; else the path a new one should be created at."""
+    name of its markdown file if it exists
+    under an earlier one; else the path a new one should be created at."""
     canonical = canonical_dir(uuid, dressing, root)
     existing = find(uuid, root)
     if existing is None:
@@ -132,7 +132,7 @@ def dir_for(uuid: str, dressing: str, root: Path) -> Path:
 
 
 def dressing(markdown: Path) -> dict[str, str]:
-    """Each conversation's dressing, "<ordinal>-<slug>", by its uuid: the name of its markdown
+    """Each conversation's dressing, "<ordinal>-<slug>-<uuid8>", by its uuid: the name of its markdown
     file in its own channel of the corpus under `markdown`, where the collate names it - so that a
     Claude Code session's folder reads as its file in claude/code/conversations does, and no
     chat captured renumbers it; {} where no corpus stands."""
@@ -228,9 +228,9 @@ def rebuilt_root(output: Path, side: str) -> Path:
 
 
 def folder_name(uuid: str, dressing: dict[str, str]) -> str:
-    """A conversation's or session's folder: its dressing, then its uuid8 - its uuid8 alone where
-    the corpus's markdown names it nowhere."""
-    return f'{dressing[uuid]}-{uuid[:8]}' if uuid in dressing else uuid[:8]
+    """A conversation's or session's folder: named as its markdown file is - its uuid8 where the
+    corpus's markdown names it nowhere."""
+    return dressing.get(uuid, uuid[:8])
 
 
 def rebuilt_at(output: Path, side: str, uuid: str, own: str, text: str | bytes | None, dressing: dict[str, str]) -> Path:
