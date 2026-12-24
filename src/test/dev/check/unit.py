@@ -527,7 +527,7 @@ def check_unit_state(run) -> None:
         for name in ('d11565d6', 'd11565d6-640e-465a-9aca-b77a96404d49'):
             (root / store.input / name).mkdir(parents=True)
         offered = {u.address.name: (recapture(u) if recapture else None) for u in corpus.select(root, store)}
-    full = 'corpus-yoga browser capture --provider claude --id d11565d6-640e-465a-9aca-b77a96404d49'
+    full = 'corpus-yoga browser capture claude/chat/API-capture/d11565d6-640e-465a-9aca-b77a96404d49'
     ok = recapture is not None and offered.get('d11565d6') is None and offered.get('d11565d6-640e-465a-9aca-b77a96404d49') == full
     run('stage: an empty unit is offered its capture again only where its directory is a full id', ok,
         None if ok else f'the offers read {offered}, where a prefix-named directory gets none and a full-id one gets {full!r}',
@@ -792,7 +792,7 @@ def check_effective_acts(run) -> None:
     busy.say('wrote', 'p/s.jsonl', {'new': '1 bytes'}, 'session')
     said = (offer('home-room', idle), offer('home-room', busy)) if callable(offer) else None
     verbs = sorted(d.stem for d in (SRC / 'main' / 'cli' / 'agent').glob('*.json') if d.stem != 'agent')
-    pulled = (said is not None and said[0] is None and isinstance(said[1], facts.Would) and said[1].line == 'corpus-yoga agent pull --all --from home-room'
+    pulled = (said is not None and said[0] is None and isinstance(said[1], facts.Would) and said[1].line == 'corpus-yoga agent pull claude/code/machine-transport/home-room'
               and 'pull' in verbs and 'install' not in verbs and 'demerge' not in verbs)
     run('agent: a pull from a peer is offered only where its dry run would write something, and the agent declares no install and no undo', pulled,
         None if pulled else f'src/main/cli/agent/agent.py has no pull_act(machine, log); the agent declares {verbs}' if said is None
@@ -1806,9 +1806,9 @@ def check_library_handed_over(run) -> None:
     got = plain(said)
     run('library: each conversation lacking a file is said in one line, and the revisions it lacks as the capture\'s work-list', got == want,
         None if got == want else f'it states {got!r}, where {want!r}', check='library.names_every_file_handed_over')
-    capture_line = lambda conversation: spell.line('browser', 'capture', provider='claude', id=conversation)   # noqa: E731
+    capture_line = lambda conversation: spell.line('browser', 'capture', f'claude/chat/API-capture/{conversation}')   # noqa: E731
     fetch_line = spell.line('browser', 'fetch', provider='claude')
-    capturing = lambda line: line.startswith(spell.line('browser', 'capture', provider='claude'))   # noqa: E731
+    capturing = lambda line: line.startswith('corpus-yoga browser capture claude/')   # noqa: E731
     offered = {line: things_of(next(iter(acts.values()))) for line, acts in status.facts.now_of(said).get('MAY', {}).items() if capturing(line)}
     presented = f'{root}/staged/claude/chat/presented-file'
     want_offered = {capture_line(first): {f'{presented}/{first}/a-v1.pdf': 1, f'{presented}/{first}/b-v1.pdf': 1},

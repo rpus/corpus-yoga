@@ -52,7 +52,7 @@ class Ahead:
         if self.state in ('new', 'grown', 'diverged'):
             selection = corpus.selection_of('agent', self.provider, self.kind)
             key = f'{registry.MOUNT_ROOT.relative_to(registry.REPO).as_posix()}/{selection}' if selection else f'{self.provider} {self.kind}'
-            staged_by = facts.Would(spell.line('agent', 'capture', provider=self.provider), facts.on_path(key, 1) if selection else facts.on(key, facts.ROOM, 1))
+            staged_by = facts.Would(spell.line('agent', 'capture', self.provider), facts.on_path(key, 1) if selection else facts.on(key, facts.ROOM, 1))
         then = {'diverged': facts.phrase('a capture of it would be refused at promotion; the reader reconciles the two'),
                 'behind': facts.phrase('the {tier} copy holds more than the live store does', tier=self.tier)}.get(self.state)
         return {'state': self.state, 'live': self.live, self.tier: self.copy or None,

@@ -19,6 +19,7 @@ import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
+import corpus
 import facts
 import held
 import spell
@@ -72,7 +73,7 @@ def alnum(s: str) -> str:
     return re.sub(r'[^a-z0-9]', '', s.lower())
 
 
-CAPTURES = {'claude': ('claude', 'chat', 'API-capture'), 'gemini': ('gemini', 'chat', 'DOM-capture')}
+CAPTURES = {provider: corpus.store_input('browser', provider).parts for provider in ('claude', 'gemini')}   # where each provider's conversations are held
 
 
 def held_roots() -> tuple[Path, Path]:
@@ -98,7 +99,7 @@ def listed(provider: str, cid: str, standing: held.Standing, stage: Path, title:
     provider behind."""
     from capture import PROVIDERS
     return Listed(title, PROVIDERS[provider]['chat_url'].format(id=cid), updated, standing,
-                  facts.Would(spell.line('browser', 'capture', provider=provider, id=cid), facts.on('captures to stage', facts.HERE, [held.shown(stage.joinpath(*CAPTURES[provider], cid))])))
+                  facts.Would(spell.line('browser', 'capture', '/'.join((*CAPTURES[provider], cid))), facts.on('captures to stage', facts.HERE, [held.shown(stage.joinpath(*CAPTURES[provider], cid))])))
 
 
 def claude_standing(cid: str, updated: str, roots: tuple[Path, Path], files: dict[Path, int] | None = None) -> tuple[held.Standing, bool, bool]:
@@ -331,7 +332,7 @@ def offered(item: dict, kind: str, roots: tuple[Path, Path], title: str, address
         return Artifact(title, address, item.get('updated_at'), held_here,
                         capture=facts.phrase("cannot run - no claude CLI is on PATH; the README's prerequisites name it"))
     return Artifact(title, address, item.get('updated_at'), held_here,
-                    facts.Would(spell.line('browser', 'capture', provider='claude', artifact=item['id']),
+                    facts.Would(spell.line('browser', 'capture', (PLACES[kind] / item['id']).as_posix()),
                                 facts.on('captures to stage', facts.HERE, [held.shown(roots[0] / PLACES[kind] / item['id'])])))
 
 

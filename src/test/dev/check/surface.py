@@ -910,7 +910,7 @@ def check_cli_verb_help(run) -> None:
     # block, never "the verb handed up no effect line". One probe per parser path: a bash
     # verb through parse_argv, a python verb's own parser, a python command's subparser;
     # each refuses before any verb body runs.
-    for words, message in ((['agent', 'capture'], 'one of the arguments --provider --all is required'),
+    for words, message in ((['agent', 'capture'], 'one of the arguments <address> --all is required'),
                            (['cache', 'clean', '--nonsense'], 'unrecognized arguments: --nonsense'),
                            (['store', 'clean', '--nonsense'], 'unrecognized arguments: --nonsense')):
         command, verb = words[0], words[1]
@@ -940,7 +940,7 @@ def check_cli_exclusive_classes(run) -> None:
     from declared_parser import verb_parser
 
     def minimal(row):
-        return [row['arg-name']] + (['x'] if row['arg-type'] else [])
+        return ([row['arg-name']] if row['arg-name'].startswith('--') else []) + (['x'] if row['arg-type'] else [])
 
     for c in cli.commands():
         for verb in cli.subcommands_of(c['command']):
@@ -1827,3 +1827,42 @@ def check_grammar_laws(run, cited: dict) -> None:
         by_state.setdefault(str(law['state']), []).append(gid)
     summary = '; '.join(f'{st}: {len(g)}' for st, g in sorted(by_state.items()))
     run(f'grammar: {len(laws)} laws — {summary}', True, check='grammar.enforcement_map')
+
+
+@check(tier='code', says=('cli.unit_named_by_its_address',), on=['src/main/address.py', 'src/main/cli', 'src/main/corpus.py'])
+def check_unit_named_by_its_address(run) -> None:
+    """A verb that takes one unit takes its address in the layout (issues/1272), <provider>/<surface>/
+    <mechanism>/<id> as a standing prints it, and no flag for a part of one; the stores an address
+    may stand beneath are those the verb declares it writes, an address cut short names everything
+    beneath it, and one the verb does not reach is refused."""
+    import cli
+    flagged = [f'{command["command"]} {row["subcommand"]} {row["arg-name"]}'.replace('  ', ' ')
+               for command in cli.commands() for row in cli.command_rows(command['command'])
+               if (command['command'], row['subcommand']) in {('browser', 'capture'), ('browser', 'promote'), ('agent', 'capture'),
+                                                              ('agent', 'promote'), ('agent', 'pull'), ('library', '')}
+               and row['arg-name'] in ('--provider', '--id', '--artifact', '--mechanism')]
+    run('cli: a verb that takes one unit takes no flag for its provider, mechanism or id', not flagged,
+        None if not flagged else f'flags of their own: {", ".join(flagged)}', check='cli.unit_named_by_its_address')
+    try:
+        import address
+    except ImportError:
+        run('address: an address is read against the stores its verb declares it writes', False,
+            'no module reads an address', check='cli.unit_named_by_its_address')
+        return
+    chat, page = 'claude/chat/' + 'API-capture', 'claude/code/' + 'published-page'
+    found: dict[str, object] = {}
+    for case, noun, said in (('one unit', 'browser', f'{chat}/eec062a0'), ('as a standing prints it', 'browser', f'stage/data/input/{page}/3329fd9e/'),
+                             ('a provider', 'browser', 'gemini'), ('a surface', 'browser', 'claude/code'),
+                             ('a session', 'agent', 'claude/code/machine-transport/room/*/e2d2039d'),
+                             ('another verb\'s', 'agent', f'{chat}/eec062a0'), ('part of a name', 'browser', 'claude/chat/API'), ('nothing', 'browser', '')):
+        try:
+            read = address.read(said, address.reached(noun, 'capture'), f'corpus-yoga {noun} capture')
+            found[case] = (sorted(store.as_posix() for store in read.stores), read.id)
+        except address.Unreached:
+            found[case] = 'refused'
+    want = {'one unit': ([chat], 'eec062a0'), 'as a standing prints it': ([page], '3329fd9e'),
+            'a provider': (['gemini/chat/' + 'DOM-capture'], None), 'a surface': (['claude/code/' + 'download-refusal', page], None),
+            'a session': (['claude/code/' + 'machine-transport'], 'e2d2039d'),
+            "another verb's": 'refused', 'part of a name': 'refused', 'nothing': 'refused'}
+    run('address: an address is read against the stores its verb declares it writes', found == want,
+        None if found == want else f'read {found}, where {want}', check='cli.unit_named_by_its_address')

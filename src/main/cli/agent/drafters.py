@@ -153,7 +153,7 @@ def _capture(machine: str, provider: str, session: str) -> str:
     room whose live store holds a session can capture it. A machine that is no room of
     the store - a session run in the provider's cloud, or under no binding - has no such
     store, so the session is resumed on a room first."""
-    capture = spell.line('agent', 'capture', provider=provider, id=session)
+    capture = spell.line('agent', 'capture', f'{provider}/code/machine-transport/{machine}/*/{session}')
     if machine == bound_machine():
         return capture
     if machine in rooms_of(provider):

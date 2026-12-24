@@ -56,8 +56,9 @@ def _positionals(args: list[dict]) -> list[dict]:
 
 
 def takes(noun: str, verb: str, flag: str) -> bool:
-    """Whether the verb (or the bare noun) declares the flag, named with or without its dashes."""
-    return _dashed(flag) in _flags(arguments(noun, verb))
+    """Whether the verb (or the bare noun) declares the argument: a flag, named with or without its dashes, or a positional."""
+    declared = arguments(noun, verb)
+    return _dashed(flag) in _flags(declared) or flag in {a['name'] for a in _positionals(declared)}
 
 
 def _dashed(flag: str) -> str:

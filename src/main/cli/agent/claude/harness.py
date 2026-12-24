@@ -110,13 +110,13 @@ def model_rows(mount: Path) -> list[tuple[str, str, str, int]]:
     return rows
 
 
-def pick_session(root: Path, uuid8: str) -> Path:
-    """The session to move, by IDENTITY: the --id uuid prefix must match
-    exactly one .jsonl across the root's projects (root is a projects root or
+def pick_session(root: Path, uuid8: str, project: str = '*') -> Path:
+    """The session to move, by IDENTITY: the uuid prefix must match
+    exactly one .jsonl across the root's projects, or the one named (root is a projects root or
     a machine's store dir — both nest <project>/<session>.jsonl). No recency
     guessing, no automatic choice, ever — capture moves an agent, and which
     agent is never the tool's call."""
-    matches = [s for p in sorted(d for d in root.glob('-Users-*') if d.is_dir())
+    matches = [s for p in sorted(d for d in root.glob('-Users-*') if d.is_dir() and project in ('*', d.name))
                for s in sorted(p.glob('*.jsonl')) if s.stem.startswith(uuid8)]
     if not matches:
         sys.exit(f'error: no session matching {uuid8!r} in {root}')

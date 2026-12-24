@@ -142,8 +142,8 @@ They are stated, followed, and reviewed by people.
   status already says.
 - **G3 — Usage is a small grammar.** `by construction` `from L5` — a spaced ` | ` separates
   INVOCATION FORMS, each becoming its own `form` in `corpus-yoga <command> -h` and its own verb for the
-  honesty gate; an unspaced `|` is an enum inside one form (`--provider claude|gemini`);
-  parens group a required choice (`(--provider|--all)`); brackets mark the optional. The
+  honesty gate; an unspaced `|` is an enum inside one form (`<provider>` as `claude|gemini`);
+  parens group a required choice (`(<address>|--all)`); brackets mark the optional. The
   usage sketch is GENERATED from the declaration, so there is no second source to reconcile.
   The completion offers `--flags` at VERB scope — exactly the verb's own rows, never the
   across-verbs union, which would TAB-complete flags the dispatched verb rejects;
@@ -181,13 +181,13 @@ They are stated, followed, and reviewed by people.
   could not remove it, and status called a wired shell unwired. Convergence therefore
   removes EVERY recognised block, not the first — removing one and writing one is not
   idempotence when two exist, and the survivor's `fpath` entry shadows the current one.
-- **G21 — A flag never names a value of an axis the command already has.** `gated` — an
-  axis is a restriction (`--mechanism API|DOM`) and a flag named for one of its values reads
-  as a restriction to it while behaving as an addition. `--DOM` meant "also walk the DOM",
-  so the only restriction anyone wanted — API alone, skip the walk — was unsayable, and the
-  default it would have named was hard-coded instead. Both flags are now restrictions on
-  independent axes, and the run is their intersection; an empty intersection is reported,
-  never quietly replaced by a default.
+- **G21 — A flag never names a value of an axis the command already has.** `gated` — a
+  flag named for one value of an axis reads as a restriction to it while behaving as an
+  addition. `--DOM` meant "also walk the DOM", so the only restriction anyone wanted - API
+  alone, skip the walk - was unsayable. The provider, the surface and the mechanism are said
+  by a unit's address, `<provider>/<surface>/<mechanism>/<id>` (`src/main/address.py`), which
+  cut short names everything beneath it; an address a verb does not reach is refused, never
+  quietly replaced by a default.
 
 ### The tree
 

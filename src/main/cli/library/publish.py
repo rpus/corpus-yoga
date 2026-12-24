@@ -306,7 +306,7 @@ def standing(owing: list[Owed], dressing: dict[str, str], output: Path = library
         lines[library.folder_name(session, dressing)] = facts.phrase('{asked} of {owed} published version(s) claude.ai no longer serves asked after - {rebuilt} rebuilt',
                                                                          asked=asked, owed=len(owes), rebuilt=rebuilt)
     lines = dict(sorted(lines.items()))
-    acts = [facts.Would(spell.line('browser', 'capture', provider='claude', artifact=page), facts.on('answers to stage', facts.HERE, names)) for page, names in sorted(asks.items())]
+    acts = [facts.Would(spell.line('browser', 'capture', f'claude/code/published-page/{page}'), facts.on('answers to stage', facts.HERE, names)) for page, names in sorted(asks.items())]
     return lines, acts
 
 

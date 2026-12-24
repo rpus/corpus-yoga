@@ -287,7 +287,7 @@ main() {
     store="${code_projects//<provider>/$provider}"
     [[ "$(provider_of "$store")" == "$provider" ]] || continue
     if [[ ! -d "$store" ]]; then
-      echo "no store at ${store#"$REPO_DIR/"} — will skip (populate it via: corpus-yoga agent capture --provider $provider)"
+      echo "no store at ${store#"$REPO_DIR/"} — will skip (populate it via: corpus-yoga agent capture $provider)"
       continue
     fi
     stores=$((stores + 1))

@@ -1,12 +1,11 @@
 """
 capture.py — Capture conversations from claude.ai or gemini.google.com via Safari.
 
-Scope is two independent restrictions, and the run is their intersection:
-  --provider  <p>   claude | gemini      (default: every provider)
-  --mechanism API|DOM                    (default: every mechanism the provider has)
-Neither adds. A provider has the mechanisms PROVIDERS declares — claude API (DOM
-retired, issues/418), gemini DOM — and a restriction can only take mechanisms away. Asking for one a
-provider lacks selects nothing, which is reported rather than substituted for.
+The scope is one address of the layout (issues/1272), or a provider's whole:
+  --provider <p>  claude | gemini
+  --address <a>   what of the provider's to capture (default: all of it)
+A provider is captured by the mechanisms PROVIDERS declares - claude API (DOM retired,
+issues/418), gemini DOM.
 
 Each mechanism deposits under its own root — the capture axis of the corpus type
 system (data/input/<provider>/<channel>/<capture>/):
@@ -18,10 +17,10 @@ Discovery (the conversation-id listing) is shared: navigate to the provider's li
 
 Two orthogonal behaviours, selected by targeting (the invoker — CLI, browser.sh, or the
 macOS Shortcut — is independent of the mode):
-  (no args)   Discover every conversation from the listing, then navigate through and
+  a provider  Discover every conversation from the listing, then navigate through and
               capture all of them — in a dedicated work tab; the user's front tab is
               restored afterwards.
-  --id <id>   Capture ONE conversation. If the front tab already shows it, capture
+  one address Capture ONE conversation. If the front tab already shows it, capture
               in place (no navigation — the capture-what-you're-reading workflow);
               otherwise navigate to it in a work tab, like discovery mode for one id.
 
@@ -34,8 +33,9 @@ hold it - see complete_files.
 
 Usage:
     python capture.py --provider claude                   [--api-capture  stage/data/input/claude/chat/API-capture]
-    python capture.py --provider gemini --id <id>         [--dom-capture  stage/data/input/gemini/chat/DOM-capture]
+    python capture.py --provider gemini --address gemini/chat/DOM-capture/<id>  [--dom-capture  stage/data/input/gemini/chat/DOM-capture]
 """
+import address
 import argparse
 import json
 import re
@@ -106,7 +106,7 @@ def rel(path):
 RUN = {'t0': None, 'total': 0, 'done': 0, 'failed': [], 'at': '', 'log': None, 'not_fetched': [], 'asked': {}}
 
 
-def anchor(provider, mechanisms, conv_id, artifact=None):
+def anchor(said):
     """The progress file's first words (issues/412): stamp, the Signature triad the commit hook
     stamps (issues/704), commit, invocation — written before any work, so a wordless artifact is
     impossible."""
@@ -115,10 +115,8 @@ def anchor(provider, mechanisms, conv_id, artifact=None):
     dirty = bool(subprocess.run(['git', '-C', str(REPO_DIR), 'status', '--porcelain'],
                                 capture_output=True, text=True).stdout.strip())
     stamp = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
-    what = (f'--provider {provider} --mechanism {"+".join(mechanisms)}' + (f' --id {conv_id}' if conv_id else '')
-            + (f' --artifact {artifact}' if artifact else ''))
     emit(f'{stamp} · {registry.signature()} · {head}{" (dirty)" if dirty else ""}')
-    emit(f'{spell.line("browser", "capture")} {what}')
+    emit(spell.line('browser', 'capture', said))
 
 
 def footer(interrupted=False):
@@ -147,9 +145,7 @@ SCROLL_STABLE  = 3    # consecutive no-growth ticks before the list is deemed fu
 MAX_SCROLLS    = 80   # safety cap on scroll iterations
 
 
-# What each provider HAS, and nothing about what runs. These two must not be
-# conflated: a mechanism listed here can be asked for, and asking is a restriction
-# (--mechanism), never an addition. The axis is the corpus's own — the third path
+# What each provider HAS. The axis is the corpus's own — the third path
 # component of data/input/<provider>/chat/browser-{API,DOM}/ — so the values here
 # are the values on disk.
 PROVIDERS = {
@@ -190,7 +186,7 @@ def write_ordering(cfg, ids, dom_root):
     gemini only (cfg['ordering_capture']): the web-UI lists newest-first by
     edit time, reversed here to ascending so line N is conversation N,
     paralleling claude's created_at ordinals. Refreshed on every discovery
-    sweep; a --id capture observes no listing and leaves it untouched.
+    sweep; a capture of one conversation observes no listing and leaves it untouched.
     Consumed by gemini/project_markdown for NN- naming."""
     if not cfg.get('ordering_capture') or not ids:
         return
@@ -343,7 +339,7 @@ def ids_from_safari(provider, cfg):
     # login before any doomed scrolling — a redirect is evidence, not a detail.
     landed = safari_eval_js('String(location.href)') or '(URL unreadable)'
     if 'login' in landed:
-        emit('FAIL: ' + facts.phrase('Safari is logged out of {provider} (landed on {landed}) - log in and re-run corpus-yoga browser capture --provider {provider}',
+        emit('FAIL: ' + facts.phrase('Safari is logged out of {provider} (landed on {landed}) - log in and re-run corpus-yoga browser capture {provider}',
                                        provider=provider, landed=landed))
         raise SystemExit(1)
     if not landed.startswith(cfg['discover_url']):
@@ -627,14 +623,10 @@ def main():
                     help='API-capture root (default: stage/data/input/<provider>/chat/API-capture - corpus-yoga browser promote reaches data/input)')
     ap.add_argument('--dom-capture', default=None,
                     help='DOM-capture root (default: stage/data/input/<provider>/chat/DOM-capture)')
-    ap.add_argument('--id', metavar='ID',
-                    help='Capture ONE conversation — in place if the front tab shows it, '
-                         'else navigated to in a work tab; default is to discover and capture all')
-    ap.add_argument('--artifact', metavar='ID',
-                    help='Capture ONE artifact Claude Code published, or ONE Doc, by its id or a prefix of it '
-                         '(issues/1264, issues/1276); requires --provider claude')
-    ap.add_argument('--mechanism', choices=['API', 'DOM'], default=None,
-                    help='restrict to one mechanism (default: every mechanism this provider has)')
+    ap.add_argument('--address', default=None,
+                    help="what to capture, by its address (issues/1272): one conversation - in place if the front tab "
+                         "shows it, else navigated to in a work tab - one page or Doc, or everything beneath a shorter "
+                         "one; default is the provider's whole")
     ap.add_argument('--progress', default=None,
                     help='the run log capture.sh names: stdout becomes this file '
                          '(line-buffered), the terminal keeps the anchor, one line per '
@@ -652,33 +644,32 @@ def main():
         sys.stdout = log_fh
         sys.stderr = _BothStreams(log_fh, sys.__stderr__)
 
-    # `<provider> <mechanism>+…` per provider the restrictions leave non-empty. The one
-    # place the declaration is read by anyone but this file: browser.sh loops over these
-    # lines rather than holding a second copy of which provider has what.
+    asked = address.of('browser', 'capture', args.address or args.provider) if args.address or args.provider else None
+    # `<provider> <mechanism>+…` per provider in scope. The one place the declaration is read by
+    # anyone but this file: browser.sh loops over these lines rather than holding a second copy
+    # of which provider has what.
     if args.scope:
         for name, cfg in sorted(PROVIDERS.items()):
-            if args.provider and name != args.provider:
-                continue
-            selected = [m for m in cfg['mechanisms']
-                        if args.mechanism is None or m == args.mechanism]
-            if selected:
-                print(f'{name} {"+".join(selected)}')
+            if asked is None or name == asked.provider:
+                print(f'{name} {"+".join(cfg["mechanisms"])}')
         return
-    if not args.provider:
-        ap.error('--provider is required to capture (--scope reports without capturing)')
+    if not args.provider or asked is None or asked.provider != args.provider:
+        ap.error('--provider is required to capture, and is the one its --address opens with (--scope reports without capturing)')
 
     cfg = PROVIDERS[args.provider]
-    # Two independent restrictions, intersected. Neither one adds: a mechanism the
-    # provider does not have cannot be requested into existence, and an unrestricted
-    # run is every mechanism it has. Empty is a real answer, and is said, not guessed.
-    mechanisms = tuple(m for m in cfg['mechanisms']
-                       if args.mechanism is None or m == args.mechanism)
-    if not mechanisms:
-        print(facts.phrase('{provider} has no {mechanism} mechanism - it has {mechanisms}; nothing to capture',
-                             provider=args.provider, mechanism=args.mechanism, mechanisms=', '.join(cfg['mechanisms'])), file=sys.stderr)
+    mechanisms = cfg['mechanisms']
+    # the id beneath a store of claude/chat that is not a Doc's is a conversation's, whose files are
+    # captured with it; the id beneath claude/code's refusal store is a session's, which no capture takes
+    import account
+    chats = Path(*account.CAPTURES[args.provider])
+    kinds = {kind for kind, place in account.PLACES.items() if place in asked.stores}
+    named = asked.under[0] if asked.under else None
+    if chats not in asked.stores and not kinds and (named is None or asked.stores[0].parent != chats.parent):
+        print('error: ' + facts.phrase('{address} is captured with what it belongs to - name a conversation, {chats}/<id>, or a page, {pages}/<id>',
+                                       address=asked.said, chats=chats, pages=account.PLACES['page']), file=sys.stderr)
         raise SystemExit(1)
     RUN['t0'] = time.time()
-    anchor(args.provider, mechanisms, args.id, args.artifact)
+    anchor(asked.said)
     if 'DOM' in mechanisms:
         js_script = SCRIPT_DIR / args.provider / 'dom.js'
         if not js_script.exists():
@@ -691,16 +682,14 @@ def main():
     api_root = Path(args.api_capture or tier.STAGE_INPUT / args.provider / 'chat' / 'API-capture').resolve()
     dom_root = Path(args.dom_capture or tier.STAGE_INPUT / args.provider / 'chat' / 'DOM-capture').resolve()
 
-    if args.artifact:
-        if args.provider != 'claude' or args.id:
-            ap.error('--artifact names an artifact of the claude.ai listing: it takes --provider claude, and no --id')
-        listed = artifacts_listed()
+    if named is not None and kinds:
+        listed = {uuid: item for uuid, item in artifacts_listed().items() if item[0] in kinds}
         import publish
-        named = sorted(set(listed) | {owe.page for owe in publish.here()[0]})
-        full = resolve_id(args.artifact, named)
+        takes = sorted(set(listed) | ({owe.page for owe in publish.here()[0]} if 'page' in kinds else set()))
+        full = resolve_id(named, takes)
         if full is None:
             emit('FAIL: ' + facts.phrase('{id} names {n} artifact(s) a capture takes - a prefix names exactly one',
-                                         id=args.artifact, n=sum(1 for i in named if i.startswith(args.artifact))))
+                                         id=named, n=sum(1 for i in takes if i.startswith(named))))
             raise SystemExit(1)
         if full in listed and listed[full][0] == 'doc':
             failed = capture_artifacts({full: listed[full]})
@@ -711,7 +700,7 @@ def main():
                 failed = capture_owed(full) or failed
             finally:
                 safari_close_work_tab(prev_tab)
-    elif args.id:
+    elif named is not None:
         # Single capture. If the front tab already shows the conversation, capture it in
         # place (the capture-what-you're-reading workflow: no navigation, browser untouched);
         # otherwise do exactly what discovery mode does for one id — navigate in a dedicated
@@ -724,19 +713,19 @@ def main():
         # later sweep overwrites in place. The site resolves no prefix, so none is navigated to.
         front_url = osascript('tell application "Safari" to get URL of front document')
         shown = full_id_in(front_url, args.provider)
-        if shown is not None and shown.startswith(args.id):
+        if shown is not None and shown.startswith(named):
             failed = capture_all(args.provider, [shown], api_root, dom_root,
                                  navigate=False, mechanisms=mechanisms)
         else:
             prev_tab = safari_open_work_tab()
             try:
-                full = args.id if re.fullmatch(registry.conversation_id_shape(args.provider), args.id) else None
+                full = named if re.fullmatch(registry.conversation_id_shape(args.provider), named) else None
                 if full is None:
                     listed = ids_from_safari(args.provider, cfg)
-                    full = resolve_id(args.id, listed)
+                    full = resolve_id(named, listed)
                     if full is None:
                         emit('FAIL: ' + facts.phrase('{id} names {n} conversation(s) of the listing - a prefix names exactly one',
-                                                     id=args.id, n=sum(1 for i in listed if i.startswith(args.id))))
+                                                     id=named, n=sum(1 for i in listed if i.startswith(named))))
                         raise SystemExit(1)
                 failed = capture_all(args.provider, [full], api_root, dom_root,
                                      navigate=True, mechanisms=mechanisms)
@@ -747,12 +736,15 @@ def main():
         # work tab so the user's front tab survives, and restore it afterwards.
         prev_tab = safari_open_work_tab()
         try:
-            ids = ids_from_safari(args.provider, cfg)
-            write_ordering(cfg, ids, dom_root)
-            failed = capture_all(args.provider, ids, api_root, dom_root,
-                                 navigate=True, mechanisms=mechanisms)
-            if args.provider == 'claude' and 'API' in mechanisms:
-                failed = capture_artifacts(artifacts_swept()) or failed
+            failed = False
+            if chats in asked.stores:
+                ids = ids_from_safari(args.provider, cfg)
+                write_ordering(cfg, ids, dom_root)
+                failed = capture_all(args.provider, ids, api_root, dom_root,
+                                     navigate=True, mechanisms=mechanisms)
+            if kinds:
+                failed = capture_artifacts({uuid: item for uuid, item in artifacts_swept().items() if item[0] in kinds}) or failed
+            if 'page' in kinds:
                 failed = capture_owed(None) or failed
         finally:
             safari_close_work_tab(prev_tab)

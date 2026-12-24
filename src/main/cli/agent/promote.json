@@ -4,16 +4,10 @@
   "modality": "MAY",
   "args": [
     {
-      "name": "--provider",
-      "type": "<provider>",
+      "name": "address",
+      "type": "<address>",
       "cardinality": "1/agent-promote-1",
-      "help": "every unit ONE provider's agent capture staged, or with --id one of them"
-    },
-    {
-      "name": "--id",
-      "type": "<prefix>",
-      "cardinality": "",
-      "help": "the units of the provider --provider names whose address carries the one id a prefix names - a session's uuid, a component of the address under the provider - and every unit captured with it; requires --provider"
+      "help": "its address as corpus-yoga agent prints it, <provider>/<surface>/<mechanism>/<id>, the id by a prefix naming exactly one; cut short, everything beneath it; one id takes every unit the capture staged with it"
     },
     {
       "name": "--all",

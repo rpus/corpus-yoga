@@ -60,8 +60,8 @@ selects, or whose pipeline declares no family for its provider, is promoted on i
 relation alone and says so.
 
 PROMOTE - each capturing noun has the verb: what `corpus-yoga browser capture` staged,
-`corpus-yoga browser promote` promotes, over the same extent words (--provider <p> |
---all, --id <prefix>); agent, export, forge and indexing likewise. A noun's units are the staged
+`corpus-yoga browser promote` promotes, over the same extent words (an address |
+--all); agent, export, forge and indexing likewise. A noun's units are the staged
 units under the roots its capture declares it writes (src/main/cli/<noun>/capture.json's
 w rows under stage/data/input). Every staged unit gets its verdict; the relation refuses
 only where the held copy would lose something (AHEAD, DIVERGED). Promotion is a copy,
@@ -73,6 +73,7 @@ run judges the promoted datum again from the same bytes - two hands on cache wou
 break L6 as effects.writers_disjoint holds it. Each noun's bare status,
 bare `corpus-yoga pipeline` and bare `corpus-yoga stage` report the stage.
 """
+import address
 import argparse
 import functools
 import hashlib
@@ -691,14 +692,14 @@ def noun_of(unit: Unit) -> str | None:
 
 def recapture_of(unit: Unit) -> str | None:
     """The capture that fetches an empty capture unit again (issues/988): the capturing noun's
-    capture by id, for the provider and the id the directory is named by, where the noun's
-    capture takes an id; None for a unit that is whole or that no capture by id reaches."""
+    capture of its address, where the noun's capture takes one; None for a unit that is whole or
+    that no capture by address reaches."""
     noun = noun_of(unit)
-    if noun is None or not (unit.members and not unit.files) or unit.provider is None or not spell.takes(noun, 'capture', 'id'):
+    if noun is None or not (unit.members and not unit.files) or unit.provider is None or not spell.takes(noun, 'capture', 'address'):
         return None
     if not re.fullmatch(registry.conversation_id_shape(unit.provider), unit.address.name):
         return None                       # named otherwise - by a typed prefix - no capture fills it (issues/994)
-    return spell.line(noun, 'capture', provider=unit.provider, id=unit.address.name)
+    return spell.line(noun, 'capture', unit.address.as_posix())
 
 
 REMEDY = {
@@ -901,32 +902,29 @@ def superseded_held(rows: list[Judged]) -> dict[str, object]:
     return out
 
 
-def extent(noun: str, provider: str | None, everything: bool, unit_id: str | None) -> list[Unit]:
-    """The staged units a noun's promote names: every unit under the noun's roots, or one
-    provider's, or the units of that provider whose address carries the one id a prefix names - a
-    chat's record and each file captured with it (issues/1300) - never a prefix without its
-    provider, whose shape does not say whose unit it is."""
-    if unit_id is not None and provider is None:
-        sys.exit('error: --id names a unit within a provider - say which with --provider')
+def extent(noun: str, said: str | None) -> list[Unit]:
+    """The staged units a noun's promote names: every unit under the noun's roots where no address
+    is given, or those the address names (issues/1272) - of one id, every unit of its provider whose
+    address carries that id, a chat's record and each file captured with it (issues/1300)."""
     roots = roots_of(noun)
-    if provider is not None:
-        mine = [r for r in roots if r.parts[0] == provider]
-        if not mine:
-            sys.exit(f'error: {noun} captures nothing of {provider!r} - it captures: '
-                     + ', '.join(sorted({r.parts[0] for r in roots})))
-        roots = mine
-    elif not everything and any(r.parts[0] in ('claude', 'gemini') for r in roots) and len({r.parts[0] for r in roots}) > 1:
-        sys.exit(f'error: corpus-yoga {noun} promote names its extent: --all, --provider <p>, or --provider <p> --id <prefix>')
-    chosen = [u for u in units(STAGED) if any(u.address.is_relative_to(r) for r in roots)]
-    if unit_id is None:
-        return chosen
-    hits = [u for u in chosen if any(part.startswith(unit_id) for part in u.address.parts[1:])]
-    ids = sorted({part for u in hits for part in u.address.parts[1:] if part.startswith(unit_id)})
+    mine = [u for u in units(STAGED) if any(u.address.is_relative_to(r) for r in roots)]
+    if said is None:
+        return mine
+    try:
+        asked = address.read(said, roots, f'corpus-yoga {noun} promote')
+    except address.Unreached as refused:
+        sys.exit(f'error: {refused}')
+    if not asked.under:
+        return [u for u in mine if asked.names(u.address)]
+    at = len(asked.stores[0].parts) + len(asked.under) - 1
+    named = [u for u in mine if asked.names(u.address)]
+    ids = sorted({Path(u.address.parts[at]).stem if u.address.suffix == '.jsonl' else u.address.parts[at] for u in named})
     if len(ids) != 1:
-        names = ', '.join(ids) or 'nothing'
-        sys.exit(f'error: --id {unit_id!r} names {len(ids)} id(s) among the staged units of {provider}: {names} - '
-                 f'--id names one; corpus-yoga {noun} lists them')
-    return hits
+        sys.exit(f'error: {said!r} names {len(ids)} id(s) among the staged units: {", ".join(ids) or "nothing"} - '
+                 f'an address names one; corpus-yoga {noun} lists them')
+    if not re.fullmatch(registry.conversation_id_shape(asked.provider), ids[0]):
+        return named                      # a machine, a project or a file: its name is no id another unit carries
+    return [u for u in mine if u.address.parts[0] == asked.provider and any(part.startswith(ids[0]) for part in u.address.parts[1:])]
 
 
 def _tree_files(path: Path) -> dict[str, Path]:
@@ -1780,7 +1778,7 @@ def held_rows() -> list[tuple[str, str, str, int, str, str]]:
 
 
 def main(argv: list[str]) -> int:
-    """`corpus.py promote <noun> [--provider <p> | --all] [--id <prefix>]` - a capturing
+    """`corpus.py promote <noun> [<address> | --all]` - a capturing
     noun's promote verb, its argv already validated against the noun's declaration;
     `corpus.py count` - the staged units, a number; `corpus.py held` - what each pipeline
     holds, tab-separated rows."""
@@ -1788,14 +1786,13 @@ def main(argv: list[str]) -> int:
     sub = ap.add_subparsers(dest='act', required=True)
     pr = sub.add_parser('promote', add_help=False)
     pr.add_argument('noun', choices=NOUNS)
-    pr.add_argument('--provider', default=None)
+    pr.add_argument('address', nargs='?', default=None)
     pr.add_argument('--all', action='store_true')
-    pr.add_argument('--id', default=None)
     sub.add_parser('count', add_help=False)
     sub.add_parser('held', add_help=False)
     args = ap.parse_args(argv)
     if args.act == 'promote':
-        return promote(args.noun, extent(args.noun, args.provider, args.all, args.id))
+        return promote(args.noun, extent(args.noun, args.address))
     if args.act == 'held':
         for row in held_rows():
             print('\t'.join(str(cell) for cell in row))

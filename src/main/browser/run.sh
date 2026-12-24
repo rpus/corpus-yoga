@@ -210,7 +210,7 @@ main() {
       root="$(cd "$api_root" && pwd)"
       compgen -G "$root/*/" > /dev/null || echo "no captures in $root"
     else
-      echo "no captures in $api_root (populate via: corpus-yoga browser capture --provider claude)"
+      echo "no captures in $api_root (populate via: corpus-yoga browser capture claude)"
     fi
     if [[ "$collate" == "1" ]]; then
       collate_corpus "$root" "$dom_root" "$doc_root" "$page_root"

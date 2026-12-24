@@ -6,16 +6,14 @@
 #   --provider <p>  claude | gemini. Named provider, not "agent": `corpus-yoga agent` is the
 #                   code-agent session store, an unrelated thing, and one word cannot
 #                   mean both — and capture.py takes --provider too.
-#   --mechanism <m> API | DOM. Restricts; forwarded unread. Default: every mechanism
-#                   the provider has.
-#   --id <id>     Capture one conversation — in place if the front tab shows it, else navigated to.
+#   --address <a>   What of the provider's to capture (issues/1272), forwarded unread. One
+#                   conversation is captured in place if the front tab shows it, else navigated to.
 #
 # Usage:
 #   src/main/cli/browser/capture.sh --provider claude
-#   src/main/cli/browser/capture.sh --provider claude --mechanism DOM
-#   src/main/cli/browser/capture.sh --provider claude --id <uuid>
+#   src/main/cli/browser/capture.sh --provider claude --address claude/chat/API-capture/<uuid>
 #   src/main/cli/browser/capture.sh --provider gemini
-#   src/main/cli/browser/capture.sh --provider gemini --id <id>
+#   src/main/cli/browser/capture.sh --provider gemini --address gemini/chat/DOM-capture/<id>
 
 set -euo pipefail
 
@@ -35,10 +33,10 @@ main() {
   case "${1-}" in
     --provider) provider="$2"; shift 2 ;;
     --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-    *) echo "Usage: $0 [--progress <path>] --provider claude|gemini [--id <id>]" >&2; exit 1 ;;
+    *) echo "Usage: $0 [--progress <path>] --provider claude|gemini [--address <address>]" >&2; exit 1 ;;
   esac
   if [[ "$provider" != "claude" && "$provider" != "gemini" ]]; then
-    echo "Usage: $0 [--progress <path>] --provider claude|gemini [--id <id>]" >&2; exit 1
+    echo "Usage: $0 [--progress <path>] --provider claude|gemini [--address <address>]" >&2; exit 1
   fi
   echo "src/main/cli/browser/$(basename "$0") ($provider)"
   local log rc=0
