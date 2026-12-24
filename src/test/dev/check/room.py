@@ -4,6 +4,7 @@ import csv
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -1135,6 +1136,9 @@ def check_forge_aim(run) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         for name, stub in (('send', StubForge), ('provider', StubTriad), ('RECORD', Path(tmp) / 'record')):
             setattr(raising, name, stub)
+        shared = getattr(raising, 'post', raising)
+        shared_send = shared.send
+        setattr(shared, 'send', StubForge)
         drafted = Path(tmp) / 'body.md'
         drafted.write_text('## currently\n\n### as is\n\n- a fact.\n\n## but, in future\n\n- a should.\n')
         try:
@@ -1142,6 +1146,7 @@ def check_forge_aim(run) -> None:
                 raising.main(['issue', '--title', 'a thing should hold', '--body', str(drafted), '--supersedes', '3'])
         finally:
             os.chdir(stood)
+            setattr(shared, 'send', shared_send)
     anchors = [line for line in written.get('body', '').splitlines() if line.startswith('main @ ')]
     note = written.get('note', '')
     named = (len(anchors) == 1 and re.fullmatch(r'main @ 0123456, after #7 merged; raised from a-room on \d{4}-\d{2}-\d{2}', anchors[0]) is not None  # GitHub's grammar, hashed
@@ -1159,8 +1164,8 @@ def check_forge_aim(run) -> None:
         def drafts(text: str) -> bool:
             (Path(tmp) / 'body.md').write_text(text)
             try:
-                raising.drafted(Path(tmp) / 'body.md')
-            except raising.Refused:
+                shared.drafted(Path(tmp) / 'body.md')
+            except shared.Refused:
                 return False
             return True
         mentioned = not refuses(lambda: should.check_body(mention)) and drafts(mention)
@@ -1335,3 +1340,143 @@ def check_forge_aim(run) -> None:
     fresh = 'concluded by the converged tree: feature main aaaa bbbb 1 resynced' in concluded
     run('forge: the rebase concludes in the tree its resync converged on', fresh,
         None if fresh else f'rebase_chain over a stub relocation printed {concluded[-300:]!r}', check='forge.rebase_concludes_in_the_tree_it_converged_on')
+
+
+@check(tier='code', on=['src/main/redaction.py', 'src/main/cli/forge', 'src/main/send.py', 'src/main/send.sh'], says=(
+    'forge.raise_names_no_one', 'forge.amend_keeps_what_the_forge_wrote', 'forge.comment_names_no_one', 'forge.merge_names_no_one'))
+def check_forge_post_names_no_one(run) -> None:
+    """No post reaches the forge holding a value that names the person who runs it (issues/1359):
+    raise, amend, comment and merge each refuse one, by field, kind and position, never by value,
+    before anything is sent; and what amend and comment send otherwise carries what the forge
+    writes - the Signature, the aim lines, the as-at. Held over a stub forge and a planted value,
+    never the room's."""
+    import contextlib
+    import importlib.util
+    import io
+    import tempfile
+    import redaction
+    import tier
+    planted = 'zzplanted'
+    issue_text = '## currently\n\n### as is\n\n- a fact.\n\n## but, in future\n\n- a should.\n'
+    pr_text = '## what\n\n- none.\n\n## how\n\n- so.\n\n## to\n\n- **do** - None.\n'
+    standing = {'issues': 'Signature: a-room/claude/0123abcd\r\n\r\n## currently\r\n\r\n### as at\r\n\r\nmain @ 0123456\r\n\r\n### as is\r\n\r\n- an old fact.\r\n\r\n'
+                          '## but, in future\r\n\r\n- a should.\r\n\r\n- Supersedes #3.\r\n',  # GitHub's grammar, hashed
+                'pull': 'Signature: a-room/claude/0123abcd\n\n## why\n\n- aims to complete #4 - a should\n\n## what\n\n- old.\n'}  # GitHub's grammar, hashed
+    sends: list[tuple[str, str]] = []
+    holds = {'kind': 'issues'}
+
+    class StubForge:
+        SendRefused = send.SendRefused
+
+        @staticmethod
+        def run(_face: str, name: str, *args: str) -> str:
+            if name == 'default-branch':
+                return 'main'
+            if name == 'read':
+                return ('0123456789abcdef\ta subject' if '/commits/' in args[0] else standing[holds['kind']] if '.body' in args[-1] else holds['kind'])
+            if name == 'issue':
+                return 'OPEN\tan open should'
+            if name in ('create-issue', 'create-pr', 'amend', 'comment'):
+                given = args[args.index('--body-file') + 1] if '--body-file' in args else args[args.index('-F') + 1].removeprefix('body=@')
+                sends.append((name, Path(given).read_text()))
+                return 'https://github.com/an-owner/a-repository/issues/5'
+            return ''
+
+    class StubTriad:
+        @staticmethod
+        def signature() -> str:
+            return 'a-room/claude/4567cdef'
+
+        @staticmethod
+        def machine() -> str:
+            return 'a-room'
+
+    def ran(verb: str, *words: str) -> tuple[int | None, str, list[tuple[str, str]]]:
+        """The verb's module run whole over the stubs: its exit, what it said, and what it sent."""
+        at = SRC / 'main' / 'cli' / 'forge' / f'{verb}.py'
+        if not at.is_file():
+            return None, f'corpus-yoga forge {verb} is no verb', []
+        spec = importlib.util.spec_from_file_location(f'forge_{verb}_stubbed', at)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        shared = getattr(module, 'post', None)
+        kept = shared.send if shared else None
+        for name, stub in (('send', StubForge), ('provider', StubTriad), ('RECORD', Path(tmp) / 'record')):
+            setattr(module, name, stub)
+        if shared:
+            setattr(shared, 'send', StubForge)
+        sends.clear()
+        said, stood = io.StringIO(), Path.cwd()
+        try:
+            with contextlib.redirect_stdout(said):
+                code = module.main(list(words))
+        finally:
+            os.chdir(stood)
+            if shared:
+                setattr(shared, 'send', kept)
+        return code, said.getvalue(), list(sends)
+
+    def refused(got: tuple[int | None, str, list[tuple[str, str]]], position: str) -> str | None:
+        """Why the verb did not refuse as it should; None where it did."""
+        code, said, sent = got
+        if code == 1 and not sent and f'the login at {position}' in said and planted not in said:
+            return None
+        return f'exit {code}, sent {[name for name, _ in sent]}, said {said.strip().replace(planted, "<the value>")[-200:]!r}'
+
+    values = redaction.values
+    redaction.values = lambda: [('login', planted)]
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            def drafted(text: str) -> str:
+                path = Path(tmp) / 'body.md'
+                path.write_text(text)
+                return str(path)
+            named = issue_text.replace('a fact.', f'a fact of {planted}.')
+            why = [refused(ran('raise', 'issue', '--title', 'a thing should hold', '--body', drafted(named)), 'line 5, column 13'),
+                   refused(ran('raise', 'issue', '--title', f'{planted} should hold', '--body', drafted(issue_text)), 'line 1, column 1'),
+                   refused(ran('raise', 'pr', '4', '--head', 'a-branch', '--body', drafted(pr_text.replace('so.', planted))), 'line 7, column 3')]
+            clean = ran('raise', 'issue', '--title', 'a thing should hold', '--body', drafted(issue_text))
+            why += [] if len(clean[2]) == 1 else [f'a body naming no one is refused: {clean[1][-200:]!r}']
+            faults = [fault for fault in why if fault]
+            run('forge: raise refuses a title or a body that names the person, by field, kind and position', not faults,
+                '; '.join(faults) or None, check='forge.raise_names_no_one')
+
+            faults = [fault for fault in [refused(ran('amend', '5', '--body', drafted(named)), 'line 5, column 13')] if fault]
+            wanted = {'issues': (issue_text, 'Signature: a-room/claude/0123abcd\n\n## currently\n\n### as at\n\nmain @ 0123456\n\n### as is\n\n- a fact.\n\n## but, in future\n\n- a should.\n\n- Supersedes #3.\n'),  # GitHub's grammar, hashed
+                      'pull': (pr_text, f'Signature: a-room/claude/0123abcd\n\n## why\n\n- aims to complete #4 - a should\n\n{pr_text}')}  # GitHub's grammar, hashed
+            for kind, (text, body) in wanted.items():
+                holds['kind'] = kind
+                code, said, sent = ran('amend', '5', '--body', drafted(text))
+                if (code, sent) != (0, [('amend', body)]):
+                    faults.append(f'{kind}: exit {code}, sent {sent}, said {said.strip()[-160:]!r}')
+            holds['kind'] = 'issues'
+            run("forge: amend refuses the same, and keeps the Signature, the aim lines and the as-at of the body that stands", not faults,
+                '; '.join(faults)[:700] or None, check='forge.amend_keeps_what_the_forge_wrote')
+
+            faults = [fault for fault in [refused(ran('comment', '5', '--body', drafted(f'as {planted} said\n')), 'line 1, column 4')] if fault]
+            code, said, sent = ran('comment', '5', '--body', drafted('a finding.\n'))
+            if (code, sent) != (0, [('comment', 'Signature: a-room/claude/4567cdef\n\na finding.\n')]):
+                faults.append(f'exit {code}, sent {sent}, said {said.strip()[-160:]!r}')
+            run('forge: comment refuses the same, and stamps the Signature of what it posts', not faults,
+                '; '.join(faults)[:700] or None, check='forge.comment_names_no_one')
+
+            home, sent_log = Path(tmp) / 'home' / planted, Path(tmp) / 'sent'
+            home.mkdir(parents=True)
+            sent_log.touch()
+            script = (f'source {shlex.quote(str(SRC / "main" / "cli" / "forge" / "forge.sh"))}\n'
+                      'send_cleared() { :; }\n'
+                      'send() { printf "%s %s\\n" "$1" "$2" >> "$SENT"\n'
+                      '  case "$*" in *baseRefName*) printf "OPEN\\tmain\\ta-branch\\n";; *"--json body"*) printf "%s\\n" "$BODY";;\n'
+                      '    *"--json title"*) echo "a should";; esac; }\n'
+                      'merge_chain 5 || true\n')
+            done = subprocess.run(['bash', '-c', script], capture_output=True, text=True, timeout=120,
+                                  env=planted_environment(HOME=str(home), SENT=str(sent_log), CORPUS_YOGA_VENV=str(Path(sys.executable).parent.parent),
+                                                          BODY=f'## why\n\n- aims to complete #4 - a should\n\n## what\n\n{home}/notes\n'))  # GitHub's grammar, hashed
+            said = done.stdout + done.stderr
+            enacted = [line for line in sent_log.read_text().splitlines() if line.startswith('enact')]
+            held = 'body holds the home at line 7, column 1' in said and 'NOT DONE' in said and planted not in said and not enacted
+            run('forge: merge refuses a PR whose title or body names the person, before anything is written', held,
+                None if held else f'the sends enacted are {enacted}; it said {said.strip().replace(str(home), "<the value>")[-300:]!r}', check='forge.merge_names_no_one')
+    finally:
+        redaction.values = values

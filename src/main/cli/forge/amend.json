@@ -1,0 +1,38 @@
+{
+  "help": "write the standing body of an issue or a PR again, from the drafter's sections - what the forge wrote of it kept as it stands, the Signature, a PR's aim lines, an issue's as-at anchor and its supersession; refused where the body would hold a value that names the person who runs the forge, said by kind and position",
+  "would": "would amend",
+  "modality": "MAY",
+  "args": [
+    {
+      "name": "number",
+      "type": "<number>",
+      "cardinality": "1",
+      "help": "the issue or the PR, by its number"
+    },
+    {
+      "name": "--body",
+      "type": "<file>",
+      "cardinality": "1",
+      "help": "the drafter's sections as corpus-yoga forge raise takes them - a PR's what, how and to; an issue's currently with its as is, and its but, in future"
+    }
+  ],
+  "sends": {
+    "read": {
+      "runs": "gh api",
+      "refused": "fails",
+      "does": [
+        "reads which kind holds the number, and its standing body"
+      ]
+    },
+    "amend": {
+      "runs": "gh api -X PATCH",
+      "refused": "fails",
+      "does": [
+        "WRITES the body of the issue or the PR, whole"
+      ]
+    }
+  },
+  "w": [
+    "logs/forge/amend"
+  ]
+}

@@ -14,6 +14,13 @@ so the body file carries the drafter's sections alone, as the two templates teac
 and nothing the forge writes. An open blocker not aimed at refuses a PR's raise as it
 would the merge (issues/482). The body as sent is kept under `logs/forge/raise/`.
 
+Amend a standing body with `./corpus-yoga forge amend <number> --body <file>`, the drafter's
+sections again and whole: the Signature, the aim lines, the as-at anchor and the supersession
+line stay as the raise wrote them. Comment on a thread with `./corpus-yoga forge comment
+<number> --body <file>`, the Signature stamped. `raise`, `amend`, `comment` and `merge` each
+refuse a post holding a value that names the person who runs the forge, and say its kind and
+where it stands, never the value (issues/1359, `src/main/redaction.py`).
+
 Rebase an open PR onto main with `./corpus-yoga forge rebase <pr>` whenever a test needs main's
 merged work (issues/1147, `src/main/cli/forge/rebase.json`): the merge's own refusals and
 relocation, by the steps the merge takes - in a detached worktree under `tmp/`, named for the act,

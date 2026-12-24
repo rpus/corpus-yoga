@@ -101,6 +101,8 @@
     "the body's aim lines are not in the aim's grammar; the line above names it, and corpus-yoga forge raise writes them (issues/884)",
     "the body carries no aim line to flip",
     "the title read failed",
+    "{field} holds the {kind} at {position}",
+    "the PR names the person who runs the forge - each field, kind and position above; corpus-yoga forge amend writes its body again (issues/1359)",
     "the title copies no issue the body aims at (issues/479); retitle the PR as the verbatim copy of the central issue's title",
     "issues/{issue} is blocked by open issues/{blocker}, which this body does not aim at (issues/482)",
     "refuse-class drift; the standing report above names it",

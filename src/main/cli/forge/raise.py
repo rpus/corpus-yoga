@@ -12,12 +12,12 @@ carries nothing the forge writes. The body as sent is kept beside the act's reco
 logs/forge/raise/<stamp>.md (issues/1069).
 """
 import os
-import re
 import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from forge import aim  # the aim's one grammar
+from forge import post  # what every post has in common
 from forge import should  # the issue's one grammar
 import facts
 import provider  # the Signature triad, derived once
@@ -28,33 +28,7 @@ import send  # every gh call below is a send the declaration names (issues/1022)
 REPO = tier.REPO
 
 RECORD = tier.LOGS_ROOT / 'forge' / 'raise'
-FOOTER = ('Generated with', 'Co-Authored-By')
 KINDS = ('pr', 'issue')
-
-
-class Refused(Exception):
-    """Why the raise does not happen, said in the effect line."""
-
-
-def drafted(path: Path) -> str:
-    """The body file's text, refused where it carries an attribution or a footer: the
-    Signature is the forge's to stamp, and no body carries a harness footer."""
-    if not path.is_file():
-        raise Refused(f'{path} is no file')
-    text = path.read_text()
-    bare = aim.bare(text)
-    if re.search(r'^Signature:', bare, re.M):
-        raise Refused('the body carries a Signature line; the forge stamps it')
-    for word in FOOTER:
-        if word in bare:
-            raise Refused(f'the body carries {word!r}, which no raised body may')
-    return text.strip('\n')
-
-
-def kind(number: int) -> str:
-    """Which of the forge's two kinds holds the number, 'issues' or 'pull': one sequence,
-    two kinds, and a PR aims at, is blocked by, blocks or supersedes issues alone (issues/923)."""
-    return send.run('quote', 'read', f'repos/{{owner}}/{{repo}}/issues/{number}', '--jq', 'if .pull_request then "pull" else "issues" end')
 
 
 def issue(number: int) -> tuple[str, str]:
@@ -91,18 +65,6 @@ def default_branch() -> str:
     return send.run('quote', 'default-branch')
 
 
-def record(stamp: str, body: str) -> Path:
-    RECORD.mkdir(parents=True, exist_ok=True)
-    path = RECORD / f'{stamp}.md'
-    path.write_text(body)
-    return path
-
-
-def stamped(triad: str) -> str:
-    """The attribution line a raised body opens with, from the triad."""
-    return f'Signature: {triad}'
-
-
 def number_of(url: str) -> int:
     return int(url.rstrip('/').rsplit('/', 1)[-1])
 
@@ -110,25 +72,20 @@ def number_of(url: str) -> int:
 def check_pr(args, text: str) -> None:
     """What the pr face refuses before any send."""
     if not args.issue:
-        raise Refused('no issue named; a PR aims to complete at least one')
+        raise post.Refused('no issue named; a PR aims to complete at least one')
     if not args.head:
-        raise Refused('--head names the branch a PR is raised from')
+        raise post.Refused('--head names the branch a PR is raised from')
     if args.title or args.blocked_by or args.blocks or args.supersedes:
-        raise Refused('--title, --blocked-by, --blocks and --supersedes are the issue face\'s; a PR takes its issues and --head')
-    bare = aim.bare(text)
-    if aim.PHRASE in bare:
-        raise Refused(f'the body says {aim.PHRASE}; the forge writes the aim lines')
-    for word in ('## why', f'{aim.CLOSES} #'):
-        if word in bare:
-            raise Refused(f'the body carries {word!r}, which the forge writes or the merge alone may')
+        raise post.Refused('--title, --blocked-by, --blocks and --supersedes are the issue face\'s; a PR takes its issues and --head')
+    post.check_pr_text(text)
 
 
 def check_issue(args, text: str) -> None:
     """What the issue face refuses before any send."""
     if args.issue or args.head:
-        raise Refused('issues and --head are the pr face\'s; an issue takes --title and its relations')
+        raise post.Refused('issues and --head are the pr face\'s; an issue takes --title and its relations')
     if not args.title:
-        raise Refused('--title states the should an issue is raised for')
+        raise post.Refused('--title states the should an issue is raised for')
     should.check_title(args.title)
     should.check_body(text)
 
@@ -137,19 +94,21 @@ def raise_pr(args, triad: str, text: str, stamp: str) -> tuple[dict, str]:
     numbers = [int(n) for n in args.issue]
     titles: dict[int, str] = {}
     for number in numbers:
-        if kind(number) == 'pull':
-            raise Refused(f'pull/{number} is a pull request; a PR aims to complete issues, and a closing reference to a PR closes nothing')
+        if post.kind(number) == 'pull':
+            raise post.Refused(f'pull/{number} is a pull request; a PR aims to complete issues, and a closing reference to a PR closes nothing')
         state, title = issue(number)
         if state != 'OPEN':
-            raise Refused(f'issues/{number} is {state}; a PR aims only at an open issue')
+            raise post.Refused(f'issues/{number} is {state}; a PR aims only at an open issue')
         titles[number] = title
     for number in numbers:
         for blocker in open_blockers(number):
             if blocker not in numbers:
-                raise Refused(f'issues/{number} is blocked by open issues/{blocker}, which this PR does not aim to complete (issues/482)')
+                raise post.Refused(f'issues/{number} is blocked by open issues/{blocker}, which this PR does not aim to complete (issues/482)')
     base = default_branch()
     why = '## why\n\n' + '\n'.join(aim.line(number, titles[number]) for number in numbers)
-    sent = record(stamp, f'{stamped(triad)}\n\n{why}\n\n{text}\n')
+    body = f'{post.stamped(triad)}\n\n{why}\n\n{text}\n'
+    post.names_no_one({'the title': titles[numbers[0]], 'the body as it would be sent': body})
+    sent = post.record(RECORD, stamp, body)
     url = send.run('quote', 'create-pr', '--base', base, '--head', args.head,
                    '--title', titles[numbers[0]], '--body-file', str(sent))
     pr = number_of(url)
@@ -164,18 +123,19 @@ def raise_issue(args, triad: str, text: str, stamp: str) -> tuple[dict, str]:
     blocks = [int(n) for n in args.blocks or []]
     supersedes = int(args.supersedes) if args.supersedes else None
     for number in blocked_by + blocks + ([supersedes] if supersedes else []):
-        if kind(number) == 'pull':
-            raise Refused(f'pull/{number} is a pull request; a relation is wired to an issue, and --supersedes closes one')
+        if post.kind(number) == 'pull':
+            raise post.Refused(f'pull/{number} is a pull request; a relation is wired to an issue, and --supersedes closes one')
         state, _ = issue(number)
         if state != 'OPEN':
-            raise Refused(f'issues/{number} is {state}; a relation is wired to an open issue')
+            raise post.Refused(f'issues/{number} is {state}; a relation is wired to an open issue')
     branch = default_branch()
     sha, subject = send.run('quote', 'read', f'repos/{{owner}}/{{repo}}/commits/{branch}',
                             '--jq', '[.sha, (.commit.message | split("\\n")[0])] | @tsv').split('\t', 1)
     date = stamp[:10]
     machine = provider.machine()
-    body = should.compose(stamped(triad), text, should.as_at(sha, subject, machine, date), supersedes)
-    sent = record(stamp, body)
+    body = should.compose(post.stamped(triad), text, should.as_at(sha, subject, machine, date), supersedes)
+    post.names_no_one({'the title': args.title, 'the body as it would be sent': body})
+    sent = post.record(RECORD, stamp, body)
     url = send.run('quote', 'create-issue', '--title', args.title, '--body-file', str(sent))
     number = number_of(url)
     if supersedes:
@@ -186,7 +146,7 @@ def raise_issue(args, triad: str, text: str, stamp: str) -> tuple[dict, str]:
     for blocked in blocks:
         wire(blocked, number)
     if supersedes:
-        note = (f'{stamped(triad)}\n\nSuperseded by #{number} on the maintainer\'s word, {machine}, {date}, '
+        note = (f'{post.stamped(triad)}\n\nSuperseded by #{number} on the maintainer\'s word, {machine}, {date}, '
                 f'at {branch} @ {sha[:7]}; its relations are transferred to #{number}.')
         send.run('quote', 'close', str(supersedes), '--reason', 'not planned', '--comment', note)
     read_blocked_by = edges(number, 'blocked_by')
@@ -209,15 +169,16 @@ def main(argv: list[str]) -> int:
     stamp = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H%M%SZ')
     try:
         if args.kind not in KINDS:
-            raise Refused(f'the kind is pr or issue, not {args.kind!r}')
-        text = drafted(Path(args.body))
+            raise post.Refused(f'the kind is pr or issue, not {args.kind!r}')
+        text = post.drafted(Path(args.body))
+        post.names_no_one({'the body file': text})
         (check_pr if args.kind == 'pr' else check_issue)(args, text)
         signature = provider.signature()
         if signature.count('/') != 2:
-            raise Refused(f'the Signature triad is not derivable here: {signature}; the session names no provider the registry declares')
+            raise post.Refused(f'the Signature triad is not derivable here: {signature}; the session names no provider the registry declares')
         face = raise_pr if args.kind == 'pr' else raise_issue
         outcomes, effect = face(args, signature, text, stamp)
-    except (Refused, send.SendRefused, ValueError) as why:
+    except (post.Refused, send.SendRefused, ValueError) as why:
         facts.report(None, facts.act('forge', 'raise') + f': NOT DONE - {why}')
         return 1
     except subprocess.CalledProcessError:

@@ -192,6 +192,10 @@ eighth principle or a smell.
 
 ## issues and PRs
 
+- A forge post names no one: no title, body or comment holds the login, the home path, or the
+  name or email of the person who runs the forge (issues/1359). Every post is a corpus-yoga
+  forge verb's - `raise`, `merge`, `amend` for a standing body, `comment` for a thread - and
+  each refuses one that would, by field, kind and position, never by value.
 - An issue's record is body PLUS comments: `gh issue view <n> --json
   body,comments` before building it.
 - A should-title is one plain clause - a named actor, "should", a verb a

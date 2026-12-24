@@ -6,6 +6,8 @@
 #   corpus-yoga forge push            # make the forge agree with src/main/cli/forge/forge.csv; what it would set is the bare status's
 #   corpus-yoga forge raise pr <issue>... --head <branch> --body <file>   # the PR, its title and aim lines generated from the issues (issues/884)
 #   corpus-yoga forge raise issue --title <should> --body <file> [--blocked-by N]... [--blocks N]... [--supersedes N]   # the issue, its relations wired (issues/887)
+#   corpus-yoga forge amend <number> --body <file>     # an issue's or a PR's standing body, what the forge wrote of it kept (issues/1359)
+#   corpus-yoga forge comment <number> --body <file>   # a comment on its thread, the Signature stamped
 #   corpus-yoga forge merge <pr>      # the reviewer's one act (issues/483): refuse, relocate if the base moved, stand at the head and run the data gate, flip the body, squash, converge
 #   corpus-yoga forge rebase <pr>     # the merge's relocation alone, on the reader's word (issues/1147): refuse, relocate if the base moved, resync a checkout that holds the branch
 #   corpus-yoga forge clean           # remove what the status names: deletable branches, stale tracking refs
@@ -796,6 +798,17 @@ rebase_concluded() {  # <head> <base> <from> <oid> <moved> <local>
   esac
 }
 
+# each value that names the person a field of a post holds, by field, kind and position, never the
+# value (issues/1359); a failure where any stands
+names_no_one() {  # <field> <text>
+  local held kind position
+  held="$("$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/redaction.py" - <<< "$2")" && return 0
+  while IFS=$'\t' read -r _ kind position; do
+    [[ -n "$kind" ]] && say "{field} holds the {kind} at {position}" field="$1" kind="$kind" position="$position"
+  done <<< "$held"
+  return 1
+}
+
 merge_chain() {
   local pr="$1"
   local base head body flipped n moved=0
@@ -819,6 +832,10 @@ merge_chain() {
   # the disposed should, and a non-copy refuses HERE, before any enacting step.
   local title issue_number issue_title copied=0
   title="$(cd "$REPO_DIR" && send quote pr "$pr" --json title --jq .title)"     || { effect "$(act forge merge): NOT DONE - $(phrase "the title read failed")"; return 1; }
+  local named=0
+  names_no_one title "$title" || named=1
+  names_no_one body "$body" || named=1
+  [[ "$named" == 0 ]]     || { effect "$(act forge merge): NOT DONE - $(phrase "the PR names the person who runs the forge - each field, kind and position above; corpus-yoga forge amend writes its body again (issues/1359)")"; return 1; }
   while read -r issue_number; do
     [[ -n "$issue_number" ]] || continue
     issue_title="$(cd "$REPO_DIR" && send quote issue "$issue_number" --json title --jq .title)" || continue
@@ -1003,6 +1020,8 @@ case "${1-}" in
   push)      shift; parse_argv forge push "$@"; push "$@" ;;
   clean)     shift; parse_argv forge clean "$@"; clean "$@" ;;
   raise)     shift; parse_argv forge raise "$@"; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/forge/raise.py" "$@" ;;
+  amend)     shift; parse_argv forge amend "$@"; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/forge/amend.py" "$@" ;;
+  comment)   shift; parse_argv forge comment "$@"; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/forge/comment.py" "$@" ;;
   merge)     shift; parse_argv forge merge "$@"; merge "$@"; exit ;;
   rebase)    shift; parse_argv forge rebase "$@"; rebase "$@"; exit ;;
   capture)   shift; parse_argv forge capture "$@"; capture "$@" ;;

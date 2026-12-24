@@ -10,6 +10,7 @@ what this module reports of one is its kind and where it stands.
 Usage:
     python redaction.py <tree> [<under>]   # each value a push of <tree> over <under> would hold:
                                            # one row per value - file, kind, position; exit 1 if any
+    python redaction.py - <text            # each value the text on stdin holds, its file named -
 """
 import json
 import os
@@ -96,8 +97,10 @@ def main() -> int:
         sys.exit(f'usage: {sys.argv[0]} <tree> [<under>]')
     held = values()
     rows = []
-    for relative, path in sorted(pushed(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) == 3 else None).items()):
-        text = path.read_bytes().decode('utf-8', errors='replace')
+    texts = ({'-': sys.stdin.buffer.read()} if sys.argv[1:] == ['-'] else
+             {relative: path.read_bytes() for relative, path in sorted(pushed(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) == 3 else None).items())})
+    for relative, data in texts.items():
+        text = data.decode('utf-8', errors='replace')
         rows += [(relative, kind, f'line {line}, column {column}') for kind, line, column in positions(text, held)]
     for row in rows:
         print('\t'.join(row))

@@ -1,0 +1,41 @@
+{
+  "help": "post a comment on an issue or a PR, its Signature stamped by the forge; refused where it would hold a value that names the person who runs the forge, said by kind and position",
+  "would": "would comment on",
+  "modality": "MAY",
+  "args": [
+    {
+      "name": "number",
+      "type": "<number>",
+      "cardinality": "1",
+      "help": "the issue or the PR, by its number"
+    },
+    {
+      "name": "--body",
+      "type": "<file>",
+      "cardinality": "1",
+      "help": "the comment as drafted, without a Signature"
+    }
+  ],
+  "sends": {
+    "read": {
+      "runs": "gh api",
+      "refused": "fails",
+      "does": [
+        "reads which kind holds the number"
+      ]
+    },
+    "comment": {
+      "runs": "gh api -X POST",
+      "refused": "fails",
+      "does": [
+        "WRITES the comment on the thread"
+      ]
+    }
+  },
+  "r": [
+    "machine-name.txt"
+  ],
+  "w": [
+    "logs/forge/comment"
+  ]
+}
