@@ -57,7 +57,9 @@
     "member {member} differs",
     "never rerun here",
     "rerun from other inputs",
-    "not what the last rerun here left"
+    "not what the last rerun here left",
+    "{why}; {n} message(s) no reply answers came before it, when the sandbox may have changed with no record of it - {sent}",
+    "may have changed after each, with no record of it"
   ],
   "target": "src/main/cli/library/library.py",
   "calculus": "project",
@@ -66,7 +68,7 @@
       "name": "--id",
       "type": "<uuid-prefix>",
       "cardinality": "",
-      "help": "one held conversation, by its full id or a prefix naming exactly one - its library directory, then each revision it lacks by the file's uuid, and each a capture was refused with the answer claude.ai gave, with its name, which revision of how many, when it was handed over, the address that serves it, and what each name read for it there holds"
+      "help": "one held conversation, by its full id or a prefix naming exactly one - its library directory, then each revision it lacks by the file's uuid, and each a capture was refused with the answer claude.ai gave, with its name, which revision of how many, when it was handed over, the address that serves it, and what each name read for it there holds; and each message of the person's that no message answers, the chat's last apart, with when it was sent - a reply the record does not hold may have changed the chat's sandbox then"
     }
   ],
   "r": [

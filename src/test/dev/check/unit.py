@@ -2206,6 +2206,47 @@ def check_library_rerun_untrusts_what_a_diverging_call_changed(run) -> None:
         None if got == want else f'rerun {got!r}, where {want!r}', check='library.rerun_untrusts_what_a_diverging_call_changed')
 
 
+@check(tier='code', on=['src/main/cli/library'], says=('library.names_each_unanswered_message', 'library.rerun_names_the_unanswered_messages_before_a_refusal'))
+def check_library_names_each_unanswered_message(run) -> None:
+    """corpus-yoga library --id names each message of the person's that no message answers, the chat's
+    last apart, with when it was sent, and the rerun names, for a file it cannot give, those sent since
+    it last gave that file (issues/1336). Over a planted chat: h1 answered; h2 sent before a.txt is
+    given and h3 after, neither answered; a.txt then handed over where the rerun finds otherwise; h5 last."""
+    import tempfile
+    uuid, home = 'c9cccccc-0000-4000-8000-000000000009', '/home/claude'
+
+    def handed(at, name, uid, file, **inp):
+        return [{'type': 'tool_use', 'id': uid, 'name': name, 'input': {'path': f'{home}/a.txt', **inp}, 'start_timestamp': at},
+                {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False, 'content': [{'type': 'local_resource', 'file_path': f'{home}/a.txt', 'uuid': file}]}]
+
+    at = lambda minute: f'2026-03-01T00:0{minute}:00Z'   # noqa: E731
+    says = lambda own, parent, sender, minute, content=(): {'uuid': own, 'parent_message_uuid': parent, 'sender': sender, 'created_at': at(minute), 'content': list(content)}   # noqa: E731
+    record = {'uuid': uuid, 'name': 'ninth', 'chat_messages': [
+        says('h1', None, 'human', 0), says('h2', 'a1', 'human', 1), says('a1', 'h1', 'assistant', 2, handed(at(2), 'create_file', 'c1', 'ua1', file_text='one')),
+        says('h3', 'a1', 'human', 3), says('h4', 'a1', 'human', 4), says('a2', 'h4', 'assistant', 5, handed(at(5), 'str_replace', 'r1', 'ua2', old_str='two', new_str='three')),
+        says('h5', 'a2', 'human', 6)]}
+    try:
+        import library
+        import rerun
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            (root / 'captures' / uuid).mkdir(parents=True)
+            (root / 'captures' / uuid / f'{uuid}.json').write_text(json.dumps(record))
+            said = library.conversation_facts(uuid, root / 'captures', root / 'exports', None, root / 'captured', root / 'stage', root / 'output', {})
+        named = getattr(getattr(said, 'unanswered', None), 'sent', None)
+        given, _ = rerun.rerun(record, PlantedSandbox({}))
+        whys = {file: made.why for file, made in given.items()}
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        named, whys = {'error': repr(missing)}, {}
+    want = {'h2': at(1), 'h3': at(3)}
+    run('library: one chat names each message of the person\'s no message answers, with when it was sent', named == want,
+        None if named == want else f'names {named}, where {want}', check='library.names_each_unanswered_message')
+    held = whys.get('ua1', '') is None and at(3) in (whys.get('ua2') or '') and at(1) not in (whys.get('ua2') or '')
+    run('library: the rerun names, for a file it cannot give, the unanswered messages sent since it last gave it', held,
+        None if held else f'the reasons read {whys}, where the second names {at(3)} and not {at(1)}',
+        check='library.rerun_names_the_unanswered_messages_before_a_refusal')
+
+
 @check(tier='code', on=['src/main/cli/library'], says=('rebuild.reruns_each_refused_revision',))
 def check_rebuild_reruns_each_refused_revision(run) -> None:
     """corpus-yoga browser rebuild writes, for each revision whose refusal data/input holds, its
