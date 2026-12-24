@@ -493,7 +493,7 @@ def collate_act(owing: list[Owed], dressing: dict[str, str], output: Path = libr
         if change is not None:
             said = changes.setdefault(held.shown(path.parent), {})
             said[change] = said.get(change, 0) + 1
-    return facts.Would(spell.line('pipeline', 'collate'), changes) if changes else None
+    return facts.Would(spell.line('pipeline', 'collate'), facts.on_paths(changes)) if changes else None
 
 
 def standing(owing: list[Owed], dressing: dict[str, str], output: Path = library.OUTPUT) -> dict[str, str]:

@@ -78,7 +78,8 @@ def must(now) -> list[tuple[str, str, str]]:
     out: list[tuple[str, str, str]] = []
     for command, does in (now.get('MUST', {}) if isinstance(now, dict) else {}).items():
         for would, acts_on in does.items():
-            out.append((command, would, ', '.join(map(str, acts_on)) if isinstance(acts_on, dict) else str(acts_on)))
+            things = [thing for group, what in acts_on.items() for thing in (what if isinstance(what, list) else [group])] if isinstance(acts_on, dict) else [acts_on]
+            out.append((command, would, ', '.join(map(str, things))))
     return out
 
 
@@ -127,8 +128,8 @@ def main() -> int:
                 typed.append((command, does, f'{name} / {subject}'))
             # a corpus-yoga act is said in its declared words, on what the row is about (issues/1028);
             # any other command is one status satisfy runs, and is said as its act (issues/1034)
-            acts.append(facts.Would(command, {thing: 1}) if _is_act(command)
-                        else facts.Would(spell.line('status', 'satisfy'), {above[0] if above else thing: 1}))
+            acts.append(facts.Would(command, facts.on(name, facts.ROOM, [thing])) if _is_act(command)
+                        else facts.Would(spell.line('status', 'satisfy'), facts.on(name, facts.ROOM, [above[0] if above else thing])))
     if whole and venv.is_file():
         for noun in standing.NOUNS:
             said = standing.said_by(noun)

@@ -78,7 +78,7 @@ def entries() -> list[cleaner.Entry]:
                                                 'superseded': facts.phrase('superseded by {holder}', holder=holder.address.as_posix())}[how], 'by': by,
                                   'size': corpus.human(sum(corpus.size_of(p) for p in paths)),
                                   'goes': [p.relative_to(REPO).as_posix() if p.is_relative_to(REPO) else str(p) for p in paths]},
-                                 lambda paths=paths: _dispose_all(paths), corpus.kind_of(unit)))
+                                 lambda paths=paths: _dispose_all(paths), corpus.kind_of(unit, corpus.INPUT_HELD)))
     for d in corpus.orphaned_shadows():
         shadow = d.relative_to(REPO).as_posix()
         out.append(cleaner.Entry('orphaned shadow', shadow,
@@ -88,7 +88,7 @@ def entries() -> list[cleaner.Entry]:
         out.append(cleaner.Entry('surplus file', rel.as_posix(),
                                  {'surplus file': facts.phrase('its measure does not read it, and no capture wrote it'), 'beside': f'{unit.path.name}.json',
                                   'size': corpus.human(corpus.size_of(corpus.HELD / rel))},
-                                 lambda rel=rel: _dispose_all([corpus.HELD / rel]), corpus.kind_of(unit)))
+                                 lambda rel=rel: _dispose_all([corpus.HELD / rel]), corpus.kind_of(unit, corpus.INPUT_HELD)))
     return out
 
 

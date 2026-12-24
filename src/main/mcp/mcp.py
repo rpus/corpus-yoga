@@ -161,7 +161,7 @@ def _underivable(target: Path, why) -> int:
     parser = GRAMMAR_PARSER.relative_to(REPO)
     facts.say_standing(Underivable(
         facts.Finding(facts.phrase('{target} NOT derivable - {parser} is absent', target=target.relative_to(REPO), parser=parser),
-                      facts.Would(spell.line('grammar', 'generate'), {parser.name: 1}))
+                      facts.Would(spell.line('grammar', 'generate'), facts.on('absent parsers', facts.HERE, [parser.as_posix()])))
         if not GRAMMAR_PARSER.is_dir() else
         facts.Finding(facts.phrase('{target} NOT derivable - {why}', target=target.relative_to(REPO), why=why))))
     return 1
@@ -194,7 +194,7 @@ def status() -> int:
                  sum(len(b) for b in declared.values()), len(declared),
                  sum(1 for t in tagged.values() if t), len(tagged),
                  tables=facts.phrase('faced under {cache}', cache=cache) if _tables_current(declared) else facts.phrase('NOT faced under {cache}', cache=cache),
-                 act=None if _tables_current(declared) else facts.Would(spell.line('mcp', 'derive'), {cache: 1})),
+                 act=None if _tables_current(declared) else facts.Would(spell.line('mcp', 'derive'), facts.on('faced tables', facts.HERE, [cache.as_posix()]))),
         additions={f'{row["definition"]} at {row["pointer"]}': Ruling(
             facts.phrase('reads {house} here, {upstream} upstream', house=row['house'] or 'nothing', upstream=row['upstream'] or 'nothing'),
             why='rsc/schema/mcp/<lineage>/mcpMessage/CHANGELOG.md') for row in factoring.additions()},
@@ -205,7 +205,7 @@ def status() -> int:
                    for union, request in factoring.uncarried_results(shapes)},
         family_path=rel.as_posix())
     if not target.exists():
-        out.family = facts.Finding(facts.phrase('{family} absent', family=rel), facts.Would(spell.line('mcp', 'derive'), {rel.name: 1}))
+        out.family = facts.Finding(facts.phrase('{family} absent', family=rel), facts.Would(spell.line('mcp', 'derive'), facts.on('schema families', facts.HERE, [rel.as_posix()])))
         out.mcp = facts.phrase('{family} absent', family=rel)
         facts.say_standing(out)
         return 1
@@ -221,14 +221,14 @@ def status() -> int:
                            else facts.phrase('consumer and producer NOT faced under {cache}', cache=cache)),
                     layers=dict(factoring.partition(json.loads(wanted))))
     if not face.current(json.loads(have)):
-        family.act = facts.Would(spell.line('mcp', 'derive'), {cache: 1})
+        family.act = facts.Would(spell.line('mcp', 'derive'), facts.on('faced tables', facts.HERE, [cache.as_posix()]))
     if FETCHED.is_file() and FETCHED.read_bytes() != snapshot_path.read_bytes():
         family.upstream_as_fetched = as_fetched(json.loads(have), FETCHED)
     if not current:
         changed = sum(1 for l in _diff(have, wanted, rel.name, 'derivation').splitlines()
                       if l[:1] in '+-' and not l.startswith(('+++', '---')))
         family.differs_by = facts.phrase('{n} line(s)', n=changed)
-        family.act = facts.Would(spell.line('mcp', 'derive'), {rel.name: 1})
+        family.act = facts.Would(spell.line('mcp', 'derive'), facts.on('schema families', facts.HERE, [rel.as_posix()]))
     out.family = family
     out.mcp = facts.phrase('{family} {standing}, {agreement} with the snapshot', family=rel, standing='current' if current else 'STALE', agreement='agreeing' if not bad else 'disagreeing')
     facts.say_standing(out)

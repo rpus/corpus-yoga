@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from gate import (
+    things_of,
     planted_environment,
     GATE_FILES,
     CLI,
@@ -66,7 +67,7 @@ def check_missing_requirement(run) -> None:
         loaded = loaded if isinstance(loaded, dict) else {}
         found['row'] = (loaded.get('python requirements') or {}).get('requirements installed')
         satisfying = (((loaded.get('now') or {}).get('MUST') or {}).get('corpus-yoga status satisfy') or {}).get('would satisfy')
-        found['satisfies'] = sorted(satisfying) if isinstance(satisfying, dict) else []
+        found['satisfies'] = sorted(things_of(satisfying)) if isinstance(satisfying, dict) else []
         found['tools'] = sorted(loaded.get('tools') or {})
         ran = subprocess.run([str(REPO_ROOT / 'corpus-yoga'), 'pipeline', 'run', 'export', 'no-such-item'], capture_output=True, text=True,
                              env=env, cwd=REPO_ROOT, timeout=300)

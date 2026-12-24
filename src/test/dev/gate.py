@@ -115,6 +115,28 @@ PIPELINES: dict[str, Pipeline] = {
 
 
 
+def things_of(acts_on: dict) -> dict:
+    """What an offer acts on, by the name of each thing or path alone: a group of names each name,
+    counted 1, any other group its count, without the place its key ends on (issues/1242)."""
+    out: dict = {}
+    for group, what in acts_on.items():
+        out.update(dict.fromkeys(what, 1) if isinstance(what, list) else {re.sub(r' \([^()]*\)$', '', group): what})
+    return out
+
+
+def acts_by_thing(now) -> dict:
+    """A now:'s acts, each over things_of what it acts on."""
+    return {modality: {line: {would: things_of(acts_on) for would, acts_on in does.items()} for line, does in acts.items()}
+            for modality, acts in now.items()} if isinstance(now, dict) else now
+
+
+def over(path: str, count: int) -> Any:
+    """A path and its count as what an act is built over: the group of it, where src/main/facts.py has groups."""
+    import facts
+    group = getattr(facts, 'on_path', None)
+    return group(path, count) if group else {path: count}
+
+
 def _leaf(subject: str) -> str:
     """Check-label form of a subject: the leaf (uuid/name) only. Depth-2 subjects are
     '<project-slug> / <uuid>' internally (the slug is needed to reconstruct paths), but
