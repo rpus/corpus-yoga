@@ -1,5 +1,8 @@
 {
   "summary": "Deposit every distinct chat-memory state; render the timeline",
+  "reads_cache_of": [
+    "pipeline run"
+  ],
   "standing": true,
   "phrase": [
     "duplicate of {name} - dropped",
@@ -15,13 +18,6 @@
   "target": "src/main/export/memories.py",
   "calculus": "accumulate normalise project L1 L4",
   "args": [
-    {
-      "name": "--export-cache",
-      "type": "<dir>",
-      "cardinality": "",
-      "help": "atomised batch cache - the archived memory-state source",
-      "default": "cache/pipeline/run/claude/chat/bulk-export"
-    },
     {
       "name": "--memories-output",
       "type": "<dir>",

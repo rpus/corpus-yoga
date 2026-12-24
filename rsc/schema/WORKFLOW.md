@@ -361,7 +361,7 @@ read through the parser generated from `rsc/rpus/grammar/TypeScript` into the fl
 shape upstream's generator would give it, one stated rule per TypeScript form
 (`src/main/mcp/generation.py`), composed over the extends clauses and tagged by
 the categories `src/main/mcp/extraction.py` reads (issues/581, issues/595; the two tables
-faced under `cache/mcp/derive/`, `rsc/cache_io.csv`) - and from the hand-written tables
+faced under `cache/mcp/derive/`) - and from the hand-written tables
 beside the version file: `rsc/schema/mcp/2026-07-28/mcpMessage/description.csv` (house
 text for the definitions schema.ts leaves without a JSDoc),
 `rsc/schema/mcp/2026-07-28/mcpMessage/unreachable.csv` (the definitions no message

@@ -103,7 +103,7 @@ def cache_of(path) -> Path:
 
 def path(declared: str) -> Path:
     """A declared repo-relative path - data/..., cache/..., logs/..., tmp/... as the
-    declarations and rsc/cache_io.csv spell them - under the tiers in force; stage/... under the
+    declarations spell them - under the tiers in force; stage/... under the
     stage in force; fetch/... the room's whatever tiers are in force."""
     parts = Path(declared).parts
     if parts and parts[0] in REBOUND:

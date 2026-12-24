@@ -7,12 +7,10 @@ from gate import (
     PIPELINES,
     REPO_ROOT,
     SRC,
-    _cache_io_resolves,
     check,
 )
 from markdown_projection import turn_seq
 import accumulate as _accumulate
-import cache_io
 import cli
 
 
@@ -90,84 +88,64 @@ def check_declared_families_judge(run) -> None:
         None if same else f'the step enumerates {enumerated}, where the declaration names {declared_families}', check='pipeline.validate_step_judges_the_declared_families')
 
 
-@check(tier='code', on=['src', 'rsc/cache_io.csv'], says=(
-    'cache_io.paths_resolve',
-    'cache_io.pipeline_tags_match',
-    'cache_io.read_implies_writer',
-    'cache_io.registry_parses',
-    'cache_io.stands_at_its_writers_verb',
-    'cache_io.pipeline_cache_is_the_registrys',
-    'cache_io.every_written_cache_is_registered',
-))
-def check_cache_io(run) -> None:
-    """The declared cache/ IO registry (rsc/cache_io.csv) must not lie: it parses, it
-    covers every pipeline's gen root (so rebuild knows the pipelines),
-    and — the catastrophe guard — no subtree is READ with no WRITER. A cache/ path
-    the machinery consumes but nothing produces breaks the 'cache/ is reproducible
-    from data/input/' contract: a fresh clone, or `corpus-yoga cache clean`, would strand the
-    reader. Written-but-not-read is fine (a terminal output — a page a browser
-    reads); only the read side lacking a writer is fatal. Committed registry
-    only, so deterministic on any clone: code tier."""
-    try:
-        rows = cache_io.rows()
-    except Exception as e:
-        run('cache_io: registry parses: rsc/cache_io.csv', False, str(e), check='cache_io.registry_parses')
-        return
-    run('cache_io: registry parses: rsc/cache_io.csv', True, check='cache_io.registry_parses')
+@check(tier='code', on=['src/main/cli', 'src/main/mcp/derivation.json', 'rsc'], says=(
+    'cache.no_declaration_names_its_path', 'cache.each_reader_names_the_verb', 'cache.a_verb_that_would_act_is_an_act'))
+def check_cache_undeclared(run) -> None:
+    """The cache is declared nowhere (issues/1338): what a verb keeps stands at cache/<command>/<verb>/,
+    which follows from its name, so no registry and no list of reads or writes names a path of it. A
+    declaration that reads another verb's cache names the verb, one the command tree holds. And an
+    act is what declares what it would do, so that a verb whose one effect is its cache still
+    leaves its record."""
+    import json
+    declared = {p: json.loads(p.read_text()) for p in sorted((SRC / 'main' / 'cli').glob('*/*.json'))}
+    named = [f'{p.relative_to(REPO_ROOT)} {key}:{path}' for p, d in declared.items() for key in ('r', 'w')
+             for path in d.get(key) or [] if path == 'cache' or path.startswith('cache/')]
+    named += [f'src/main/mcp/derivation.json writes:{path}' for path in json.loads((SRC / 'main' / 'mcp' / 'derivation.json').read_text())['writes']
+              if path.startswith('cache/')]
+    named += [f'{p.relative_to(REPO_ROOT)} is a registry of it' for p in sorted((REPO_ROOT / 'rsc').glob('cache*.csv'))]
+    run('cache: no registry, and no list of reads or writes, names a path of the cache', not named,
+        None if not named else f'{len(named)} name one - ' + '; '.join(named[:6]), check='cache.no_declaration_names_its_path')
+    readers = {p: d.get('reads_cache_of') or [] for p, d in declared.items()}
+    unknown = [f'{p.relative_to(REPO_ROOT)}: {verb}' for p, verbs in readers.items() for verb in verbs
+               if verb.split()[1] not in cli.subcommands_of(verb.split()[0])]
+    whose = {p.stem for p, verbs in readers.items() if 'pipeline run' in verbs and p.stem == 'deposit'} == {'deposit'}
+    run('cache: a declaration that reads another verb\'s cache names a verb the command tree holds', whose and not unknown,
+        None if whose and not unknown else '; '.join(unknown) or 'the deposits, which read what corpus-yoga pipeline run leaves, name no verb',
+        check='cache.each_reader_names_the_verb')
+    unrecorded = [f'{p.parent.name} {p.stem}' for p, d in declared.items() if p.stem != p.parent.name and d.get('would')
+                  and cli.enacting({'command': p.parent.name}, [p.stem]) is None]
+    run('cache: a verb that declares what it would do is an act, its cache its one effect or not', not unrecorded,
+        ', '.join(unrecorded) or None, check='cache.a_verb_that_would_act_is_an_act')
 
-    # each pipeline's stores have their caches registered (the check below), so a pipeline
-    # missing its row fails loudly at first use; this catches the reverse — a
-    # pipeline TAG in cache_io naming no real pipeline (or a mismatch either way).
-    tagged = cache_io.pipelines()
-    run('cache_io: pipeline tags match PIPELINES', tagged == set(PIPELINES),
-        f'cache_io tags {sorted(tagged)} != PIPELINES {sorted(PIPELINES)}'
-        if tagged != set(PIPELINES) else None, check='cache_io.pipeline_tags_match')
 
-    commands = {c['command'] for c in cli.commands()}
-    import importlib
-    layout = importlib.import_module('layout.layout')
-    named = layout.commands()
-    for r in rows:
-        # read-but-not-written: the catastrophe (see docstring).
-        read_no_writer = bool(r['read_by']) and not r['written_by']
-        run(f'cache_io: {r["cache_path"]}: read implies a writer', not read_no_writer,
-            'READ but not WRITTEN — a cache/ dependency nothing produces; name its '
-            'producer in written_by, or the cache/ contract breaks' if read_no_writer else None, check='cache_io.read_implies_writer')
-        # Every producer/reader RESOLVES — a rename that strands one (how
-        # cache/browser/markdown happened) fails here, not silently.
-        unresolved = [e for e in r['written_by'] + r['read_by']
-                      if not _cache_io_resolves(e, commands)]
-        run(f'cache_io: {r["cache_path"]}: producers/readers resolve', not unresolved,
-            f'unresolved: {", ".join(unresolved)}' if unresolved else None, check='cache_io.paths_resolve')
-        # Each level of the cache holds names of one kind, taken from the command tree (issues/1333):
-        # cache/<command>/<verb>/ is what that verb writes, so a command, a verb and a pipeline
-        # sharing a name never share an address.
-        segments = r['cache_path'].split('/')
-        writers = {tuple(e.split()[1:3]) for e in r['written_by'] if e.startswith('corpus-yoga ')}
-        typed = len(segments) >= 3 and segments[2] in named.get(segments[1], set()) and writers == {tuple(segments[1:3])}
-        run(f'cache_io: {r["cache_path"]}: stands at cache/<command>/<verb>/ of the verb that writes it', typed,
-            None if typed else f'written by {", ".join(" ".join(w) for w in sorted(writers)) or "no command"}, standing at {"/".join(segments[1:3])}',
-            check='cache_io.stands_at_its_writers_verb')
+@check(tier='code', on=['src/main/export', 'src/main/metamodel', 'src/main/corpus.py'], says=('cache.a_missing_cache_is_said_by_its_verb',))
+def check_missing_cache_is_said(run) -> None:
+    """Where an export is held and no run has read it, each reader of the run's cache says that
+    corpus-yoga pipeline run is owed, and none answers as though it had read it (issues/1338): in a
+    scratch copy of the checkout holding one export and one capture and no cache, the deposits do
+    nothing and say so, and corpus-yoga metamodel says its claims are not all checked."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch).resolve())
+        export = room / 'data' / 'input' / 'claude' / 'chat' / 'bulk-export' / 'data-2026-01-01-00-00-00-batch-0000'
+        chat = room / 'data' / 'input' / 'claude' / 'chat' / 'API-capture' / 'a0aaaaaa-0000-4000-8000-000000000001'
+        shown = room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations'
+        for folder in (export, chat, shown):
+            folder.mkdir(parents=True)
+        for name in ('conversations', 'users', 'memories', 'projects'):
+            (export / f'{name}.json').write_text('[]')
+        (shown / '001-a.md').write_text('---\nuuid: a0aaaaaa-0000-4000-8000-000000000001\ntitle: a\n---\n')
 
-    # Every store's cache is a row of the registry, tagged with its pipeline, and every tagged row a
-    # store's cache (issues/1181, issues/1192): the cache each unit's output stands under, at its
-    # store's own input address, is the cache clean keeps and the rebuild knows.
-    import corpus
-    import tier
-    stored = sorted((store.pipeline, corpus.store_cache_of(store.input).relative_to(tier.DATA_ROOT).as_posix())
-                    for store in corpus.stores())
-    registered = sorted((r['pipeline'], r['cache_path']) for r in rows if r['pipeline'])
-    run("cache_io: each store's cache is a registry row tagged with its pipeline, and each tagged row a store's cache", stored == registered,
-        None if stored == registered else f'the stores cache at {stored}, where the registry says {registered}', check='cache_io.pipeline_cache_is_the_registrys')
-
-    # Every cache path a command declares it writes is a row of the registry, or stands above or
-    # beneath one, so that no cache a verb writes goes undescribed.
-    paths = [r['cache_path'] for r in rows]
-    unregistered = sorted({f'corpus-yoga {act} w:{path}' for act, effect, path in layout.effects()
-                           if effect == 'w' and path.startswith('cache/')
-                           and not any(path == p or path.startswith(p + '/') or p.startswith(path + '/') for p in paths)})
-    run('cache_io: every cache path a declaration writes is a row of rsc/cache_io.csv, or above or beneath one', not unregistered,
-        '; '.join(unregistered) or None, check='cache_io.every_written_cache_is_registered')
+        def said(module: str, *words: str) -> tuple[int, str]:
+            ran = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room / module), *words], cwd=room,
+                                 env=_room_environment(room), capture_output=True, text=True, timeout=120)
+            return ran.returncode, ran.stdout + ran.stderr
+        got = {'memories deposit': said('src/main/export/memories.py', 'deposit'), 'summaries deposit': said('src/main/export/summaries.py', 'deposit'),
+               'metamodel': said('src/main/metamodel/metamodel.py')}
+    silent = [f'{what} exits {code}: {text.strip().splitlines()[-1] if text.strip() else "nothing"}' for what, (code, text) in got.items()
+              if 'corpus-yoga pipeline run' not in text or 'no run output' not in text or what != 'metamodel' and code == 0]
+    run('cache: where a run is owed, each reader of its cache says so and answers nothing in its place', not silent,
+        '; '.join(silent) or None, check='cache.a_missing_cache_is_said_by_its_verb')
 
 
 @check(tier='code', says=('accumulate.trajectory_contract',), on=['src'])
@@ -511,23 +489,6 @@ def check_collate_keeps_no_record_of_an_emptied_store(run) -> None:
            'after the collate of the emptied store, the status offers the collate again' if collate in offered else None)
     run('pipeline: a store emptied since its last collate keeps no record from the next one',
         why is None, why, check='pipeline.collate_keeps_no_record_of_an_emptied_store')
-
-
-@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/corpus.py'], says=('pipeline.collate_declares_each_record_it_writes',))
-def check_collate_declares_each_record_it_writes(run) -> None:
-    """Each store's collate record lies under a `w` prefix of the collate's declaration (issues/1305),
-    so that what the collate writes is what it declares."""
-    import json
-    import frontier
-    import tier
-    import validation_audit
-    declared = json.loads((SRC / 'main' / 'cli' / 'pipeline' / 'collate.json').read_text())['w']
-    undeclared = sorted(record for name, facts in frontier.pipelines() for source in validation_audit.sources(name, facts)
-                        for record in [(source.cache_root / validation_audit.COLLATED).relative_to(tier.DATA_ROOT).as_posix()]
-                        if not any(record == prefix or record.startswith(prefix.rstrip('/') + '/') for prefix in declared))
-    run('pipeline: each store\'s collate record lies under a w prefix of the collate\'s declaration', not undeclared,
-        None if not undeclared else f'{len(undeclared)} undeclared, e.g. {", ".join(undeclared[:3])}',
-        check='pipeline.collate_declares_each_record_it_writes')
 
 
 @check(tier='code', on=['src/main/browser', 'src/main/validation_audit.py', 'src/main/project_markdown.py'], says=('pipeline.collate_refuses_a_rendering_older_than_its_input',))

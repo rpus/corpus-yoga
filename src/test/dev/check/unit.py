@@ -792,7 +792,7 @@ def check_effective_acts(run) -> None:
 
 
 @check(tier='code', says=('python.bytecode_stands_under_pycache', 'migration.bytecode_leaves_src', 'cache.stale_bytecode_is_named'),
-       on=['src/import_roots.sh', 'src/run_python_script.sh', 'corpus-yoga', 'rsc/migration', 'src/main/cli/cache', 'rsc/cache_io.csv'])
+       on=['src/import_roots.sh', 'src/run_python_script.sh', 'corpus-yoga', 'rsc/migration', 'src/main/cli/cache'])
 def check_bytecode(run) -> None:
     """Python's bytecode stands under pycache, never beside the sources nor in the cache (issues/1052,
     issues/1333): every python the launcher starts is given that prefix; rsc/migration/1052.sh

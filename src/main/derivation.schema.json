@@ -35,7 +35,7 @@
         "type": "string",
         "minLength": 1
       },
-      "description": "What the derivation writes: first the schema family, at the lineage's address, then what it caches under tmp."
+      "description": "What the derivation writes: the schema family, at the lineage's address. What it caches stands at its verb's own address and is named nowhere (issues/1338)."
     },
     "witness": {
       "type": "string",

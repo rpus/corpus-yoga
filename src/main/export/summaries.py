@@ -32,7 +32,7 @@ re-running is silence on disk.
 
 Usage (bare = status, the verb writes — the memories shape):
   src/run_python_script.sh src/main/export/summaries.py [deposit] \\
-      [--export-cache cache/pipeline/run/claude/chat/bulk-export] [--api-capture data/input/claude/chat/API-capture] \\
+      [--api-capture data/input/claude/chat/API-capture] \\
       [--conversations-output data/output/markdown/claude/chat/conversations] \\
       [--summaries-output data/output/markdown/claude/chat/summaries]
 """
@@ -47,6 +47,7 @@ from markdown_projection import REPO, find_api_json
 from declared_parser import command_parser
 from vintage import export_time  # the one export-ordering authority
 from accumulate import accumulate, nearest_earlier_deposit  # the one deposit rule
+import corpus
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
 
 REPO_ROOT = tier.REPO
@@ -222,7 +223,11 @@ def main():
         facts.report(None, facts.act('summaries', 'deposit') + ': DONE - ' + facts.phrase('skipped; no projected conversations under {path}; deposits key on the projection, which corpus-yoga pipeline collate browser makes',
                                                                        path=conversations.relative_to(REPO) if conversations.is_relative_to(REPO) else conversations))
         return 0
-    readings = readings_by_uuid(Path(args.export_cache))
+    if owed := corpus.run_owed('export'):   # its readings would be passed over without a word (issues/1338)
+        facts.report(None, facts.act('summaries', 'deposit') + ': NOT DONE - ' + owed)
+        return 1
+    exported = corpus.store_cache('export')
+    readings = readings_by_uuid(exported)
     captured = capture_summaries(Path(args.api_capture))
 
     # existing folders by their index's uuid — the rename key across renumberings
@@ -244,7 +249,7 @@ def main():
             # conversations' uuids, so first-substring-wins files a batch of
             # readings under whichever conversation quoted a uuid first —
             # visible only once an upstream failure empties the stems map)
-            stem = title = next((f.stem for b in sorted(Path(args.export_cache).glob('data-*'),
+            stem = title = next((f.stem for b in sorted(exported.glob('data-*'),
                                                         key=lambda d: d.name, reverse=True)
                                  for f in (b / 'json').glob('*.json')
                                  if json.loads(f.read_text()).get('uuid') == u), u[:8])

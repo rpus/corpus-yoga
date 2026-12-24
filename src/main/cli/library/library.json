@@ -83,7 +83,9 @@
     "data/output/claude",
     "data/output/markdown",
     "rsc/sandbox/sandbox.json",
-    "rsc/naming/sandbox_upload_names.csv",
-    "cache/browser/rebuild"
+    "rsc/naming/sandbox_upload_names.csv"
+  ],
+  "reads_cache_of": [
+    "browser rebuild"
   ]
 }

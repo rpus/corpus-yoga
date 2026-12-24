@@ -19,12 +19,13 @@
   "r": [
     "data/input",
     "data/output/indexing",
-    "cache",
     "rsc",
     "machine-name.txt"
   ],
+  "reads_cache_of": [
+    "pipeline run"
+  ],
   "w": [
-    "cache/pipeline/run",
     "data/output/claude/chat/download-refusal",
     "data/output/claude/chat/exported-doc",
     "data/output/claude/chat/presented-file",

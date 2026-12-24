@@ -6,10 +6,10 @@
   "r": [
     "rsc/schema",
     "rsc/metamodel",
-    "data/input",
-    "cache"
+    "data/input"
   ],
-  "w": [
-    "cache/metamodel/derive"
+  "reads_cache_of": [
+    "metamodel derive",
+    "pipeline run"
   ]
 }

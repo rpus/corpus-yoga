@@ -25,7 +25,8 @@
     "usr gate FAIL; the failing stage(s) are named above",
     "{verb} is no verb it takes - run, collate, render, audit (bare is the status)",
     "stage - corpus-yoga pipeline run with CORPUS_YOGA_REHEARSAL={stamp} (src/main/tier.py puts data, cache, logs and tmp under the stage, its input stage/data/input); then stage/rehearsal.json, the record",
-    "failing stage(s) {names}"
+    "failing stage(s) {names}",
+    "{n} unit(s) of {store} have no run output to read; {command} writes it"
   ],
   "explanation": {
     "browser": "validates and renders each claude API capture and each gemini DOM capture on its own - a gemini scrape's markdown its rendering, its turn headings anchored - and judges each version of each claude.ai Doc, its read answer and its export against the drawings it keeps; its collate names and places the renderings in the corpus",

@@ -14,7 +14,6 @@ from dataclasses import dataclass
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 from validation_matrix import rows_from_records
-import cache_io
 import frontier
 import corpus  # the one selection of units (issues/687)
 import spell
@@ -99,7 +98,7 @@ def owed_units(store: corpus.Store, root: Path | None = None, cache_root: Path |
             continue                      # passed over (issues/996), or no datum of the store's depth - as input_subjects counts
         subject = unit.subject[0] if store.depth == 1 else ' / '.join(unit.subject)
         cache_dir = cache_root / Path(*unit.subject)
-        if not (cache_dir / 'validation').is_dir():
+        if not corpus.is_run(unit, cache_root):
             out[subject] = 'unprocessed'
             continue
         recorded = _recorded(cache_dir)

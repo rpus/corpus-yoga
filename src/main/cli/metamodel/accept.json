@@ -18,11 +18,12 @@
   ],
   "r": [
     "rsc/schema",
-    "rsc/metamodel",
-    "cache"
+    "rsc/metamodel"
+  ],
+  "reads_cache_of": [
+    "metamodel derive"
   ],
   "w": [
-    "rsc/metamodel/join.csv",
-    "cache/metamodel/derive"
+    "rsc/metamodel/join.csv"
   ]
 }

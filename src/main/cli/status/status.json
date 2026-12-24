@@ -97,7 +97,6 @@
     "rsc/test",
     "data/input",
     "data/output",
-    "cache",
     "ext/lib/serve_markdown",
     "ext/mnt",
     "src/requirements.txt",
@@ -106,5 +105,10 @@
     "src/gen/grammar",
     "rsc/provider",
     "stage/data/input"
+  ],
+  "reads_cache_of": [
+    "browser rebuild",
+    "metamodel derive",
+    "pipeline run"
   ]
 }

@@ -29,9 +29,12 @@
   "calculus": "project",
   "args": [],
   "r": [
-    "cache",
     "rsc/schema",
     "rsc/metamodel",
     "data/input"
+  ],
+  "reads_cache_of": [
+    "metamodel derive",
+    "pipeline run"
   ]
 }

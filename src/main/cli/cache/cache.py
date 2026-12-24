@@ -6,7 +6,7 @@ tier. Bare shows its state and writes nothing; the verbs do the work.
     corpus-yoga cache clean              # remove the orphaned subtrees the status names (neither written nor read)
 
 Thin verb router over src/main/cli/cache/clean.py. Each subtree is rebuilt by its own
-producer, the writer rsc/cache_io.csv names for it, never by this noun; `clean` is its one
+producer, the verb whose name its address is, never by this noun; `clean` is its one
 verb, destructive, and takes no flag (issues/865): what it would remove is what bare cache
 names under orphans: and now:.
 STDLIB-ONLY, like everything it routes to.

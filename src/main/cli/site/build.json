@@ -10,7 +10,6 @@
     "data/output/claude/chat"
   ],
   "w": [
-    "cache/site/build",
     "data/output/site"
   ]
 }

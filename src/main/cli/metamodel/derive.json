@@ -6,8 +6,5 @@
   "r": [
     "rsc/schema",
     "rsc/metamodel"
-  ],
-  "w": [
-    "cache/metamodel/derive"
   ]
 }

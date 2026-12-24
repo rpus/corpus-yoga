@@ -6,8 +6,10 @@
   "step": "export",
   "r": [
     "data/output/markdown/claude/chat/conversations",
-    "cache/pipeline/run/claude/chat/bulk-export",
     "data/input/claude/chat/API-capture"
+  ],
+  "reads_cache_of": [
+    "pipeline run"
   ],
   "w": [
     "data/output/markdown/claude/chat/summaries"

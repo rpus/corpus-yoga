@@ -9,7 +9,6 @@
     "rsc/schema/mcp"
   ],
   "w": [
-    "rsc/schema/mcp",
-    "cache/mcp/derive"
+    "rsc/schema/mcp"
   ]
 }

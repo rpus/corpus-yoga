@@ -28,7 +28,7 @@ export.
 
 Usage (a step of the export collate's tail, src/main/export/run.sh's run_tail, after the per-batch steps):
     src/run_python_script.sh src/main/export/memories.py \
-      [--export-cache cache/pipeline/run/claude/chat/bulk-export] [--memories-output data/output/memories] \
+      [--memories-output data/output/memories] \
       [--markdown data/output/markdown/claude/chat/memories]
 """
 import csv
@@ -44,6 +44,7 @@ from accumulate import accumulate  # the one deposit rule (issues/22)
 import facts  # the one printer of a status's facts (issues/753)
 from markdown_projection import deposit as deposit_files
 from declared_parser import command_parser
+import corpus
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
 
 REPO_ROOT = tier.REPO
@@ -195,6 +196,7 @@ class Memories:
     deposits: int
     store: str = facts.named('in')
     memory_states_in_the_cache: int = 0
+    unread: facts.Unsettled | None = None
 
 
 @dataclass
@@ -202,25 +204,31 @@ class Status:
     memories: Memories
 
 
-def status(memories_output: Path, export_cache: Path) -> int:
+def status(memories_output: Path) -> int:
     """The bare-noun default: show current state, write nothing. Reports how many
     deposits the store already holds and how many memory states sit in the cache
     awaiting a deposit."""
     n = len(list(memories_output.glob('*.json'))) if memories_output.is_dir() else 0
-    states = memory_states(export_cache)
+    states = memory_states(corpus.store_cache('export'))
+    owed = corpus.run_owed('export')
     store = memories_output.relative_to(REPO) if memories_output.is_relative_to(REPO) else memories_output
-    facts.say_standing(Status(Memories(n, store.as_posix(), len(states))))
+    facts.say_standing(Status(Memories(n, store.as_posix(), len(states),
+                                        unread=facts.Unsettled(owed, 'memories') if owed else None)))
     return 0
 
 
-def deposit_all(export_cache: Path, memories_output: Path, markdown: Path) -> int:
+def deposit_all(memories_output: Path, markdown: Path) -> int:
     """The verb: deposit every distinct chat-memory state verbatim into the durable
     store (content-deduplicated against the nearest earlier deposit; deposits are
     immutable and outlive their batches), then render the diffable markdown timeline.
-    Free, local, idempotent (L1) — the only path here that writes."""
-    states = memory_states(export_cache)
+    Free, local, idempotent (L1) — the only path here that writes. An export whose run is owed
+    stops it: its memory would be passed over without a word (issues/1338)."""
+    if owed := corpus.run_owed('export'):
+        facts.report(None, facts.act('memories', 'deposit') + ': NOT DONE - ' + owed)
+        return 1
+    cache = corpus.store_cache('export')
+    states = memory_states(cache)
     if not states:
-        cache = Path(export_cache)
         facts.report(None, facts.act('memories', 'deposit') + ': DONE - ' + facts.phrase('no archived memory states under {cache}; nothing to accumulate',
                                                                       cache=cache.relative_to(REPO) if cache.is_relative_to(REPO) else cache))
         return 0
@@ -234,9 +242,9 @@ def deposit_all(export_cache: Path, memories_output: Path, markdown: Path) -> in
 def main():
     args = command_parser('memories').parse_args()  # whole surface declared (issues/476, issues/477)
     if args.verb == 'deposit':
-        return deposit_all(Path(args.export_cache), Path(args.memories_output), Path(args.markdown))
+        return deposit_all(Path(args.memories_output), Path(args.markdown))
     # bare → status (read-only)
-    return status(Path(args.memories_output), Path(args.export_cache))
+    return status(Path(args.memories_output))
 
 
 if __name__ == '__main__':
