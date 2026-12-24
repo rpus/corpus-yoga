@@ -35,7 +35,7 @@ the command's declaration - its forms, arguments and effects; `./corpus-yoga <co
 ## The tiers
 
 Where a checkout's files stand is declared once, in `rsc/layout.csv`: each directory, its tier,
-what it holds and how long it lasts. `corpus-yoga layout` renders it, with the commands whose
+what it holds and how long it lasts, a path ending in `**` declaring everything beneath it. `corpus-yoga layout` renders it, with the commands whose
 declarations write and read each directory and what each machine-local root is on this machine,
 and names whatever stands where the declaration names nothing, which `corpus-yoga status` names too.
 

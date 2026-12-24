@@ -3,8 +3,8 @@
   "standing": true,
   "explanation": {
     "layout": "the declaration whole - how many rows rsc/layout.csv holds, and how many paths stand undeclared",
-    "directories": "each row of rsc/layout.csv, by its path without a closing slash - its tier (git, committed or machine-local), what it holds, how long it lasts, what is found there in this checkout where it is machine-local - a directory, a file, a link and where to, or absent - and the commands whose declarations write or read beneath it, each path given to the most specific row it stands under",
-    "undeclared": "each path at the checkout's root, or directly within a directory whose children rsc/layout.csv declares, that no row names and git neither tracks nor ignores by an unanchored pattern - named, never removed, since declaring it or removing it is the reader's act",
+    "directories": "each row of rsc/layout.csv, by its path without a closing slash, ending in ** where the row declares everything beneath the directory - its tier (git, committed or machine-local), what it holds, how long it lasts, what is found there in this checkout where it is machine-local - a directory, a file, a link and where to, or absent - and the commands whose declarations write or read it, or what lies beneath it where it ends in **, each path given to the most specific row that declares it",
+    "undeclared": "each path at the checkout's root, or within a directory a row of rsc/layout.csv names without **, that no row declares and git neither tracks nor ignores by an unanchored pattern - named, never removed, since declaring it or removing it is the reader's act",
     "now": "the room's standing as the layout noun reads it - none, since an undeclared path is the reader's to declare or remove"
   },
   "phrase": [

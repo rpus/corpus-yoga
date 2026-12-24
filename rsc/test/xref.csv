@@ -130,8 +130,6 @@ rsc/cache_io.csv,9,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/cha
 rsc/cache_io.csv,10,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/claude/code/download-refusal,browser,corpus-yoga pipeline run browser,src/test/dev/run.py,each answer"
 rsc/cache_io.csv,14,path_str,src/test/dev/run.py,Y,"cache/pipeline/run/indexing/API-capture,indexing,corpus-yoga pipeline run indexing,src/test/dev/run.py,each paid capture"
 rsc/cache_io.csv,20,path_str,src/test/dev/run.py,Y,"cache/test/run,,corpus-yoga test run,src/test/dev/run.py,per-section replay cache (subject stat-hash + recorded contribu"
-rsc/layout.csv,3,path_str,src,Y,"src/,committed,the code,as long as git holds it - clone again"
-rsc/layout.csv,5,path_str,rsc,Y,"rsc/,committed,the declarations, registries and expectations the code reads,as long as git holds it - clone again"
 rsc/machine/README.md,15,doc,src/main/machine.py,Y,"`src/main/machine.py` reads both and is a library, not a command: `machines()` and"
 rsc/metamodel/join.csv,2,path_str,rsc/schema/export/claude/conversations#/definitions/ContentBlock,Y,"rsc/schema/export/claude/conversations#/definitions/ContentBlock,rsc/schema/agent/claude/session#/definitions/ContentBlo"
 rsc/metamodel/join.csv,2,path_str,rsc/schema/agent/claude/session#/definitions/ContentBlock,Y,"rsc/schema/export/claude/conversations#/definitions/ContentBlock,rsc/schema/agent/claude/session#/definitions/ContentBlo"
@@ -1127,7 +1125,7 @@ src/main/cli/layout/layout.json,19,path_str,src/main/cli/layout/layout.py,Y,"""t
 src/main/cli/layout/layout.json,23,path_str,rsc/layout.csv,Y,"""rsc/layout.csv"","
 src/main/cli/layout/layout.py,2,comment,rsc/layout.csv,Y,"layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.csv declares them"
 src/main/cli/layout/layout.py,8,comment,rsc/layout.csv,Y,"rsc/layout.csv is the layout's one home: a row per directory (or file), its tier, what it holds and"
-src/main/cli/layout/layout.py,140,comment,rsc/layout.csv,Y,Whether a repo-relative path stands where rsc/layout.csv says: each of its leading entries that
+src/main/cli/layout/layout.py,134,comment,rsc/layout.csv,Y,Whether a repo-relative path stands where rsc/layout.csv says: a row names it or a ** row lies
 src/main/cli/library/library.json,62,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
 src/main/cli/library/library.json,85,path_str,rsc/sandbox/sandbox.json,Y,"""rsc/sandbox/sandbox.json"","
 src/main/cli/library/library.json,86,path_str,rsc/naming/sandbox_upload_names.csv,Y,"""rsc/naming/sandbox_upload_names.csv"","
@@ -1773,7 +1771,8 @@ src/test/dev/check/tree.py,298,comment,rsc/test/xref.csv,Y,"The table is compute
 src/test/dev/check/tree.py,339,comment,src/main/spell.py,Y,src/main/spell.py - the one API that spells a command from its declaration - over every
 src/test/dev/check/tree.py,435,comment,src/main/tier.py,Y,"src/main/tier.py and its shell twin are the one home, and no other script builds a"
 src/test/dev/check/tree.py,524,comment,rsc/layout.csv,Y,corpus-yoga cache offers to remove whatever stands where no row of rsc/layout.csv types it
-src/test/dev/check/tree.py,573,comment,rsc/layout.csv,Y,A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
+src/test/dev/check/tree.py,573,comment,rsc/layout.csv,Y,"A row of rsc/layout.csv declares the path it names, and what lies beneath it only where it"
+src/test/dev/check/tree.py,603,comment,rsc/layout.csv,Y,A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
 src/test/dev/check/tree.py,184,path_str,src/run_python_script.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
 src/test/dev/check/tree.py,184,path_str,src/import_roots.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
 src/test/dev/check/tree.py,184,path_str,src/main/tier.py,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
@@ -1786,8 +1785,10 @@ src/test/dev/check/tree.py,432,path_str,src/test/dev/run.sh,Y,"@check(tier='code
 src/test/dev/check/tree.py,522,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
 src/test/dev/check/tree.py,522,path_str,src/main/cli/cache,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
 src/test/dev/check/tree.py,522,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,571,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
-src/test/dev/check/tree.py,571,path_str,src/test/dev/xref.py,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
+src/test/dev/check/tree.py,571,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,571,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,601,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
+src/test/dev/check/tree.py,601,path_str,src/test/dev/xref.py,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
 src/test/dev/check/tree.py,351,path_str,src/main/spell.py,Y,"'src/main/spell.py does not exist: every site types its command', law='G17', check='command.every_spelling_is_declared')"
 src/test/dev/check/tree.py,386,path_str,rsc/CALCULUS.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
 src/test/dev/check/tree.py,386,path_str,rsc/schema/WORKFLOW.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
