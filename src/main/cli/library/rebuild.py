@@ -41,6 +41,13 @@ def main() -> int:
                                         same=len(why) - len(other), other=len(other))
             if other:
                 said += ' - ' + ', '.join(other)
+        against = library.suggested_against(reruns, read_inputs)
+        if against:
+            apart = sorted(f'{name} ({differs})' for name, differs in against.items() if differs is not None)
+            said += '; ' + facts.phrase("against the copies the person saved, {same} the same up to the declared latitude, {other} other",
+                                        same=len(against) - len(apart), other=len(apart))
+            if apart:
+                said += ' - ' + ', '.join(apart)
     facts.report(None, facts.act('browser', 'rebuild') + ': DONE - ' + said)
     return 0
 

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
 import posixpath
 import re
 from dataclasses import dataclass, field
@@ -120,11 +121,60 @@ def uploads(conversation: dict, held: Path, into: Path) -> None:
                 (into / attachment['file_name']).write_text(attachment['extracted_content'])
 
 
-def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | None = None) -> str | None:
-    """What differs between two makings of a file beyond the latitude rsc/sandbox/sandbox.json
-    declares for its kind; None where nothing does. A zip member's time is a file's modification
-    time, which no sandbox holds fixed: under that latitude two zips are the same where their
-    members are, in order, by name, kind, attributes, extra field, comment and content."""
+@dataclass(frozen=True)
+class Window:
+    """The interval the record gives one call: from its start_timestamp to its result's time."""
+    start: datetime.datetime
+    end: datetime.datetime
+
+
+def moment(stamp: str) -> datetime.datetime:
+    """A time as the record or a file writes it, in UTC."""
+    return datetime.datetime.fromisoformat(stamp.replace('Z', '+00:00'))
+
+
+def windows(conversation: dict) -> tuple[Window, ...]:
+    """The interval of each call of a conversation whose record holds both its ends."""
+    out = []
+    for use, block in ordered(conversation):
+        ended = block.get('stop_timestamp') or block.get('start_timestamp')
+        if use.get('start_timestamp') and ended:
+            out.append(Window(moment(use['start_timestamp']), moment(ended)))
+    return tuple(out)
+
+
+def _written_apart(held: bytes, made: bytes, member: str, elements: list[str], calls: tuple[Window, ...]) -> str | None:
+    """How a zip member differs beyond the times the call that wrote it could have written: the
+    rerun's clock stands at one call's time throughout it, so the time the rerun wrote names the
+    call, and the other copy's must lie in that call's interval. None where nothing does."""
+    pattern = re.compile(rb'(<(' + '|'.join(map(re.escape, elements)).encode() + rb')(?:\s[^>]*)?>)([^<]*)(?=</)')
+    differs = facts.phrase('member {member} differs', member=member)
+    if pattern.sub(rb'\1', held) != pattern.sub(rb'\1', made):
+        return differs
+    for (_, element, theirs), (_, _, ours) in zip(pattern.findall(held), pattern.findall(made)):
+        if theirs == ours:
+            continue
+        try:
+            wrote, clock = moment(theirs.decode()), moment(ours.decode())
+            of = [call for call in calls if math.ceil(call.start.timestamp()) == clock.timestamp()]
+            within = any(call.start <= wrote <= call.end for call in of)
+        except (ValueError, TypeError):
+            return differs
+        if not of:
+            return differs
+        if not within:
+            return facts.phrase('{element} of {member} is {time}, outside its call - {start} to {end}', element=element.decode(), member=member,
+                                time=theirs.decode(), start=of[0].start.isoformat(), end=of[-1].end.isoformat())
+    return None
+
+
+def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | None = None, calls: tuple[Window, ...] = ()) -> str | None:
+    """What differs between two makings of a file, `made` the rerun's, beyond the latitude
+    rsc/sandbox/sandbox.json declares for its kind; None where nothing does. A zip member's time is a
+    file's modification time, which no sandbox holds fixed: under that latitude two zips are the same
+    where their members are, in order, by name, kind, attributes, extra field, comment and content. A
+    time a command writes into a member the kind's `written_time` names is the same where it lies in
+    the interval of the call that wrote it, of `calls` (issues/1337)."""
     if held == made:
         return None
     latitude = latitude if latitude is not None else declared()['latitude']
@@ -132,6 +182,7 @@ def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | N
         return facts.phrase('other bytes')
     import io
     import zipfile
+    written = declared()['written_time'].get(Path(name).suffix.lower(), {})
     try:
         with zipfile.ZipFile(io.BytesIO(held)) as before, zipfile.ZipFile(io.BytesIO(made)) as after:
             members = list(zip(before.infolist(), after.infolist()))
@@ -139,8 +190,14 @@ def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | N
                 return facts.phrase('other members')
             for old, new in members:
                 fields = ('filename', 'compress_type', 'external_attr', 'extra', 'comment')
-                if any(getattr(old, field) != getattr(new, field) for field in fields) or before.read(old) != after.read(new):
+                if any(getattr(old, field) != getattr(new, field) for field in fields):
                     return facts.phrase('member {member} differs', member=old.filename)
+                was, now = before.read(old), after.read(new)
+                if was != now:
+                    apart = (_written_apart(was, now, old.filename, written[old.filename], calls) if old.filename in written
+                             else facts.phrase('member {member} differs', member=old.filename))
+                    if apart is not None:
+                        return apart
     except (zipfile.BadZipFile, OSError):
         return facts.phrase('other bytes')
     return None
@@ -204,9 +261,10 @@ class State:
 
 
 def epoch(use: dict) -> int | None:
-    """The call's own time, in seconds since 1970, where the record holds it."""
+    """The call's own time, in whole seconds since 1970 as the sandbox's clock is set, never before the
+    call's start; None where the record holds none."""
     stamp = use.get('start_timestamp')
-    return int(datetime.datetime.fromisoformat(stamp.replace('Z', '+00:00')).timestamp()) if stamp else None
+    return math.ceil(moment(stamp).timestamp()) if stamp else None
 
 
 def recorded(use: dict, block: dict, how: dict) -> Answer | None:

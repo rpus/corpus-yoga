@@ -2295,6 +2295,57 @@ def check_library_offers_each_owed_rerun(run) -> None:
         None if found == want else f'offered {found!r}, where {want!r}', check='library.offers_each_owed_rerun')
 
 
+@check(tier='code', on=['src/main/cli/library', 'src/main/sandbox', 'rsc/sandbox'], says=('library.rerun_clock_is_never_before_the_call', 'library.written_time_is_compared_within_its_call'))
+def check_library_written_time(run) -> None:
+    """The rerun's clock stands at the first whole second at or after a call's start, and a time a
+    command wrote into a .docx's docProps/core.xml is the same as the rerun's where it lies in the
+    interval the record gives the call that wrote it (issues/1337): of four copies a person saved of
+    one revision, the one whose times lie in the call is the same, one before the call and one after
+    its result are named with the time and the interval, and one whose title differs is other. Over a
+    planted record of two calls and planted documents."""
+    import io
+    import tempfile
+    import zipfile
+    began, ended, later = '2026-03-15T14:49:07.585987Z', '2026-03-15T14:50:32.066685Z', '2026-03-15T15:00:00Z'
+    chat = {'uuid': 'c6cccccc-0000-4000-8000-000000000006', 'chat_messages': [{'created_at': began, 'content': [
+        {'type': 'tool_use', 'id': 'one', 'name': 'bash_tool', 'input': {}, 'start_timestamp': began},
+        {'type': 'tool_result', 'tool_use_id': 'one', 'start_timestamp': ended, 'stop_timestamp': ended, 'content': []},
+        {'type': 'tool_use', 'id': 'two', 'name': 'bash_tool', 'input': {}, 'start_timestamp': later},
+        {'type': 'tool_result', 'tool_use_id': 'two', 'start_timestamp': later, 'stop_timestamp': '2026-03-15T15:00:09Z', 'content': []}]}]}
+
+    def document(stamp: str, title: str = 'a') -> bytes:
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, 'w') as archive:
+            archive.writestr(zipfile.ZipInfo('docProps/core.xml'), f'<cp:coreProperties><dc:title>{title}</dc:title>' + ''.join(
+                f'<dcterms:{kind} xsi:type="dcterms:W3CDTF">{stamp}</dcterms:{kind}>' for kind in ('created', 'modified')) + '</cp:coreProperties>')
+        return out.getvalue()
+    clock, made = None, document('2026-03-15T14:49:08.000Z')
+    saved = {'within': document('2026-03-15T14:50:21.972Z'), 'before': document('2026-03-15T14:49:07.000Z'),
+             'after': document('2026-03-15T15:00:03Z'), 'title': document('2026-03-15T14:50:21.972Z', 'b')}
+    got: dict[str, object] = {}
+    try:
+        import library
+        import rerun
+        clock = rerun.epoch({'start_timestamp': began}), rerun.epoch({'start_timestamp': later})
+        with tempfile.TemporaryDirectory() as scratch:
+            folder, store = Path(scratch) / 'rebuilt' / 'a-chat', Path(scratch) / 'claude' / 'chat' / 'suggested-revision' / chat['uuid']
+            store.mkdir(parents=True)
+            for name, data in saved.items():
+                (store / f'{name}-v1.docx').write_bytes(data)
+            read = {chat['uuid']: library.RerunRead('', folder, rerun.windows(chat))}
+            got = {name.split('/')[1]: why for name, why in library.suggested_against({folder / f'{name}-v1.docx': made for name in saved}, read, Path(scratch)).items()}
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        got = {'error': repr(missing)}
+    want_clock = (1773586148, 1773586800)
+    run("library: the rerun's clock stands at the first whole second at or after the call's start", clock == want_clock,
+        None if clock == want_clock else f'the clock stands at {clock}, where {want_clock}', check='library.rerun_clock_is_never_before_the_call')
+    outside = lambda stamp: f'dcterms:created of docProps/core.xml is {stamp}, outside its call - 2026-03-15T14:49:07.585987+00:00 to 2026-03-15T14:50:32.066685+00:00'  # noqa: E731
+    want = {'within-v1.docx': None, 'before-v1.docx': outside('2026-03-15T14:49:07.000Z'), 'after-v1.docx': outside('2026-03-15T15:00:03Z'),
+            'title-v1.docx': 'member docProps/core.xml differs'}
+    run('library: a time a command wrote is compared within the interval of the call that wrote it', got == want,
+        None if got == want else f'found {got!r}, where {want!r}', check='library.written_time_is_compared_within_its_call')
+
+
 @check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyond_the_declared_latitude',))
 def check_library_rerun_differs_beyond_the_declared_latitude(run) -> None:
     """Two makings of a file are the same up to the latitude rsc/sandbox/sandbox.json declares for
