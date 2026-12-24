@@ -46,10 +46,12 @@ class Ahead:
 
     def facts(self) -> dict:
         """The live thing as the status states it: its state, both sides, and the capture that
-        stages it - the provider's, on the selection it is counted under (issues/1028)."""
+        stages it - the provider's, on the selection it is counted under, where the live store is mounted
+        (issues/1028, issues/1326)."""
         staged_by = None
         if self.state in ('new', 'grown', 'diverged'):
-            key = corpus.selection_of('agent', self.provider, self.kind) or f'{self.provider} {self.kind}'
+            selection = corpus.selection_of('agent', self.provider, self.kind)
+            key = f'{registry.MOUNT_ROOT.relative_to(registry.REPO).as_posix()}/{selection}' if selection else f'{self.provider} {self.kind}'
             staged_by = facts.Would(spell.line('agent', 'capture', provider=self.provider), {key: 1})
         then = {'diverged': facts.phrase('a capture of it would be refused at promotion; the reader reconciles the two'),
                 'behind': facts.phrase('the {tier} copy holds more than the live store does', tier=self.tier)}.get(self.state)

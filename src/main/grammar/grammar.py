@@ -115,7 +115,7 @@ def status() -> int:
             stale += 1
             projects_[project.name] = Project(
                 facts.phrase("no - {generated} is absent; the mcp extraction and corpus-yoga test run's mcp checks need it", generated=rel),
-                act=facts.Would(spell.line('grammar', 'generate'), {project.name: 1}))
+                act=facts.Would(spell.line('grammar', 'generate'), {rel.as_posix(): 1}))
             continue
         item = Project(rel.as_posix(), files=len(have))
         try:
@@ -129,7 +129,7 @@ def status() -> int:
             if differing:
                 stale += 1
                 item.currency, item.differing = facts.phrase('STALE against {source}', source=source), differing
-                item.act = facts.Would(spell.line('grammar', 'generate'), {project.name: len(differing)})
+                item.act = facts.Would(spell.line('grammar', 'generate'), {rel.as_posix(): len(differing)})
             else:
                 item.currency = facts.phrase('current with {source} (antlr4 {version})', source=source, version=TOOL_VERSION)
         projects_[project.name] = item
