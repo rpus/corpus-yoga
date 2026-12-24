@@ -46,7 +46,7 @@
       "runs": "osascript -e",
       "refused": "fails",
       "does": [
-        "for claude, GETs in the page each file asset the conversation JSON names (/api/<org>/files/<uuid>/<variant>) that neither the store nor the stage holds, written in the stage under stage/data/input/claude/chat/uploaded-file/<uuid>, and each revision of each file Claude handed over that they lack, by its uuid (/api/organizations/<org>/files/<uuid>/contents), written at its <stem>-v<n><ext> under stage/data/input/claude/chat/presented-file/<uuid> - claude.ai's answer where it refuses one at <stem>-v<n><ext>.txt under stage/data/input/claude/chat/download-refusal/<uuid> - for corpus-yoga browser promote to take into data/input; the capture completes the record (issues/422, issues/1247, issues/1300)"
+        "for claude, GETs in the page each file asset the conversation JSON names (/api/<org>/files/<uuid>/<variant>) that neither the store nor the stage holds, written in the stage under stage/data/input/claude/chat/uploaded-file/<uuid>, and each revision of each file Claude handed over that they lack, by its uuid (/api/organizations/<org>/files/<uuid>/contents), written at its <stem>-v<n><ext> under stage/data/input/claude/chat/presented-file/<uuid> - an attached image's original by the same request, its size held to the record's, and where claude.ai does not serve it the preview the record addresses, at <name>.preview.<format> - claude.ai's answer where it refuses one at <stem>-v<n><ext>.txt under stage/data/input/claude/chat/download-refusal/<uuid> - for corpus-yoga browser promote to take into data/input; the capture completes the record (issues/422, issues/1247, issues/1300)"
       ]
     },
     "artifact-open": {

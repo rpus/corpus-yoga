@@ -56,11 +56,14 @@ def fetch_api(conv_id, out_dir):
 
 
 
-def deposit(url, name, lib_dir, refused_dir, notes):
+def deposit(url, name, lib_dir, refused_dir, notes, size=None):
     """One file fetched in the front claude.ai page and moved into the conversation's staged
     directory of its species under `name`, never over a file standing there, or claude.ai's
     refusal of it written into the conversation's staged refusal directory; whether a regular file
-    stands there after - a failed asset is a note, never a failed capture."""
+    stands there after - a failed asset is a note, never a failed capture. Where the record gives the
+    file's `size`, a file of another is not it, and is kept out as a refusal is (issues/1274); a
+    name ending in .preview takes the format its bytes declare."""
+    from library import PREVIEW, image_format
     lib_rel = rel(lib_dir)
     print(f'  file: {name} ← {url} → {lib_rel}/')
     got = safari_fetch_asset(url, name)
@@ -75,6 +78,17 @@ def deposit(url, name, lib_dir, refused_dir, notes):
     if got is None:
         notes.append(f'file {name}: no completed download arrived — fetch by hand: {url}')
         return False
+    served = got.stat().st_size
+    if size is not None and served != size:
+        from library import CLAUDE, refusal_file, refusal_text
+        refused_dir.mkdir(parents=True, exist_ok=True)
+        answered = facts.phrase('a file of {served} bytes, where the record says {size}', served=served, size=size)
+        (refused_dir / refusal_file(name)).write_text(refusal_text(CLAUDE + url, 200, answered, time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())))
+        notes.append(facts.phrase('file {name} not deposited - {url} served {answered}; the download stands at {download}',
+                                  name=name, url=url, answered=answered, download=got))
+        return False
+    if name.endswith(PREVIEW):
+        name += image_format(got.read_bytes())
     if (lib_dir / name).exists():
         notes.append(facts.phrase('file {name} not deposited - {held} stands at its name; the download stands at {download}',
                                   name=name, held=f'{lib_rel}/{name}', download=got))
@@ -95,14 +109,14 @@ def complete_files(conv_id, api_dir):
     conversation's files - uploads, documents and images, and each revision of each file
     Claude handed over (issues/1247) - so the same visit fetches whatever the stores and the stage
     lack and deposits it in the stage, in the store of its species, uuid-keyed - an upload under
-    uploaded-file, a revision Claude presented under presented-file at its own <stem>-v<n><ext>,
+    uploaded-file, its preview where claude.ai does not serve the original (issues/1274), a revision Claude presented under presented-file at its own <stem>-v<n><ext>,
     claude.ai's answer to a refused one under download-refusal - for corpus-yoga browser promote to take
     into data/input (issues/1300). library.fetches is the work-list, the one the capture's offer
     names - a complete store costs nothing, and an upload the record gives no route to is a note.
     Returns (fetched, not fetched, notes): a failed asset is a note and a count in the
     conversation's line, not a failed capture - the JSON is the record; the files are its
     belongings."""
-    from library import INPUT, REFUSED, fetches, handings_of, organization, reading, species_dir
+    from library import INPUT, PREVIEW, REFUSED, UPLOADED, fetches, handings_of, organization, reading, refusal_file, species_dir
     j = api_dir / f'{conv_id}.json'
     if not j.is_file():
         return 0, 0, []
@@ -113,11 +127,24 @@ def complete_files(conv_id, api_dir):
     refused_dir = species_dir(read.staged, REFUSED, conv_id)
     notes: list[str] = []
     work = fetches(read, org)
-    fetched = sum(deposit(url, name, directory, refused_dir, notes) for url, name, directory in work)
+    uploads = {upload.name: upload for upload in read.uploads_lacking()}
+    fetched = 0
+    for url, name, directory in work:
+        upload = uploads.get(name) if directory.parent.name == UPLOADED else None
+        done = deposit(url, name, directory, refused_dir, notes, upload.size if upload is not None and upload.preview else None)
+        fetched += done
+        # an original claude.ai does not serve: its preview, under a name that says it is one
+        if not done and upload is not None and upload.preview and (refused_dir / refusal_file(name)).is_file():
+            deposit(upload.preview, name + PREVIEW, directory, refused_dir, notes)
     missed = len(work) - fetched
     for upload in read.uploads_unrouted():
         notes.append(facts.phrase('upload {name} not fetched - the record gives no route to it', name=upload.name))
         missed += 1
+    unserved = [upload for upload in read.uploads_lacking() if upload.routed and upload.address(org) is None]
+    if unserved:
+        notes.append(facts.phrase('{n} upload(s) not fetched - no fetch has recorded the organization that serves them; {command} records it',
+                                  n=len(unserved), command=spell.line('browser', 'fetch', provider='claude')))
+        missed += len(unserved)
     if org is None and unaddressed:
         notes.append(facts.phrase('{n} revision(s) handed over not fetched - no fetch has recorded the organization that serves them; {command} records it',
                                   n=len(unaddressed), command=spell.line('browser', 'fetch', provider='claude')))
