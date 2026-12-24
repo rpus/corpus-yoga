@@ -20,7 +20,7 @@
     }
   },
   "TextContent": {
-    "description": "A text content block - one type across four surfaces: the bulk export's and CLI session's TextBlock, the live API's ApiTextBlock, and MCP's TextContent, whose name this entry carries (join rows 3-4, 56-57).",
+    "description": "A text content block - one type across four surfaces: the bulk export's and CLI session's TextBlock, the live API's ApiTextBlock, and MCP's TextContent, whose name this entry carries.",
     "occurrences": {
       "export/claude/conversations": [
         "#/0/chat_messages/0/content/0"
@@ -34,7 +34,7 @@
     }
   },
   "ToolUseContent": {
-    "description": "A tool-use content block (type, id, name, input) - the bulk export's ToolUseBlockBase, the CLI session's ToolUseBlock, the live API's ApiToolUseBlockBase, and MCP's ToolUseContent (join rows 10-13, 63-66; name widened from enum to string at conversations v4 to admit MCP-namespaced names).",
+    "description": "A tool-use content block (type, id, name, input) - the bulk export's ToolUseBlockBase, the CLI session's ToolUseBlock, the live API's ApiToolUseBlockBase, and MCP's ToolUseContent (name widened from enum to string at conversations v4 to admit MCP-namespaced names).",
     "occurrences": {
       "export/claude/conversations": [
         "#/0/chat_messages/0/content/0"
@@ -48,7 +48,7 @@
     }
   },
   "ToolResultContent": {
-    "description": "A tool-result content block (type, tool_use_id, is_error) - the bulk export's ToolResultBlockBase, the CLI session's ToolResultBlock, the live API's ApiToolResultBlockBase, and MCP's ToolResultContent, which alone speaks camelCase (toolUseId/isError - the snake_cased edges, join rows 29-32, 81-84).",
+    "description": "A tool-result content block (type, tool_use_id, is_error) - the bulk export's ToolResultBlockBase, the CLI session's ToolResultBlock, the live API's ApiToolResultBlockBase, and MCP's ToolResultContent, which alone speaks camelCase (toolUseId/isError - the snake_cased edges).",
     "occurrences": {
       "export/claude/conversations": [
         "#/0/chat_messages/0/content/0"
@@ -62,18 +62,21 @@
     }
   },
   "ThinkingBlock": {
-    "description": "A thinking content block, identical between the bulk export and the CLI session (join row 100); MCP has no counterpart.",
+    "description": "A thinking content block, the bulk export's and the CLI session's ThinkingBlock and the API capture's ApiThinkingBlock, whose shared fields are one type; MCP has no counterpart.",
     "occurrences": {
       "export/claude/conversations": [
         "#/0/chat_messages/0/content/0"
       ],
       "agent/claude/session": [
         "#/0/message/content/0"
+      ],
+      "browser/claude/apiConversation": [
+        "#/chat_messages/0/content/0"
       ]
     }
   },
   "ImageContent": {
-    "description": "An image content block - the CLI session's ImageBlock and MCP's ImageContent (join row 102).",
+    "description": "An image content block - the CLI session's ImageBlock and MCP's ImageContent.",
     "occurrences": {
       "agent/claude/session": [
         "#/0/message/content/0"
@@ -81,7 +84,7 @@
     }
   },
   "Message": {
-    "description": "A conversation message whose sender/role speaks the one corpus role vocabulary, human|assistant - the bulk export's Message (sender), the session projection's Message (role; user records map to human), and the markdown projection's MarkdownMessage (role) (join row 142).",
+    "description": "A conversation message whose sender/role speaks the one corpus role vocabulary, human|assistant - the bulk export's Message (sender), the session projection's Message (role; user records map to human), and the markdown projection's MarkdownMessage (role).",
     "occurrences": {
       "export/claude/conversations": [
         "#/0/chat_messages/0"
@@ -1178,6 +1181,48 @@
       ],
       "browser/claude/apiConversation": [
         "#/chat_messages/0/content/0/input"
+      ]
+    }
+  },
+  "TextBlock": {
+    "description": "The fields claude.ai writes on each text block, one type in the bulk export's TextBlock and the API capture's ApiTextBlock - and, of them, those the CLI session writes too; MCP has no counterpart to the rest.",
+    "occurrences": {
+      "export/claude/conversations": [
+        "#/0/chat_messages/0/content/0"
+      ],
+      "agent/claude/session": [
+        "#/0/message/content/0"
+      ],
+      "browser/claude/apiConversation": [
+        "#/chat_messages/0/content/0"
+      ]
+    }
+  },
+  "ToolUseBlockBase": {
+    "description": "The fields claude.ai writes on each tool_use block, one type in the bulk export's ToolUseBlockBase and the API capture's ApiToolUseBlockBase - and, of them, those the CLI session writes too; MCP has no counterpart to the rest.",
+    "occurrences": {
+      "export/claude/conversations": [
+        "#/0/chat_messages/0/content/0"
+      ],
+      "agent/claude/session": [
+        "#/0/message/content/0"
+      ],
+      "browser/claude/apiConversation": [
+        "#/chat_messages/0/content/0"
+      ]
+    }
+  },
+  "ToolResultBlockBase": {
+    "description": "The fields claude.ai writes on each tool_result block, one type in the bulk export's ToolResultBlockBase and the API capture's ApiToolResultBlockBase - and, of them, those the CLI session writes too; MCP has no counterpart to the rest.",
+    "occurrences": {
+      "export/claude/conversations": [
+        "#/0/chat_messages/0/content/0"
+      ],
+      "agent/claude/session": [
+        "#/0/message/content/0"
+      ],
+      "browser/claude/apiConversation": [
+        "#/chat_messages/0/content/0"
       ]
     }
   }
