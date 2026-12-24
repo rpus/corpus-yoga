@@ -55,6 +55,18 @@ parse_args() {
   fi
 }
 
+# reading, built: what each unit holds as the run begins, and - only once every step after it is
+# done - that as what the unit's output was built from, so the status offers the run again when a
+# file is added, removed or changed, and after a run that stopped (issues/1321). The argument is
+# the one item, where the run is of one.
+reading() {
+  map step reading "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validation_audit.py" --reading export "$@"
+}
+
+built() {
+  map step built "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validation_audit.py" --built export "$@"
+}
+
 run_one() {
   local batch="${1%/}"
   # No blanket wipe of the batch's cache: each stage owns (wipes or overwrites) its own
@@ -148,7 +160,9 @@ run_tail() {
 print_plan() {
   if [[ "$collate" == "0" ]]; then
     echo "export steps — per batch (data/input/claude/chat/bulk-export/data-*/ in name order):"
+    reading
     run_one '<batch>'
+    built
     return
   fi
   echo "export steps — collate mode (--collate), first, once:"
@@ -165,7 +179,10 @@ main() {
   echo "${SCRIPT_DIR#"$REPO_DIR/"}/$(basename "$0")"
 
   if [[ -n "$chat_export" ]]; then
-    run_one "$(cd "$chat_export" && pwd)"
+    chat_export="$(cd "$chat_export" && pwd)"
+    reading "$chat_export"
+    run_one "$chat_export"
+    built "$chat_export"
     return 0
   fi
   local each=run_one
@@ -174,13 +191,13 @@ main() {
     echo "no bulk exports in $chat_exports (download from https://claude.ai/settings/data-privacy-controls)"
     exit 0
   fi
-  [[ "$collate" == "0" ]] || collate_head
+  if [[ "$collate" == "0" ]]; then reading; else collate_head; fi
   for d in "$(cd "$chat_exports" && pwd)"/data-*/; do
     [[ -d "$d" ]] || continue
     "$each" "$d"
   done
 
-  [[ "$collate" == "0" ]] || run_tail
+  if [[ "$collate" == "0" ]]; then built; else run_tail; fi
 }
 
 main "$@"

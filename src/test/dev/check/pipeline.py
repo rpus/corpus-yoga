@@ -456,6 +456,61 @@ def check_status_offers_collate(run) -> None:
         why is None, why, check='pipeline.status_offers_collate_where_one_is_owed')
 
 
+@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=(
+    'pipeline.status_offers_run_for_any_file_changed', 'pipeline.an_unfinished_run_is_still_owed'))
+def check_status_offers_run_for_any_file(run) -> None:
+    """The pipeline's status offers `corpus-yoga pipeline run` whenever a file a unit holds is added,
+    changed or removed (issues/1321), whichever of its files it is: in a scratch copy of the checkout
+    holding a gemini scrape and a Doc version, each such act brings the offer and the run after it
+    clears it, the removed file's rendering gone. A run a step stops, as at a scrape
+    that is not text, recorded nothing, so the unit it was owed for is owed it still."""
+    import tempfile
+    rows = ''.join(f'pipeline\t{name}\n' for name in ('agent', 'browser', 'export'))
+    offer = 'corpus-yoga pipeline run browser'
+    turns = '# {title}\n\n## Human (1)\n\nA question.\n\n## Gemini (1)\n\nAn answer.\n'
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        scrape = room / 'data' / 'input' / 'gemini' / 'chat' / 'DOM-capture' / '064e8c3628376bb3'
+        scrape.mkdir(parents=True)
+        (scrape / 'a question.md').write_text(turns.format(title='a question'))
+        version = room / 'data' / 'input' / 'claude' / 'chat' / 'exported-doc' / DOC_UUID / 'rev-3'
+        _plant_doc_version(version, {'aaaaaaaa-0001': ([], {})})
+        tab = next(f for f in sorted(version.rglob('*')) if f.is_file() and f.name not in ('readResponse.json', 'exportMetadata.json'))
+        status = [str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'pipeline' / 'status.py')]
+        other, renderings = scrape / 'another.md', room / 'cache' / 'pipeline' / 'run' / 'gemini' / 'chat' / 'DOM-capture' / scrape.name / 'rendered'
+
+        def offered() -> bool:
+            return offer in subprocess.run(status, input=rows, cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300).stdout
+
+        def browser_run() -> int:
+            return subprocess.run([str(room / 'src' / 'main' / 'browser' / 'run.sh')], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300).returncode
+
+        wrong = []
+        browser_run()
+        if offered():
+            wrong.append('after the run, the status offers it again')
+        for what, act in (('a scrape is added', lambda: other.write_text(turns.format(title='another'))),
+                          ('a scrape is changed', lambda: (scrape / 'a question.md').write_text(turns.format(title='a question, renamed'))),
+                          ('a scrape is removed', other.unlink),
+                          ("a Doc version's tab is changed", lambda: tab.write_bytes(tab.read_bytes() + b'\n'))):
+            act()
+            if not offered():
+                wrong.append(f'after {what}, the status offers no run')
+            browser_run()
+            if offered():
+                wrong.append(f'after {what} and the run, the status offers it again')
+        if (renderings / other.name).exists():
+            wrong.append("the removed scrape's rendering stands")
+        other.write_bytes(b'\xff\xfe not text')
+        failed = browser_run()
+        unfinished = failed != 0 and offered()
+    run('pipeline: the status offers the run whenever a file a unit holds is added, changed or removed, and not after the run',
+        not wrong, '; '.join(wrong) or None, check='pipeline.status_offers_run_for_any_file_changed')
+    run('pipeline: a run that stopped before its last step is owed still', unfinished,
+        None if unfinished else f'the run over a scrape that is not text exited {failed}, and the status offers no run after it',
+        check='pipeline.an_unfinished_run_is_still_owed')
+
+
 @check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.status_offers_collate_for_a_judged_doc',))
 def check_status_offers_collate_for_doc(run) -> None:
     """A Doc version the run has judged owes the collate that places it in the library (issues/1283),

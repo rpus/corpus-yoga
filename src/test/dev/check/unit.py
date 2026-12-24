@@ -506,10 +506,12 @@ def check_unit_state(run) -> None:
         for name, body, recorded in (('fresh', b'{"a": 1}', None), ('stale', b'{"a": 2}', 'other bytes'), ('unprocessed', b'{"a": 3}', 'absent')):
             (root / store.input / name).mkdir(parents=True); (root / store.input / name / f'{name}.json').write_bytes(body)
             if recorded != 'absent':
-                import hashlib
                 (cache / name / 'validation').mkdir(parents=True)
-                (cache / name / 'source.sha256').write_text((hashlib.sha256(body).hexdigest() if recorded is None else hashlib.sha256(b'other').hexdigest()) + '\n')
-        found = owed(store, root, cache) if owed else None
+        read = getattr(audit, '_listing', None)      # absent where a unit's record is of its captures alone
+        held = {u.address.name: read(root, u) for u in corpus.select(root, store)} if read else {}
+        for name, listing in (('fresh', held['fresh']), ('stale', 'other bytes')) if read else ():
+            (cache / name / audit.BUILT).write_text(listing + '\n')
+        found = owed(store, root, cache) if owed and read else None
     ok = found == {'stale': 'changed since its output', 'unprocessed': 'unprocessed'}
     run('audit: an input whose output was built from other bytes is owed a run', ok,
         None if ok else f'the audit owes {found}, where the stale and the unprocessed inputs alone are owed a run',

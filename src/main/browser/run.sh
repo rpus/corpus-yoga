@@ -51,6 +51,18 @@ parse_args() {
   done
 }
 
+# reading, built: what each unit holds as the run begins, and - only once every step after it is
+# done - that as what the unit's output was built from, so the status offers the run again when a
+# file is added, removed or changed, and after a run that stopped (issues/1321). The argument is
+# the one item, where the run is of one.
+reading() {
+  map step reading "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validation_audit.py" --reading browser "$@"
+}
+
+built() {
+  map step built "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validation_audit.py" --built browser "$@"
+}
+
 run_one() {
   local input_dir="${1%/}"
   map step validate "$SCRIPT_DIR/claude/validate.sh" --capture "$input_dir"
@@ -112,6 +124,7 @@ held() {
 run_corpus() {
   local root="${1%/}" dom_root="${2%/}" doc_root="${3%/}" page_root="${4%/}" has_api has_dom has_doc has_page
   held "$root" "$dom_root" "$doc_root" "$page_root"
+  reading
   # validate: announces itself once and folds the all-current captures into one
   # summary line, so a 95-capture steady state is one line
   map step_if "$has_api" "where claude's API captures stand" validate "$SCRIPT_DIR/claude/validate.sh" --api-capture "$root"
@@ -128,6 +141,7 @@ run_corpus() {
     "$SCRIPT_DIR/claude/render.py" --api-capture "$root"
   map step_if "$has_dom" "where gemini's DOM captures stand" render_gemini "$REPO_DIR/src/run_python_script.sh" \
     "$SCRIPT_DIR/gemini/render.py" --dom-capture "$dom_root"
+  built
 }
 
 collate_corpus() {
@@ -168,7 +182,7 @@ print_plan() {
   fi
   echo "browser steps — corpus mode (default):"
   run_corpus '<captures-root>' '<scrapes-root>' '<docs-root>' '<pages-root>'
-  echo "single-capture mode (--item <dir>): the validate and render steps only; for a Doc's version, its validate_doc step; for a page's, its validate_page step; for a file a capture fetched, its species' validate step"
+  echo "single-capture mode (--item <dir>): the reading, validate, render and built steps only; for a Doc's version, its validate_doc step; for a page's, its validate_page step; for a file a capture fetched, its species' validate step"
 }
 
 main() {
@@ -185,6 +199,7 @@ main() {
     else
       capture_dir="$(cd "$capture_dir" && pwd)"
     fi
+    reading "$capture_dir"
     if [[ -d "$doc_root" && "$capture_dir" == "$(cd "$doc_root" && pwd)"/* ]]; then
       run_one_doc "$capture_dir"
     elif [[ -d "$page_root" && "$capture_dir" == "$(cd "$page_root" && pwd)"/* ]]; then
@@ -195,11 +210,13 @@ main() {
         root="$(file_root "$unit")"
         if [[ -d "$root" && "$capture_dir" == "$(cd "$root" && pwd)"/* ]]; then
           map step "validate_${unit//-/_}" "$SCRIPT_DIR/claude/validate_artifact.sh" --unit "$unit" --version "$capture_dir"
+          built "$capture_dir"
           return
         fi
       done
       run_one "$capture_dir"
     fi
+    built "$capture_dir"
   else
     # Each provider's store is the template made its own.
     local api_root dom_root

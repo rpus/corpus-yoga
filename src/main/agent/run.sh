@@ -125,6 +125,18 @@ project_housekeeping() {
   reduce step prune_departed_sessions prune_departed "$1" "$2" "$3" "$4"
 }
 
+# reading, built: what each unit holds as the run begins, and - only once every step after it is
+# done - that as what the unit's output was built from, so the status offers the run again when a
+# file is added, removed or changed, and after a run that stopped (issues/1321). The argument is
+# the one item, where the run is of one.
+reading() {
+  map step reading "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validation_audit.py" --reading agent "$@"
+}
+
+built() {
+  map step built "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validation_audit.py" --built agent "$@"
+}
+
 run_one() {
   # Conversion only: validation is enumerated store-wide and dispatched
   # per datum-version pair (issues/395), then rolled up per datum.
@@ -257,6 +269,8 @@ print_plan() {
     corpus
     return
   fi
+  echo "agent steps — first, once:"
+  reading
   for mechanism in "$SCRIPT_DIR"/*/list_sessions.sh; do
     provider="$(basename "$(dirname "$mechanism")")"
     echo "agent steps — per $provider session, dispatched to the next free worker (issues/395):"
@@ -266,6 +280,8 @@ print_plan() {
   validate_one_pair "$(printf '<input>\t<schema-file>\t<log-dir>\t<label>')"
   echo "then per datum, the family roll-up, dispatched likewise:"
   rollup_one "$(printf 'session\t<provider>\t<session-dir>')"
+  echo "then once, after every session:"
+  built
 }
 
 main() {
@@ -276,7 +292,9 @@ main() {
   if [[ -n "$code_project" ]]; then
     local project_dir
     project_dir="$(cd "$code_project" && pwd)"
+    reading "$project_dir"
     run_store "$project_dir"
+    built "$project_dir"
     return 0
   fi
 
@@ -308,7 +326,9 @@ main() {
     done
     corpus
   elif [[ ${#project_dirs[@]} -gt 0 ]]; then
+    reading
     run_store "${project_dirs[@]}"
+    built
   fi
 }
 
