@@ -57,6 +57,7 @@ def owed_runs() -> dict[str, facts.Would]:
 def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | None:
     """The collate, where one is owed: no pipeline is owed a run, since the collate refuses while
     one is (issues/1183), and some unit's run output is not what the last collate read, by selection,
+    a file under data/output is not as the last collate left it, by the folder it writes (issues/1330),
     or a memory file is not what the collate's rendering of the deposits writes (issues/1322)."""
     if owed:
         return None
@@ -64,6 +65,7 @@ def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | None:
     for name, declared in frontier.pipelines():
         for key, count in validation_audit.owed_collate_by_selection(name, declared).items():
             due[key] = due.get(key, 0) + count
+        due.update(validation_audit.misplaced(name, declared))
     store, markdown = memories.stores()
     if (unrendered := memories.unrendered(store, markdown)):
         due[markdown.relative_to(tier.DATA_ROOT).as_posix()] = unrendered

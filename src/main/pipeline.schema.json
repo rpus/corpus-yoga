@@ -6,6 +6,8 @@
   "required": [
     "schemas",
     "input",
+    "places",
+    "deposits",
     "diagnostic_skip"
   ],
   "oneOf": [
@@ -225,6 +227,18 @@
     "record": {
       "type": "string",
       "description": "A file within each unit input_glob selects, recording what its capture was to fetch: where it stands, the unit is complete only when it holds every member the record lists, by rsc/naming/export_archive_members.csv; where it does not - a unit from before its capture kept one - the unit reads complete. It moves with the unit, as every file within it does: the bulk export's manifest.json within data-<X>/. Empty where a capture keeps no record."
+    },
+    "places": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^data/output/."},
+      "description": "Each folder or file under data/output the pipeline's collate makes hold exactly what it places, so that the status offers the collate where a file of it is absent, holds other bytes, or stands where the last collate left none. A copy of a file store is not among them: corpus-yoga library reads each against the file it copies."
+    },
+    "deposits": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^data/output/."},
+      "description": "Each folder under data/output the pipeline's collate adds to and removes nothing from, so that the status offers the collate where a file the last one left is absent."
     },
     "diagnostic_skip": {
       "type": "object",
