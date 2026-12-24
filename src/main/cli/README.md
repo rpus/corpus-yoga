@@ -169,8 +169,8 @@ They are stated, followed, and reviewed by people.
 - **G10 — A `step`-marked command is a corpus-wide operation, invoked by command and
   verb.** `gated` `from L9` — never a per-batch one. The export pipeline is a map over batches
   (`run_one`) then a reduce over all of them (`run_tail`); the nouns live only in the
-  reduce, because only a whole-corpus step is meaningful to invoke standalone. `memories`
-  and `summaries` are export's `run_tail` steps and `agent list-drafters` the agent's,
+  reduce, because only a whole-corpus step is meaningful to invoke standalone. `memories render`
+  and `summaries render` are export's `run_tail` steps and `agent list-drafters` the agent's,
   and the plan must name each by command AND verb — a bare noun would silently be a status
   no-op under G2.
 - **G20 — What a command installs outside the repo is identified by a stable token, and

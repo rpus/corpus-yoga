@@ -1,16 +1,24 @@
 {
-  "summary": "Deposit every distinct summary reading; render each conversation's index",
+  "summary": "Keep every distinct summary reading; render each conversation's index",
   "standing": true,
   "phrase": [
     "{n} twin deposit(s) in the summaries store - byte-identical to their nearest earlier sibling, which the deposit rule never writes",
-    "skipped; no projected conversations under {path}; deposits key on the projection, which corpus-yoga pipeline collate browser makes",
-    "existing deposit differs from this derivation - left untouched (deposits are immutable); investigate",
-    "{deposited} reading(s) deposited, {unchanged} already held, {renamed} folder(s) renamed, under {root}",
-    "{n} CONFLICT(S)"
+    "the deposit of that stamp differs from this reading - left untouched; investigate",
+    "skipped; no projected conversations under {path}; the folders are named by the projection, which corpus-yoga pipeline collate browser makes",
+    "a reading {store} does not hold - left in place",
+    "{written} file(s) written, {removed} removed, under {root}",
+    "{n} reading(s) no store holds, which {act} moves there"
   ],
   "target": "src/main/export/summaries.py",
   "calculus": "accumulate project L1 L4",
   "args": [
+    {
+      "name": "--summary-reading",
+      "type": "<dir>",
+      "cardinality": "",
+      "help": "the summary deposit store",
+      "default": "data/input/claude/chat/summary-reading"
+    },
     {
       "name": "--export-cache",
       "type": "<dir>",
@@ -36,7 +44,7 @@
       "name": "--summaries-output",
       "type": "<dir>",
       "cardinality": "",
-      "help": "the summary deposit store - the write target",
+      "help": "the rendered readings - a folder for each conversation",
       "default": "data/output/markdown/claude/chat/summaries"
     }
   ]

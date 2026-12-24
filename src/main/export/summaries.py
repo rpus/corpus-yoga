@@ -1,68 +1,53 @@
 """
-summaries.py — deposit every distinct conversation summary durably.
+summaries.py - keep every distinct conversation summary, and render the kept readings beside
+the conversations.
 
 The summary is a per-snapshot oracle READING of a conversation (a nondeterministic
-emission: the same transcript has been observed to re-read differently — №99,
+emission: the same transcript has been observed to re-read differently - No 99,
 two exports ten hours apart, identical updated_at), carried by every bulk export
 and every browser capture, and lossy between snapshots: the backend regenerates it
 at will, exports supersede each other, captures refresh in place. Each distinct
-reading is deposited once, durably, so batches and captures may churn while no
-reading is ever lost — and the export's measure (atoms.py) reads the deposits
+reading is deposited once, so exports and captures may churn while no
+reading is ever lost - and the export's measure (atoms.py) reads the deposits
 as the summaries' unconditional licence.
 
-The summary store and the chat-memory library are the two callers of the shared
-CALCULUS accumulate operation (accumulate.py); this one keys deposits per
-conversation, the library keys them per snapshot.
+    data/input/claude/chat/summary-reading/<conversation uuid>/<export snapshot time>.md   (the reading, verbatim)
 
-Layout (data/output/markdown/claude/chat/summaries/):
-  <conversation-stem>/          # stem matches data/output/markdown/claude/chat/conversations/<stem>.md;
-                                # renamed when ordinals renumber (the index's uuid is the key)
+corpus-yoga export capture stages each reading of the export it fetched, and corpus-yoga export
+deposit those of each export held or staged, that the nearest earlier deposit of its conversation
+does not carry (accumulate.py), so a re-stamped unchanged reading costs nothing
+while a genuine return still records. corpus-yoga export promote takes the readings into the store beside the export (issues/1350).
+
+render, a step of the export collate's tail, writes data/output/markdown/claude/chat/summaries/:
+  <conversation-stem>/          # stem matches data/output/markdown/claude/chat/conversations/<stem>.md,
+                                # so a folder follows its conversation when ordinals renumber
     index.md                    # the map: uuid, conversation link, one line per reading
-    <export-ts>.md              # a distinct reading, verbatim, named by the FIRST export
-                                # exhibiting it (ts format matches data/output/memories deposits)
-    browser-capture.md          # the capture's reading, only while it matches no export
-                                # deposit (rolling: recaptures refresh it; the export
-                                # deposits are the immutable record)
+    <export-ts>.md              # each held reading, named by the FIRST export exhibiting it
+    browser-capture.md          # the live capture's reading, only while no held reading is it
+Everything there is remade from data/input - L1: re-running is silence on disk. A reading found
+there that the store does not hold is left and named, never removed.
 
-Readings are deposited by the shared CALCULUS accumulate rule (accumulate.py):
-content-deduplicated against the nearest earlier deposit, so a re-stamped unchanged
-reading costs nothing while a genuine return still records. An <export-ts>.md, once
-written, is never modified. Everything derives from the local corpora — L1:
-re-running is silence on disk.
-
-Usage (bare = status, the verb writes — the memories shape):
-  src/run_python_script.sh src/main/export/summaries.py [deposit] \\
-      [--export-cache cache/pipeline/run/claude/chat/bulk-export] [--api-capture data/input/claude/chat/API-capture] \\
-      [--conversations-output data/output/markdown/claude/chat/conversations] \\
-      [--summaries-output data/output/markdown/claude/chat/summaries]
+Usage (bare = status; render writes):
+    src/run_python_script.sh src/main/export/summaries.py [render] [--summary-reading <dir>] [--export-cache <dir>] \\
+      [--api-capture <dir>] [--conversations-output <dir>] [--summaries-output <dir>]
 """
 import json
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
+
+import accumulate  # the one deposit rule (issues/22)
 import facts  # the one printer of a status's facts (issues/753)
-from markdown_projection import REPO, find_api_json
-from declared_parser import command_parser
-from vintage import export_time  # the one export-ordering authority
-from accumulate import accumulate, nearest_earlier_deposit  # the one deposit rule
+import spell  # the one speller of a command line
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
+from declared_parser import command_parser
+from markdown_projection import REPO, find_api_json
+from memories import staged_beside
 
-REPO_ROOT = tier.REPO
-
-
-# A summary folder holds <stamp>.md deposits beside two non-deposits: index.md
-# (the map) and browser-capture.md (rolling). Both are held out of the accumulate
-# comparison and the twin scan.
 SUFFIX = '.md'
-NON_DEPOSITS = {'index.md', 'browser-capture.md'}
-
-
-def _ts(batch_name):
-    """The batch's snapshot time in the data/output/memories deposit style (compact UTC)."""
-    t = export_time(batch_name)
-    return t.strftime('%Y-%m-%dT%H%M%SZ') if t else None
+INDEX, CAPTURED = 'index.md', 'browser-capture.md'   # what a rendered folder holds beside its readings
 
 
 def stems_by_uuid(conversations_output: Path):
@@ -78,28 +63,26 @@ def stems_by_uuid(conversations_output: Path):
     return out
 
 
-def readings_by_uuid(gen_root: Path):
-    """{uuid: [(ts, summary), …]} across all atomised batches in snapshot order,
-    collapsing each run of consecutive-identical readings to its first — each
-    surviving pair is one distinct reading, stamped with the FIRST batch exhibiting
-    it. (This pre-filters the reading STREAM; the durable deposit rule is the shared
-    accumulate, applied per folder in deposit.)"""
-    floor = datetime.min.replace(tzinfo=timezone.utc)
-    batches = sorted((d for d in gen_root.glob('data-*') if (d / 'json').is_dir()),
-                     key=lambda d: export_time(d.name) or floor)
-    out = {}
-    for b in batches:
-        ts = _ts(b.name)
-        if ts is None:
-            continue
-        for f in sorted((b / 'json').glob('*.json')):
-            c = json.loads(f.read_text())
-            u, s = c.get('uuid'), c.get('summary')
-            if u and s:
-                seq = out.setdefault(u, [])
-                if not seq or seq[-1][1] != s:
-                    seq.append((ts, s))
-    return out
+def readings_of(export: Path) -> list[tuple[str, str]]:
+    """Each conversation's summary the export holds, by the conversation's uuid; an empty one is no reading."""
+    f = export / 'conversations.json'
+    data = json.loads(f.read_text()) if f.is_file() else []
+    return [(c['uuid'], c['summary']) for c in (data if isinstance(data, list) else []) if c.get('uuid') and c.get('summary')]
+
+
+def store() -> Path:
+    """The summary deposit store, where the declaration places it."""
+    return tier.path(command_parser('summaries').parse_args([]).summary_reading)
+
+
+def stage(exports: list[Path]) -> tuple[Counter, list[str]]:
+    """Stage each export's readings that neither the store nor the stage holds: how many fell
+    each way, and each conflict's address, named here and left in place."""
+    held = store()
+    fell, conflicts = accumulate.stage(exports, readings_of, held=held, staged=staged_beside(held), suffix=SUFFIX)
+    for address in conflicts:
+        print(f'  ✗ CONFLICT {address}: ' + facts.phrase('the deposit of that stamp differs from this reading - left untouched; investigate'))
+    return fell, conflicts
 
 
 def capture_summaries(captures_dir: Path):
@@ -128,7 +111,7 @@ def index_text(uuid, stem, title, deposit_names):
              f'Distinct readings of [the conversation](../../conversations/{stem}.md), '
              'each named by the snapshot that first exhibited it:', '']
     for n in deposit_names:
-        label = ('browser capture (rolling)' if n == 'browser-capture.md'
+        label = ('browser capture (rolling)' if n == CAPTURED
                  else n[:-3] if n.endswith('.md') else n)
         lines.append(f'- [{label}]({n})')
     return '\n'.join(lines) + '\n'
@@ -136,31 +119,26 @@ def index_text(uuid, stem, title, deposit_names):
 
 def twins_of(folder: Path) -> list[Path]:
     """The folder's twin deposits: each byte-identical to its nearest earlier
-    sibling — exactly what the shared accumulate rule would never write, so any
-    such deposit is a defect in whatever wrote it. A genuine A→B→A recurrence is
-    NOT a twin: its second A's nearest-earlier is B. Callers: status and deposit's
-    WARN."""
-    deps = sorted(p for p in folder.glob('*.md') if p.name not in NON_DEPOSITS)
+    sibling - exactly what the shared accumulate rule would never write, so any
+    such deposit is a defect in whatever wrote it. A genuine return is
+    NOT a twin: its nearest earlier is the reading between."""
     out = []
-    for p in deps:
-        prior = nearest_earlier_deposit(folder, p.stem, suffix=SUFFIX, exclude=NON_DEPOSITS)
+    for p in accumulate.deposits_in(folder, suffix=SUFFIX):
+        prior = accumulate.nearest_earlier_deposit(folder, stamp=p.stem, suffix=SUFFIX)
         if prior is not None and p.read_bytes() == prior.read_bytes():
             out.append(p)
     return out
 
 
-def _twins(root: Path) -> tuple[int, facts.Finding | None]:
-    """The store's twin count and its finding — the standing detector, kept permanently
-    now that the one-shot repair has retired. nearest_earlier_deposit cannot
-    write a twin, so a nonzero count is a NEW defect to investigate, not the
-    artifact class the repair cleared. A FAIL: atom, counted by the run
-    tail's stage table and folded into the verdict."""
-    twins = sum(len(twins_of(d)) for d in root.iterdir() if d.is_dir()) \
-        if root.is_dir() else 0
-    if not twins:
-        return 0, None
-    return twins, facts.Finding(
-        facts.phrase('{n} twin deposit(s) in the summaries store - byte-identical to their nearest earlier sibling, which the deposit rule never writes', n=twins))
+def _folders(root: Path) -> list[Path]:
+    return sorted(d for d in root.iterdir() if d.is_dir()) if root.is_dir() else []
+
+
+def _twins(root: Path) -> facts.Finding | None:
+    """The store's twins as a finding: a nonzero count is a new defect to investigate."""
+    twins = sum(len(twins_of(d)) for d in _folders(root))
+    return facts.Finding(
+        facts.phrase('{n} twin deposit(s) in the summaries store - byte-identical to their nearest earlier sibling, which the deposit rule never writes', n=twins)) if twins else None
 
 
 @dataclass
@@ -168,19 +146,12 @@ class Twins:
     twins: facts.Finding
 
 
-def _warn_twins(root: Path) -> int:
-    twins, finding = _twins(root)
-    if finding is not None:
-        facts.say(Twins(finding))
-    return twins
-
-
 @dataclass
 class Summaries:
-    conversation_folders: int
+    conversations: int
     deposited_readings: int
-    rolling_capture_readings: int
     store: str = facts.named('in', default='')
+    staged: int = 0
 
 
 @dataclass
@@ -189,116 +160,105 @@ class Status:
     twins: facts.Finding | None = None
 
 
-def status(root: Path) -> int:
+def _shown(path: Path) -> str:
+    return (path.relative_to(REPO) if path.is_relative_to(REPO) else path).as_posix()
+
+
+def status(held: Path, staged: Path) -> int:
     """The bare-noun default: show the store's current state, write nothing.
-    Deliberately store-only (pure directory listing): computing what the verb
-    WOULD deposit means parsing every batch and capture — that is the verb's job,
-    and its dedup makes running it the cheaper way to find out."""
-    folders = sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
-    readings = rolling = 0
-    for d in folders:
-        for f in d.glob('*.md'):
-            if f.name == 'index.md':
-                continue
-            rolling += (f.name == 'browser-capture.md')
-            readings += (f.name != 'browser-capture.md')
-    shown = root.relative_to(REPO) if root.is_relative_to(REPO) else root
-    facts.say_standing(Status(Summaries(len(folders), readings, rolling, shown.as_posix()), _twins(root)[1]))
+    Deliberately store-only (pure directory listing): what the deposit WOULD stage
+    means parsing every export - that is corpus-yoga export deposit's job."""
+    readings = [accumulate.deposits_in(d, suffix=SUFFIX) for d in _folders(held)]
+    facts.say_standing(Status(Summaries(len(readings), sum(map(len, readings)), _shown(held),
+                                        sum(len(accumulate.deposits_in(d, suffix=SUFFIX)) for d in _folders(staged))), _twins(held)))
     return 0
+
+
+def _uuid_of(folder: Path) -> str | None:
+    """The conversation a rendered folder's index names."""
+    index = folder / INDEX
+    found = re.search(r'^uuid: ([0-9a-f-]{36})$', index.read_text()[:300], flags=re.M) if index.is_file() else None
+    return found.group(1) if found else None
+
+
+def rendered(held: Path, captured: dict[str, str], stems: dict[str, tuple[str, str]], pieces: dict[str, str]) -> dict[str, dict[str, str]]:
+    """{folder: {file: text}}, each conversation with a held reading or a captured summary."""
+    out: dict[str, dict[str, str]] = {}
+    readings = {d.name: {f.name: f.read_text() for f in accumulate.deposits_in(d, suffix=SUFFIX)} for d in _folders(held)}
+    for u in sorted(set(readings) | set(captured)):
+        stem, title = stems.get(u) or (pieces.get(u, u[:8]),) * 2
+        files = dict(readings.get(u, {}))
+        if u in captured and captured[u] not in files.values():
+            files[CAPTURED] = captured[u]
+        files[INDEX] = index_text(u, stem, title, sorted(files))
+        out[stem] = files
+    return out
+
+
+def reconcile(root: Path, folders: dict[str, dict[str, str]], held: Path) -> tuple[int, int, list[Path]]:
+    """Make root hold the folders and nothing else: (files written, files removed, readings left).
+    A reading standing in root is removed only where the store holds it for its conversation."""
+    written = removed = 0
+    left: list[Path] = []
+    for folder in _folders(root):
+        store = held / (_uuid_of(folder) or '')
+        for f in sorted(folder.glob(f'*{SUFFIX}')):
+            kept = store / f.name
+            if f.name not in (INDEX, CAPTURED) and not (store != held and kept.is_file() and kept.read_text() == f.read_text()):
+                left.append(f)
+            elif f.name not in folders.get(folder.name, {}):
+                f.unlink()
+                removed += 1
+        if not any(folder.iterdir()):
+            folder.rmdir()
+    for name, files in folders.items():
+        (root / name).mkdir(parents=True, exist_ok=True)
+        written += sum(_write_if_changed(root / name / file, text) for file, text in files.items() if root / name / file not in left)
+    return written, removed, left
+
+
+def pieces_by_uuid(export_cache: Path) -> dict[str, str]:
+    """{uuid: the name the newest export's run gave the conversation} - for one no projection names,
+    by exact uuid: a conversation's text can cite another's."""
+    out: dict[str, str] = {}
+    for batch in sorted(export_cache.glob('data-*')):
+        for f in sorted((batch / 'json').glob('*.json')):
+            out[json.loads(f.read_text()).get('uuid')] = f.stem
+    return out
+
+
+def render_all(held: Path, args) -> int:
+    """The collate's step: every held reading beside its conversation, with the live capture's."""
+    root, conversations = tier.path(args.summaries_output), tier.path(args.conversations_output)
+    stems = stems_by_uuid(conversations)
+    if not stems:
+        # L8: absence is a signal - no projected corpus means an upstream failure or a corpus-less
+        # clone, and folders are named by the projection
+        facts.report(None, facts.act('summaries', 'render') + ': DONE - ' + facts.phrase('skipped; no projected conversations under {path}; the folders are named by the projection, which corpus-yoga pipeline collate browser makes',
+                                                                       path=_shown(conversations)))
+        return 0
+    captured = capture_summaries(tier.path(args.api_capture))
+    unnamed = {d.name for d in _folders(held)} | set(captured)
+    pieces = pieces_by_uuid(tier.path(args.export_cache)) if unnamed - set(stems) else {}
+    written, removed, left = reconcile(root, rendered(held, captured, stems, pieces), held)
+    if (twins := _twins(held)) is not None:
+        facts.say(Twins(twins))
+    for f in left:
+        print(f'  ✗ {_shown(f)}: ' + facts.phrase('a reading {store} does not hold - left in place', store=_shown(held)))
+    facts.report(None, facts.act('summaries', 'render') + f': {"NOT DONE" if left else "DONE"} - '
+                 + facts.phrase('{written} file(s) written, {removed} removed, under {root}', written=written, removed=removed, root=_shown(root))
+                 + ('; ' + facts.phrase('{n} reading(s) no store holds, which {act} moves there', n=len(left), act=spell.line('migration', 'apply')) if left else ''))
+    return 1 if left else 0
 
 
 def main():
     args = command_parser('summaries').parse_args()  # whole surface declared (issues/476, issues/477)
-
-    root = Path(args.summaries_output)
-    if args.verb != 'deposit':
-        return status(root)
-    stems = stems_by_uuid(Path(args.conversations_output))
-    if not stems:
-        # L8: absence is a signal. No projected corpus means an upstream failure
-        # (or a corpus-less clone) — depositing under fallback names would file
-        # readings wrongly and then hold them immutable. Skip, loudly.
-        conversations = Path(args.conversations_output)
-        facts.report(None, facts.act('summaries', 'deposit') + ': DONE - ' + facts.phrase('skipped; no projected conversations under {path}; deposits key on the projection, which corpus-yoga pipeline collate browser makes',
-                                                                       path=conversations.relative_to(REPO) if conversations.is_relative_to(REPO) else conversations))
-        return 0
-    readings = readings_by_uuid(Path(args.export_cache))
-    captured = capture_summaries(Path(args.api_capture))
-
-    # existing folders by their index's uuid — the rename key across renumberings
-    existing = {}
-    if root.is_dir():
-        for d in sorted(p for p in root.iterdir() if p.is_dir()):
-            idx = d / 'index.md'
-            if idx.exists():
-                m = re.search(r'^uuid: ([0-9a-f-]{36})$', idx.read_text()[:300], flags=re.M)
-                if m:
-                    existing[m.group(1)] = d
-
-    deposited = unchanged = renamed = conflicts = 0
-    for u in sorted(set(readings) | set(captured)):
-        stem, title = stems.get(u, (None, None))
-        if stem is None:
-            # never captured: name by the newest batch's piece OWNING it — exact
-            # uuid match, never substring (a conversation's text can cite other
-            # conversations' uuids, so first-substring-wins files a batch of
-            # readings under whichever conversation quoted a uuid first —
-            # visible only once an upstream failure empties the stems map)
-            stem = title = next((f.stem for b in sorted(Path(args.export_cache).glob('data-*'),
-                                                        key=lambda d: d.name, reverse=True)
-                                 for f in (b / 'json').glob('*.json')
-                                 if json.loads(f.read_text()).get('uuid') == u), u[:8])
-        folder = root / stem
-        prior = existing.get(u)
-        if prior is not None and prior != folder:
-            prior.rename(folder)   # presentation renumbered; the deposit follows its conversation
-            renamed += 1
-        folder.mkdir(parents=True, exist_ok=True)
-
-        texts = []
-        # Each reading is stamped by the FIRST SURVIVING batch exhibiting it, so
-        # disposing a batch re-stamps its readings under the next survivor. The
-        # shared accumulate rule (nearest-earlier) suppresses the re-stamp — the
-        # store remembers what the batch sequence forgets at disposal — while a
-        # genuine A→B→A return still deposits, because A's nearest-earlier is then
-        # B, not A. Without it a re-stamped reading deposits again, byte-identical
-        # under a new key, and the twins accrete once per disposal (issues/22).
-        for ts, s in readings.get(u, []):
-            result = accumulate(folder, ts, s, suffix=SUFFIX, exclude=NON_DEPOSITS)
-            if result == 'deposited':
-                deposited += 1          # verbatim — the deposit IS the reading
-            elif result == 'conflict':
-                # the calculus accumulate contract (issues/22): a same-stamp
-                # content mismatch is a CONFLICT, exit 1 — not a stderr aside
-                print(f'  ✗ CONFLICT {stem}/{ts}.md: ' + facts.phrase('existing deposit differs from this derivation - left untouched (deposits are immutable); investigate'))
-                conflicts += 1
-            else:
-                unchanged += 1
-            texts.append(s)
-
-        cap = captured.get(u)
-        bc = folder / 'browser-capture.md'
-        if cap and cap not in texts:
-            if _write_if_changed(bc, cap):
-                deposited += 1
-        elif bc.exists():
-            bc.unlink()                  # no longer unique: the export deposits carry it
-
-        names = sorted(f.name for f in folder.glob('*.md') if f.name != 'index.md')
-        _write_if_changed(folder / 'index.md', index_text(u, stem, title, names))
-
-    # the standing twin detector runs on every deposit too — ambient in the run
-    # tail via WARN-atom hoisting, not only on an explicit status invocation
-    _warn_twins(root)
-    facts.report(None, facts.act('summaries', 'deposit') + f': {"NOT DONE" if conflicts else "DONE"} - '
-                 + facts.phrase('{deposited} reading(s) deposited, {unchanged} already held, {renamed} folder(s) renamed, under {root}',
-                                  deposited=deposited, unchanged=unchanged, renamed=renamed, root=root.relative_to(REPO) if root.is_relative_to(REPO) else root)
-                 + ('; ' + facts.phrase('{n} CONFLICT(S)', n=conflicts) if conflicts else ''))
-    return 1 if conflicts else 0
+    held = tier.path(args.summary_reading)
+    if args.verb == 'render':
+        return render_all(held, args)
+    staged = staged_beside(held)
+    return status(held, staged)
 
 
 if __name__ == '__main__':
-    # sys.exit, not a bare call: main()'s return IS the exit code, so a
-    # CONFLICT can actually fail the run step (issues/22 — the bare call made
-    # `corpus-yoga summaries deposit` a step that could never exit non-zero, against L8)
-    sys.exit(main())
+    sys.exit(main())   # main()'s return IS the exit code, so a CONFLICT fails the act (issues/22)

@@ -226,6 +226,14 @@
       "type": "string",
       "description": "A file within each unit input_glob selects, recording what its capture was to fetch: where it stands, the unit is complete only when it holds every member the record lists, by rsc/naming/export_archive_members.csv; where it does not - a unit from before its capture kept one - the unit reads complete. It moves with the unit, as every file within it does: the bulk export's manifest.json within data-<X>/. Empty where a capture keeps no record."
     },
+    "deposit": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/properties/provider/additionalProperties/items"
+      },
+      "description": "The stores what this pipeline reads is deposited into (issues/1350): each a store as a provider's is, at the input it names, whose units outlive the datum they were read from - the bulk export's memory states and summary readings. Their families are empty where none judges them, and each unit then promotes on its relation alone."
+    },
     "diagnostic_skip": {
       "type": "object",
       "additionalProperties": {

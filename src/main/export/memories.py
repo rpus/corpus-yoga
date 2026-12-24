@@ -1,134 +1,77 @@
 """
-memories.py — accumulate every distinct chat-memory state into the
-durable library, and project the accumulated timeline to markdown.
+memories.py - keep every distinct chat-memory state, and render the kept timeline
+to markdown.
 
 Bulk exports are the ONLY log of chat memories, and the memory document is a
-mutable rolling summary — rewritten, and lossy, between exports. Conversations
+mutable rolling summary - rewritten, and lossy, between exports. Conversations
 accumulate by uuid (identity stable, ordinals drift); memory snapshots are
-versions of ONE document, so here snapshot time IS the identity — the dual
+versions of ONE document, so here snapshot time IS the identity - the dual
 keying (cf. library.py):
 
-    data/output/memories/<batch snapshot time, ISO-8601 UTC>.json   (verbatim memories.json)
+    data/input/claude/chat/memory-state/<export snapshot time, ISO-8601 UTC>.json   (verbatim memories.json)
 
-Per pipeline collate, every batch's archived memory state (cache/pipeline/run/claude/chat/bulk-export/<batch>/memories/,
-written by archive_components.py) is deposited under its batch timestamp unless
-the nearest earlier deposit already carries identical content — so an unchanged
-memory costs nothing, a rewrite is preserved forever, and a reverted-then-back
-document redeposits honestly. Deposits are never modified or removed; they
-outlive their batches, which is the point: once a batch's memory state is
-deposited, the batch's memories-divergence no longer blocks its deletion
-(the export's measure, atoms.py, stays unprejudiced — the deposit report
-here is the licence, not a carve-out there).
+corpus-yoga export capture stages the memory state of the export it fetched, and corpus-yoga export
+deposit that of each export the store or the stage holds, under its export's time, unless the
+nearest earlier deposit already carries identical content (accumulate.py) - so an unchanged memory
+costs nothing, a rewrite is preserved forever, and a reverted-then-back document deposits honestly.
+corpus-yoga export promote takes the state into the store beside the export (issues/1350). A deposit outlives its export, which is the point: once an export's
+memory state is held, that state no longer keeps the export (atoms.py).
 
-The projection renders every deposit to data/output/markdown/claude/chat/memories/<stamp>.md (this
-stage owns that subtree). The memory content is already markdown inside the
-JSON string, so this is an unwrap, not a transformation — the served corpus
-gains a diffable timeline of what claude.ai believed about the user at each
-export.
+render writes each held deposit's markdown to data/output/markdown/claude/chat/memories/<stamp>.md
+and owns that directory. The memory content is already markdown inside the JSON string, so this
+is an unwrap, not a transformation - the served corpus gains a diffable timeline of what claude.ai
+believed about the user at each export. It is a step of the export collate's tail
+(src/main/export/run.sh's run_tail).
 
-Usage (a step of the export collate's tail, src/main/export/run.sh's run_tail, after the per-batch steps):
-    src/run_python_script.sh src/main/export/memories.py \
-      [--export-cache cache/pipeline/run/claude/chat/bulk-export] [--memories-output data/output/memories] \
-      [--markdown data/output/markdown/claude/chat/memories]
+Usage (bare = status; render writes):
+    src/run_python_script.sh src/main/export/memories.py [render] [--bulk-export <dir>] [--memory-state <dir>] [--markdown <dir>]
 """
-import csv
 import json
-import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
 
-from vintage import export_time
-from accumulate import accumulate  # the one deposit rule (issues/22)
+import accumulate  # the one deposit rule (issues/22)
 import facts  # the one printer of a status's facts (issues/753)
-from markdown_projection import deposit as deposit_files
-from declared_parser import command_parser
+import spell  # the one speller of a command line
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
-
-REPO_ROOT = tier.REPO
-# renamed on import: this file's own deposit() puts memory STATES into the
-# library; the shared one puts rendered FILES into a directory (pull/426)
+from declared_parser import command_parser
+from markdown_projection import deposit as deposit_files
 
 REPO = tier.REPO
+SUFFIX = '.json'
 
 
-def stamp_vintages() -> list[dict]:
-    """Deposit-filename formats AS DATA: rsc/naming/memory_deposit_vintages.csv
-    (id, status, pattern, strptime, note). The 'current' row's strptime is the
-    one authority for writing stamps; legacy rows are recognised and normalised."""
-    with open(REPO / 'rsc' / 'naming' / 'memory_deposit_vintages.csv') as f:
-        return list(csv.DictReader(f))
+def exports_in(*roots: Path) -> list[Path]:
+    """Every bulk export under the roots."""
+    return [d for root in roots if root.is_dir() for d in sorted(root.glob('data-*')) if d.is_dir()]
 
 
-def current_stamp_fmt() -> str:
-    return next(v['strptime'] for v in stamp_vintages() if v['status'] == 'current')
+def states_of(export: Path) -> list[tuple[str, str]]:
+    """The export's one memory state, verbatim, at the top of the store; none where it holds none."""
+    f = export / 'memories.json'
+    return [('', f.read_text())] if f.is_file() else []
 
 
-def normalise_stamps(lib_dir: Path) -> int:
-    """Heal legacy-vintage deposit filenames to the current format (no migrations,
-    only normalisations — running this on a current store is silence). The
-    snapshot time IS the identity, preserved exactly under reformatting; a rename
-    collision with identical content drops the duplicate file, a differing one is
-    a loud CONFLICT left in place."""
-    vintages = stamp_vintages()
-    fmt = current_stamp_fmt()
-    conflicts = 0
-    for f in sorted(lib_dir.glob('*.json')) if lib_dir.is_dir() else []:
-        v = next((v for v in vintages if re.match(v['pattern'], f.stem)), None)
-        if v is None or v['status'] == 'current':
-            continue
-        t = datetime.strptime(f.stem, v['strptime']).replace(tzinfo=timezone.utc)
-        dest = f.with_name(t.strftime(fmt) + '.json')
-        if dest.exists():
-            if dest.read_text() == f.read_text():
-                f.unlink()
-                print(f'  {f.name}: ' + facts.phrase('duplicate of {name} - dropped', name=dest.name))
-            else:
-                conflicts += 1
-                print('  ✗ CONFLICT: ' + facts.phrase('{a} and {b} differ - both left in place', a=f.name, b=dest.name))
-        else:
-            f.rename(dest)
-            print('  ' + facts.phrase('{file} ({vintage}) renamed to {dest}', file=f.name, vintage=v['id'], dest=dest.name))
-    return conflicts
+def staged_beside(held: Path) -> Path:
+    """Where a deposit into the store at `held` is staged: the same address under the stage's input."""
+    return tier.STAGE_INPUT / held.relative_to(tier.DATA / 'input')
 
 
-def memory_states(gen_root):
-    """[(stamp, batch name, verbatim text)] for every batch with an archived memory,
-    in snapshot-time order."""
-    fmt = current_stamp_fmt()
-    states = []
-    for d in sorted(gen_root.glob('data-*')):
-        f = d / 'memories' / 'memories.json'
-        t = export_time(d.name)
-        if not f.exists() or t is None:
-            continue
-        stamp = t.astimezone(timezone.utc).strftime(fmt)
-        states.append((stamp, d.name, f.read_text()))
-    return sorted(states)
+def store() -> Path:
+    """The memory deposit store, where the declaration places it."""
+    return tier.path(command_parser('memories').parse_args([]).memory_state)
 
 
-def deposit(states, lib_dir):
-    """Deposit each state under its stamp unless the nearest earlier deposit is
-    identical, via the shared CALCULUS accumulate rule (accumulate.py). Existing
-    deposits are immutable; a same-stamp content mismatch is a CONFLICT, reported
-    loudly and left alone. normalise_stamps first heals legacy filenames so the
-    stamp comparison sees one vintage."""
-    lib_dir.mkdir(parents=True, exist_ok=True)
-    conflicts = normalise_stamps(lib_dir)
-    for stamp, batch, text in states:
-        result = accumulate(lib_dir, stamp, text, suffix='.json')
-        if result == 'conflict':
-            conflicts += 1
-            status = '✗ CONFLICT: ' + facts.phrase('deposit exists with different content - investigate')
-        elif result == 'deposited':
-            status = '✓ ' + facts.phrase('deposited (new)')
-        else:
-            status = facts.phrase('unchanged - no new deposit')
-        print(f'  {batch}: memory state {stamp} {status}')
-    deposits = sorted(lib_dir.glob('*.json'))
-    print('data/output/memories: ' + facts.phrase('{n} deposit(s)', n=len(deposits)))
-    return deposits, conflicts
+def stage(exports: list[Path]) -> tuple[Counter, list[str]]:
+    """Stage each export's memory state that neither the store nor the stage holds: how many fell
+    each way, and each conflict's address, named here and left in place."""
+    held = store()
+    fell, conflicts = accumulate.stage(exports, states_of, held=held, staged=staged_beside(held), suffix=SUFFIX)
+    for address in conflicts:
+        print(f'  ✗ CONFLICT {address}: ' + facts.phrase('a deposit of that stamp holds other content - investigate'))
+    return fell, conflicts
 
 
 def field(value) -> list[str]:
@@ -186,15 +129,15 @@ def unrendered(store: Path, markdown: Path) -> int:
 
 def stores() -> tuple[Path, Path]:
     """The deposit store and the markdown the rendering writes, where the declaration places them."""
-    args = command_parser('memories').parse_args([])
-    return tier.DATA_ROOT / args.memories_output, tier.DATA_ROOT / args.markdown
+    return store(), tier.path(command_parser('memories').parse_args([]).markdown)
 
 
 @dataclass
 class Memories:
     deposits: int
     store: str = facts.named('in')
-    memory_states_in_the_cache: int = 0
+    staged: int = 0
+    act: facts.Would | None = None     # the deposit, where an export holds a state no deposit does
 
 
 @dataclass
@@ -202,41 +145,39 @@ class Status:
     memories: Memories
 
 
-def status(memories_output: Path, export_cache: Path) -> int:
-    """The bare-noun default: show current state, write nothing. Reports how many
-    deposits the store already holds and how many memory states sit in the cache
-    awaiting a deposit."""
-    n = len(list(memories_output.glob('*.json'))) if memories_output.is_dir() else 0
-    states = memory_states(export_cache)
-    store = memories_output.relative_to(REPO) if memories_output.is_relative_to(REPO) else memories_output
-    facts.say_standing(Status(Memories(n, store.as_posix(), len(states))))
+def undeposited(exports: list[Path], held: Path, staged: Path) -> int:
+    """How many exports hold a memory state that no deposit, held or staged, does."""
+    kept = {f.read_text() for store in (held, staged) for f in store.glob(f'*{SUFFIX}')}
+    return sum(1 for export in exports for _folder, text in states_of(export) if text not in kept)
+
+
+def status(exports: list[Path], held: Path, staged: Path) -> int:
+    """The bare-noun default: show current state, write nothing."""
+    owed = undeposited(exports, held, staged)
+    facts.say_standing(Status(Memories(len(list(held.glob(f'*{SUFFIX}'))), _shown(held), len(list(staged.glob(f'*{SUFFIX}'))),
+                                       facts.Would(spell.line('export', 'deposit'), {'export with a memory state no deposit holds': owed}) if owed else None)))
     return 0
 
 
-def deposit_all(export_cache: Path, memories_output: Path, markdown: Path) -> int:
-    """The verb: deposit every distinct chat-memory state verbatim into the durable
-    store (content-deduplicated against the nearest earlier deposit; deposits are
-    immutable and outlive their batches), then render the diffable markdown timeline.
-    Free, local, idempotent (L1) — the only path here that writes."""
-    states = memory_states(export_cache)
-    if not states:
-        cache = Path(export_cache)
-        facts.report(None, facts.act('memories', 'deposit') + ': DONE - ' + facts.phrase('no archived memory states under {cache}; nothing to accumulate',
-                                                                      cache=cache.relative_to(REPO) if cache.is_relative_to(REPO) else cache))
-        return 0
-    deposits, conflicts = deposit(states, memories_output)
+def _shown(path: Path) -> str:
+    return (path.relative_to(REPO) if path.is_relative_to(REPO) else path).as_posix()
+
+
+def render_all(held: Path, markdown: Path) -> int:
+    """The collate's step: the held deposits' markdown timeline. Free, local, idempotent (L1)."""
+    deposits = accumulate.deposits_in(held, suffix=SUFFIX)
     render(deposits, markdown)
-    facts.report(None, facts.act('memories', 'deposit') + f': {"NOT DONE" if conflicts else "DONE"} - ' + facts.phrase('{n} deposit(s)', n=len(deposits))
-                 + ('; ' + facts.phrase('{n} CONFLICT(S), each left in place', n=conflicts) if conflicts else ''))
-    return 1 if conflicts else 0
+    facts.report(None, facts.act('memories', 'render') + ': DONE - ' + facts.phrase('{n} deposit(s) rendered', n=len(deposits)))
+    return 0
 
 
 def main():
     args = command_parser('memories').parse_args()  # whole surface declared (issues/476, issues/477)
-    if args.verb == 'deposit':
-        return deposit_all(Path(args.export_cache), Path(args.memories_output), Path(args.markdown))
-    # bare → status (read-only)
-    return status(Path(args.memories_output), Path(args.export_cache))
+    held = tier.path(args.memory_state)
+    if args.verb == 'render':
+        return render_all(held, tier.path(args.markdown))
+    exports, staged = exports_in(tier.path(args.bulk_export), staged_beside(tier.path(args.bulk_export))), staged_beside(held)
+    return status(exports, held, staged)
 
 
 if __name__ == '__main__':

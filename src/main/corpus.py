@@ -151,10 +151,10 @@ def pipelines() -> dict[str, dict]:
 def resolve(template: str, provider: str | None, store: dict) -> str:
     """A store's input: its own where it declares one, else the declared template with
     <provider> the provider's and <qualifier> the store's."""
-    if provider is None:
-        return template
     if 'input' in store:
         return store['input']
+    if provider is None:
+        return template
     return template.replace('<provider>', provider).replace('<qualifier>', store.get('qualifier', ''))
 
 
@@ -181,14 +181,19 @@ class Store:
     depth: int                    # the path parts a unit's subject is cut to
     identity: int                 # the subject's last parts that name its datum wherever it is held
 
+    @property
+    def judged(self) -> bool:
+        """Whether a family judges any kind of its unit: a run writes output for such a store alone."""
+        return any(g.families for g in self.globs)
+
 
 def stores(declared: dict[str, dict] | None = None) -> list[Store]:
     """One row per store a pipeline reads - one, or each a provider's capture writes where the
-    input carries <provider>, the template's first."""
+    input carries <provider>, the template's first - then each it deposits what it read into (issues/1350)."""
     out = []
     for name, facts in (declared if declared is not None else pipelines()).items():
         forms = ([(provider, f) for provider, kept in sorted(facts['provider'].items()) for f in kept] if 'provider' in facts
-                 else [(None, facts)])
+                 else [(None, facts)]) + [(None, f) for f in facts.get('deposit', [])]
         for provider, f in forms:
             out.append(Store(
                 pipeline=name, provider=provider,

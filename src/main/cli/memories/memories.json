@@ -1,33 +1,26 @@
 {
-  "summary": "Deposit every distinct chat-memory state; render the timeline",
+  "summary": "Keep every distinct chat-memory state; render the timeline",
   "standing": true,
   "phrase": [
-    "duplicate of {name} - dropped",
-    "{a} and {b} differ - both left in place",
-    "{file} ({vintage}) renamed to {dest}",
-    "deposit exists with different content - investigate",
-    "deposited (new)",
-    "unchanged - no new deposit",
-    "{n} deposit(s)",
-    "no archived memory states under {cache}; nothing to accumulate",
-    "{n} CONFLICT(S), each left in place"
+    "a deposit of that stamp holds other content - investigate",
+    "{n} deposit(s) rendered"
   ],
   "target": "src/main/export/memories.py",
   "calculus": "accumulate normalise project L1 L4",
   "args": [
     {
-      "name": "--export-cache",
+      "name": "--bulk-export",
       "type": "<dir>",
       "cardinality": "",
-      "help": "atomised batch cache - the archived memory-state source",
-      "default": "cache/pipeline/run/claude/chat/bulk-export"
+      "help": "the exports whose memory states are held against the deposits, here and at the same address in the stage",
+      "default": "data/input/claude/chat/bulk-export"
     },
     {
-      "name": "--memories-output",
+      "name": "--memory-state",
       "type": "<dir>",
       "cardinality": "",
-      "help": "the memory deposit store - the write target",
-      "default": "data/output/memories"
+      "help": "the memory deposit store",
+      "default": "data/input/claude/chat/memory-state"
     },
     {
       "name": "--markdown",
