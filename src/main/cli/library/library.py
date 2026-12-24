@@ -38,6 +38,7 @@ to '_'), so the final hyphen always delimits the uuid8. Resolution is always by 
 "*-<uuid8>"), never by dressing. The naming vintages this recognises are recorded as data:
 rsc/naming/library_dir_vintages.csv.
 """
+import dataclasses
 import functools
 import json
 import sys
@@ -154,13 +155,16 @@ class Handing:
     path: str                # where the harness wrote it
     uuid: str | None         # the file's own uuid; None where the record names none
     at: str                  # when the message that handed it over was created
+    by: str = ''             # the tool whose result hands it over; '' where Claude's message lists it alone
+    message: str | None = None   # the uuid of the message that handed it over
+    record: Path | None = None   # the held record that says so
 
     @property
     def name(self) -> str:
         return Path(self.path).name
 
 
-def handings_of(conversation: dict, deliveries: bool) -> list[Handing]:
+def handings_of(conversation: dict, deliveries: bool, record: Path | None = None) -> list[Handing]:
     """Every file one conversation's record says Claude handed over, in the record's order;
     `deliveries` where the record is the API capture, which writes SendUserFile's file_deliveries and
     lists on Claude's messages the files Claude made - each such file one handing, once by its uuid
@@ -169,18 +173,18 @@ def handings_of(conversation: dict, deliveries: bool) -> list[Handing]:
     uuid = conversation.get('uuid', '')
 
     def presented(message: dict) -> list[Handing]:
-        at = message.get('created_at') or ''
+        at, own = message.get('created_at') or '', message.get('uuid')
         out: list[Handing] = []
         for block in message.get('content') or []:
             if block.get('type') != 'tool_result':
                 continue
             for item in block.get('content') or []:
                 if isinstance(item, dict) and item.get('type') == 'local_resource' and item.get('file_path'):
-                    out.append(Handing(uuid, item['file_path'], item.get('uuid'), at))
+                    out.append(Handing(uuid, item['file_path'], item.get('uuid'), at, block.get('name') or 'present_files', own, record))
             if deliveries:
                 for delivered in block.get('file_deliveries') or []:
                     if delivered.get('path'):
-                        out.append(Handing(uuid, delivered['path'], delivered.get('file_uuid'), at))
+                        out.append(Handing(uuid, delivered['path'], delivered.get('file_uuid'), at, block.get('name') or 'SendUserFile', own, record))
         return out
 
     handed = {handing.uuid for message in messages for handing in presented(message) if handing.uuid}
@@ -191,7 +195,7 @@ def handings_of(conversation: dict, deliveries: bool) -> list[Handing]:
             for item in message.get('files') or []:
                 if item.get('file_name') and item.get('file_uuid') and item['file_uuid'] not in handed:
                     handed.add(item['file_uuid'])
-                    out.append(Handing(uuid, item['file_name'], item['file_uuid'], message.get('created_at') or ''))
+                    out.append(Handing(uuid, item['file_name'], item['file_uuid'], message.get('created_at') or '', '', message.get('uuid'), record))
     return out
 
 
@@ -202,7 +206,7 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
     for record in sorted(captures.glob('*/*.json')) if captures.is_dir() else []:
         conversation = json.loads(record.read_text())
         if isinstance(conversation, dict) and conversation.get('uuid'):
-            out[conversation['uuid']] = (conversation.get('name') or '', handings_of(conversation, True))
+            out[conversation['uuid']] = (conversation.get('name') or '', handings_of(conversation, True, record))
     for export in sorted(exports.glob('*/conversations.json')) if exports.is_dir() else []:
         for conversation in json.loads(export.read_text()):
             uuid = conversation.get('uuid')
@@ -210,7 +214,7 @@ def conversations(captures: Path, exports: Path) -> dict[str, tuple[str, list[Ha
                 continue
             name, held = out.get(uuid, (conversation.get('name') or '', []))
             known = {h.uuid for h in held if h.uuid}
-            held = held + [h for h in handings_of(conversation, False) if h.uuid not in known or h.uuid is None and not known]
+            held = held + [h for h in handings_of(conversation, False, export) if h.uuid not in known or h.uuid is None and not known]
             out[uuid] = (name, held)
     return out
 
@@ -249,23 +253,26 @@ class Shelf:
     files: dict[str, Path] = field(default_factory=dict)
     names: frozenset[str] = frozenset()
     refused: frozenset[str] = frozenset()
+    stores: dict[str, str] = field(default_factory=dict)   # the store each file stands in, by its path within them
 
 
 def shelf(uuid: str, *roots: Path, side: str = 'chat') -> Shelf:
     """What one conversation's files are: each store a capture keeps them in under each input tree
     given - data/input's, where a promote took them, and the stage's, where a capture is to see what
     it has fetched already - a path within a later one read over the same path within an earlier."""
-    sources = [(species_dir(root, species, uuid, side), f'{REFUSED}/' if species == REFUSED else '')
+    sources = [(species_dir(root, species, uuid, side), f'{REFUSED}/' if species == REFUSED else '', species)
                for root in roots for species in (UPLOADED, PRESENTED, REFUSED)]
-    files = {prefix + p.relative_to(base).as_posix(): p for base, prefix in sources if base.is_dir()
-             for p in sorted(base.rglob('*')) if p.is_file()}
+    held_files = {prefix + p.relative_to(base).as_posix(): (p, species) for base, prefix, species in sources if base.is_dir()
+                  for p in sorted(base.rglob('*')) if p.is_file()}
+    files = {within: path for within, (path, _) in held_files.items()}
     if not files:
         return Shelf()
     refusal = lambda within: within.startswith(f'{REFUSED}/')  # noqa: E731
     return Shelf(files,
                  frozenset(p.name for within, p in files.items() if not refusal(within)),
                  frozenset(within.split('/', 1)[1].removesuffix(REFUSAL) for within in files
-                           if refusal(within) and within.endswith(REFUSAL)))
+                           if refusal(within) and within.endswith(REFUSAL)),
+                 {within: species for within, (_, species) in held_files.items()})
 
 
 def revision_name(name: str, n: int) -> str:
@@ -319,6 +326,9 @@ class Upload:
     name: str
     asset: str | None
     served: str | None
+    uuid: str | None = None      # the file's own uuid
+    message: str | None = None   # the uuid of the message it is attached to
+    at: str = ''                 # when that message was created
 
     def address(self, org: str | None) -> str | None:
         """The request that serves it to the signed-in page; None where the record gives no route, or
@@ -351,7 +361,8 @@ def uploads_of(conversation: dict) -> list[Upload]:
             asset = ((item.get('document_asset') or {}).get('url') or item.get('preview_url')
                      or (item.get('thumbnail_asset') or {}).get('url'))
             out.append(Upload(name if uploads_of_name[name] == 1 else revision_name(name, uploads_of_name[name]), asset,
-                              uuid if not asset and item.get('download_source') == FILES_API else None))
+                              uuid if not asset and item.get('download_source') == FILES_API else None,
+                              uuid, message.get('uuid'), message.get('created_at') or ''))
     return out
 
 
@@ -490,6 +501,38 @@ def lacking_revision(placing: Placed, org: str | None, read: 'Reading | None' = 
     return Revision(name, facts.phrase('{n} of {of}', n=placing.n, of=placing.of), handing.at, address, held.Standing(found, False))
 
 
+@dataclass
+class Arising:
+    """How one held file arose, and from which record: the one way of library.json's phrases it came
+    by; the record that says so, with the message and the file's own uuid where it names them; and,
+    for a file handed over, which revision it is."""
+    arose: str
+    record: str
+    message: str | None = None
+    file: str | None = None
+    revision: str | None = None
+
+
+def file_shown(path: Path | None) -> str:
+    """A record's file as a reader is shown it."""
+    return held.shown(path, folder=False) if path is not None else held.nothing()
+
+
+def eight(uuid: str | None) -> str | None:
+    """An uuid as a reader is shown it, its first 8 characters."""
+    return uuid[:8] if uuid else None
+
+
+def handed_over(placing: 'Placed', unknown: bool = False) -> Arising:
+    """How a revision Claude handed over arose: by the tool whose result names it, or by Claude's
+    message alone."""
+    handing = placing.handing
+    which = facts.phrase('held, which revision unknown') if unknown else facts.phrase('{n} of {of}', n=placing.n, of=placing.of)
+    return Arising(facts.phrase('handed over by {tool}', tool=handing.by) if handing.by else facts.phrase("listed on Claude's message"),
+                   file_shown(handing.record), None if unknown else eight(handing.message), None if unknown else eight(handing.uuid),
+                   which if unknown or not handing.at else facts.phrase('{which}, {at}', which=which, at=handing.at))
+
+
 @dataclass(frozen=True)
 class Reading:
     """One held conversation against what holds its files: its folder of the rerun's revisions,
@@ -501,6 +544,7 @@ class Reading:
     by_name: dict[str, list[Placed]]
     staged: Path = tier.STAGE_INPUT   # the input tree a capture fetches the conversation's files into
     uploads: tuple[Upload, ...] = ()
+    record: Path | None = None   # the API capture the uploads are read from
 
     def placings(self) -> list[Placed]:
         return [placing for placings in self.by_name.values() for placing in placings]
@@ -535,14 +579,45 @@ class Reading:
         """The uploads nothing holds that claude.ai refused."""
         return [upload for upload in self.uploads if upload.name not in self.store.files and upload.name in self.store.refused]
 
+    def arisings(self) -> dict[str, Arising | None]:
+        """Each file the stores and the rerun hold for the conversation, by its path within the
+        conversation's files, with how it arose - judged by the store it stands in, what the record
+        says of that store's kind, and, where the rerun remade the revisions its name could be, its
+        bytes - and None where no record accounts for it."""
+        own = {placing.own: placing for placing in self.placings()}
+        refusals = {refusal_name(placing.own): placing for placing in self.placings()}
+        uploads = {upload.name: upload for upload in self.uploads}
+        uploads_refused = {refusal_name(upload.name): upload for upload in self.uploads}
+        attached = lambda arose, upload: Arising(arose, file_shown(self.record),  # noqa: E731
+                                                 eight(upload.message), eight(upload.uuid))
+        known = self.identified()
+        out: dict[str, Arising | None] = {}
+        for within, path in self.store.files.items():
+            store, found = self.store.stores.get(within), known.get(within)
+            revisions = self.by_name.get(path.name, [])
+            if store == REFUSED:
+                asked = refusals.get(within)
+                out[within] = (Arising(facts.phrase("claude.ai's answer to a capture it refused"), file_shown(path), eight(asked.handing.message), eight(asked.handing.uuid),
+                                       facts.phrase('{n} of {of}', n=asked.n, of=asked.of)) if asked is not None
+                               else attached(facts.phrase("claude.ai's answer to a capture it refused"), uploads_refused[within]) if within in uploads_refused else None)
+            elif store == UPLOADED:
+                out[within] = attached(facts.phrase('attached by the person'), uploads[within]) if within in uploads else None
+            elif found is not None:
+                out[within] = handed_over(found)
+            elif path.name in own:
+                out[within] = handed_over(own[path.name])
+            elif revisions and not (within in known and all(placing.rebuildable for placing in revisions)):
+                out[within] = handed_over(revisions[0], unknown=len(revisions) > 1)
+            else:
+                out[within] = None
+        for placing in self.placings():
+            if placing.rebuildable:
+                out[rebuilt_name(placing.own)] = dataclasses.replace(handed_over(placing), arose=facts.phrase("remade by rerunning the chat's calls"))
+        return out
+
     def unexplained(self) -> list[str]:
         """Each file the stores hold, by its path within the conversation's files, that no record explains."""
-        names = set(self.by_name) | {placing.own for placing in self.placings()} | {upload.name for upload in self.uploads}
-        records = {name for placing in self.placings() for name in (refusal_name(placing.own), rebuilt_name(placing.own))} | {
-            refusal_name(upload.name) for upload in self.uploads}
-        known = {within for within, found in self.identified().items() if found is not None}
-        return [within for within, path in self.store.files.items()
-                if within not in records and within not in known and (within.startswith(f'{REFUSED}/') or path.name not in names)]
+        return [within for within, arising in self.arisings().items() if arising is None]
 
     def at(self, within: str) -> Path:
         """Where a path within the conversation's files stands: the file held there, wherever the
@@ -581,7 +656,8 @@ def reading(uuid: str, title: str, handings: list[Handing], captures: Path = CAP
     rebuilds = rebuilt_in(rebuilt) if handings else {}
     folder = rebuilt if rebuilt is not None else rebuilt_root(OUTPUT, 'chat') / uuid
     return Reading(uuid, f'{uuid[:8]} {title}'.rstrip(), folder, store, placed(handings, store, rebuilds),
-                   staged if staged is not None else tier.STAGE_INPUT, tuple(uploads_of(record)) if record is not None else ())
+                   staged if staged is not None else tier.STAGE_INPUT, tuple(uploads_of(record)) if record is not None else (),
+                   captures / uuid / f'{uuid}.json')
 
 
 def lacking_of(captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT,
@@ -886,6 +962,7 @@ class Conversation:
     lacking: dict[str, Revision] | str
     uncapturable: dict[str, Revision] | None = None
     identified: dict[str, str] | None = None
+    held: dict[str, Arising] | None = None
     unexplained: list[str] | None = None
     act: facts.Would | facts.Acts | None = None
 
@@ -920,6 +997,7 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
             if act is not None]
     act = acts[0] if len(acts) == 1 else facts.Acts(tuple(acts)) if acts else None
     return Conversation(read.key, held.shown(read.folder), revisions or facts.phrase('none'), refused or None, known or None,
+                        {within: arising for within, arising in sorted(read.arisings().items()) if arising is not None} or None,
                         read.unexplained() or None, act)
 
 

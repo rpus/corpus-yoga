@@ -1781,10 +1781,14 @@ def check_library_handed_over(run) -> None:
     address = lambda uuid: f'https://claude.ai/api/organizations/ORG/files/{uuid}/contents'   # noqa: E731
     revision = lambda name, n, of, at, uuid, standing: {'title': name, 'revision': phrase('{n} of {of}', n=n, of=of), 'handed over': at,   # noqa: E731
                                                         'address': address(uuid), 'standing': standing}
+    arisen = lambda tool, which, uuid=None: {'arose': f'handed over by {tool}',   # noqa: E731
+                                        'record': f'{root}/captures/{first}/{first}.json', **({'file': uuid} if uuid else {}), 'revision': which}
     want_asked = {
         'first': {'conversation': 'c1aaaaaa first', 'folder': f'{root}/output/chat/rebuilt/{first[:8]}/',
                   'lacking': {'u1': revision('a.pdf', 1, 2, 't1', 'u1', {'a-v1.pdf': phrase('nothing'), 'a.pdf': phrase('held, which revision unknown')}),
                               'u3': revision('b.pdf', 1, 1, 't2', 'u3', {'b-v1.pdf': phrase('nothing'), 'b.pdf': phrase('nothing')})},
+                  'held': {'a.pdf': arisen('present_files', phrase('held, which revision unknown')),
+                           'a-v2.pdf': arisen('present_files', f"{phrase('{n} of {of}', n=2, of=2)}, t2", 'u2')},
                   'unexplained': ['upload.png']},
         'second': {'conversation': 'c2bbbbbb second', 'folder': f'{root}/output/chat/rebuilt/{second[:8]}/',
                    'lacking': {'u4': revision('c.txt', 1, 1, 't3', 'u4', {'c-v1.txt': phrase('nothing'), 'c.txt': phrase('nothing')})}}}
@@ -1796,6 +1800,66 @@ def check_library_handed_over(run) -> None:
     run('library: one conversation asked after says its directory once and each revision it lacks with its uuid, address and the names read for it', one,
         None if one else f'it states {got_asked!r}, where {want_asked!r}; with no organization {unaddressed!r}',
         check='library.names_every_file_handed_over')
+
+
+@check(tier='code', on=['src/main/cli/library'], says=('library.each_held_file_says_how_it_arose', 'library.a_name_alone_explains_nothing'))
+def check_library_says_how_each_file_arose(run) -> None:
+    """Asked after one conversation, the library says of each file held for it the one way it arose
+    and the record that says so, with the message, the file and the revision where the record names
+    them (issues/1254); and a file is unexplained by the store it stands in and its bytes, never
+    explained by its name alone (issues/1296). Over a planted capture: an upload; a page handed over
+    twice by present_files, both revisions remade by the rerun, one refused; a file sent by
+    SendUserFile; and one listed on Claude's message alone - with, in the wrong store or with other
+    bytes, a file under each of those names."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('library_status', SRC / 'main' / 'cli' / 'library' / 'library.py')
+    assert spec is not None and spec.loader is not None
+    status = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(status)
+    chat = 'c5eeeeee-0000-4000-8000-000000000005'
+    uuid = lambda head: f'{head}-0000-4000-8000-000000000000'   # noqa: E731
+    result = lambda name, **said: {'type': 'tool_result', 'name': name, 'content': [], **said}   # noqa: E731
+    shown = lambda path, own: result('present_files', content=[{'type': 'local_resource', 'file_path': path, 'uuid': own}])   # noqa: E731
+    capture = {'uuid': chat, 'name': 'fifth', 'chat_messages': [
+        {'uuid': uuid('11111111'), 'created_at': 't1', 'sender': 'human', 'content': [], 'files': [
+            {'file_name': 'photo.png', 'file_uuid': uuid('aaaaaaaa'), 'preview_url': '/preview'}]},
+        {'uuid': uuid('22222222'), 'created_at': 't2', 'sender': 'assistant', 'content': [shown('/home/claude/page.md', uuid('bbbbbbbb'))]},
+        {'uuid': uuid('33333333'), 'created_at': 't3', 'sender': 'assistant', 'files': [{'file_name': 'made.csv', 'file_uuid': uuid('eeeeeeee')}], 'content': [
+            shown('/home/claude/page.md', uuid('cccccccc')),
+            result('SendUserFile', file_deliveries=[{'file_uuid': uuid('dddddddd'), 'path': '/home/claude/sent.pdf'}])]}]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        for path, text in {f'captures/{chat}/{chat}.json': json.dumps(capture), 'exports/none': '',
+                           f'captured/claude/chat/uploaded-file/{chat}/photo.png': 'a photo', f'captured/claude/chat/uploaded-file/{chat}/page-v1.md': 'misplaced',
+                           f'captured/claude/chat/presented-file/{chat}/page-v2.md': 'second', f'captured/claude/chat/presented-file/{chat}/page.md': 'by hand',
+                           f'captured/claude/chat/presented-file/{chat}/sent-v1.pdf': 'sent', f'captured/claude/chat/presented-file/{chat}/made-v1.csv': 'made',
+                           f'captured/claude/chat/download-refusal/{chat}/page-v1.md.txt': 'answered: 404 gone\naddress: a\non: t4\n',
+                           f'output/chat/rebuilt/{chat[:8]}/page-v1.md': 'first', f'output/chat/rebuilt/{chat[:8]}/page-v2.md': 'second'}.items():
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(text)
+        said = status.facts.plain(status.conversation_facts(chat[:8], root / 'captures', root / 'exports', 'ORG', captured=root / 'captured',
+                                                           staged=root / 'staged', output=root / 'output', dressed={}))
+        record = f'{root}/captures/{chat}/{chat}.json'
+        arisen = lambda how, message, own, revision=None, where=record: {   # noqa: E731
+            'arose': how, 'record': where, 'message': message * 8, 'file': own * 8, **({'revision': revision} if revision else {})}
+        want = {'photo.png': arisen('attached by the person', '1', 'a'),
+                'page-v2.md': arisen('handed over by present_files', '3', 'c', '2 of 2, t3'),
+                'sent-v1.pdf': arisen('handed over by SendUserFile', '3', 'd', '1 of 1, t3'),
+                'made-v1.csv': arisen("listed on Claude's message", '3', 'e', '1 of 1, t3'),
+                status.refusal_name('page-v1.md'): arisen("claude.ai's answer to a capture it refused", '2', 'b', '1 of 2',
+                                                          f'{root}/captured/claude/chat/download-refusal/{chat}/page-v1.md.txt'),
+                status.rebuilt_name('page-v1.md'): arisen("remade by rerunning the chat's calls", '2', 'b', '1 of 2, t2'),
+                status.rebuilt_name('page-v2.md'): arisen("remade by rerunning the chat's calls", '3', 'c', '2 of 2, t3')}
+    found = said.get('held') if isinstance(said, dict) else None
+    wrong = {name: (found or {}).get(name) for name in want if (found or {}).get(name) != want[name]}
+    run('library: asked after one conversation, each file held for it says how it arose and from which record', not wrong and found is not None and set(found) == set(want),
+        None if not wrong and found is not None and set(found) == set(want) else 'no file held says how it arose' if found is None else f'it says {wrong!r} otherwise, and {sorted(set(found) - set(want))} besides',
+        check='library.each_held_file_says_how_it_arose')
+    unexplained = sorted(said.get('unexplained') or []) if isinstance(said, dict) else []
+    run('library: a file in another store, or whose bytes are no revision of its name, is unexplained', unexplained == ['page-v1.md', 'page.md'],
+        None if unexplained == ['page-v1.md', 'page.md'] else f"it leaves unexplained {unexplained}, where page-v1.md stands among the person's uploads and page.md's bytes are neither revision",
+        check='library.a_name_alone_explains_nothing')
 
 
 @check(tier='code', on=['src/main/cli/library'], says=('library.revisions_numbered_by_name',))
