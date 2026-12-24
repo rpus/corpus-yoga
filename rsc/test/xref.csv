@@ -1725,6 +1725,10 @@ src/test/dev/check/site.py,98,path_str,src/main/send.sh,Y,"@check(tier='code', o
 src/test/dev/check/site.py,98,path_str,src/main/report.sh,Y,"@check(tier='code', on=['src/main/cli/site', 'src/main/enact.sh', 'src/main/send.sh', 'src/main/report.sh'], says=("
 src/test/dev/check/site.py,185,path_str,src/main/cli/server/status.py,Y,"@check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=("
 src/test/dev/check/site.py,185,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=("
+src/test/dev/check/site.py,219,path_str,src/main/redaction.py,Y,"@check(tier='code', on=['src/main/redaction.py', 'src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'src/mai"
+src/test/dev/check/site.py,219,path_str,src/main/present_corpus.py,Y,"@check(tier='code', on=['src/main/redaction.py', 'src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'src/mai"
+src/test/dev/check/site.py,219,path_str,src/main/word_freq_literal.py,Y,"@check(tier='code', on=['src/main/redaction.py', 'src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'src/mai"
+src/test/dev/check/site.py,219,path_str,src/main/cli/site,Y,"@check(tier='code', on=['src/main/redaction.py', 'src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'src/mai"
 src/test/dev/check/site.py,34,path_str,src/main/page_declaration.py,Y,"'src/main/page_declaration.py is absent: nothing declares what the page was rendered from', check='site.lag_is_read_from"
 src/test/dev/check/site.py,122,path_str,src/main/cli/site/sync.json,Y,environment = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/site/sync.json')})
 src/test/dev/check/surface.py,128,comment,rsc/CALCULUS.md,Y,calculus term a row cites is defined in rsc/CALCULUS.md (the vocabulary is
@@ -2224,7 +2228,6 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,self_only,src/main/schema_occurrences.py,Y,
 ,,self_only,src/main/schema_path.py,Y,
 ,,,src/main/update_export_tooltip.py,Y,
-,,,src/main/word_freq_literal.py,Y,
 ,,,src/test/dev/check/__init__.py,Y,
 ,,,src/test/dev/check/indexing.py,Y,
 ,,,src/test/dev/check/join.py,Y,

@@ -136,6 +136,14 @@ sync() {
     echo "did land:"
     printf '%s\n' "$rows" | while IFS=$'\t' read -r _ rel _; do [[ -n "$rel" ]] && echo "  $rel"; done
   fi
+  local held
+  if ! held="$(held_identity "$mount" "$OUT")"; then
+    printf '%s\n' "$held" | while IFS=$'\t' read -r file kind position; do
+      [[ -n "$file" ]] && echo "  $(phrase "{file} holds the {kind} at {position}" file="$file" kind="$kind" position="$position")"
+    done
+    effect "$(act site sync): NOT DONE - $(phrase "what it would push names the person who runs it - each file, kind and position above; corpus-yoga site build writes each value as its kind")"
+    return 1
+  fi
   send_cleared push || return 1
   enact cp -R "$OUT/" "$mount/" || return 1
   enact git -C "$mount" add -A || return 1

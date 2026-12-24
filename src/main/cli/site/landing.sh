@@ -115,3 +115,9 @@ level_clone() {
   [[ -n "$served" && -z "$(off_served "$1")" ]] || return 1
   (cd "$1" && send enact level "${served#*/}")
 }
+
+# each value that names the person a copy of the publish tree over the clone would push
+# (issues/1358): one row per value - file, kind, position - never the value; a failure where any stands
+held_identity() {  # <clone> <tree>
+  "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/redaction.py" "$2" "$1"
+}

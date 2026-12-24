@@ -214,3 +214,61 @@ def check_server_standing(run) -> None:
     run("server: its now: names the stop while the daemon runs, the start only while it is down and the book index is current, none otherwise",
         said == want, None if said == want else ('status.py declares no daemon_act(running, index)' if not daemon_act else f'said {said!r}'),
         check='server.now_names_the_stop_or_the_start')
+
+
+@check(tier='code', on=['src/main/redaction.py', 'src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'src/main/cli/site'], says=(
+    'site.build_writes_each_value_as_its_kind',
+    'site.words_count_no_path',
+    'site.sync_refuses_a_value',
+))
+def check_site_names_no_one(run) -> None:
+    """The site names no one (issues/1358): the build writes each value that names the person -
+    here a planted home - as a placeholder naming its kind, the word counts count no path-like
+    token, and what sync would push is refused where it holds a value, each file named by kind
+    and position, never by value. Held over a planted home, corpus and clone, never the room's."""
+    import json
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        home = root / 'home' / 'zzplanted'
+        home.mkdir(parents=True)
+        conversations = root / 'markdown' / 'claude' / 'chat' / 'conversations'
+        conversations.mkdir(parents=True)
+        (conversations / '01-notes.md').write_text(
+            f'---\nsource: browser-capture\nuuid: 00000000-0000-4000-8000-000000000001\nhuman: 1\nassistant: 1\n---\n\n'
+            f'# notes kept in {home}\n\n'
+            f'## Human (1) <a id="h1"></a>\n\nsee {home}/dev/zzsegment/notes.txt and zzword\n\n---\n\n'
+            '## Claude (1) <a id="a1"></a>\n\nzzword indeed\n\n---\n')
+        environment = planted_environment(HOME=str(home), CORPUS_YOGA_VENV=str(Path(sys.executable).parent.parent))
+        built = subprocess.run([sys.executable, str(SRC / 'main' / 'present_corpus.py'), '--markdown', str(root / 'markdown'),
+                                '--indexing', str(root / 'indexing'), '--out', str(root / 'out'), '--page-out', str(root / 'site')],
+                               env=environment, capture_output=True, text=True, timeout=300)
+        page = root / 'site' / 'index.html'
+        text = page.read_text() if page.is_file() else ''
+        placed = bool(text) and str(home).lower() not in text.lower() and '[home]' in text
+        run('site: the build writes each value that names the person as a placeholder naming its kind', placed,
+            None if placed else (f'the build wrote no page: {built.stderr[-300:]!r}' if not text
+                                 else 'the page holds the planted home' if str(home).lower() in text.lower()
+                                 else 'the page holds no [home] placeholder'),
+            check='site.build_writes_each_value_as_its_kind')
+        table = root / 'out' / 'data-literal-words.json'
+        words = json.loads(table.read_text()) if table.is_file() else {}
+        human = {row[0] for row in words.get('human', {}).get('rows', [])}
+        counted = 'zzword' in human and 'zzsegment' not in human
+        run('site: the word counts count no path-like token', counted,
+            None if counted else f'the human words were {sorted(human)!r}', check='site.words_count_no_path')
+
+        tree, clone = root / 'site', root / 'clone'
+        clone.mkdir()
+        (clone / 'old.html').write_text(f'<p>kept</p>\n<p>{home}</p>\n')
+        (clone / 'index.html').write_text(f'{home}\n')
+        script = (f'REPO_DIR={str(REPO_ROOT)!r}; source "$REPO_DIR/src/main/tier.sh"; source "$REPO_DIR/src/main/report.sh"; source "$REPO_DIR/src/main/send.sh"; '
+                  'source "$REPO_DIR/src/main/enact.sh"; source "$REPO_DIR/src/main/cli/site/landing.sh"; held_identity "$@"')
+        done = subprocess.run(['bash', '-c', script, 'held', str(clone), str(tree)], env=environment, capture_output=True, text=True, timeout=120)
+        rows = [line.split('\t') for line in done.stdout.splitlines() if line]
+        refused = (done.returncode != 0 and len(rows) == 1 and rows[0][:2] == ['old.html', 'home']
+                   and 'zzplanted' not in done.stdout + done.stderr)
+        run('site: what sync would push is refused where it holds a value, named by file, kind and position', refused,
+            None if refused else f'held_identity exited {done.returncode} with {rows!r}{" - the value printed" if "zzplanted" in done.stdout + done.stderr else ""}: {done.stderr[-200:]!r}',
+            check='site.sync_refuses_a_value')

@@ -42,6 +42,7 @@ import facts
 from markdown_projection import corpus_index, turn_seq  # the format authority owns the parsers
 from page_declaration import declared_of, turn_instants  # the one reading of what a conversation declares and when its turns were (issues/1000, issues/1007)
 from word_freq_literal import words_from, filtered, tables  # one tokenizer for both presenters
+import redaction
 from library import OUTPUT  # data/output/claude, whose chat folders the tooltip lists (issues/1315)
 
 REPO = tier.REPO
@@ -168,7 +169,7 @@ def main() -> int:
     assistant_words = [w for ws in assistant_words for w in ws]
 
     print(f'presenting the corpus: {len(entries)} conversations '
-          f'({", ".join(f"{v} {k}" for k, v in sorted(by_dir.items()))}) → {out_dir.relative_to(REPO)}')
+          f'({", ".join(f"{v} {k}" for k, v in sorted(by_dir.items()))}) → {out_dir.relative_to(REPO) if out_dir.is_relative_to(REPO) else out_dir}')
 
     write_table(out_dir, 'data-chats',
                 {'columns': ['chat', 'ord', 'name', 'dormant_from', 'uuid', 'provider', 'channel', 'human', 'assistant', 'bytes'],
@@ -228,6 +229,9 @@ def main() -> int:
                     f' (data/output/indexing; corpus-yoga indexing capture refreshes, paid)'],
                    check=True)
 
+    # every value that names the person, wherever a source carried it, as its kind (issues/1358)
+    html.write_text(redaction.redact(html.read_text()))
+
     # The page is the human-facing artifact — it graduates to the library tier; the
     # data tables (self-contained, inlined above) stay behind in the cache workshop.
     page_out.mkdir(parents=True, exist_ok=True)
@@ -242,7 +246,7 @@ def main() -> int:
     page.unlink(missing_ok=True)
     shutil.move(str(html), str(page))
     print(f'  title: {title}')
-    print(f'  data tables: {out_dir.relative_to(REPO)}/')
+    print(f'  data tables: {out_dir.relative_to(REPO) if out_dir.is_relative_to(REPO) else out_dir}/')
     facts.report(None, facts.act('site', 'build') + ': DONE - ' + facts.phrase('{placed} page(s) placed; {page} written', placed=args.placed,
                                                                               page=page.relative_to(REPO) if page.is_relative_to(REPO) else page))
     return 0

@@ -31,8 +31,13 @@ STOPS = {
     'redacted','claude','message','conversation','chat','response','user','assistant',
 }
 
+# a path, a URL or a session's path slug - its segments name places, the home among them, not words
+PATH_LIKE = re.compile(r"""^[\'"(\[<`]*(?:[/~-]|\S*://|\S*/\S*/)""")
+
+
 def words_from(text):
-    return re.findall(r"[a-z][a-z''\-]{2,}", text.lower())
+    kept = ' '.join(token for token in text.split() if not PATH_LIKE.match(token))
+    return re.findall(r"[a-z][a-z''\-]{2,}", kept.lower())
 
 def filtered(words):
     return [w for w in words if w not in STOPS and len(w) > 2]
