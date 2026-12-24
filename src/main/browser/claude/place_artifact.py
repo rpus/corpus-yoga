@@ -157,7 +157,7 @@ def place(store: Path, kind: Kind, making: dict[str, set[str]], dressing: dict[s
         except ValueError as refused:
             unplaced[label] = str(refused)
             continue
-        target = library.dir_for(makers[0], dressing.get(makers[0], ''), root) / artifact / version.name
+        target = library.dir_for(makers[0], dressing, root) / artifact / version.name
         written = 0
         for name, source in held.items():
             copy = target / name

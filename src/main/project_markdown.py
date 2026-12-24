@@ -1,7 +1,7 @@
 """
 project_markdown.py — Render conversations to flat markdown, one <name>.md per conversation,
 from either source:
-  browser-capture  cache/pipeline/run/claude/chat/API-capture/<uuid>/                    (named <ordinal>-<slug>;
+  browser-capture  cache/pipeline/run/claude/chat/API-capture/<uuid>/                    (named <ordinal>-<slug>-<uuid8>;
                                                                                the run's renderings,
                                                                                src/main/browser/claude/render.py)
   bulk-export      cache/pipeline/run/claude/chat/bulk-export/<batch>/rendered/<name>.md               (the run's renderings
@@ -144,7 +144,7 @@ def main():
 
     if args.api_capture:
         # browser captures: each rendered by the run, named here by the same canonical
-        # <ordinal>-<slug> ordering (created_at) as the bulk pieces. Provenance cross-checks
+        # <ordinal>-<slug>-<uuid8> ordering (created_at) as the bulk pieces. Provenance cross-checks
         # against the newest atomised export batch (offline, local — staleness vs claude.ai
         # live stays audit --live's job).
         held = _rendered(args.api_capture)
