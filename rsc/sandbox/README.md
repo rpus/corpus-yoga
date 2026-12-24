@@ -14,7 +14,8 @@ edit to a README or a changelog does not.
 - A fresh container per chat, the chats in series. No network, every capability dropped, no new
   privileges; the chat's uploads are the one mount, read-only (`check_sandbox_sends_nothing`).
 - Each command runs under `/bin/sh` - the records' errors read `/bin/sh: 1:` - at the call's own
-  `start_timestamp`: `SOURCE_DATE_EPOCH` set to it for the tools that read it (pdfTeX), and the
+  `start_timestamp`, in the whole second at or after it, never one before the call:
+  `SOURCE_DATE_EPOCH` set to it for the tools that read it (pdfTeX), and the
   clock held there by libfaketime for those that ask the clock (the docx library, `date`). A
   file's modification time stays the kernel's, and a zip writer that stamps a member with it
   (openpyxl, the docx skill's `pack.py`) may make the same file with other bytes on another run.
@@ -29,6 +30,11 @@ edit to a README or a changelog does not.
   (`rerun.difference`). A file the same up to it stands untouched; the rebuild's line counts
   the same bytes, the same up to the latitude, and other - each other named. Any other is a
   finding: the expectation is curated, and a new latitude is declared here, with its evidence.
+- A time a command writes into a file's content - `written_time`, by kind, member and element - is
+  the same where it lies in the interval the record gives the call that wrote it, from its
+  `start_timestamp` to its result's; the time the rerun wrote names the call. One outside is
+  named. A copy the person saved of a revision (`data/input/claude/chat/suggested-revision`) is
+  compared with the rerun's so, and the rebuild's line counts it.
 - The record is the oracle, call by call: a file a command whose answer differs from the
   record's changed is untrusted, and so is a file whose edit or view the rerun finds otherwise.
   The tree compared is `watched` less `unwatched`.
@@ -49,6 +55,7 @@ The evidence is the held records of 2026-12-21 (reading-room):
 | no LibreOffice, no mermaid | the one call needing LibreOffice (1b5157dd's `recalc.py`) failed in the sandbox; no record calls mermaid |
 | faketime | without it the docx library stamps the rerun's own time, and a4c93d29's and 9a680e8c's 13 .docx come out with other bytes each run; with it they repeat |
 | latitude | across two reruns on 2026-12-21 (reading-room), the clock held, 12 files differed - a4c93d29's 10 .docx made by `pack.py` and 1b5157dd's 2 .xlsx - each in its zip members' times alone |
+| written time | in reading-room on 2026-12-21 a saved copy of `arithmetic_universes_v4-v1.docx` (issues/1337) and the rerun's held 16 zip members, 15 the same; `docProps/core.xml` differed in `dcterms:created` and `dcterms:modified` alone, the saved copy's 2026-03-15T14:50:21.972Z between the call's 14:49:07.586 and its result's 14:50:32.067 |
 | npm offline | without network npm retried past the 180s limit (a4c93d29's `npm install -g docx`); offline it answers from the image's cache at once |
 
 The apt packages are the archive's current 24.04 builds at build time - a fracture: a rebuild
