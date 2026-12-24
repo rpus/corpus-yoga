@@ -100,6 +100,7 @@ def check_site_lag(run) -> None:
     'site.landing_reads_the_fetched_origin',
     'site.publish_levels_the_clone',
     'site.reads_the_served_branch',
+    'site.pushed_repository_is_named',
 ))
 def check_site_reads_rpus_co(run) -> None:
     """The site reads rpus.co as it stands: what publish would land is the publish
@@ -119,7 +120,7 @@ def check_site_reads_rpus_co(run) -> None:
         root = Path(scratch)
         # the remote is a local directory, so nothing leaves the machine; the clone's sends are
         # publish's, run against a planted origin
-        environment = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/site/sync.json')})
+        environment = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/site/publish.json')})
         environment.pop('CORPUS_YOGA_NO_SEND', None)
         def git(*words, cwd=root):
             subprocess.run(['git', *words], cwd=cwd, env=environment, check=True, capture_output=True)
@@ -160,6 +161,11 @@ def check_site_reads_rpus_co(run) -> None:
                 and len(diverged) == 1 and diverged[0][1].startswith('diverged'))
         run("site: the clone's position to its fetched origin is said", told,
             None if told else f'said {behind} of a clone behind and {diverged} of a diverged one', check='site.clone_position_is_said')
+        git('remote', 'set-url', '--push', 'origin', 'https://someone:' + 'secret@example.org/site.git', cwd=root / 'elsewhere')
+        named = [said('pushes_to', root / name)[1] for name in ('behind', 'elsewhere')]
+        want_named = [[[str(root.resolve() / 'origin.git')]], [['https://example.org/site.git']]]
+        run('site: the repository a publish pushes to is named, without the credential its address carries', named == want_named,
+            None if named == want_named else f'named {named}, where {want_named}', check='site.pushed_repository_is_named')
         levelled, _ = said('level_clone', root / 'behind')
         head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=root / 'behind', env=environment, capture_output=True, text=True).stdout
         tip = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=publisher, env=environment, capture_output=True, text=True).stdout
@@ -187,7 +193,7 @@ def check_site_reads_rpus_co(run) -> None:
 ))
 def check_server_standing(run) -> None:
     """The server's standing is a function of two facts of the room: the stop while the daemon
-    runs; the start while the daemon is down and the book index is current - as site sync is
+    runs; the start while the daemon is down and the book index is current - as site publish is
     offered only once no site build is due (issues/1125); none otherwise, the index's line saying
     what it waits on - read from the status's own function, since the gate's room never runs the
     daemon and a rendered-output check would sample one state."""

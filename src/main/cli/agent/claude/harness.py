@@ -6,15 +6,16 @@ the store keeps the same shape under <machine>/<project>/. The session log is
 append-only, so a copy supersedes an existing one iff the existing bytes are a
 prefix of it; the workspace moves with log semantics per file (agent.py's header
 states the calculus). A project's memory/ is the room's own: no capture reads it
-and no pull writes it (issues/1090). pull is this adapter's alone: it writes into
-the harness-owned projects root.
+and no copy writes it (issues/1090). copy is this adapter's alone: it writes into
+the harness-owned projects root, a session of its own.
 """
 import json
 import sys
 from collections import Counter
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
-from transport import LIVE, STAGED, HELD, Log, Relation, Session, current_key, fact, held_by_peer, keys_of, may_replace, outcome, place_log, place_tree, relate, strings
+from transport import LIVE, STAGED, HELD, Log, Relation, Session, current_key, fact, turns_held_elsewhere, turns, keys_of, may_replace, outcome, place_log, place_tree, relate, strings
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
 
 REPO = tier.REPO
@@ -135,7 +136,7 @@ def _capture_session(src_proj: Path, dest_proj: Path, held_projs: list[Path], se
     the log under its outcome by its address, <project>/<session> (issues/857). Where the stage
     holds no copy, the held one under the first of held_projs - the project's own name, then
     the names a rename left (issues/1058) - is the baseline (issues/850), and a session another
-    room's store dir holds identical or ahead is that room's, kept (issues/1071): a log the store
+    room's store dir holds with every turn of it is that room's, kept (issues/1071, issues/1373): a log the store
     holds identical or ahead is not staged and its workspace is not read, one that
     diverges from the held copy is a CONFLICT, as the promote would say, and one that
     extends it is written to the stage."""
@@ -145,7 +146,7 @@ def _capture_session(src_proj: Path, dest_proj: Path, held_projs: list[Path], se
     against_store = not staged_log.exists() and held_log.exists()
     existing = held_log.read_bytes() if against_store else staged_log.read_bytes() if staged_log.exists() else None
     relation = relate(data, existing)
-    peer = held_by_peer(held_projs[0].parent, session.name, data) if relation not in (Relation.IDENTICAL, Relation.AHEAD) else None
+    peer = turns_held_elsewhere(held_projs[0].parent, session.name, data) if relation not in (Relation.IDENTICAL, Relation.AHEAD) else None
     if peer is not None:
         log.say('kept', f'{src_proj.name}/{session.name}',
                 {f"{HELD} holds it as {peer[0]}'s": f'{len(data)} bytes here, {peer[1].stat().st_size} there'}, 'session')
@@ -185,48 +186,75 @@ def capture_all(src_root: Path, outbox: Path, held: Path) -> Log:
     return log
 
 
-def _pull_session(bundle_proj: Path, dest_proj: Path, session: Path, apply: bool, log: Log) -> None:
-    """One held session into the projects root, said under its outcome by its address. A
-    session that diverged from this room's live copy is kept as it stands, its divergence
-    said (issues/1071)."""
-    data = session.read_bytes()
-    target = dest_proj / session.name
-    # a session the room holds still under a key a former path gave is the copy it holds (issues/1058)
-    held = next((d / session.name for d in (dest_proj.parent / k for k in keys_of(dest_proj.name)) if (d / session.name).exists()), target)
-    existing = held.read_bytes() if held.exists() else None
-    relation = relate(data, existing)
-    if relation is Relation.DIVERGED:
-        # a session two rooms continued apart is each room's own (issues/1071): this room's stands,
-        # the peer's stays in the store, and the divergence is a fact, withholding nothing
-        log.say('kept', f'{bundle_proj.name}/{session.name}', fact(relation, data, existing, HELD, LIVE), 'session')
-        return
-    if apply and may_replace(relation):
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
-    which = outcome(relation)
-    log.say(which, f'{bundle_proj.name}/{session.name}', fact(relation, data, existing, HELD, LIVE), 'session')
-    placed = place_tree(bundle_proj / session.stem, held.parent / session.stem, apply, HELD, LIVE)
-    if placed is not None:
-        log.say(placed[0], f'{bundle_proj.name}/{session.stem}/', placed[1])
+COPIED_FROM = 'copied-from.json'   # in a copy's workspace: the session it was copied from, and how much of it
 
 
-def pull_all(bundle: Path, dest_root: Path, apply: bool) -> Log:
-    """git pull --all from one peer: every session in every project the machine
-    transported, and none of its memory (issues/1090). The same lattice safety as
-    capture --all; what it would write is corpus-yoga agent's status (issues/881). This
-    is the ONE deliberate writer of the harness-owned projects root - never
-    run by any pipeline, only by a user's explicit command. A project the peer holds
-    under a key a former path of the checkout gave is written under the current key
-    (issues/1058), so that a rename leaves one project in every room."""
-    log = Log(LIVE, 'did' if apply else 'would')
-    for proj in sorted(d for d in bundle.glob('-Users-*') if d.is_dir()):
-        dest = dest_root / current_key(proj.name)
-        for s in sorted(proj.glob('*.jsonl')):
-            _pull_session(proj, dest, s, apply, log)
+def copy(session: Path, room: str, dest_root: Path, new: str) -> Path:
+    """One session another room holds, placed in the projects root as a session of this room's own
+    (issues/1373): under the id `new`, each record's sessionId that id, its workspace beside it, and
+    COPIED_FROM there - the room and session it was copied from, and the length, digest and records
+    of what was copied, so that the source's own bytes are read back by the one substitution. A
+    last line still being written is left out. The source is read and never written, and a session
+    standing at `new` is refused. A project the room holds under a key a former path of the checkout
+    gave is written under the current key (issues/1058)."""
+    import hashlib
+    import re
+    old = session.stem
+    whole = session.read_bytes()
+    data = whole[:whole.rfind(b'\n') + 1]
+    dest = dest_root / current_key(session.parent.name)
+    log, workspace = dest / f'{new}.jsonl', dest / new
+    if log.exists() or workspace.exists():
+        raise FileExistsError(log)
+    own = re.compile(rb'("sessionId"\s*:\s*")' + re.escape(old.encode()) + b'"')
+
+    def renamed(held: bytes) -> bytes:
+        return own.sub(lambda found: found.group(1) + new.encode() + b'"', held)
+    workspace.mkdir(parents=True)
+    source = session.with_suffix('')
+    for path in sorted(source.rglob('*')) if source.is_dir() else []:
+        if path.is_file() and path.name not in ('.DS_Store', COPIED_FROM):
+            target = workspace / path.relative_to(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(renamed(path.read_bytes()) if path.suffix == '.jsonl' else path.read_bytes())
+    (workspace / COPIED_FROM).write_text(json.dumps({
+        'room': room, 'session': old, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+        'records': sum(1 for line in data.splitlines() if line.strip())}, indent=1) + '\n')
+    log.write_bytes(renamed(data))      # last: a copy that stops earlier leaves no session to continue
     return log
 
 
-def pull_move(bundle_proj: Path, dest_root: Path, session: Path, apply: bool) -> Log:
-    log = Log(LIVE, 'did' if apply else 'would')
-    _pull_session(bundle_proj, dest_root / current_key(bundle_proj.name), session, apply, log)
-    return log
+@dataclass
+class Spent:
+    """A held copy of a session that says nothing another room's copy does not."""
+    path: Path            # the session's log; its workspace stands beside it
+    keeper: Path          # the other room's copy, which holds every turn of it and more
+    size: int
+    digest: str
+
+
+def spent(store: Path) -> list[Spent]:
+    """Each session a room's store dir holds whose every turn another room's copy of it holds, that
+    copy holding more, and whose workspace files that copy's workspace holds, identical or longer
+    (issues/1373). Two copies of the same turns are neither spent, nor are two that part."""
+    import hashlib
+    by_name: dict[str, list[Path]] = {}
+    for log in sorted(store.glob('*/-Users-*/*.jsonl')):
+        by_name.setdefault(log.name, []).append(log)
+    out = []
+    for copies in (copies for copies in by_name.values() if len(copies) > 1):
+        data = {log: log.read_bytes() for log in copies}
+        spoken = {log: turns(held) for log, held in data.items()}
+        for log in copies:
+            keeper = next((other for other in copies if spoken[log] < spoken[other] and _workspace_held(log, other)), None)
+            if keeper is not None:
+                out.append(Spent(log, keeper, len(data[log]), hashlib.sha256(data[log]).hexdigest()))
+    return out
+
+
+def _workspace_held(log: Path, other: Path) -> bool:
+    """Whether every file of a session's workspace stands in another copy's, identical or longer."""
+    own, theirs = log.with_suffix(''), other.with_suffix('')
+    return all((theirs / path.relative_to(own)).is_file()
+               and relate(path.read_bytes(), (theirs / path.relative_to(own)).read_bytes()) in (Relation.IDENTICAL, Relation.AHEAD)
+               for path in (sorted(own.rglob('*')) if own.is_dir() else []) if path.is_file() and path.name != '.DS_Store')

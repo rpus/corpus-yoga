@@ -150,15 +150,31 @@ def place_log(data: bytes, dest: Path, apply: bool) -> tuple[Relation, str]:
     return relation, f'{had} → {now} bytes' if relation is Relation.EXTENDS else ''
 
 
-def held_by_peer(room: Path, name: str, data: bytes) -> tuple[str, Path] | None:
-    """The room, and its copy, whose store dir beside room's holds the session named name
-    identical to data or ahead of it: that room's session, pulled here, which no capture of
-    this room stages nor reads against this room's own copy (issues/1071)."""
-    for peer in sorted(d for d in room.parent.iterdir() if d.is_dir() and d != room) if room.parent.is_dir() else []:
-        for theirs in sorted(peer.glob(f'*/{name}')):
-            if theirs.is_file() and relate(data, theirs.read_bytes()) in (Relation.IDENTICAL, Relation.AHEAD):
-                return peer.name, theirs
-    return None
+def turns(data: bytes) -> frozenset[str]:
+    """The turns a session log holds, by the uuid of each record a person or the model spoke: what the
+    harness writes on opening or closing a session is none."""
+    import json
+    held = set()
+    for line in data.splitlines():
+        if b'"user"' not in line and b'"assistant"' not in line:
+            continue
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(record, dict) and record.get('type') in ('user', 'assistant') and record.get('uuid'):
+            held.add(record['uuid'])
+    return frozenset(held)
+
+
+def turns_held_elsewhere(room: Path, name: str, data: bytes) -> tuple[str, Path] | None:
+    """The room, and its copy, whose store dir beside room's holds the session named name with every
+    turn data has (issues/1373): data says nothing that copy does not, so no capture of this room
+    stages it nor reads it against this room's own copy."""
+    copies = [(peer.name, theirs) for peer in sorted(d for d in room.parent.iterdir() if d.is_dir() and d != room) if peer.name
+              for theirs in sorted(peer.glob(f'*/{name}')) if theirs.is_file()] if room.parent.is_dir() else []
+    spoken = turns(data) if copies else frozenset()
+    return next(((peer, theirs) for peer, theirs in copies if spoken <= turns(theirs.read_bytes())), None)
 
 
 PLURAL = {'session': 'sessions', 'file': 'files'}   # the kinds a verdict counts
@@ -196,7 +212,7 @@ class Log:
     writes - every unit it touched by its address, and beneath the unit the relation that
     decided it. A unit appears once, under the one thing that happened to it; the verdict
     counts each outcome by kind."""
-    dest: str                        # the root the act writes: STAGED for a capture, LIVE for a pull
+    dest: str                        # the root the act writes: STAGED for a capture, LIVE for a copy
     tense: str = 'did'               # did, or would for a dry run
     by: dict[str, dict[str, object]] = field(default_factory=dict)      # outcome → address → the unit's facts
     counted: dict[tuple[str, str], int] = field(default_factory=dict)  # (outcome, kind) → how many

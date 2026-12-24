@@ -4,7 +4,7 @@
 # Usage:
 #   corpus-yoga site          # status: each artifact's presence and currency, and who produces it
 #   corpus-yoga site build    # write the tree: every page of rsc/site/, and index.html, the corpus page
-#   corpus-yoga site sync     # make rpus.co serve the tree: pull rpus.co, copy into ext/mnt/site, commit, push
+#   corpus-yoga site publish  # make rpus.co serve the tree: pull rpus.co, copy into ext/mnt/site, commit, push
 #
 # build writes the whole tree: each page rsc/site/<name>.html copied to
 # data/output/site/<name>.html as authored (issues/650), and index.html at the root, the
@@ -40,7 +40,7 @@ corpus-yoga site — the rpus.co publish tree: data/output/site/ assembled from 
   corpus-yoga site          status: each artifact's presence and currency, and who produces it
   corpus-yoga site build    write the tree: every page of rsc/site/, and index.html (the corpus page) from the corpus,
                             the index and the categories
-  corpus-yoga site sync     pull rpus.co, copy the tree into ext/mnt/site, commit and push there (what it would land is the bare status's)
+  corpus-yoga site publish  bring ext/mnt/site level with rpus.co, copy the tree into it, commit, and push to the repository rpus.co serves (what it would land is the bare status's)
 EOF
 }
 
@@ -78,6 +78,7 @@ status() {
     fi
     if [[ -d "$REPO_DIR/ext/mnt/site/." ]]; then
       printf 'deploy\t%s\n' "$(phrase "the mount ext/mnt/site is present, rpus.co's clone")"
+      printf 'pushes\t%s\n' "$(pushes_to "$REPO_DIR/ext/mnt/site")"
       clone_fetch "$REPO_DIR/ext/mnt/site"
       clone_position "$REPO_DIR/ext/mnt/site"
       landing "$REPO_DIR/ext/mnt/site" "$OUT"
@@ -92,14 +93,14 @@ status() {
 }
 
 # The act (issues/881): what it would land is the bare status's; this copies, commits and pushes.
-sync() {
+publish() {
   local mount="$REPO_DIR/ext/mnt/site"
   if [[ ! -d "$mount/.git" ]]; then
-    effect "$(act site sync): NOT DONE - $(phrase "ext/mnt/site is not a git clone; corpus-yoga status reports the mount")"
+    effect "$(act site publish): NOT DONE - $(phrase "ext/mnt/site is not a git clone; corpus-yoga status reports the mount")"
     return 1
   fi
   if [[ ! -d "$OUT" ]]; then
-    effect "$(act site sync): NOT DONE - $(phrase "no publish tree at data/output/site/")"
+    effect "$(act site publish): NOT DONE - $(phrase "no publish tree at data/output/site/")"
     return 1
   fi
   # the branch rpus.co serves, whatever the clone has checked out (issues/1026): a clone that
@@ -107,12 +108,12 @@ sync() {
   local served off
   served="$(clone_served "$mount")"
   if [[ -z "$served" ]]; then
-    effect "$(act site sync): NOT DONE - $(phrase "the clone records no branch rpus.co serves - corpus-yoga site names the remedy")"
+    effect "$(act site publish): NOT DONE - $(phrase "the clone records no branch rpus.co serves - corpus-yoga site names the remedy")"
     return 1
   fi
   off="$(off_served "$mount")"
   if [[ -n "$off" ]]; then
-    effect "$(act site sync): NOT DONE - $(phrase "the clone stands on {branch}, not {local}, the branch rpus.co serves - corpus-yoga site names the switch" branch="$off" local="${served#*/}")"
+    effect "$(act site publish): NOT DONE - $(phrase "the clone stands on {branch}, not {local}, the branch rpus.co serves - corpus-yoga site names the switch" branch="$off" local="${served#*/}")"
     return 1
   fi
   # rpus.co as it stands first (issues/1020): the clone brought level by a fast-forward, so that
@@ -121,7 +122,7 @@ sync() {
   local levelled=0
   level_clone "$mount" || levelled=$?
   if [[ "$levelled" -ne 0 && "$levelled" -ne "$SEND_REFUSED" ]]; then
-    effect "$(act site sync): NOT DONE - $(phrase "the clone could not be brought level with rpus.co by a fast-forward - corpus-yoga site says where they part")"
+    effect "$(act site publish): NOT DONE - $(phrase "the clone could not be brought level with rpus.co by a fast-forward - corpus-yoga site says where they part")"
     return 1
   fi
   local rows ahead
@@ -129,7 +130,7 @@ sync() {
   # commits the clone holds and rpus.co does not are pushed whatever the files say
   ahead="$(git -C "$mount" rev-list --count "$served..HEAD" 2>/dev/null || echo 0)"
   if [[ -z "$rows" && "$ahead" == 0 ]]; then
-    effect "$(act site sync): DONE - $(phrase "no effect; rpus.co's clone already holds the publish tree as assembled")"
+    effect "$(act site publish): DONE - $(phrase "no effect; rpus.co's clone already holds the publish tree as assembled")"
     return 0
   fi
   if [[ -n "$rows" ]]; then
@@ -145,7 +146,7 @@ sync() {
     echo "  $(phrase "nothing to commit - the clone already held the tree")"
   fi
   (cd "$mount" && send enact push "HEAD:${served#*/}") || return 1
-  effect "$(act site sync): DONE - $(phrase "rpus.co serves the publish tree on Netlify's next build")"
+  effect "$(act site publish): DONE - $(phrase "pushed data/output/site to {repository}; rpus.co serves it on Netlify's next build" repository="$(pushes_to "$mount")")"
 }
 
 
@@ -187,7 +188,7 @@ build() {
 case "${1:-}" in
   '')          status ;;
   build)       shift; parse_argv site build "$@"; build ;;
-  sync)        shift; parse_argv site sync "$@"; sync "$@" ;;
+  publish)     shift; parse_argv site publish "$@"; publish "$@" ;;
   -h|--help)   usage ;;
   *)           echo "corpus-yoga site: unknown verb '${1}'" >&2; usage >&2; exit 2 ;;
 esac

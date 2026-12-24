@@ -2,9 +2,9 @@
 status.py - bare `corpus-yoga site`: the publish tree against its sources, the corpus page and
 the deploy mount, read as rows on stdin from site.sh, which holds what a page is (issues/759):
 `pages absent <standing>` where the publish tree is absent, `page <file> <standing>`, `index <title>` or `index ABSENT`,
-`deploy <words>`, `fetch <words>` where rpus.co could not be read as it stands, `clone <words>
+`deploy <words>`, `pushes <repository>` where the clone's origin pushes, `fetch <words>` where rpus.co could not be read as it stands, `clone <words>
 [<command> <what it does>]` where the clone stands to its origin (issues/1020), `land <file> <what
-changes>` for each file corpus-yoga site sync would land on rpus.co (issues/881) - the corpus
+changes>` for each file corpus-yoga site publish would land on rpus.co (issues/881) - the corpus
 page one row per line of its comparison, `<part>: <words>`, said as facts beneath the file -
 tab-separated. Reads; writes nothing but the clone's record of rpus.co, which site.sh fetches.
 """
@@ -43,6 +43,7 @@ class Site:
     index: CorpusPage | facts.Finding | str = facts.named('index.html')
     lags: dict[str, dict[str, str] | str] | dict[str, str | facts.Would | facts.Unsettled] | str | facts.Unsettled = facts.Unsettled(facts.phrase('unread - no page and no corpus to compare'), 'site')   # the page's declarations against the corpus (issues/1000)
     deploy: str = ''
+    pushes_to: str | None = None              # the repository a publish pushes to (issues/1238)
     fetch: facts.Unsettled | None = None      # where rpus.co could not be read as it stands, and so is read as last fetched (issues/1020)
     clone: str | facts.Finding | None = None   # where the clone stands to the branch rpus.co serves; a finding where publish refuses it
     build: Build | None = None
@@ -127,6 +128,7 @@ def main() -> int:
     site = Site('data/output/site/ (rpus.co)', 'rsc/site/', stale or standing, index,
                 deploy=next((row[1] for row in rows if row[0] == 'deploy'), ''))
     site.fetch = next((facts.Unsettled(row[1], 'site') for row in rows if row[0] == 'fetch'), None)
+    site.pushes_to = next((row[1] for row in rows if row[0] == 'pushes'), None)
     position = next((row for row in rows if row[0] == 'clone'), None)
     refused = position is not None and len(position) >= 4      # a clone publish refuses: no served branch, another branch, diverged
     if position is not None:
@@ -144,7 +146,7 @@ def main() -> int:
     if land and not absent and not refused and not due:
         # what would land, each file with what changes in it, under the act that lands it (issues/881,
         # issues/998); a clone the publish refuses has its finding instead
-        site.publish = {'act': facts.Would(spell.line('site', 'sync'), land)}
+        site.publish = {'act': facts.Would(spell.line('site', 'publish'), land)}
     elif land:
         site.publish = land
     elif site.deploy != facts.phrase("the mount ext/mnt/site is present, rpus.co's clone"):

@@ -664,8 +664,8 @@ def check_export_atoms(run) -> None:
 @check(tier='code', says=('agent.renamed_checkout_is_one_project', 'migration.a_halt_is_a_finding'),
        on=['src/main/cli/agent', 'rsc/naming/checkout_paths.csv', 'src/main/cli/migration'])
 def check_renamed_checkout(run) -> None:
-    """A checkout's former paths, rsc/naming/checkout_paths.csv, name one project: an install
-    writes a peer's project held under a former path's key under the current key, a capture
+    """A checkout's former paths, rsc/naming/checkout_paths.csv, name one project: a copy
+    writes a peer's session held under a former path's key under the current key, a capture
     reads a session the store holds under a former key as the one it holds (issues/1058); and a
     migration script that halts is a finding, never an act. The fixtures are synthetic: a peer's
     bundle and a store under temporary roots, and a halted script's bare run."""
@@ -676,29 +676,23 @@ def check_renamed_checkout(run) -> None:
     current, former = transport._checkout_keys()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        bundle, live, outbox, held = root / 'bundle', root / 'live', root / 'outbox', root / 'held'
+        bundle, live, outbox, held = root / 'bundle', root / 'live', root / 'outbox', root / 'store' / 'held'
         (bundle / former[0]).mkdir(parents=True)
-        (bundle / former[0] / 'aaaaaaaa-0000-0000-0000-000000000000.jsonl').write_text('{"a": 1}\n')
-        harness.pull_all(bundle, live, True)
+        (bundle / former[0] / 'bbbbbbbb-0000-0000-0000-000000000000.jsonl').write_text('{"a": 1}\n')
+        copying = getattr(harness, 'copy', None)
+        if copying is not None:
+            copying(bundle / former[0] / 'bbbbbbbb-0000-0000-0000-000000000000.jsonl', 'a-room', live, 'cccccccc-0000-0000-0000-000000000000')
         installed = sorted(p.relative_to(live).as_posix() for p in live.rglob('*.jsonl'))
         (held / former[1]).mkdir(parents=True)
         (held / former[1] / 'aaaaaaaa-0000-0000-0000-000000000000.jsonl').write_text('{"a": 1}\n')
         (live / current).mkdir(parents=True, exist_ok=True)
-        if not (live / current / 'aaaaaaaa-0000-0000-0000-000000000000.jsonl').exists():   # where an install put it elsewhere, the capture still reads one live copy
-            (live / current / 'aaaaaaaa-0000-0000-0000-000000000000.jsonl').write_text('{"a": 1}\n')
+        (live / current / 'aaaaaaaa-0000-0000-0000-000000000000.jsonl').write_text('{"a": 1}\n')
         log = harness.capture_all(live, outbox, held)
         restaged = sorted(p.relative_to(outbox).as_posix() for p in outbox.rglob('*.jsonl')) if outbox.is_dir() else []
-        same = installed == [f'{current}/aaaaaaaa-0000-0000-0000-000000000000.jsonl'] and restaged == []
-        run("agent: a peer's project under a former path's key installs under the current key, and a capture reads the store's copy under a former key",
+        same = installed == [f'{current}/cccccccc-0000-0000-0000-000000000000.jsonl'] and restaged == installed
+        run("agent: a peer's session under a former path's key is copied under the current key, and a capture reads the store's copy under a former key",
             same, None if same else f'installed {installed}; the capture staged {restaged}, saying {log.facts()}',
             check='agent.renamed_checkout_is_one_project')
-        unmoved = root / 'unmoved'
-        (unmoved / former[1]).mkdir(parents=True)
-        (unmoved / former[1] / 'aaaaaaaa-0000-0000-0000-000000000000.jsonl').write_text('{"a": 1}\n')
-        dry = harness.pull_all(bundle, unmoved, False)
-        kept = list(dry.by) == [dry.key('kept')]
-        run("agent: an install reads a live session still under a former path's key as the one the room holds, and would write nothing", kept,
-            None if kept else f'the install would say {dry.facts()}', check='agent.renamed_checkout_is_one_project')
 
     import facts
     import importlib.util
@@ -720,8 +714,8 @@ def check_renamed_checkout(run) -> None:
 def check_effective_acts(run) -> None:
     """An act a status offers has something to act on (issues/1064): facts.would gives the act of
     what a dry run found, and none where it found nothing, and no act stands over nothing. The
-    agent's pull from a peer (issues/1062) is offered so, from its dry run; the agent declares no
-    undo, and rsc/migration/1063.sh strips the merge records a room's memory index holds, its
+    agent moves a session between rooms by copy alone (issues/1373), and declares no pull and no
+    undo; and rsc/migration/1063.sh strips the merge records a room's memory index holds, its
     index lines kept (issues/1063)."""
     import importlib.util
     import os
@@ -742,27 +736,10 @@ def check_effective_acts(run) -> None:
     run('status: an act is built of what a dry run found, and none stands over nothing', effective,
         None if effective else 'src/main/facts.py has no would(line, found)' if built is None else f'would gave {built!r}; {empty}',
         check='status.an_act_has_something_to_act_on')
-    spec = importlib.util.spec_from_file_location('agent_status', SRC / 'main' / 'cli' / 'agent' / 'agent.py')
-    assert spec is not None and spec.loader is not None
-    agent = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(agent)
-    offer = getattr(agent, 'pull_act', None)
-    idle, busy = transport.Log(transport.LIVE, 'would'), transport.Log(transport.LIVE, 'would')
-    idle.say('kept', 'p/s.jsonl', {'identical': '1 bytes'}, 'session')
-    busy.say('wrote', 'p/s.jsonl', {'new': '1 bytes'}, 'session')
-    said = (offer('home-room', idle), offer('home-room', busy)) if callable(offer) else None
     verbs = sorted(d.stem for d in (SRC / 'main' / 'cli' / 'agent').glob('*.json') if d.stem != 'agent')
-    pulled = (said is not None and said[0] is None and isinstance(said[1], facts.Would) and said[1].line == 'corpus-yoga agent pull --all --from home-room'
-              and 'pull' in verbs and 'install' not in verbs and 'demerge' not in verbs)
-    run('agent: a pull from a peer is offered only where its dry run would write something, and the agent declares no install and no undo', pulled,
-        None if pulled else f'src/main/cli/agent/agent.py has no pull_act(machine, log); the agent declares {verbs}' if said is None
-        else f'offered {said!r}; the agent declares {verbs}', check='agent.offers_only_effective_acts')
-
-    peer = getattr(agent, 'Peer', None)
-    shown = facts.plain(peer(busy.facts(), said[1])) if peer is not None and said is not None else None
-    direct = shown == facts.plain(busy.facts())
-    run("agent: a peer's pull is said as its dry run's outcomes, directly under the peer's name", direct,
-        None if direct else f'the peer is said as {shown!r}, where the dry run says {facts.plain(busy.facts())!r}', check='agent.offers_only_effective_acts')
+    undone = {'install', 'demerge', 'pull'} & set(verbs)
+    run('agent: a session reaches another room as a copy alone, and the agent declares no install, no pull and no undo', 'copy' in verbs and not undone,
+        None if 'copy' in verbs and not undone else f'the agent declares {verbs}', check='agent.offers_only_effective_acts')
 
     with tempfile.TemporaryDirectory() as tmp:
         checkout, projects = Path(tmp) / 'checkout', Path(tmp) / 'projects'
@@ -863,8 +840,7 @@ def check_bytecode(run) -> None:
        on=['src/main/cli/agent', 'src/main/tier.sh', 'src/main/cli/tmp', 'src'])
 def check_screen_and_scratch(run) -> None:
     """The agent status counts what it holds by kind and names only what a reader acts on
-    (issues/1004): sessions by room and provider, a pull's kept units by kind with their size, the
-    units it would write by name - the per-session listing a verb of its own, list-sessions.
+    (issues/1004): sessions by room and provider - the per-session listing a verb of its own, list-sessions.
     A disposable file a script keeps stands directly under tmp/, named for the act the launcher
     dispatched, <command>.<verb>, or the running script where it dispatched none, then with the pid of
     the run that keeps it, through the tier's scratch_file and scratch_dir alone, no directory made
@@ -876,33 +852,20 @@ def check_screen_and_scratch(run) -> None:
     import sys
     import tempfile
     import cache_io
-    import transport
     tmp_spec = importlib.util.spec_from_file_location('tmp_noun', SRC / 'main' / 'cli' / 'tmp' / 'tmp.py')
     spec = importlib.util.spec_from_file_location('agent_status', SRC / 'main' / 'cli' / 'agent' / 'agent.py')
     assert spec is not None and spec.loader is not None
     agent = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(agent)
-    tally, summary = getattr(agent, 'tally', None), getattr(agent, 'summary', None)
+    tally = getattr(agent, 'tally', None)
     verbs = sorted(d.stem for d in (SRC / 'main' / 'cli' / 'agent').glob('*.json') if d.stem != 'agent')
     counted = tally([('local', 'claude', 1_500_000), ('local', 'claude', 500_000), ('home-room', 'claude', 2_000_000)]) if callable(tally) else None
-    with tempfile.TemporaryDirectory() as tmp:
-        bundle = Path(tmp)
-        (bundle / 'p' / 's').mkdir(parents=True)
-        (bundle / 'p' / 's.jsonl').write_text('x' * 10)
-        (bundle / 'p' / 's' / 'f').write_text('x' * 5)
-        log = transport.Log(transport.LIVE, 'would')
-        for address in ('p/s.jsonl', 'p/s/'):
-            log.say('kept', address, {'identical': 'bytes'})
-        log.say('wrote', 'p/t.jsonl', {'new': '9 bytes'})
-        said = summary(log, bundle) if callable(summary) else None
     human = cache_io.human
-    wanted = {log.key('wrote'): {'p/t.jsonl': {'new': '9 bytes'}},
-              log.key('kept'): {'sessions': f'1, {human(10)}', 'workspaces': f'1, {human(5)}'}}
     same = (counted == {'local': {'claude': f'2 session(s), {human(2_000_000)}'}, 'home-room': {'claude': f'1 session(s), {human(2_000_000)}'}}
-            and said == wanted and 'list-sessions' in verbs)
-    run('agent: the status counts sessions by room and provider and a pull\'s kept units by kind, names what a pull would write, and list-sessions lists each session',
-        same, None if same else 'src/main/cli/agent/agent.py has no tally(sized) and summary(log, bundle)' if counted is None or said is None
-        else f'sessions counted as {counted!r}; the pull said as {said!r}; the agent declares {verbs}', check='agent.status_counts_by_kind')
+            and 'list-sessions' in verbs)
+    run('agent: the status counts sessions by room and provider, and list-sessions lists each session',
+        same, None if same else 'src/main/cli/agent/agent.py has no tally(sized)' if counted is None
+        else f'sessions counted as {counted!r}; the agent declares {verbs}', check='agent.status_counts_by_kind')
 
     loose = sorted(f'{path.relative_to(REPO_ROOT)}:{number}' for path in SRC.rglob('*.sh') if path.name != 'tier.sh'
                    for number, line in enumerate(path.read_text().splitlines(), 1) if 'mktemp' in line and not line.lstrip().startswith('#'))
@@ -968,8 +931,8 @@ def check_sweep(run) -> None:
     import latest
     spell = importlib.import_module('spell')
     said = {text: [fault for _spelling, fault in spell.mentions(text)] for text in
-            ('`corpus-yoga reference pull` holds every lineage', 'corpus-yoga reference fetch records them', 'corpus-yoga reference says what differs')}
-    moved = bool(said['`corpus-yoga reference pull` holds every lineage'][0]) and not any(said['corpus-yoga reference fetch records them']) and not any(said['corpus-yoga reference says what differs'])
+            ('`corpus-yoga reference promote` holds every lineage', 'corpus-yoga reference fetch records them', 'corpus-yoga reference says what differs')}
+    moved = bool(said['`corpus-yoga reference promote` holds every lineage'][0]) and not any(said['corpus-yoga reference fetch records them']) and not any(said['corpus-yoga reference says what differs'])
     run("spelling: a word after a declared noun that is another noun's verb is a fault, and prose after a noun is not", moved,
         None if moved else f'the mentions read as {said!r}', check='command.a_moved_verb_is_a_fault')
 
@@ -1026,10 +989,10 @@ def check_sweep(run) -> None:
 
 @check(tier='code', says=('agent.each_room_keeps_its_own_memory',), on=['src/main/cli/agent'])
 def check_rooms_settle_each_with_its_own_memory(run) -> None:
-    """Two rooms that capture and pull each other in turn settle with no conflict, each room's
-    memory its own (issues/1090): a pull writes none of the other room's memory, and a capture
-    stages none, an edit included; a session both rooms continued apart settles too, and once
-    settled the store's live reading offers neither room a capture (issues/1077). The fixtures
+    """Two rooms that capture and copy each other's session settle with no conflict, each room's
+    memory its own (issues/1090): a copy writes none of the other room's memory, and a capture
+    stages none, an edit included; the rooms hold two sessions, each its own to continue, and once
+    captured the store's live reading offers neither room a capture (issues/1077). The fixtures
     are synthetic: two rooms' live stores and their store dirs under a temporary root."""
     import tempfile
     import live
@@ -1040,17 +1003,15 @@ def check_rooms_settle_each_with_its_own_memory(run) -> None:
     session = 'aaaaaaaa-0000-0000-0000-000000000000.jsonl'
     def tree(root: Path) -> dict[str, str]:
         return {p.relative_to(root).as_posix(): p.read_text() for p in sorted(root.rglob('*')) if p.is_file()}
-    def rounds(root: Path) -> tuple[int, int]:
-        """Captures and pulls in turn until neither room's files change: (rounds, conflicts)."""
+    def captured(root: Path) -> int:
+        """Each room captured into its store dir, twice, the second changing nothing: the conflicts, or one where it did."""
         conflicts = 0
-        for number in range(1, 9):
-            before = tree(root)
-            for here, there in (('a', 'b'), ('b', 'a')):
-                harness.capture_all(root / here / 'live', root / 'store' / here, root / 'store' / here)
-                conflicts += harness.pull_all(root / 'store' / here, root / there / 'live', True).conflicts
-            if tree(root) == before:
-                return number, conflicts
-        return 0, conflicts
+        for room in ('a', 'b'):
+            conflicts += harness.capture_all(root / room / 'live', root / 'store' / room, root / 'store' / room).conflicts
+        before = tree(root)
+        for room in ('a', 'b'):
+            conflicts += harness.capture_all(root / room / 'live', root / 'store' / room, root / 'store' / room).conflicts
+        return conflicts + (tree(root) != before)
     def offered(root: Path) -> dict[str, list]:
         """What the store's live reading of each room offers to capture: (session, state) pairs."""
         return {room: [(r.name, r.state) for r in live.sessions('claude', harness, root / room / 'live',
@@ -1067,29 +1028,28 @@ def check_rooms_settle_each_with_its_own_memory(run) -> None:
             memory.mkdir(parents=True)
             (memory / 'x.md').write_text(f'the fact, as {room} holds it\n')
         (root / 'a' / 'live' / project / session).write_text('{"n": 1}\n')
-        settled, conflicts = rounds(root)
+        conflicts = captured(root)
+        copied = getattr(harness, 'copy', lambda *_: None)(root / 'store' / 'a' / project / session, 'a', root / 'b' / 'live', session.removesuffix('.jsonl').replace('a', 'b'))
+        conflicts += captured(root)
         held = memories(root)
-        kept = settled and conflicts == 0 and held == {room: {'live': {'x.md': f'the fact, as {room} holds it\n'}, 'store': {}} for room in ('a', 'b')}
-        run("agent: two rooms that capture and pull each other settle with no conflict, each room's memory its own and none in the store",
-            kept, None if kept else f'settled after {settled} round(s) with {conflicts} conflict(s), holding {held}', check='agent.each_room_keeps_its_own_memory')
-        pulled = offered(root)
-        quiet = settled and pulled == {'a': [], 'b': []}
-        run("agent: once two rooms settle, the store's live reading offers no capture of a session one room holds as pulled from the other",
-            quiet, None if quiet else f'settled after {settled} round(s); the live reading offers {pulled}', check='agent.each_room_keeps_its_own_memory')
+        kept = copied is not None and conflicts == 0 and held == {room: {'live': {'x.md': f'the fact, as {room} holds it\n'}, 'store': {}} for room in ('a', 'b')}
+        run("agent: two rooms, one continuing a copy of the other's session, settle with no conflict, each room's memory its own and none in the store",
+            kept, None if kept else f'{conflicts} conflict(s), the copy at {copied}, holding {held}', check='agent.each_room_keeps_its_own_memory')
         (root / 'a' / 'live' / project / 'memory' / 'x.md').write_text('the fact, as a has rewritten it\n')
         for room in ('a', 'b'):
-            with (root / room / 'live' / project / session).open('a') as fh:
-                fh.write(f'{{"{room}": 2}}\n')
-        settled, conflicts = rounds(root)
+            for log in (root / room / 'live' / project).glob('*.jsonl'):
+                with log.open('a') as fh:
+                    fh.write(f'{{"{room}": 2}}\n')
+        conflicts = captured(root)
         held = memories(root)
-        edited = (settled and conflicts == 0 and held == {'a': {'live': {'x.md': 'the fact, as a has rewritten it\n'}, 'store': {}},
-                                                          'b': {'live': {'x.md': 'the fact, as b holds it\n'}, 'store': {}}})
+        edited = (conflicts == 0 and held == {'a': {'live': {'x.md': 'the fact, as a has rewritten it\n'}, 'store': {}},
+                                              'b': {'live': {'x.md': 'the fact, as b holds it\n'}, 'store': {}}})
         run("agent: a fact one room edits stays that room's, reaching no store and no other room, with no conflict",
-            edited, None if edited else f'settled after {settled} round(s) with {conflicts} conflict(s), holding {held}', check='agent.each_room_keeps_its_own_memory')
-        apart = offered(root)
-        quiet = settled and apart == {'a': [], 'b': []}
-        run("agent: once two rooms settle a session they continued apart, the store's live reading offers neither a capture",
-            quiet, None if quiet else f'settled after {settled} round(s); the live reading offers {apart}', check='agent.each_room_keeps_its_own_memory')
+            edited, None if edited else f'{conflicts} conflict(s), holding {held}', check='agent.each_room_keeps_its_own_memory')
+        apart, sessions = offered(root), sorted(p.relative_to(root / 'store').as_posix() for p in (root / 'store').glob('*/*/*.jsonl'))
+        quiet = apart == {'a': [], 'b': []} and len(sessions) == 2 and len({Path(name).name for name in sessions}) == 2
+        run("agent: once each room has continued its own, the store holds two sessions and its live reading offers neither room a capture",
+            quiet, None if quiet else f'the store holds {sessions}; the live reading offers {apart}', check='agent.each_room_keeps_its_own_memory')
 
 
 @check(tier='code', says=('site.an_unprojected_corpus_page_is_a_fact', 'report.an_effect_line_names_a_declared_act'),
@@ -1334,61 +1294,117 @@ def check_agent_memory_disposed(run) -> None:
             f'memory stands at {left}; sessions at {sessions}', check='migration.agent_memory_is_disposed')
 
 
-@check(tier='code', says=('agent.a_session_continued_apart_is_each_rooms_own',), on=['src/main/cli/agent'])
-def check_session_continued_apart(run) -> None:
-    """A session two rooms continued apart is kept by each as its own (issues/1071): a capture
-    reads a live session the store holds identical under another room's name as that room's,
-    kept and not staged, and stages no memory (issues/1090); a pull leaves a room's live session
-    that diverged from the peer's as it stands, says the divergence as a fact, and writes no
-    memory; and the store's live reading says such a session as that room's,
-    as the capture reads it, offering no capture. The fixtures are synthetic: a store of two rooms and a live
-    store under temporary roots."""
+@check(tier='code', says=('agent.a_session_continued_apart_is_each_rooms_own', 'agent.a_session_moves_as_a_copy_of_its_own', 'agent.a_spent_copy_is_offered_for_removal'),
+       on=['src/main/cli/agent', 'src/main/live.py', 'src/main/agent'])
+def check_session_moves_as_a_copy(run) -> None:
+    """A session reaches another room as a session of that room's own (issues/1373): a copy writes it
+    under a new id, each record's sessionId that id, its workspace beside it with the source's room,
+    id, length and digest, and leaves the source's bytes; its projection begins where it leaves the
+    source, which its rendering names. A live session whose every turn another room's held copy has
+    is that room's: no capture stages it, and the live reading offers none, whatever records without
+    a turn opening it added (issues/1071). Of the sessions two rooms hold under one id, a copy with no
+    turn of its own is offered for removal with the copy that keeps its turns, and removed with its
+    workspace; two that part are each kept, as is one whose workspace holds a file the other lacks.
+    Over planted stores under temporary roots."""
+    import hashlib
+    import importlib.util
     import tempfile
+    import live
     import transport
     harness = transport.adapter('claude')
     assert harness is not None, 'transport serves no claude adapter'
-    name, project = 'aaaaaaaa-0000-0000-0000-000000000000.jsonl', '-'.join(('', 'Users', 'someone', 'dev', 'project'))   # a project key, as the harness finds them
-    shared, ours, theirs = '{"n": 1}\n', '{"n": 1}\n{"here": 2}\n', '{"n": 1}\n{"there": 2}\n'
-    def planted(root: Path, room: str, text: str, memory: str | None = None) -> Path:
-        at = root / room / project
-        at.mkdir(parents=True, exist_ok=True)
-        (at / name).write_text(text)
-        if memory is not None:
-            (at / 'memory').mkdir(exist_ok=True)
-            (at / 'memory' / 'fact.md').write_text(memory)
-        return root / room
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        store, outbox = root / 'store', root / 'outbox'
-        held, peer = planted(store, 'here', ours), planted(store, 'there', theirs)
-        live = planted(root / 'live', 'projects', theirs, 'a fact of this room\n')      # the peer's copy, pulled into this room
-        log = harness.capture_all(live, outbox, held)
-        staged = sorted(p.relative_to(outbox).as_posix() for p in outbox.rglob('*') if p.is_file()) if outbox.is_dir() else []
-        captured = (log.conflicts == 0 and staged == []
-                    and f'{project}/{name}' in log.by.get(log.key('kept'), {}))
-    run("agent: a capture reads a live session the store holds under another room's name as that room's - kept, not staged - and stages no memory",
-        captured, None if captured else f'the capture said {log.facts()!r} and staged {staged}', check='agent.a_session_continued_apart_is_each_rooms_own')
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        bundle = planted(root / 'store', 'there', theirs, 'a fact of the peer\n')
-        live = planted(root / 'live', 'projects', ours)
-        log = harness.pull_all(bundle, live, True)
-        kept = log.by.get(log.key('kept'), {}).get(f'{project}/{name}')
-        pulled = (log.conflicts == 0 and (live / project / name).read_text() == ours and isinstance(kept, dict) and any('diverged' in key for key in kept)
-                  and not (live / project / 'memory').exists())
-    run("agent: a pull leaves a live session that diverged from the peer's as it stands, says the divergence as a fact, and writes no memory",
-        pulled, None if pulled else f'the pull said {log.facts()!r}', check='agent.a_session_continued_apart_is_each_rooms_own')
-    import live
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
+    project = '-'.join(('', 'Users', 'someone', 'dev', 'project'))   # a project key, as the harness finds them
+    ids = {name: f'{letter * 8}-0000-4000-8000-000000000000' for name, letter in
+           (('source', 'a'), ('copy', 'b'), ('spent', 'c'), ('parted', 'd'), ('laden', 'e'))}
+
+    def log(session: str, *turns: str, closing: str = '') -> str:
+        """A session's log: a turn a word, then a record with no turn where `closing` names one."""
+        return ''.join(json.dumps({'type': 'user', 'uuid': f'{turn}-uuid', 'sessionId': session, 'timestamp': f'2026-12-01T00:00:0{at}Z',
+                                   'message': {'content': turn}}) + '\n' for at, turn in enumerate(turns)) + (
+            json.dumps({'type': closing, 'sessionId': session}) + '\n' if closing else '')
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
         store = root / 'store'
-        held, _peer = planted(store, 'here', ours), planted(store, 'there', theirs)
-        mount = planted(root / 'live', 'projects', theirs)                              # the peer's copy, pulled into this room
-        rows = live.sessions('claude', harness, mount, {'staged': root / 'stage' / 'here', 'held': held})
-        said = [(r.state, r.facts()) for r in rows]
-        level = len(rows) == 1 and rows[0].state == "there's" and rows[0].facts()['act'] is None
-    run("agent: the store's live reading says a live session the store holds under another room's name as that room's, and offers no capture of it",
-        level, None if level else f'the live reading said {said!r}', check='agent.a_session_continued_apart_is_each_rooms_own')
+
+        def plant(room: str, name: str, text: str, workspace: str | None = None) -> Path:
+            at = store / room / project / f'{ids[name]}.jsonl'
+            at.parent.mkdir(parents=True, exist_ok=True)
+            at.write_text(text)
+            if workspace is not None:
+                (at.with_suffix('') / 'tool-results').mkdir(parents=True)
+                (at.with_suffix('') / 'tool-results' / f'{workspace}.txt').write_text(workspace)
+            return at
+        source = plant('there', 'source', log(ids['source'], 'one', 'two'), 'answer')
+        whole = source.read_bytes()
+        plant('here', 'spent', log(ids['spent'], 'one', closing='cost-state'), 'answer')
+        plant('there', 'spent', log(ids['spent'], 'one', 'two'), 'answer')
+        for room, own in (('here', 'ours'), ('there', 'theirs')):
+            plant(room, 'parted', log(ids['parted'], 'one', own))
+        plant('here', 'laden', log(ids['laden'], 'one'), 'only here')
+        plant('there', 'laden', log(ids['laden'], 'one', 'two'))
+        projects = root / 'live'
+        pulled = projects / project / f'{ids["spent"]}.jsonl'
+        pulled.parent.mkdir(parents=True)
+        pulled.write_text(log(ids['spent'], 'one', closing='mode'))
+        staged = harness.capture_all(projects, root / 'outbox', store / 'elsewhere')
+        rows = live.sessions('claude', harness, projects, {'staged': root / 'stage' / 'elsewhere', 'held': store / 'elsewhere'})
+        apart = (not list((root / 'outbox').rglob('*.jsonl')), [row.facts()['act'] for row in rows])
+        run("agent: a live session whose every turn another room's held copy has is that room's - no capture stages it, and none is offered",
+            apart == (True, [None]), None if apart == (True, [None]) else f'the capture said {staged.facts()!r}; the live reading offers {apart[1]!r}',
+            check='agent.a_session_continued_apart_is_each_rooms_own')
+        try:
+            placed = harness.copy(source, 'there', projects, ids['copy'])
+            found['placed'] = placed.relative_to(projects).as_posix()
+            found['ids'] = sorted({json.loads(line)['sessionId'] for line in placed.read_text().splitlines()})
+            found['workspace'] = sorted(p.relative_to(placed.with_suffix('')).as_posix() for p in placed.with_suffix('').rglob('*') if p.is_file())
+            recorded = json.loads((placed.with_suffix('') / 'copied-from.json').read_text())
+            found['recorded'] = recorded
+            found['source left'] = source.read_bytes() == whole
+            projection = importlib.util.spec_from_file_location('claude_projection', SRC / 'main' / 'agent' / 'claude' / 'project_conversation.py')
+            assert projection is not None and projection.loader is not None
+            projecting = importlib.util.module_from_spec(projection)
+            projection.loader.exec_module(projecting)
+            records = [json.loads(line) for line in (placed.read_text() + log(ids['copy'], 'three')).splitlines()]
+            conversation = projecting.project_session(records, ids['copy'], project, recorded['records'])
+            found['turns'] = [message['content'] for message in conversation['messages']]
+            rendering = importlib.util.spec_from_file_location('session_render', SRC / 'main' / 'agent' / 'render.py')
+            assert rendering is not None and rendering.loader is not None
+            rendered = importlib.util.module_from_spec(rendering)
+            rendering.loader.exec_module(rendered)
+            found['named'] = f"- Copied from there's session `{ids['source']}`" in rendered.render_session(conversation, recorded)
+        except (AttributeError, TypeError, ImportError) as absent:
+            found['raised'] = f'{type(absent).__name__}: {absent}'
+        kept = transport.store
+        setattr(transport, 'store', lambda provider: store)
+        try:
+            spent = [(one.path.relative_to(store).as_posix(), one.keeper.relative_to(store).as_posix()) for one in harness.spent(store)]
+            spec = importlib.util.spec_from_file_location('agent_status', SRC / 'main' / 'cli' / 'agent' / 'agent.py')
+            assert spec is not None and spec.loader is not None
+            agent = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(agent)
+            import facts
+            offered = list(facts.now_of(agent.spent_copies()).get('MAY', {}))
+            import contextlib
+            import io
+            with contextlib.redirect_stdout(io.StringIO()):
+                agent.clean()
+            left = sorted(p.relative_to(store).as_posix() for p in (store / 'here').rglob('*') if p.is_file())
+            removal: object = (spent, offered, left)
+        except (AttributeError, TypeError, ImportError) as absent:
+            removal = f'{type(absent).__name__}: {absent}'
+        finally:
+            setattr(transport, 'store', kept)
+    want = {'placed': f'{project}/{ids["copy"]}.jsonl', 'ids': [ids['copy']], 'workspace': ['copied-from.json', '/'.join(('tool-results', 'answer.txt'))],
+            'recorded': {'room': 'there', 'session': ids['source'], 'bytes': len(whole), 'sha256': hashlib.sha256(whole).hexdigest(), 'records': 2},
+            'source left': True, 'turns': ['three'], 'named': True}
+    run("agent: a peer's session is copied as a session of its own, its source recorded and left, and read from where it leaves it", found == want,
+        None if found == want else f'found {found!r}, where {want!r}', check='agent.a_session_moves_as_a_copy_of_its_own')
+    here = f'here/{project}'
+    want_removal = ([(f'{here}/{ids["spent"]}.jsonl', f'there/{project}/{ids["spent"]}.jsonl')], ['corpus-yoga agent clean'],
+                    sorted([f'{here}/{ids["parted"]}.jsonl', f'{here}/{ids["laden"]}.jsonl', f'{here}/{ids["laden"]}/tool-results/only here.txt']))
+    run('agent: a held copy with no turn of its own is offered for removal and removed, and two copies that part are kept', removal == want_removal,
+        None if removal == want_removal else f'found {removal!r}, where {want_removal!r}', check='agent.a_spent_copy_is_offered_for_removal')
 
 
 @check(tier='code', says=('migration.roots_named_for_what_they_hold',), on=['rsc/migration'])

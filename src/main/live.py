@@ -33,7 +33,7 @@ class Ahead:
     provider: str
     kind: str                 # what its selection's declaration calls it
     name: str                 # a session's id
-    state: str                # new, grown, level, behind or diverged; or <room>'s, a session another room's store dir holds identical or ahead
+    state: str                # new, grown, level, behind or diverged; or <room>'s, a session another room's store dir holds with every turn of it
     live: str                 # the live side, in words
     copy: str                 # the copy's side, in words; empty where neither tier holds one
     tier: str = 'staged'      # which tier's copy it was read against: staged, or held
@@ -129,7 +129,7 @@ def sessions(name: str, adapter: Any, mount: Path, roots: dict[str, Path]) -> li
         live_logs = _logs(s.path, pattern)
         copy_logs = _logs(copy.path, pattern) if copy is not None else None
         state = STATE[corpus.derive(live_logs, copy_logs, leq)]
-        peer = transport.held_by_peer(roots['held'], s.path.name, live_logs[s.path.name]) if s.path.is_file() and state in ('new', 'grown', 'diverged') else None
+        peer = transport.turns_held_elsewhere(roots['held'], s.path.name, live_logs[s.path.name]) if s.path.is_file() and state in ('new', 'grown', 'diverged') else None
         if peer is not None:
             rows.append(Ahead(name, kind, s.id[:8], f"{peer[0]}'s", corpus.human(s.size), corpus.human(peer[1].stat().st_size), 'held'))
             continue
@@ -147,8 +147,8 @@ def sessions(name: str, adapter: Any, mount: Path, roots: dict[str, Path]) -> li
 def ahead() -> tuple[list[Ahead], list[str]]:
     """The live stores against the two tiers, as rows: every session of each live store this
     room mounts, related to the fuller of the staged and the held copy by the measure the
-    pipeline declares for its kind - a session another room's store dir holds identical or
-    ahead is that room's, as the capture reads it - and the mounts that are absent, by path."""
+    pipeline declares for its kind - a session another room's store dir holds with every turn
+    of it is that room's, as the capture reads it - and the mounts that are absent, by path."""
     room = registry.machine()
     rows: list[Ahead] = []
     absent: list[str] = []
