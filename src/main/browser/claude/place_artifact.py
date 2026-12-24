@@ -40,7 +40,7 @@ import facts
 import folder
 import library
 import tier
-from publish import publishers, sessions_root
+from publish import page_addresses, publishers, sessions_root
 import revision
 from revision import minters
 
@@ -57,13 +57,6 @@ def library_of(unit: str) -> Path:
 
 def doc_addresses(version: Path) -> set[str]:
     return {version.parent.name}
-
-
-def page_addresses(version: Path) -> set[str]:
-    """A page version's addresses: its uuid, and the slug of its viewerPath."""
-    viewer = json.loads((version / 'openResponse.json').read_text()).get('viewerPath')
-    slug = viewer.rsplit('/', 1)[-1] if isinstance(viewer, str) and viewer.startswith('/artifact/') else ''
-    return {version.parent.name} | ({slug} if slug else set())
 
 
 def doc_contents(version: Path) -> dict[str, Path]:
