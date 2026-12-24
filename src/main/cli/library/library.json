@@ -24,6 +24,7 @@
     "{n} revision(s) refused - claude.ai's answer to each stands in {folder}",
     "{n} upload(s) refused - claude.ai's answer to each stands in {folder}",
     "{n} upload(s) the record gives no route to - {names}",
+    "{n} upload(s) not held, a preview of each standing under its name - {names}",
     "{missing} of {uploads} upload(s) missing",
     "{one} - {other}",
     "{one}; {other}",

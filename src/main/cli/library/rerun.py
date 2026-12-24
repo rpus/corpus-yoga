@@ -108,10 +108,11 @@ def prefixed_names(conversation: dict, name: str) -> set[str]:
 def uploads(conversation: dict, held: Path, into: Path) -> None:
     """Stage what the chat's sandbox held at its uploads directory into `into`: each upload held
     under `held`, by each name the sandbox gave it, and each attachment whose text the record
-    holds, by its own name."""
+    holds, by its own name. A preview is no file the sandbox held."""
     import shutil
+    from library import PREVIEW
     for path in sorted(held.iterdir()) if held.is_dir() else []:
-        if path.is_file():
+        if path.is_file() and not path.stem.endswith(PREVIEW):
             for name in {upload_name(path.name)} | prefixed_names(conversation, path.name):
                 shutil.copyfile(path, into / name)
     for message in conversation.get('chat_messages') or []:
