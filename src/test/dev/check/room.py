@@ -901,6 +901,60 @@ def check_provider_registry(run) -> None:
         + ' - declare it in rsc/provider/providers.csv, or the name is not a provider', check='provider.names_declared')
 
 
+@check(tier='code', says=('provider.an_unbound_room_signs_no_commit', 'forge.an_unbound_room_posts_nothing'),
+       on=['src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py', 'src/main/cli/forge', 'rsc/provider'])
+def check_unbound_room_signs_nothing(run) -> None:
+    """A Signature names a machine the room binds (issues/1361). In a scratch repository with no
+    machine-name.txt, a commit is refused by the prepare-commit-msg hook, naming the remedy, and no
+    commit is made; and each forge verb that posts - raise and merge - ends NOT DONE with the same
+    remedy before anything is posted, a stub gh recording each call that reaches it: raise none, merge
+    the read of its PR alone."""
+    import shutil
+    import sys
+    import tempfile
+    remedy = 'machine-name.txt binds no machine'
+    with tempfile.TemporaryDirectory() as scratch:
+        room = Path(scratch).resolve() / 'room'
+        room.mkdir()
+        shutil.copytree(SRC, room / 'src', ignore=shutil.ignore_patterns('__pycache__'))
+        for name in ('rsc', '.github'):
+            (room / name).symlink_to(REPO_ROOT / name)
+        for name in ('pyrightconfig.json', 'corpus-yoga'):
+            shutil.copy2(REPO_ROOT / name, room / name)
+        stub, called = Path(scratch).resolve() / 'stub', Path(scratch).resolve() / 'called'
+        stub.mkdir()
+        (stub / 'gh').write_text(f'#!/bin/bash\necho "$1 $2" >> {called}\n[[ "$1 $2" == "pr view" ]] && printf "OPEN\\tmain\\tissue-7-x\\n" && exit 0\nexit 1\n')
+        (stub / 'gh').chmod(0o755)
+        environment = planted_environment(CORPUS_YOGA_ROOT=str(room), CORPUS_YOGA_VENV=sys.prefix, CLAUDE_CODE_SESSION_ID='abcdef12-0000-4000-8000-000000000000',
+                                          PATH=f'{stub}:{os.environ["PATH"]}')
+        for name in ('CORPUS_YOGA_IMPORT_ROOTS', 'PYTHONPATH', 'CORPUS_YOGA_NO_SEND', 'CORPUS_YOGA_DEV_GATE', 'CORPUS_YOGA_EFFECT', 'CORPUS_YOGA_ACT'):
+            environment.pop(name, None)
+        subprocess.run(['git', 'init', '-q', str(room)], check=True, env=environment)
+        hook = room / '.git' / 'hooks' / 'prepare-commit-msg'
+        hook.parent.mkdir(exist_ok=True)
+        shutil.copy(REPO_ROOT / 'rsc' / 'test' / 'prepare-commit-msg-hook.sh', hook)
+        hook.chmod(0o755)
+        made = subprocess.run(['git', '-C', str(room), 'commit', '-q', '--allow-empty', '-m', 'a commit'], capture_output=True, text=True, env=environment, timeout=60)
+        stands = subprocess.run(['git', '-C', str(room), 'log', '-1', '--format=%B'], capture_output=True, text=True, env=environment).stdout.strip()
+        body = room / 'body.md'
+        body.write_text('## currently\n\n### as is\n\n- a thing stands.\n\n## but, in future\n\n- a thing should hold.\n')
+        ended = {}
+        for verb, script, words in (('raise', 'src/main/cli/forge/raise.py', ['issue', '--title', 'a thing should hold', '--body', str(body)]),
+                                    ('merge', 'src/main/cli/forge/forge.sh', ['merge', '7'])):
+            command = [str(room / 'src/run_python_script.sh'), str(room / script), *words] if script.endswith('.py') else ['bash', str(room / script), *words]
+            done = subprocess.run(command, capture_output=True, text=True, cwd=room, timeout=60,
+                                  env={**environment, tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')})
+            ended[verb] = (done.returncode, next((line.strip() for line in (done.stdout + done.stderr).splitlines() if 'NOT DONE' in line), ''))
+        reached = called.read_text().splitlines() if called.is_file() else []
+    refused = made.returncode != 0 and not stands and remedy in made.stderr
+    run('provider: a commit in a room that binds no machine is refused, the hook naming how to bind one', refused,
+        None if refused else f'the commit {"reads " + repr(stands) if stands else "was refused saying " + repr(made.stderr.strip()[-200:])}',
+        check='provider.an_unbound_room_signs_no_commit')
+    silent = all(code == 1 and remedy in said for code, said in ended.values()) and set(reached) <= {'pr view'}
+    run('forge: a verb that posts refuses in a room that binds no machine, before anything is posted', silent,
+        None if silent else f'the verbs ended {ended!r}; {len(reached)} call(s) reached the forge: {reached[:3]}', check='forge.an_unbound_room_posts_nothing')
+
+
 @check(tier='code', says=('provider.commit_carries_its_session', 'provider.underivable_signature_refuses_the_commit',
                            'provider.commit_without_a_session_carries_the_machine', 'provider.stampless_tree_refuses_naming_the_rebase',
                            'provider.stamp_without_its_mode_stamps'),
@@ -1198,6 +1252,9 @@ def check_forge_aim(run) -> None:
         @staticmethod
         def machine() -> str:
             return 'a-room'
+        @staticmethod
+        def unsigned() -> None:
+            return None
     stood = Path.cwd()
     with tempfile.TemporaryDirectory() as tmp:
         for name, stub in (('send', StubForge), ('provider', StubTriad), ('RECORD', Path(tmp) / 'record')):

@@ -24,6 +24,8 @@ source "$REPO_DIR/src/main/send.sh"
 source "$REPO_DIR/src/main/enact.sh"
 # shellcheck source=src/main/cli/parse_argv.sh
 source "$REPO_DIR/src/main/cli/parse_argv.sh"
+# shellcheck source=src/main/provider.sh
+source "$REPO_DIR/src/main/provider.sh"   # provider_unsigned - why this room may post nothing (issues/1361)
 # shellcheck source=src/main/report.sh
 source "$REPO_DIR/src/main/report.sh"   # effect - what an act reports after its lines (issues/876)
 
@@ -806,6 +808,9 @@ merge_chain() {
   opening refuses
   export CORPUS_YOGA_NARRATION_DEPTH=$(( record_depth + 1 ))
   pr_open merge "$pr" || return 1
+  local unsigned
+  unsigned="$(provider_unsigned "$REPO_DIR")"     || { effect "$(act forge merge): NOT DONE - $(phrase "the machine binding could not be read")"; return 1; }
+  [[ -z "$unsigned" ]]     || { effect "$(act forge merge): NOT DONE - $unsigned"; return 1; }
   base="$PR_BASE" head="$PR_HEAD"
   body="$(cd "$REPO_DIR" && send quote pr "$pr" --json body --jq .body)"     || { effect "$(act forge merge): NOT DONE - $(phrase "the body read failed")"; return 1; }
   # The aimed set is read in the aim's one grammar (src/main/cli/forge/aim.py, issues/884): one

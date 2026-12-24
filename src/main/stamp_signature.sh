@@ -7,7 +7,8 @@
 #   Signature: <machine>                           (no declared session in the environment)
 #
 # machine  — this machine's binding (machine-name.txt, its self-name), read at
-#            commit time. The concrete axis, not the "room" metonym. Always knowable.
+#            commit time. The concrete axis, not the "room" metonym. A checkout that
+#            binds none signs nothing: its commit is refused (issues/1361).
 # provider — the AI provider that drafted it, a row of the provider registry
 #            (rsc/provider/providers.csv) - the outer corpus identity coordinate, so a
 #            signature reads like a corpus path.
@@ -67,6 +68,8 @@ export CORPUS_YOGA_ROOT="$repo"
 # shellcheck source=src/main/provider.sh
 source "$repo/src/main/provider.sh" || refuse "src/main/provider.sh could not be read"
 triad="$(provider_signature "$repo")" || refuse "the Signature could not be derived - the line above says why"
+unsigned="$(provider_unsigned "$repo")" || refuse "the machine binding could not be read - the line above says why"
+[[ -z "$unsigned" ]] || refuse "$unsigned"
 signature="Signature: $triad"
 # The registry's rows, rendered one per line with the fields separated by the ASCII unit
 # separator, so this hook parses no csv: the bot co-author patterns to strip.
