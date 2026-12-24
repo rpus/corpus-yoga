@@ -403,10 +403,16 @@ eighth principle or a smell.
   "this machine" dereferences differently per room.
 - Every time-word derives from a dereference performed this turn or is not
   written.
-- An anchor to the forge is written as its path segment, issues/N or
-  pull/N, never as a hash: a hash is YAML's comment, a URL's fragment and a
-  shell's, and names no sequence. The one exception is the closing reference
-  the forge writes for GitHub's parser (`anchor.names_its_sequence` holds it).
+- An anchor to the forge is written in the form its reader follows. In a
+  committed file or a commit message it is the path segment, issues/N or
+  pull/N, never a hash: a hash is YAML's comment, a URL's fragment and a
+  shell's, and names no sequence (`anchor.names_its_sequence` holds the
+  files). In prose an author writes for the forge - an issue's or a PR's body,
+  a comment, a ledger note - it is `issue #N` or `pull #N`: GitHub links it,
+  and the word names the sequence. What the forge generates for GitHub's
+  parser keeps the grammar the parser reads, and that an author's anchor
+  closes nothing is held by the merge's read-back of the closing references
+  (issues/884).
 - Verify world state before asserting: re-check cheap external facts (git,
   files, push state) rather than restating transcript memory; an anchored
   claim needs no re-check - the anchor is the scoping.

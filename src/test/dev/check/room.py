@@ -1090,6 +1090,8 @@ def check_forge_aim(run) -> None:
     body_held = (not refuses(lambda: should.check_body(clean))
                  and refuses(lambda: should.check_body(clean.replace('a fact.', 'a fact, blocked by #3.')))  # GitHub's grammar, hashed
                  and refuses(lambda: should.check_body(clean.replace('a should;', 'a should, part of #740;')))  # GitHub's grammar, hashed
+                 and refuses(lambda: should.check_body(clean.replace('a fact.', 'a fact, blocked by issue #3.')))  # GitHub's grammar, hashed
+                 and not refuses(lambda: should.check_body(clean.replace('a fact.', 'a fact of issue #3, as pull #4 left it.')))  # GitHub's grammar, hashed
                  and refuses(lambda: should.check_body(clean.replace('## currently', '## currently\n\n### as at\n\nmain @ abc')))
                  and refuses(lambda: should.check_body('## but, in future\n\n- a should.\n\n## currently\n\n### as is\n')))
     run('forge: an issue\'s body is the template\'s sections, and narrates no relation', body_held,

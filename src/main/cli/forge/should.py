@@ -15,7 +15,7 @@ from forge import aim  # bare(), the one stripping of mentions
 SECTIONS = ('## currently', '### as is', '## but, in future')
 WRITTEN = ('Signature:', '### as at')
 _SHOULD = re.compile(r'\bshould\b')
-_NARRATED = re.compile(r'\b(blocked by|blocks|part of|supersedes|closes) (?:#|issues/|pull/)\d+|\bsub-?issues?\b', re.I)
+_NARRATED = re.compile(r'\b(blocked by|blocks|part of|supersedes|closes) (?:(?:issue |pull )?#|issues/|pull/)\d+|\bsub-?issues?\b', re.I)
 
 
 def check_title(title: str) -> None:
