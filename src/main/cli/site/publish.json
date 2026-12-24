@@ -1,5 +1,5 @@
 {
-  "help": "make rpus.co serve the publish tree - pull the ext/mnt/site clone level with rpus.co, copy data/output/site/ into it - a union, adding and overwriting files and never deleting one - commit there, push - a pull then a push; what it would land is corpus-yoga site's status",
+  "help": "make rpus.co serve the publish tree - bring the ext/mnt/site clone level with rpus.co, copy data/output/site/ into it - a union, adding and overwriting files and never deleting one - commit there, and push to the clone's origin, the repository rpus.co serves; what it would land, and that repository, are corpus-yoga site's status",
   "would": "would change",
   "modality": "MAY",
   "args": [],

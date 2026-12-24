@@ -18,6 +18,9 @@ agent.py's census uses); '' where the session never received one. created /
 last_activity are the min/max record timestamps — the whole session's span,
 not the projected turns' (a session that ends in tool work still ends then).
 
+A session copied from another room's (issues/1373) projects from where it leaves its source: the
+records its copied-from.json counts are the source's talk, and render.py names it.
+
 Usage:
     src/run_python_script.sh src/main/agent/claude/project_conversation.py \
         <session-dir>    # reads <session-dir>/session.json, writes conversation.json beside it
@@ -40,12 +43,14 @@ def turn_text(message):
     return '\n\n'.join(p for p in (s.strip() for s in parts) if p)
 
 
-def project_session(records, session_id, project):
-    """One session's records -> the sessionConversation dict."""
-    title = ''
+def project_session(records, session_id, project, copied=0):
+    """One session's records -> the sessionConversation dict, the first `copied` of them another
+    session's: they give a title where no later record does, and nothing else."""
+    title = next((r['aiTitle'] for r in reversed(records[:copied]) if r.get('type') == 'ai-title' and r.get('aiTitle')), '')
     messages = []
-    times = sorted(r['timestamp'] for r in records if r.get('timestamp'))
-    for r in records:
+    own = records[copied:]
+    times = sorted(r['timestamp'] for r in own if r.get('timestamp')) or sorted(r['timestamp'] for r in records if r.get('timestamp'))[-1:]
+    for r in own:
         kind = r.get('type')
         if kind == 'ai-title':
             title = r.get('aiTitle', '') or title
@@ -79,7 +84,9 @@ def main() -> int:
         return 1
     session_dir = Path(sys.argv[1]).resolve()
     records = json.loads((session_dir / 'session.json').read_text())
-    conv = project_session(records, session_dir.name, session_dir.parent.name)
+    source = session_dir / 'copied-from.json'
+    copied = json.loads(source.read_text())['records'] if source.is_file() else 0
+    conv = project_session(records, session_dir.name, session_dir.parent.name, copied)
     out = session_dir / 'conversation.json'
     write_if_changed(str(out), lambda dst: json.dump(conv, dst, indent=1, ensure_ascii=False))
     print(f'  conversation.json: {len(conv["messages"])} turn(s)'

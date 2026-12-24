@@ -1,0 +1,12 @@
+{
+  "help": "remove each held session of the store whose every turn another room's copy of it holds, that copy holding more, with its workspace - each said first with its size, its digest and the copy that keeps its turns; a session two rooms each continued is never one",
+  "would": "would remove",
+  "modality": "MAY",
+  "args": [],
+  "r": [
+    "data/input/claude/code/machine-transport"
+  ],
+  "consumes": [
+    "data/input/claude/code/machine-transport"
+  ]
+}
