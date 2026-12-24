@@ -265,9 +265,11 @@ only sharpens the frontier.
 
 Machines now hold part of this step: `identical`/`snake_cased` edges are re-verified
 structurally and falsified ones FAIL every `corpus-yoga metamodel` / pipeline run, as do
-always-null claims the corpus has outgrown (`rsc/metamodel/join_kinds.csv` states
-each kind's claim class and who re-verifies it). What stays yours is what no scan can
-do: recognizing cross-NAME counterparts, judging relationships, and the coupling
+always-null claims the corpus has outgrown, and one-sided claims about a field the bulk export
+and the API capture of one chat both hold at one place (`rsc/metamodel/join_kinds.csv` states
+each kind's claim class and who re-verifies it). The dev gate refuses a one-sided row whose field
+another family declares under the same definition name. What stays yours is what no scan can
+do: recognizing a counterpart under another FIELD name, judging relationships, and the coupling
 foresight of step 3 below.
 
 Whose duty (the maintainer's ruling, 2026-08-24): the assistant performs this

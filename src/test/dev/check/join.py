@@ -179,3 +179,78 @@ def check_metamodel_identity(run) -> None:
         '; '.join(f'row {line} ({kind}): {cells}' for line, kind, cells in violations)
         + ' — re-judge the relationship kind (rsc/metamodel/join_kinds.csv) '
           'or restore the identity in the schemas', check='metamodel.identity_holds')
+
+
+def _one_sided_faults(rows: list[dict[str, str]]) -> list[str]:
+    """Each existence row the schemas contradict: one that fills two families' cells, and one whose
+    field another family of the join declares under the same definition name, or that name with or
+    without the Api prefix (issues/1362)."""
+    existence = {kind for kind, claim in curation.kinds().items() if claim == 'existence'}
+    families = {column: f'rsc/schema/{family}' if family else 'rsc/reference/mcp' for column, family in curation.COLUMN_FAMILY.items()}
+    latest = {column: json.loads(path.read_text()) if (path := curation.latest_file(REPO_ROOT / family)) else {} for column, family in families.items()}
+    faults = []
+    for line, row in enumerate(rows, 2):
+        if row['relationship'] not in existence:
+            continue
+        filled = [column for column in curation.JOIN_PATH_COLUMNS if row[column]]
+        if len(filled) > 1:
+            faults.append(f'row {line} ({row["relationship"]}) fills the cells of {len(filled)} families')
+            continue
+        found = re.match(r'/(?:definitions|\$defs)/([^/]+)((?:/.+)?)$', row[filled[0]].partition('#')[2])
+        if found is None:
+            continue
+        name, below = found.groups()
+        for column in curation.JOIN_PATH_COLUMNS:
+            for counterpart in sorted({name, f'Api{name}', name.removeprefix('Api')}) if column != filled[0] else ():
+                node = (latest[column].get('$defs') or latest[column].get('definitions') or {}).get(counterpart)
+                for token in below.split('/')[1:]:
+                    node = node.get(token) if isinstance(node, dict) else None
+                if node is not None:
+                    faults.append(f'row {line} ({row["relationship"]}) says no counterpart of {name}{below}, which {families[column]} declares as {counterpart}{below}')
+    return faults
+
+
+@check(tier='schema', says=('metamodel.one_sided_row_has_no_counterpart',), on=['rsc/schema', 'rsc/metamodel', 'src/main/metamodel'])
+def check_metamodel_one_sided(run) -> None:
+    """A row saying a field stands in one family alone is refused where another family of the join
+    declares it under the same definition name, or that name with or without the Api prefix, and
+    where it fills two families' cells. Hermetic - schemas only, no corpus."""
+    with (RSC_METAMODEL / 'join.csv').open(newline='') as fh:
+        faults = _one_sided_faults(list(csv.DictReader(fh)))
+    run('model: no other family declares the field a one-sided row names', not faults,
+        None if not faults else f'{len(faults)} row(s) contradicted: ' + '; '.join(faults[:4]) + ' - re-judge each in rsc/metamodel/join.csv',
+        check='metamodel.one_sided_row_has_no_counterpart')
+
+
+@check(tier='schema', says=('metamodel.corpus_decides_one_sided_rows',), on=['src/main/metamodel'])
+def check_metamodel_corpus_decides_one_sided(run) -> None:
+    """Of one chat held as an API capture and in a bulk export, a one-sided row is falsified where
+    both records hold its field at one place, whatever definition declares it there, and stands
+    where the other record lacks it (issues/1362). Held over a planted chat and three planted rows."""
+    import tempfile
+    from pathlib import Path
+    from unittest import mock
+    chat, said = 'a0a0a0a0-0000-4000-8000-000000000000', 'a0a0a0a0-0000-4000-8000-000000000001'
+    export, capture = 'rsc/schema/export/claude/conversations#/definitions', 'rsc/schema/browser/claude/apiConversation#/definitions'
+    definitions = {f'{export}/Said': {'required': ['uuid', 'text'], 'additionalProperties': False, 'properties': {'uuid': {}, 'text': {}, 'sender': {}, 'colour': {}}},
+                   f'{capture}/Uttered': {'required': ['uuid', 'text', 'index'], 'additionalProperties': False, 'properties': {'uuid': {}, 'text': {}, 'index': {}, 'sender': {}}}}
+    empty = {column: '' for column in curation.JOIN_PATH_COLUMNS}
+    rows = [{**empty, 'conversations_path': f'{export}/Said/properties/sender', 'relationship': 'export_only'},
+            {**empty, 'conversations_path': f'{export}/Said/properties/colour', 'relationship': 'envelope'},
+            {**empty, 'apiConversation_path': f'{capture}/Uttered/properties/index', 'relationship': 'api_only'}]
+    exported = {'uuid': chat, 'chat_messages': [{'uuid': said, 'text': 'hi', 'sender': 'human', 'colour': 'blue'}]}
+    captured = {'uuid': chat, 'chat_messages': [{'uuid': said, 'text': 'hi', 'sender': 'human', 'index': 0}]}
+    decide = getattr(curation, 'existence_violations', None)
+    got = None
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        held, piece = root / 'data' / 'input' / 'claude' / 'chat' / 'API-capture' / chat / f'{chat}.json', root / 'exports' / 'batch' / 'json' / '1-a_chat.json'
+        for path, record in ((held, captured), (piece, exported)):
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(record))
+        with (mock.patch.object(curation.tier, 'DATA', root / 'data'), mock.patch.object(curation.corpus, 'store_cache', lambda pipeline: root / 'exports'),
+              mock.patch.object(curation, '_join_rows', lambda: rows), mock.patch.object(curation, '_resolve', definitions.get)):
+            got = [line for line, *_ in decide(root)] if decide is not None else None
+    run('model: a one-sided row is falsified where both records of one chat hold its field at one place, and only there', got == [2],
+        None if got == [2] else 'nothing reads the corpus against a one-sided row' if got is None else f'the rows falsified are {got}, where row 2 alone names a field both records hold',
+        check='metamodel.corpus_decides_one_sided_rows')

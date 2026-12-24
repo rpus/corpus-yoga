@@ -356,6 +356,67 @@ def emptiness_violations(repo: Path) -> list:
     return out
 
 
+def _instantiates(node: dict, definition: dict) -> bool:
+    """Whether an object is one of the definition's: it holds each key the definition requires, and
+    none it does not declare where the definition closes them."""
+    declared = definition.get('properties') or {}
+    closed = definition.get('additionalProperties') is False and declared
+    return bool(definition.get('required')) and set(definition['required']) <= set(node) and (not closed or set(node) <= set(declared))
+
+
+def _paired(own, other):
+    """Each object of one record of a chat beside the object at its place in the other record of it:
+    messages are paired by uuid, every other list by position where the two are of one length, and
+    two objects of different type are at no one place."""
+    if isinstance(own, dict) and isinstance(other, dict):
+        if own.get('type') != other.get('type'):
+            return
+        yield own, other
+        for key in own.keys() & other.keys():
+            yield from _paired(own[key], other[key])
+    elif isinstance(own, list) and isinstance(other, list):
+        by_uuid = {item['uuid']: item for item in other if isinstance(item, dict) and 'uuid' in item}
+        if by_uuid:
+            for item in own:
+                if isinstance(item, dict) and item.get('uuid') in by_uuid:
+                    yield from _paired(item, by_uuid[item['uuid']])
+        elif len(own) == len(other):
+            for pair in zip(own, other):
+                yield from _paired(*pair)
+
+
+def existence_violations(repo: Path) -> list:
+    """Corpus evidence against the existence edges relating the bulk export and the API capture
+    (issues/1362): a chat both hold, where the family the row leaves empty holds the row's field at
+    the place the other's object stands - whatever definition declares it there. The scan names the
+    first capture falsifying each edge; a row naming a whole definition is the dev gate's alone."""
+    columns = {'conversations_path': 0, 'apiConversation_path': 1}
+    existence = {kind for kind, claim in kinds().items() if claim == 'existence'}
+    open_rows = {}
+    for i, row in enumerate(_join_rows(), 2):
+        filled = [column for column in JOIN_PATH_COLUMNS if row[column]]
+        if row['relationship'] in existence and len(filled) == 1 and filled[0] in columns and '/properties/' in row[filled[0]]:
+            container, _, field = row[filled[0]].rpartition('/properties/')
+            open_rows[i] = (row['relationship'], row[filled[0]], columns[filled[0]], _resolve(container), field)
+    captures, exports = tier.DATA / 'input' / 'claude' / 'chat' / 'API-capture', corpus.store_cache('export')
+    out = {}
+    for piece in sorted(exports.glob('*/json/*.json')) if exports.is_dir() and captures.is_dir() else []:
+        if not open_rows:
+            break
+        try:
+            exported = json.loads(piece.read_text())
+            capture = captures / exported['uuid'] / f'{exported["uuid"]}.json'
+            captured = json.loads(capture.read_text())
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        for pair in _paired(exported, captured):
+            for i, (kind, cell, side, definition, field) in list(open_rows.items()):
+                if field in pair[1 - side] and _instantiates(pair[side], definition):
+                    out[i] = (i, kind, cell, str(capture.relative_to(repo)))
+                    del open_rows[i]
+    return [out[i] for i in sorted(out)]
+
+
 def _first_value_bearing(root: Path, required: set, field: str):
     """The first json under root holding an object that instantiates the
     definition (required keys a subset) with a NON-NULL value at field."""
