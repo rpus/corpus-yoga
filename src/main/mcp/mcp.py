@@ -205,7 +205,7 @@ def status() -> int:
                    for union, request in factoring.uncarried_results(shapes)},
         family_path=rel.as_posix())
     if not target.exists():
-        out.family = facts.Finding(facts.phrase('{family} absent', family=rel), facts.Would(spell.line('mcp', 'derive'), {rel.name: 1}))
+        out.family = facts.Finding(facts.phrase('{family} absent', family=rel), facts.Would(spell.line('mcp', 'derive'), {rel.as_posix(): 1}))
         out.mcp = facts.phrase('{family} absent', family=rel)
         facts.say_standing(out)
         return 1
@@ -228,7 +228,7 @@ def status() -> int:
         changed = sum(1 for l in _diff(have, wanted, rel.name, 'derivation').splitlines()
                       if l[:1] in '+-' and not l.startswith(('+++', '---')))
         family.differs_by = facts.phrase('{n} line(s)', n=changed)
-        family.act = facts.Would(spell.line('mcp', 'derive'), {rel.name: 1})
+        family.act = facts.Would(spell.line('mcp', 'derive'), {rel.as_posix(): 1})
     out.family = family
     out.mcp = facts.phrase('{family} {standing}, {agreement} with the snapshot', family=rel, standing='current' if current else 'STALE', agreement='agreeing' if not bad else 'disagreeing')
     facts.say_standing(out)

@@ -893,7 +893,7 @@ def superseded_held(rows: list[Judged]) -> dict[str, object]:
         datum = store_cache_of(row.unit.store) / Path(*row.unit.subject)
         for (family, _item, version), (symbol, _bytes) in sorted(rows_from_records(datum, REPO / SCHEMA_ROOT / row.unit.pipeline).items()):
             if symbol == '✗':
-                path = (kind_of(row.unit), facts.phrase('fails {family} {version}, superseded by its staged copy', family=family, version=version))
+                path = (kind_of(row.unit, INPUT_HELD), facts.phrase('fails {family} {version}, superseded by its staged copy', family=family, version=version))
                 counts[path] = counts.get(path, 0) + 1
     out: dict[str, object] = {}
     for path, n in sorted(counts.items()):
@@ -1266,7 +1266,7 @@ class StageStatus:
     waiting tier between the live stores and the store, and the store's status, which
     reads both, says what to run next."""
     tmp_stage: StageTier | str = facts.named('stage')
-    units: dict[str, Kind] | str | None = None       # by selection, a path under the input root: the judgement's counts
+    units: dict[str, Kind] | str | None = None       # by selection, a path from the repository root: the judgement's counts
     invalid: dict[str, object] | None = None         # by the version file that found it so, under rsc/schema, then the reason: how many
     unlicensed: dict[str, object] | None = None      # valid at a version origin/main does not hold: by that version file, then the reason: how many (issues/867)
 
@@ -1327,7 +1327,7 @@ def stage_facts() -> StageStatus:
                 else facts.phrase('none - no rehearsal has run') if record is None else record)))
     kinds: dict[str, list[Judged]] = {}
     for row in rows:
-        kinds.setdefault(kind_of(row.unit), []).append(row)
+        kinds.setdefault(kind_of(row.unit, INPUT_STAGED), []).append(row)
     out.units = {kind: Kind.of(of_kind) for kind, of_kind in sorted(kinds.items())} if rows else facts.phrase('none staged')
     out.invalid = invalid_by(rows) or None
     out.unlicensed = unlicensed_by(rows) or None
@@ -1386,7 +1386,7 @@ def acts_on_staged(rows: list[Judged], elsewhere: str | None | bool = True) -> l
         elsewhere = judged_at(rehearsal.read(), _head())
     acts: list[facts.Would] = []
     for row in rows:
-        kind = kind_of(row.unit)
+        kind = kind_of(row.unit, INPUT_STAGED)
         if row.state == 'unjudged':
             acts.append(facts.Would(spell.line('pipeline', 'run', stage_rehearsal=True), {kind: {NOT_JUDGED[row.judgement]: 1}}))
         elif elsewhere and row.judgement in JUDGED:
@@ -1406,7 +1406,7 @@ def promotion_facts(rows: list[Judged]) -> dict[str, Promotion]:
     """The stage against the store, by selection: what the store's status says of it."""
     kinds: dict[str, list[Judged]] = {}
     for row in rows:
-        kinds.setdefault(kind_of(row.unit), []).append(row)
+        kinds.setdefault(kind_of(row.unit, INPUT_STAGED), []).append(row)
     return {kind: Promotion.of(of_kind) for kind, of_kind in sorted(kinds.items())}
 
 
@@ -1429,7 +1429,7 @@ def re_rendered_by(rows: list[Judged]) -> dict[str, dict[str, str]]:
     out: dict[str, dict[str, str]] = {}
     for row in rows:
         if row.state == 're-rendered':
-            out.setdefault(kind_of(row.unit), {})[row.unit.address.as_posix()] = facts.phrase(
+            out.setdefault(kind_of(row.unit, INPUT_STAGED), {})[row.unit.address.as_posix()] = facts.phrase(
                 'the same by its {measure} ({detail}), other bytes in {files} - the promote replaces the held bytes',
                 measure=row.unit.measure, detail=row.detail, files=', '.join(other_bytes(row.unit)))
     return out
@@ -1441,7 +1441,7 @@ def relation_would_lose(rows: list[Judged]) -> dict[str, object]:
     counts: dict[tuple[str, ...], int] = {}
     for row in rows:
         if row.state == 'would lose':
-            path = (kind_of(row.unit), REMEDY[row.relation])
+            path = (kind_of(row.unit, INPUT_STAGED), REMEDY[row.relation])
             counts[path] = counts.get(path, 0) + 1
     out: dict[str, object] = {}
     for path, n in sorted(counts.items()):
@@ -1465,9 +1465,12 @@ def nest(into: dict[str, object], path: tuple[str, ...], value: object) -> None:
     node[path[-1]] = value
 
 
+INPUT_HELD, INPUT_STAGED = 'data/input', 'stage/data/input'   # each tier's input tree, as rsc/layout.csv names it
+
+
 def selection_of(pipeline: str, provider: str | None, kind: str) -> str | None:
     """The selection a pipeline declares for a provider's units of a kind, as its path under
-    the input root - the form `kind_of` gives a unit's; None where none is declared."""
+    an input tree, which `kind_of` puts the tree before; None where none is declared."""
     for store in stores():
         if store.pipeline == pipeline and store.provider == provider:
             for glob in store.globs:
@@ -1476,12 +1479,12 @@ def selection_of(pipeline: str, provider: str | None, kind: str) -> str | None:
     return None
 
 
-def kind_of(unit: Unit) -> str:
-    """What a count of the unit is a count of: its selection, as the path under the input
-    root - stage/data/input, or data/input - that the pipeline's declaration selects it by,
-    the store's input with the provider filled in and the glob after it; a unit no
-    declaration selects is counted by its own address."""
-    return unit.selection or unit.address.as_posix()
+def kind_of(unit: Unit, under: str) -> str:
+    """What a count of the unit is a count of, as a path from the repository root (issues/1326): the
+    input tree the unit stands in - INPUT_HELD or INPUT_STAGED - then the selection the pipeline's
+    declaration selects it by, the store's input with the provider filled in and the glob after it; a
+    unit no declaration selects is counted by its own address."""
+    return f'{under}/{unit.selection or unit.address.as_posix()}'
 
 
 def stage_status() -> int:
@@ -1626,7 +1629,7 @@ class HeldTwice:
         return {'kind': d.unit.kind, 'size': self.size,
                 HOW[d.how]: d.holder.address,
                 'holder size': self.holder_size, 'by': d.by,
-                'act': facts.Would(spell.line('store', 'clean'), {kind_of(d.unit): 1})}
+                'act': facts.Would(spell.line('store', 'clean'), {kind_of(d.unit, INPUT_HELD): 1})}
 
 
 @dataclass
@@ -1658,7 +1661,8 @@ def store_facts(live: frozenset[Path] = frozenset()) -> tuple[StoreStatus, int, 
     held = units(HELD)
     kinds: dict[str, int] = {}
     for unit in held:
-        kinds[kind_of(unit)] = kinds.get(kind_of(unit), 0) + 1
+        kind = kind_of(unit, INPUT_HELD)
+        kinds[kind] = kinds.get(kind, 0) + 1
     stray: dict[str, Stray] = {}
     for unit in held:
         if unit.pipeline is None and noun_of(unit) is None:
@@ -1666,7 +1670,7 @@ def store_facts(live: frozenset[Path] = frozenset()) -> tuple[StoreStatus, int, 
                                                    facts.phrase('no pipeline selects it and no capturing noun writes there'))
     twice = held_twice(HELD, live)
     extra = {rel.as_posix(): Surplus(human(size_of(HELD / rel)), f'{unit.path.name}.json',
-                                     facts.Would(spell.line('store', 'clean'), {kind_of(unit): 1}))
+                                     facts.Would(spell.line('store', 'clean'), {kind_of(unit, INPUT_HELD): 1}))
              for unit, rel in surplus(HELD)}
     return StoreStatus(
         Held(human(size_of(HELD)), sum(len(u.files) for u in held), len(held)),
@@ -1713,7 +1717,7 @@ def deposits_facts(noun: str) -> Deposits:
                 out.staged[unit.address.name] = Deposit(standing=facts.phrase('complete'))
                 continue
             out.staged[unit.address.name] = Deposit(standing=facts.phrase('incomplete - missing {missing}', missing=', '.join(unit.missing)),
-                                                    act=facts.Would(spell.line('stage', 'clean'), {unit.address.name: 1}))
+                                                    act=facts.Would(spell.line('stage', 'clean'), {f'{INPUT_STAGED}/{unit.address.as_posix()}': 1}))
     return out
 
 

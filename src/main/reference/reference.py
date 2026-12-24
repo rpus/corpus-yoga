@@ -190,7 +190,7 @@ def status() -> int:
         if lines is None:
             unfetched += 1
             item.upstream = facts.Unsettled(facts.phrase('unfetched - no fetch has recorded what upstream holds'), 'reference')
-            item.act = facts.Would(spell.line('reference', 'fetch'), {name: 1})
+            item.act = facts.Would(spell.line('reference', 'fetch'), {(FETCH / name).relative_to(REPO).as_posix() if FETCH.is_relative_to(REPO) else name: 1})
         elif lines:
             differing += len(lines)
             item.upstream = facts.phrase('as fetched, {n} file(s) differ from what is held', n=len(lines))
