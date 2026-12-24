@@ -609,6 +609,51 @@ def check_export_run_renders(run) -> None:
         why is None, why, check='pipeline.export_run_renders_each_batch')
 
 
+@check(tier='code', on=['src/main/browser', 'src/main/export', 'src/main/markdown_projection.py', 'src/main/project_markdown.py', 'src/main/chat_record.py'],
+       says=('pipeline.each_held_chat_has_a_conversation',))
+def check_each_held_chat_has_a_conversation(run) -> None:
+    """The collate places one conversation for each chat data/input holds, from its API capture or
+    else the newest bulk export holding it, the frontmatter saying which (issues/1352): in a scratch
+    copy of the checkout, one chat captured and exported, one in both of two exports under two names,
+    one in the earlier export alone - three conversations placed, each from the record so chosen."""
+    import json
+    import re
+    import tempfile
+    at = '2026-02-01T00:00:00.000000Z'
+
+    def chat(letter: str, name: str) -> dict:
+        turn = {'content': [], 'created_at': at, 'updated_at': at, 'attachments': [], 'files': []}
+        uuid, said = f'{letter * 8}-0000-4000-8000-000000000000', f'{letter * 8}-0000-4000-8000-000000000001'
+        return {'uuid': uuid, 'name': name, 'summary': '', 'created_at': at, 'updated_at': at, 'account': {'uuid': uuid},
+                'chat_messages': [{**turn, 'uuid': said, 'parent_message_uuid': '00000000-0000-4000-8000-000000000000', 'sender': 'human', 'text': 'hi'}]}
+
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        held = room / 'data' / 'input' / 'claude' / 'chat'
+        captured = {**chat('a', 'captured'), 'model': 'claude-x', 'current_leaf_message_uuid': 'aaaaaaaa-0000-4000-8000-000000000001'}
+        del captured['account']
+        unit = held / 'API-capture' / captured['uuid']
+        unit.mkdir(parents=True)
+        (unit / f'{captured["uuid"]}.json').write_text(json.dumps(captured))
+        for batch, chats in (('data-2026-02-03-00-00-00-batch-0000', [chat('a', 'exported'), chat('b', 'an earlier name'), chat('c', 'left out later')]),
+                             ('data-2026-03-03-00-00-00-batch-0000', [chat('a', 'exported'), chat('b', 'a later name')])):
+            (held / 'bulk-export' / batch).mkdir(parents=True)
+            (held / 'bulk-export' / batch / 'conversations.json').write_text(json.dumps(chats))
+        said = []
+        for pipeline, mode in (('export', ()), ('browser', ()), ('browser', ('--collate',))):
+            where = ['--input', str(held / 'bulk-export')] if pipeline == 'export' else []
+            ran = subprocess.run([str(room / 'src' / 'main' / pipeline / 'run.sh'), *where, *mode], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+            said = (ran.stdout + ran.stderr).replace(str(room), '<room>').strip().splitlines()
+        placed = {}
+        for path in sorted((room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations').glob('*.md')):
+            head = dict(re.findall(r'^(source|uuid): (.+)$', path.read_text(), flags=re.M))
+            placed[head['uuid'][0]] = (path.stem.split('-', 1)[-1], head['source'])
+    want = {'a': ('captured', 'browser-capture'), 'b': ('a_later_name', 'bulk-export'), 'c': ('left_out_later', 'bulk-export')}
+    run('pipeline: the collate places a conversation for each held chat, from its capture or else the newest export holding it', placed == want,
+        None if placed == want else f'the conversations placed are {placed}, where {want}; the collate ended {said[-1] if said else "silently"}',
+        check='pipeline.each_held_chat_has_a_conversation')
+
+
 @check(tier='code', on=['src/main/agent', 'src/main/markdown_projection.py'], says=('pipeline.agent_run_renders_each_session',))
 def check_agent_run_renders(run) -> None:
     """The agent pipeline's run renders each session's markdown, a map (issues/1197): in a scratch copy of

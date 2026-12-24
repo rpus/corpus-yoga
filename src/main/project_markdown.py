@@ -1,7 +1,9 @@
 """
 project_markdown.py — Render conversations to flat markdown, one <name>.md per conversation,
 from either source:
-  browser-capture  cache/pipeline/run/claude/chat/API-capture/<uuid>/                    (named <ordinal>-<slug>;
+  browser-capture  cache/pipeline/run/claude/chat/API-capture/<uuid>/                    (each held chat's, from the newest
+                                                                               bulk export holding it where no
+                                                                               capture does; named <ordinal>-<slug>;
                                                                                the run's renderings,
                                                                                src/main/browser/claude/render.py)
   bulk-export      cache/pipeline/run/claude/chat/bulk-export/<batch>/rendered/<name>.md               (the run's renderings
@@ -26,6 +28,7 @@ import json
 import sys
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
+import chat_record  # which record each chat is read from (issues/1352)
 import corpus
 from markdown_projection import (FACTS, RENDERED, RENDERINGS, ordered, find_api_json, compose,
                                  deposit, disagreement, conv_id)
@@ -107,6 +110,17 @@ def _rendered(captures):
     return held
 
 
+def _rendered_of_exports():
+    """Each bulk export's renderings and facts, newest export first, as its run wrote them
+    (src/main/export/render.py); the collate stops, naming it, where an export's are missing."""
+    for batch in chat_record.batches(tier.DATA / 'input' / 'claude' / 'chat' / 'bulk-export'):
+        cache = tier.cache_of(batch)
+        if not (cache / FACTS).is_file():
+            sys.exit(f"no rendering at the cache address of {batch.name}; corpus-yoga pipeline run renders it")
+        yield [(record['uuid'], ('bulk-export', record, cache / RENDERINGS / f'{name}.md'))
+               for name, record in json.loads((cache / FACTS).read_text()).items()]
+
+
 def write_markdown(named_convs, out_dir):
     """Compose (name, rendered body, problems, frontmatter, summaries-link) tuples into
     <name>.md in out_dir (the frontmatter is dressing, outside the schema; the summaries
@@ -137,26 +151,29 @@ def write_markdown(named_convs, out_dir):
 def main():
     ap = argparse.ArgumentParser()
     src = ap.add_mutually_exclusive_group(required=True)
-    src.add_argument('--api-capture', help='dir of <uuid>/ apiConversation capture folders')
+    src.add_argument('--api-capture', help='dir of <uuid>/ apiConversation capture folders, empty where none stands; a chat only a bulk export holds is rendered from it')
     src.add_argument('--bulk-export', help='a bulk-export batch dir whose atomised json/ pieces are rendered')
     ap.add_argument('--out', help='output dir (default: data/output/markdown/claude/chat/conversations for captures, the batch cache\'s markdown/ for an export)')
     args = ap.parse_args()
 
-    if args.api_capture:
+    if args.api_capture is not None:
         # browser captures: each rendered by the run, named here by the same canonical
         # <ordinal>-<slug> ordering (created_at) as the bulk pieces. Provenance cross-checks
         # against the newest atomised export batch (offline, local — staleness vs claude.ai
         # live stays audit --live's job).
-        held = _rendered(args.api_capture)
-        rendered = {record['uuid']: body for record, body in held}
+        held = _rendered(args.api_capture) if args.api_capture else []
+        chosen = chat_record.choose(((record['uuid'], ('browser-capture', record, body)) for record, body in held), _rendered_of_exports())
+        captured_index = {record['uuid']: record['messages'] for record, _ in held}
         other = _newest_batch_json()
         other_index = (_msg_index(json.loads(f.read_text()) for f in sorted(other.glob('*.json')))
                        if other else None)
         other_name = other.parent.name if other else None
-        named = [(name, rendered[record['uuid']], record['problems'],
-                  _frontmatter('browser-capture', record, other_index, other_name, 'export'),
-                  f'../summaries/{name}/index.md')
-                 for _, name, record in ordered(record for record, _ in held)]
+        named = []
+        for _, name, record in ordered(record for _, record, _ in chosen.values()):
+            source, _, body = chosen[record['uuid']]
+            dressing = (_frontmatter(source, record, other_index, other_name, 'export') if source == 'browser-capture'
+                        else _frontmatter(source, record, captured_index, 'data/input/claude/chat/API-capture', 'capture'))
+            named.append((name, body.read_text() if isinstance(body, Path) else body, record['problems'], dressing, f'../summaries/{name}/index.md'))
         out = Path(args.out) if args.out else tier.DATA / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations'
     else:
         # bulk export: the run's renderings of the pieces atomise_bulk.py wrote, each under
