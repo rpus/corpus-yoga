@@ -19,6 +19,7 @@
     "loading all conversations",
     "hit MAX_SCROLLS ({n}) - list may be longer than discovered",
     "extracting conversation IDs",
+    "the {provider} account could not be read, so nothing was captured - {why}",
     "found {n} conversations",
     "found 0 conversations at {where} - cannot positively identify an empty {provider} listing. If the account has conversations, the listing page may have moved (issues/424)",
     "nothing to do",

@@ -7,7 +7,7 @@
       "name": "--provider",
       "type": "claude|gemini",
       "cardinality": "1/browser-capture-1",
-      "help": "every conversation of one provider, claude or gemini; with --id, one of them"
+      "help": "each conversation, and for claude each page and Doc, that bare corpus-yoga browser lists as uncaptured of one provider, claude or gemini, against its account as the capture reads it; with --id, one conversation, held already or not"
     },
     {
       "name": "--mechanism",
@@ -31,7 +31,7 @@
       "name": "--all",
       "type": "",
       "cardinality": "1/browser-capture-1",
-      "help": "every conversation of every provider, every mechanism it has"
+      "help": "every conversation, page and Doc of every provider, held already or not, by every mechanism it has - what captures a change that left the listing's update where it was, as an edit of a Doc does"
     }
   ],
   "sends": {

@@ -800,11 +800,14 @@ class Status:
 
 def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | None = None,
                  pages: tuple[list, dict[str, str]] | None = None, store: Path | None = None, captured: Path = INPUT,
-                 staged: Path = tier.STAGE_INPUT, output: Path = OUTPUT, image: str | None = None, inputs: Path = RERUN_INPUTS) -> Status:
+                 staged: Path = tier.STAGE_INPUT, output: Path = OUTPUT, image: str | None = None, inputs: Path = RERUN_INPUTS,
+                 listed: frozenset[str] = frozenset()) -> Status:
     """The library's status over the records given; `pages` is what publish.here
     reads - the versions owed and the dressing - read from the room where none is given; `store`
     is the Doc store, the room's where none is given; `output` is where the rebuild remakes its
-    revisions; `image` is the sandbox image standing here, the rerun owed only where one is."""
+    revisions; `image` is the sandbox image standing here, the rerun owed only where one is; `listed`
+    is each chat the account's listing holds, whose capture is the sweep's (issues/1269)."""
+    import account
     import publish
     import revision
     owing = revision.owed(captures, exports, store)
@@ -847,7 +850,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
         waits = waits or unaddressed(read, org)
         act = capture_act(read, org)
         if act is not None:
-            acts.append(act)
+            acts.append(account.sweep('claude', [staged.joinpath(*account.CAPTURES['claude'], uuid)]) or act if uuid in listed else act)
         if read.unexplained():
             unexplained_by_conversation[read.key] = facts.phrase('{n} held, which no record explains', n=len(read.unexplained()))
     recorded = {read_uuid for read_uuid in conversations(captures, exports)}
@@ -928,7 +931,10 @@ def main() -> int:
     import sandbox
     image = sandbox.tag() if sandbox.answers() and sandbox.stands() else None
     if asked is None:
-        facts.say_standing(status_facts(org=organization(), image=image))
+        import account
+        kept = account.record('claude')
+        listed = frozenset(json.loads(kept.read_text())['updated']) if kept.is_file() else frozenset()
+        facts.say_standing(status_facts(org=organization(), image=image, listed=listed))
         return 0
     said = conversation_facts(asked, org=organization(), image=image)
     facts.say_standing(said)
