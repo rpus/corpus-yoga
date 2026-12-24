@@ -7,13 +7,13 @@ the heading line, where markdown_projection.turn_seq's `## <Role> [^\\n]*` split
 them. The data/input/ scrapes themselves are data and are left untouched; this derived
 copy is the navigable/indexable surface.
 
-Files are named '<NN>-<slug>.md', paralleling claude's ordinals: the numbering comes
+Files are named '<NN>-<slug>-<id8>.md', paralleling claude's ordinals: the numbering comes
 from the ordering CAPTURE (data/input/gemini/chat/DOM-capture/ordering.txt — the web-UI
 listing, reversed to ascending; refresh via the listing sweep), zero-padded to the
 corpus width so lexicographic order == conversation order. Ordinals are presentation
 and renumber as the corpus changes; the gemini app id (the <url> line) is the
 identity. Captured conversations absent from the ordering append after it,
-id-sorted; a residual filename collision gets the id prefixed (the old rule).
+id-sorted.
 
 Usage:
   src/run_python_script.sh src/main/browser/gemini/project_markdown.py \
@@ -24,7 +24,7 @@ import json
 import sys
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
-from markdown_projection import FACTS, RENDERINGS, deposit, disagreement, turn_extent, conv_id
+from markdown_projection import FACTS, RENDERINGS, corpus_name, deposit, disagreement, turn_extent, conv_id
 
 REPO_ROOT = tier.REPO
 
@@ -69,10 +69,8 @@ def main():
         cache = tier.cache_of(d)
         record = json.loads((cache / FACTS).read_text()) if (cache / FACTS).is_file() else {}
         for scrape, held in sorted(record.items()):
-            prefix = f'{ordinals[d.name]:0{width}d}-' if order else ''
-            name = f'{prefix}{scrape}'
-            if name in files:
-                name = f'{prefix}{d.name}-{scrape}'
+            named = Path(scrape).stem
+            name = f'{corpus_name(ordinals[d.name], width, named, d.name) if order else f"{named}-{d.name[:8]}"}.md'
             if held['problems']:     # held to the family as claude's projections are (issues/965)
                 n_bad += 1
                 print(f"  INVALID {name}: {'; '.join(held['problems'])}", file=sys.stderr)

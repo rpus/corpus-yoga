@@ -84,10 +84,10 @@ Inputs are typed `data/input/<provider>/<channel>/<capture>/` — providers `cla
 `gemini` have channels `chat`, `code` and captures `bulk-export`, `API-capture`,
 `DOM-capture`, `machine-transport`, and claude's chat has `exported-doc`, every captured version of
 each claude.ai Doc, which the browser pipeline judges beside the API captures, and whose collate
-copies each version to
-`data/output/claude/chat/exported-doc/<chat>/<doc uuid>/<version>/`, the folder of the
-chat that minted the Doc, named for its place in the corpus, and beside the versions
-writes each earlier revision of the Doc's tabs at `rebuilt/<tab name>-v<n>.md`, n the revision
+copies each tab of each version to
+`data/output/claude/chat/exported-doc/<chat>/<tab name>-v<n>.md`, n the tab's revision, in the folder of the
+chat that minted the Doc, named for its place in the corpus, each drawing the tab embeds beside it at
+`<caption>-v<n>`, n its publish, and beside them writes each earlier revision of the Doc's tabs at `rebuilt/<tab name>-v<n>.md`, n the revision
 the Claude Docs connector gave it, where the chat's connector calls replay to it, and names one
 they cannot vouch for - an edit made in the Doc's editor among them - at that path with
 `.error.txt` appended, with why; and claude's code has

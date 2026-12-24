@@ -2,8 +2,8 @@
 place_artifact.py - place each held version of each claude.ai artifact a held conversation made
 in the folder of the conversation that made it, under the store's address under data/input, under
 data/output (data/output/<the store's address under data/input>):
-  --unit version: each Doc version, under claude/chat/exported-doc/<chat folder>/<doc uuid>/<version>/
-                  (issues/1283);
+  --unit version: each Doc version, directly in claude/chat/exported-doc/<chat folder>/, each file
+                  named for its own revision (issues/1283, issues/1289);
   --unit live:    each page version, under claude/code/published-page/<session folder>/<page uuid>/<live>/
                   (issues/1265);
   --unit <a file store's unit>: each file the store holds at <conversation uuid>/<path>, under the
@@ -15,8 +15,9 @@ the store.
 
 The chat that minted a Doc is the held chat one of whose tool results reads, as its leading JSON
 object, `"created": {"minted": "<doc uuid>"}` - the Claude Docs connector's answer to the call
-that made it. A Doc's copy holds each tab under the name its exportMetadata.json holds for it,
-and each drawing's files as the store holds them.
+that made it. A Doc's copy holds each tab at <name>-v<n>.md, the name its exportMetadata.json holds
+for it and n its revision, and each drawing's files at <caption>-v<n><ext>, n its publish - so that
+a tab two versions hold at one revision stands once.
 
 The session that published a page is the held Claude Code session one of whose Artifact tool
 results reads `Published <file> at <address>`, the address either
@@ -24,7 +25,8 @@ https://claude.ai/code/artifact/<page uuid> or https://claude.ai/artifact/<slug>
 the page's openResponse.json names in its viewerPath. A page's copy holds each file its
 openResponse.json lists, at the path listed.
 
-A version no held conversation made, or more than one, is placed nowhere, and said.
+A version no held conversation made, or more than one, is placed nowhere, and said; so is one
+giving other bytes for a file another version gives.
 
 Usage:
   src/run_python_script.sh src/main/browser/claude/place_artifact.py --unit version|live|<a file store's unit> [--input <store>]
@@ -67,20 +69,25 @@ def page_addresses(version: Path) -> set[str]:
 
 
 def doc_contents(version: Path) -> dict[str, Path]:
-    """What a Doc version's library copy holds, by its path within the copy: each tab's Markdown
-    under the tab's name, each drawing's files where the store holds them. A tab name that is
-    not one file's name, or that two tabs share, cannot stand, and raises."""
+    """What a Doc version's library copy holds, by its name in the chat's folder: each tab's Markdown
+    under the tab's name and revision, each drawing's files under its caption and publish - its id
+    where it has no caption, a slash of the caption written as a hyphen. A tab name that is not one
+    file's name, or a name two of its files share, cannot stand, and raises."""
     record = json.loads((version / 'exportMetadata.json').read_text())
     out: dict[str, Path] = {}
     for tab, said in record['tabs'].items():
         name = said['name']
-        if '/' in name or name in ('', '.', '..') or name in out:
+        own = library.revision_name(name, said['rev'])
+        if '/' in name or name in ('', '.', '..') or own in out:
             raise ValueError(facts.phrase('tab {tab} is named {name!r}, which cannot stand as one file of its own', tab=tab, name=name))
-        out[name] = version / f'{tab}.md'
+        out[own] = version / f'{tab}.md'
         for embed in said.get('embeds') or []:
             for kept in (embed.get('code'), embed.get('image')):
                 if kept:
-                    out[kept] = version / kept
+                    own = f"{(embed.get('caption') or embed['widget']).replace('/', '-')}-v{embed['pub']}{Path(kept).suffix}"
+                    if out.get(own, version / kept) != version / kept:
+                        raise ValueError(facts.phrase('two of its drawings are captioned {name!r} at one publish', name=own))
+                    out[own] = version / kept
     return out
 
 
@@ -108,14 +115,15 @@ class Kind:
     makers: Callable[[], dict[str, set[str]]]
     addresses: Callable[[Path], set[str]]
     contents: Callable[[Path], dict[str, Path]]
+    within: Callable[[Path], Path]      # where in its maker's folder a version's copy stands
     unmade: Callable[[list[str]], str]
 
 
 KINDS = {
-    'version': Kind(lambda: minters(library.CAPTURES, library.EXPORTS), doc_addresses, doc_contents,
+    'version': Kind(lambda: minters(library.CAPTURES, library.EXPORTS), doc_addresses, doc_contents, lambda version: Path(),
                     lambda chats: facts.phrase('no held chat mints it - placed nowhere') if not chats else
                     facts.phrase('{count} held chats mint it ({chats}) - placed nowhere', count=len(chats), chats=', '.join(chats))),
-    'live': Kind(lambda: publishers(sessions_root()), page_addresses, page_contents,
+    'live': Kind(lambda: publishers(sessions_root()), page_addresses, page_contents, lambda version: Path(version.parent.name, version.name),
                  lambda sessions: facts.phrase('no held session published it - placed nowhere') if not sessions else
                  facts.phrase('{count} held sessions published it ({sessions}) - placed nowhere', count=len(sessions), sessions=', '.join(sessions))),
 }
@@ -138,6 +146,7 @@ def place(store: Path, kind: Kind, making: dict[str, set[str]], dressing: dict[s
     unplaced: dict[str, str] = {}
     files: dict[str, bytes] = dict(derived or {})
     by_folder: dict[Path, list[bool]] = {}
+    given: dict[Path, dict[Path, bool]] = {}     # by folder, each held copy and whether it is to write
     for name, body in sorted(files.items()):
         copy = root / name
         by_folder.setdefault(copy.parent, []).append(not (copy.is_file() and copy.read_bytes() == body))
@@ -157,16 +166,20 @@ def place(store: Path, kind: Kind, making: dict[str, set[str]], dressing: dict[s
         except ValueError as refused:
             unplaced[label] = str(refused)
             continue
-        target = library.dir_for(makers[0], dressing.get(makers[0], ''), root) / artifact / version.name
-        written = 0
-        for name, source in held.items():
-            copy = target / name
-            body = source.read_bytes()
+        target = library.dir_for(makers[0], dressing, root) / kind.within(version)
+        copies = {target / name: source.read_bytes() for name, source in held.items()}
+        rival = sorted(copy.name for copy, body in copies.items() if files.get(copy.relative_to(root).as_posix(), body) != body)
+        if rival:
+            unplaced[label] = facts.phrase('another version gives other bytes for {name} - placed nowhere', name=rival[0])
+            continue
+        for copy, body in copies.items():
             files[copy.relative_to(root).as_posix()] = body
-            written += not (copy.is_file() and copy.read_bytes() == body)
+            given.setdefault(target, {})[copy] = not (copy.is_file() and copy.read_bytes() == body)
+    for target, writes_of in given.items():
         at = target.relative_to(tier.REPO) if target.is_relative_to(tier.REPO) else target
-        placed[str(at)] = (facts.phrase('placed - {written} of {count} files written', written=written, count=len(held)) if written
-                           else facts.phrase('placed already - {count} files', count=len(held)))
+        written = sum(writes_of.values())
+        placed[str(at)] = (facts.phrase('placed - {written} of {count} files written', written=written, count=len(writes_of)) if written
+                           else facts.phrase('placed already - {count} files', count=len(writes_of)))
     removed: dict[str, str] = {}
     if files or root.is_dir():
         _, _, _, gone = folder.reconcile(root, files)
@@ -201,7 +214,7 @@ def place_files(store: Path, dressing: dict[str, str], root: Path) -> Placed:
 
 
 def place_docs(store: Path, captures: Path, exports: Path, dressing: dict[str, str], root: Path) -> Placed:
-    """Place each held Doc version, and beside each Doc's versions, under rebuilt/, each earlier
+    """Place each held Doc version, and beside each chat's Docs, under rebuilt/, each earlier
     revision of its tabs the minting chat's record replays (issues/1343)."""
     owing = revision.owed(captures, exports, store)
     return place(store, KINDS['version'], minters(captures, exports), dressing, root, revision.placed(owing, dressing, root))

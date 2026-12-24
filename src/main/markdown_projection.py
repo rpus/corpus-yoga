@@ -7,7 +7,7 @@ declares and src/run_python_script.sh sets, so the per-pipeline CLIs import it b
     from markdown_projection import project, render, ...
 
 Consumers: project_markdown.py (renders markdown), compare_sources.py
-(project+render to compare), export/atomise_bulk.py (slug/assign_name
+(project+render to compare), export/atomise_bulk.py (ordered,
 to name the per-conversation pieces).
 
 The per-message projection, in jq:
@@ -175,7 +175,7 @@ def corpus_index(md_dir):
     <source>/conversations dirs are combined: claude first (canonical), other
     sources appended alphabetically, ordinals a fresh 1..N enumeration (prompt-local
     presentation — for claude alone it coincides with the filename ordinals, which
-    are contiguous by construction). Per file: the '<NN>-<slug>' stem gates entry
+    are contiguous by construction). Per file: a stem opening with an ordinal gates entry
     (both sources now carry ordered naming), the title from the h1, and the IDENTITY
     from conv_id — the frontmatter uuid (claude) or the <url> line's app id (gemini:
     no uuids exist; the 16-hex app id is the identity). The content-dashboard capture
@@ -185,8 +185,8 @@ def corpus_index(md_dir):
     # corpus-root detection FIRST: data/output/markdown legitimately holds *.md of its own
     # (index.md, the book index), so the presence of <provider>/<channel>/conversations
     # dirs is what marks a root; a bare dir of conversation files is the single-source
-    # case, the one case whose stem is the bare '<NN>-<slug>' - under a root the stem is
-    # always '<provider>/<channel>/<NN>-<slug>', one channel or many (issues/692). Order: claude first (canonical), then alphabetical; channels alphabetical
+    # case, the one case whose stem is the bare file's - under a root the stem is
+    # always '<provider>/<channel>/<NN>-<slug>-<id8>', one channel or many (issues/692). Order: claude first (canonical), then alphabetical; channels alphabetical
     # within a provider (chat before code) — the same corpus sequence the fused
     # layout produced (claude, claude×code, gemini), so ordinals are stable across
     # the unfusing.
@@ -329,13 +329,11 @@ def slug(title):
     return re.sub(r'[^a-z0-9]+', '_', title.lower()).strip('_')[:100] or 'conversation'
 
 
-def assign_name(title, uuid, seen):
-    """Unique filename stem from the title, disambiguated by uuid on collision."""
-    name = slug(title)
-    if name in seen:
-        name = f"{name}-{uuid[:8]}"
-    seen.add(name)
-    return name
+def corpus_name(ordinal, width, named, identity):
+    """A conversation's one name - its markdown file's stem and its folder's under data/output
+    (issues/1317): its ordinal, its slug, then the first 8 characters of its identity, which alone
+    joins the name to its records. A slug holds no hyphen, so the last hyphen delimits them."""
+    return f'{ordinal:0{width}d}-{named}-{identity[:8]}'
 
 
 def is_empty(conv):
@@ -392,11 +390,11 @@ def write_if_changed(path, text) -> bool:
 def ordered(convs):
     """The single source of truth for how a conversation corpus is ordered and named — shared by
     the atomised json/ pieces, the rendered markdown/, the presentation timeline, and the inference
-    chat list, so a conversation is "<ordinal>-<slug>" (and conversation N) everywhere.
+    chat list, so a conversation is "<ordinal>-<slug>-<uuid8>" (and conversation N) everywhere.
 
     Sort ascending by created_at; assign a 1-based ordinal zero-padded to the corpus width (so
-    lexicographic filename order == conversation order); name each "<ordinal>-<slug>". The ordinal
-    is itself unique, so no uuid disambiguation is needed. Returns [(ordinal:int, name:str, conv)].
+    lexicographic filename order == conversation order); name each as corpus_name does.
+    Returns [(ordinal:int, name:str, conv)].
 
     Empty stubs (is_empty) are excluded from the numbering — a stub present in one corpus but not
     another (e.g. deleted live after an export) would dislocate the cross-corpus ordinal
@@ -408,7 +406,7 @@ def ordered(convs):
     empties = sorted((c for c in convs if _empty(c)),
                      key=lambda c: (c['created_at'], c['uuid']))
     width = len(str(len(live)))
-    return ([(i, f"{i:0{width}d}-{slug(c['name'])}", c) for i, c in enumerate(live, 1)]
+    return ([(i, corpus_name(i, width, slug(c['name']), c['uuid']), c) for i, c in enumerate(live, 1)]
             + [(None, f"empty-{c['uuid'][:8]}", c) for c in empties])
 
 

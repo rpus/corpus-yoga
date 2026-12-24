@@ -394,7 +394,7 @@ def check_browser_run_renders(run) -> None:
         rendered = room / 'cache' / 'pipeline' / 'run' / 'claude' / 'chat' / 'API-capture' / uuid / 'conversation.md'
         held = rendered.read_text() if rendered.is_file() else None
         subprocess.run([run_script, '--collate'], cwd=room, env=environment, capture_output=True, text=True, timeout=300)
-        name = '1-a_chat'
+        name = f'1-a_chat-{uuid[:8]}'
         deposited = room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations' / f'{name}.md'
         collated = deposited.read_text() if deposited.is_file() else None
     lean = projection.project(capture)
@@ -580,7 +580,7 @@ def check_export_run_renders(run) -> None:
                     'chat_messages': [
                         {**turn, 'uuid': 'cccccccc-0000-4000-8000-000000000001', 'parent_message_uuid': '00000000-0000-4000-8000-000000000000', 'sender': 'human', 'text': 'hi'},
                         {**turn, 'uuid': 'cccccccc-0000-4000-8000-000000000002', 'parent_message_uuid': 'cccccccc-0000-4000-8000-000000000001', 'sender': 'assistant', 'text': 'hello'}]}
-    name = '1-an_export_chat'
+    name = f'1-an_export_chat-{uuid[:8]}'
     with tempfile.TemporaryDirectory() as scratch:
         room = _scratch_room(Path(scratch))
         exports = room / 'data' / 'input' / 'claude' / 'chat' / 'bulk-export'
@@ -632,7 +632,7 @@ def check_agent_run_renders(run) -> None:
         rendered = room / 'cache' / 'pipeline' / 'run' / 'claude' / 'code' / 'machine-transport' / 'a-machine' / 'a-project' / session / 'conversation.md'
         held = rendered.read_text() if rendered.is_file() else None
         subprocess.run([run_script, '--input', stores, '--collate'], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
-        deposited = room / 'data' / 'output' / 'markdown' / 'claude' / 'code' / 'conversations' / '1-a_code_chat.md'
+        deposited = room / 'data' / 'output' / 'markdown' / 'claude' / 'code' / 'conversations' / f'1-a_code_chat-{session[:8]}.md'
         collated = deposited.read_text() if deposited.is_file() else None
     why = (f'the run exited {ran.returncode}: {said[-1] if said else "silently"}' if ran.returncode else
            'the run wrote no conversation.md at the session\'s cache address' if held is None else
@@ -1371,8 +1371,10 @@ def _place_artifact():
        on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])
 def check_doc_placed(run) -> None:
     """The browser pipeline's collate copies each held Doc version into the folder of the
-    chat that minted it, making the folder where none stands, each tab under its name and each
-    drawing's files beside it, the version's records left in the store; a Doc no held chat mints
+    chat that minted it, making the folder where none stands, each tab under its name and revision
+    and each drawing's files under its caption and publish (issues/1289), the version's records left
+    in the store and an earlier copy under the Doc's id removed; a version giving other bytes for a
+    file another gives is placed nowhere, and said; a Doc no held chat mints
     is placed nowhere, and said; and a second collate changes nothing (issues/1283). Held over a
     planted store, a planted minting chat and an empty library, through the step the collate runs."""
     import json
@@ -1392,30 +1394,35 @@ def check_doc_placed(run) -> None:
         store, captures, library = root / 'store', root / 'captures', root / 'library'
         _plant_doc_version(store / DOC_UUID / 'rev-3', {'aaaaaaaa-0001': ([], {widget: ('widget', 'img')}), 'aaaaaaaa-0002': ([], {})})
         _plant_doc_version(store / stray / 'rev-1', {'aaaaaaaa-0001': ([], {})})
+        _plant_doc_version(store / DOC_UUID / 'rev-3-pub-9', {'aaaaaaaa-0002': ([], {})})
+        (store / DOC_UUID / 'rev-3-pub-9' / 'aaaaaaaa-0002.md').write_text('# another text at one revision\n')
+        earlier = library / f'007-a_chat-{chat[:8]}' / DOC_UUID / 'rev-3' / 'Tab aaaaaaaa-0001.md'
+        earlier.parent.mkdir(parents=True)
+        earlier.write_text('# a tab\n')
         (captures / chat).mkdir(parents=True)
         (captures / chat / f'{chat}.json').write_text(json.dumps(conversation))
         try:
             place_artifact = _place_artifact()
             kind = place_artifact.KINDS['version']
             minting = place_artifact.minters(captures, root / 'exports')
-            first = place_artifact.place(store, kind, minting, {chat: '007-a_chat'}, library)
+            first = place_artifact.place(store, kind, minting, {chat: f'007-a_chat-{chat[:8]}'}, library)
             held = sorted(p.relative_to(library).as_posix() for p in library.rglob('*') if p.is_file())
             stamps = {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}
-            second = place_artifact.place(store, kind, minting, {chat: '007-a_chat'}, library)
+            second = place_artifact.place(store, kind, minting, {chat: f'007-a_chat-{chat[:8]}'}, library)
             found = {'held': held, 'unplaced': first.unplaced, 'again': second.placed,
                      'untouched': stamps == {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}}
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
             found = {'raised': f'{type(error).__name__}: {error}'}
-    folder = f'007-a_chat-{chat[:8]}/{DOC_UUID}/rev-3'
-    want = sorted([f'{folder}/Tab aaaaaaaa-0001.md', f'{folder}/Tab aaaaaaaa-0002.md', f'{folder}/widget/{widget}.jsx', f'{folder}/img/{widget}.png'])
+    folder = f'007-a_chat-{chat[:8]}'
+    want = sorted([f'{folder}/Tab aaaaaaaa-0001-v3.md', f'{folder}/Tab aaaaaaaa-0002-v3.md', f'{folder}/a drawing-v2.jsx', f'{folder}/a drawing-v2.png'])
     placed = stepped and found.get('held') == want
-    run("doc: the collate copies each held Doc version into the folder of the chat that minted it, each tab under its name", placed,
+    run("doc: the collate copies each held Doc version into the folder of the chat that minted it, each tab under its name and revision, each drawing under its caption and publish", placed,
         None if placed else ('the browser collate runs no place_doc step' if not stepped else f'found {found}, where the library holds {want}'),
         check='doc.placed_in_its_minting_chat')
     unplaced = found.get('unplaced') or {}
-    said = list(unplaced) == [f'{stray} / rev-1'] and 'placed nowhere' in next(iter(unplaced.values()), '')
-    run('doc: a Doc no held chat mints is placed nowhere, and said', said,
-        None if said else f'found {found}, where {stray} / rev-1 is said placed nowhere', check='doc.unminted_placed_nowhere')
+    said = sorted(unplaced) == [f'{DOC_UUID} / rev-3-pub-9', f'{stray} / rev-1'] and all('placed nowhere' in why for why in unplaced.values())
+    run('doc: a Doc no held chat mints, or one giving other bytes at one revision, is placed nowhere, and said', said,
+        None if said else f'found {found}, where {stray} / rev-1 and the rival rev-3-pub-9 are said placed nowhere', check='doc.unminted_placed_nowhere')
     again = found.get('untouched') is True and all('already' in each for each in (found.get('again') or {'': ''}).values())
     run('doc: a second collate over the same store changes nothing', again,
         None if again else f'found {found}, where the second placing writes no file', check='doc.placing_again_changes_nothing')
@@ -1448,12 +1455,12 @@ def check_placed_under_data_output_claude(run) -> None:
         (captures / chat / f'{chat}.json').write_text(json.dumps(conversation))
         kind = place_artifact.KINDS['version']
         minting = place_artifact.minters(captures, root / 'exports')
-        place_artifact.place(store, kind, minting, {chat: '007-a_chat'}, library)
+        place_artifact.place(store, kind, minting, {chat: f'007-a_chat-{chat[:8]}'}, library)
         kept = {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}
-        stale = library / f'007-a_chat-{chat[:8]}' / 'e0e0e0e0-0000-4000-8000-000000000000' / 'rev-1' / 'Tab.md'
+        stale = next(library.iterdir()) / 'e0e0e0e0-0000-4000-8000-000000000000' / 'rev-1' / 'Tab.md'
         stale.parent.mkdir(parents=True)
         stale.write_text('a version the store no longer holds\n')
-        place_artifact.place(store, kind, minting, {chat: '007-a_chat'}, library)
+        place_artifact.place(store, kind, minting, {chat: f'007-a_chat-{chat[:8]}'}, library)
         found['stale removed'] = not stale.exists() and not stale.parent.parent.exists()
         found['kept untouched'] = bool(kept) and kept == {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}
     want = {'version': 'output/claude/chat/exported-doc', 'live': 'output/claude/code/published-page'}
@@ -1482,7 +1489,7 @@ def check_file_store_copied(run) -> None:
     import library
     place_artifact = _place_artifact()
     named, unnamed = 'c1c1c1c1-0000-4000-8000-000000000000', 'c2c2c2c2-0000-4000-8000-000000000000'
-    dressing = {named: '007-a_chat'}
+    dressing = {named: f'007-a_chat-{named[:8]}'}
     declared = json.loads((SRC / 'main' / 'browser' / 'pipeline.json').read_text())['provider']['claude']
     stores = {row['unit']: Path(row['input']).relative_to('data/input') for row in declared if row.get('input_glob') == '*/*'}
     plan = subprocess.run([str(SRC / 'main' / 'browser' / 'run.sh'), '--plan', '--collate'], capture_output=True, text=True,
@@ -1510,7 +1517,7 @@ def check_file_store_copied(run) -> None:
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
             found['raised'] = f'{type(error).__name__}: {error}'
     folder = f'{presented.as_posix()}/007-a_chat-{named[:8]}'
-    want = sorted([f'{folder}/a-v1.txt', f'{folder}/deep/b-v2.txt', f'{uploaded.as_posix()}/-{unnamed[:8]}/c.png'])
+    want = sorted([f'{folder}/a-v1.txt', f'{folder}/deep/b-v2.txt', f'{uploaded.as_posix()}/{unnamed[:8]}/c.png'])
     copied = found.get('copied') == want and not found['unstepped'] and not found['undeclared']
     run('placed: the collate copies each file of each declared file store into its conversation\'s folder under the store\'s address, and removes a copy no held file gives', copied,
         None if copied else f'found {found}, where the copies are {want}, each file store has its step and each its declared output', check='placed.each_file_store_copied')
@@ -1642,10 +1649,49 @@ def check_page_open_response_judged(run) -> None:
                                          for name, said in wrong.items()), check='page.open_response_judged')
 
 
+@check(tier='code', says=('pipeline.each_conversation_has_one_name',),
+       on=['src/main/browser', 'src/main/project_markdown.py', 'src/main/markdown_projection.py', 'src/main/cli/library/library.py'])
+def check_each_conversation_has_one_name(run) -> None:
+    """The collate names each conversation's markdown file <ordinal>-<slug>-<id8>, its identity's
+    first 8 characters last, and its folder under data/output takes that name whole (issues/1317):
+    in a scratch copy of the checkout, one claude capture and one gemini scrape, each with its file
+    already standing under the earlier name - each held once, under the new name, after the collate."""
+    import json
+    import tempfile
+    import library
+    at, chat, app = '2026-02-01T00:00:00.000000Z', 'a0a0a0a0-0000-4000-8000-000000000000', 'b0b0b0b0c1c1c1c1'
+    turn = {'uuid': 'aaaaaaaa-0000-4000-8000-000000000001', 'parent_message_uuid': '00000000-0000-4000-8000-000000000000', 'sender': 'human',
+            'text': 'hi', 'content': [], 'created_at': at, 'updated_at': at, 'attachments': [], 'files': []}
+    record = {'uuid': chat, 'name': 'A chat', 'summary': '', 'model': 'claude-x', 'created_at': at, 'updated_at': at,
+              'current_leaf_message_uuid': turn['uuid'], 'chat_messages': [turn]}
+    scrape = f'# A scrape\n\n<https://gemini.google.com/app/{app}>\n\n## Human\n\nhi\n\n---\n\n## Gemini\n\nhello\n'
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        held, markdown = room / 'data' / 'input', room / 'data' / 'output' / 'markdown'
+        for path, text in ((held / 'claude' / 'chat' / 'API-capture' / chat / f'{chat}.json', json.dumps(record)),
+                           (held / 'gemini' / 'chat' / 'DOM-capture' / app / 'a_scrape.md', scrape),
+                           (held / 'gemini' / 'chat' / 'DOM-capture' / 'ordering.txt', f'{app}\n'),
+                           (markdown / 'claude' / 'chat' / 'conversations' / '1-a_chat.md', f'---\nuuid: {chat}\n---\n\n# A chat\n'),
+                           (markdown / 'gemini' / 'chat' / 'conversations' / '1-a_scrape.md', scrape)):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        said = []
+        for mode in ((), ('--collate',)):
+            ran = subprocess.run([str(room / 'src' / 'main' / 'browser' / 'run.sh'), *mode], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+            said = (ran.stdout + ran.stderr).replace(str(room), '<room>').strip().splitlines()
+        names = {provider: sorted(path.stem for path in (markdown / provider / 'chat' / 'conversations').glob('*.md')) for provider in ('claude', 'gemini')}
+        folder = library.folder_name(chat, library.dressing(markdown))
+    want = {'claude': [f'1-a_chat-{chat[:8]}'], 'gemini': [f'1-a_scrape-{app[:8]}']}
+    good = names == want and folder == want['claude'][0]
+    run("pipeline: the collate names each conversation's file by ordinal, slug and identity, leaves none under its earlier name, and its folder takes the name whole", good,
+        None if good else f'the files are {names}, where {want}; the folder is {folder}; the collate ended {said[-1] if said else "silently"}',
+        check='pipeline.each_conversation_has_one_name')
+
+
 @check(tier='code', says=('library.folder_named_as_its_channel_file',), on=['src/main/cli/library/library.py', 'src/main/markdown_projection.py'])
 def check_library_folder_named_as_file(run) -> None:
     """A conversation's library folder is dressed with the name of its markdown file in its own
-    channel - a chat's 001-a_chat, a Claude Code session's 01-a_session - never with its place
+    channel - a chat's 001-a_chat-a0a0a0a0, a Claude Code session's 01-a_session-b0b0b0b0 - never with its place
     among every channel, so that a session's folder reads as its file does and no chat captured
     renumbers it (issues/1265). Held over a planted corpus of one chat and one session."""
     import tempfile
@@ -1653,12 +1699,12 @@ def check_library_folder_named_as_file(run) -> None:
     chat, session = 'a0a0a0a0-0000-4000-8000-000000000000', 'b0b0b0b0-0000-4000-8000-000000000000'
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
-        for channel, name, uuid in (('chat', '001-a_chat', chat), ('code', '01-a_session', session)):
+        for channel, name, uuid in (('chat', '001-a_chat-a0a0a0a0', chat), ('code', '01-a_session-b0b0b0b0', session)):
             folder = root / 'claude' / channel / 'conversations'
             folder.mkdir(parents=True)
             (folder / f'{name}.md').write_text(f'---\nuuid: {uuid}\n---\n\n# {name}\n')
         dressed = library.dressing(root)
-    want = {chat: '001-a_chat', session: '01-a_session'}
+    want = {chat: '001-a_chat-a0a0a0a0', session: '01-a_session-b0b0b0b0'}
     run("library: a conversation's folder is dressed with its markdown file's name in its own channel", dressed == want,
         None if dressed == want else f'dressed {dressed}, where {want}', check='library.folder_named_as_its_channel_file')
 
@@ -2114,10 +2160,10 @@ def check_page_placed(run) -> None:
             place_artifact = _place_artifact()
             kind = place_artifact.KINDS['live']
             publishing = place_artifact.publishers(sessions)
-            first = place_artifact.place(store, kind, publishing, {session: '16-a_session'}, library)
+            first = place_artifact.place(store, kind, publishing, {session: f'16-a_session-{session[:8]}'}, library)
             held = sorted(p.relative_to(library).as_posix() for p in library.rglob('*') if p.is_file())
             stamps = {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}
-            second = place_artifact.place(store, kind, publishing, {session: '16-a_session'}, library)
+            second = place_artifact.place(store, kind, publishing, {session: f'16-a_session-{session[:8]}'}, library)
             found = {'held': held, 'unplaced': first.unplaced, 'again': second.placed,
                      'untouched': stamps == {p: p.stat().st_mtime_ns for p in library.rglob('*') if p.is_file()}}
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
@@ -2244,7 +2290,7 @@ def check_page_refusal_rebuilt(run) -> None:
         root = Path(scratch)
         _plant_publishing(root)
         output, captured, staged = root / 'output', root / 'captured', root / 'staged'
-        dressing = {PUBLISHING: '04-review_cloned_repository', SECOND: '16-review_pull_request_changes'}
+        dressing = {PUBLISHING: f'04-review_cloned_repository-{PUBLISHING[:8]}', SECOND: f'16-review_pull_request_changes-{SECOND[:8]}'}
         try:
             import shutil
             import library
@@ -2418,7 +2464,7 @@ def check_doc_revisions_placed(run) -> None:
     the collate, then nothing. Held over planted chats and a planted store."""
     import tempfile
     found: dict = {}
-    dressed = {MINTING: '124-cayley_dickson_construction_identities', GAPPED: '131-noh_poem_translation_and_wordplay'}
+    dressed = {MINTING: f'124-cayley_dickson_construction_identities-{MINTING[:8]}', GAPPED: f'131-noh_poem_translation_and_wordplay-{GAPPED[:8]}'}
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
         _plant_docs(root)
@@ -2445,7 +2491,7 @@ def check_doc_revisions_placed(run) -> None:
             found['offered last'] = sorted(act.line for act in after.acts.acts) if after.acts else []
         except Exception as error:   # noqa: BLE001 - the failure IS the finding
             found['raised'] = f'{type(error).__name__}: {error}'
-    folder = lambda chat, doc: f'{dressed[chat]}-{chat[:8]}/{doc}/rebuilt'  # noqa: E731
+    folder = lambda chat, doc: f'{dressed[chat]}/rebuilt'  # noqa: E731
     want = {f'{folder(GAPPED, GAPPED_DOC) if own.startswith("Verse") else folder(MINTING, DOC)}/{own}': text for own, text in DOC_REVISIONS.items()}
     held = found.get('held') or {}
     unvouched = f'{folder(GAPPED, GAPPED_DOC)}/Verse-v2.md.error.txt'

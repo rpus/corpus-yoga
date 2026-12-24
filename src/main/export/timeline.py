@@ -2,7 +2,7 @@
 timeline.py — emit the presentation's conversation-keyed tables from a bulk export's
 conversations.json, plus the numbered chat list for inference. Every table's `chat` value comes
 from the one canonical ordering in markdown_projection.ordered() (created_at order, 1-based), so
-the timeline number, the atomised json/<ordinal>-<slug>.json filename, and the inferred
+the timeline number, the atomised json/<ordinal>-<slug>-<uuid8>.json filename, and the inferred
 category joins all agree. Replaces the inline jq that present.sh and infer_tables.sh
 used to duplicate.
 
