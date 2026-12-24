@@ -211,6 +211,8 @@ def check_upstream_chain(run) -> None:
     (issues/1053) - and the family stands at the lineage's address, its latest changelog section
     naming the upstream commit (issues/1055). Upstream reaches a room by `corpus-yoga reference
     fetch`, into fetch/reference; the reference's status reads that record and sends nothing,
+    naming each drifted file's pin upstream beside the pin held, a commit or an ETag, each with its
+    hash (issues/1299),
     and the mcp status judges upstream's schema.json as fetched against the committed version
     (issues/1054). The fixtures are synthetic: a project and a fetch record under a temporary root."""
     import importlib.util
@@ -258,12 +260,16 @@ def check_upstream_chain(run) -> None:
         project.mkdir(parents=True)
         fetched.mkdir(parents=True)
         header = '"lineage","file","url","pin","sha256"\n'
-        (project / 'provenance.csv').write_text(header + '"2026-01-01","schema.json","u","a","aaaa"\n')
+        held_at, moved_to = '271ecc9accafdd9b83a3c869fa67c22953b2af80', '2bbace557bbf2cb5d03d6f9b48905415cd7607b0'
+        (project / 'provenance.csv').write_text(header + f'"2026-01-01","schema.json","u","{held_at}","ef70b61f99b6aa"\n"draft-04","schema","u","etag 7ce4bb1942375cf57495","aaaa"\n')
         unfetched = read(project, fetched) if callable(read) else 'no drift(project, fetched)'
-        (fetched / 'fetched.csv').write_text(header + '"2026-01-01","schema.json","u","b","bbbb"\n"2026-02-02","schema.json","u","c","cccc"\n')
+        (fetched / 'fetched.csv').write_text(header + f'"2026-01-01","schema.json","u","{moved_to}","2e3a8972df21bb"\n'
+                                             + f'"2026-02-02","schema.json","u","{moved_to}","cccc"\n"draft-04","schema","u","etag 9ab4bb1942375cf57495","bbbb"\n')
         found = read(project, fetched) if callable(read) else None
-    same = (callable(read) and unfetched is None and found == {'2026-01-01/schema.json': 'drifted - upstream hashes bbbb, provenance.csv pins aaaa',
-                                                               '2026-02-02/schema.json': 'missing'}
+    same = (callable(read) and unfetched is None and found == {
+                '2026-01-01/schema.json': 'drifted - upstream at 2bbace55 (sha256 2e3a8972df21), provenance.csv pins 271ecc9a (sha256 ef70b61f99b6)',
+                '2026-02-02/schema.json': 'missing here',
+                'draft-04/schema': 'drifted - upstream at etag 9ab4bb194237 (sha256 bbbb), provenance.csv pins etag 7ce4bb194237 (sha256 aaaa)'}
             and verbs == ['fetch'] and not sends)
     run("reference: its status reads what the last fetch recorded against provenance.csv, and sends nothing; fetch is its one verb", same,
         None if same else 'src/main/reference/reference.py has no drift(project, fetched)' if not callable(read)
