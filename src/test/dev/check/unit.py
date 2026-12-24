@@ -2206,6 +2206,93 @@ def check_library_rerun_untrusts_what_a_diverging_call_changed(run) -> None:
         None if got == want else f'rerun {got!r}, where {want!r}', check='library.rerun_untrusts_what_a_diverging_call_changed')
 
 
+
+class PlantedCompiler(PlantedSandbox):
+    """An in-memory sandbox whose `compile` answers with the length of t.tex and leaves t.pdf made
+    from it, and whose `make` leaves n.txt and answers nothing."""
+
+    def __init__(self) -> None:
+        super().__init__({})
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_) -> None:
+        pass
+
+    def run(self, command: str, epoch: int | None, merged: bool):
+        import rerun
+        home = '/home/claude'
+        if command == 'make':
+            self.files[f'{home}/n.txt'] = b'n'
+            return rerun.Answer(0, b'', b'')
+        text = self.files.get(f'{home}/t.tex', b'')
+        self.files[f'{home}/t.pdf'] = b'pdf of ' + text
+        return rerun.Answer(0, f'written {len(text)} bytes\n'.encode(), b'')
+
+
+@check(tier='code', on=['src/main/cli/library'], says=('library.suggested_revision_is_vetted_by_the_record', 'library.accepted_suggestion_stands_among_the_remade'))
+def check_library_vets_suggested_revisions(run) -> None:
+    """A copy the person saved is accepted as the revision they suggest it is only where every answer
+    the record holds that turns on it is answered with it in place (issues/1334). Over a planted chat:
+    t.tex written, compiled and handed over with t.pdf; compiled again to an answer only a longer
+    t.tex gives, both handed over again; n.txt made by a command and handed over. A t-v2.tex of that
+    length is accepted and t.pdf made from it given; one of another length is rejected by that answer;
+    a t-v2.pdf of other bytes than the accepted t.tex makes is rejected; n-v1.txt of other bytes than the rerun's is accepted
+    as well as it, a defect; and README.md is no suggestion."""
+    import tempfile
+    uuid, home = 'dacccccc-0000-4000-8000-00000000000d', '/home/claude'
+
+    def call(minute, name, uid, answer, files=(), **inp):
+        at = f'2026-03-01T00:0{minute}:00Z'
+        return [{'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at},
+                {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False, 'stop_timestamp': at, 'content': [{'type': 'text', 'text': answer}] + [
+                    {'type': 'local_resource', 'file_path': f'{home}/{file}', 'uuid': own} for file, own in files]}]
+    ran = lambda out: json.dumps({'returncode': 0, 'stdout': out, 'stderr': ''})   # noqa: E731
+    paths = lambda *names: [f'{home}/{name}' for name in names]   # noqa: E731
+    record = {'uuid': uuid, 'name': 'thirteenth', 'chat_messages': [{'uuid': 'm', 'sender': 'assistant', 'created_at': '2026-03-01T00:00:00Z', 'content': [
+        *call(1, 'create_file', 'c1', 'done', path=f'{home}/t.tex', file_text='one'), *call(2, 'bash_tool', 'c2', ran('written 3 bytes\n'), command='compile'),
+        *call(3, 'present_files', 'c3', '', [('t.tex', 'x1'), ('t.pdf', 'p1')], filepaths=paths('t.tex', 't.pdf')),
+        *call(4, 'bash_tool', 'c4', ran('written 5 bytes\n'), command='compile'),
+        *call(5, 'present_files', 'c5', '', [('t.tex', 'x2'), ('t.pdf', 'p2')], filepaths=paths('t.tex', 't.pdf')),
+        *call(6, 'bash_tool', 'c6', ran(''), command='make'), *call(7, 'present_files', 'c7', '', [('n.txt', 'n1')], filepaths=paths('n.txt'))]}]}
+
+    def vetted(saved: dict[str, bytes]) -> tuple[dict, dict]:
+        import library
+        import rerun
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            chat = lambda species: root / 'data' / 'claude' / 'chat' / species / uuid   # noqa: E731
+            for folder in ('download-refusal', 'suggested-revision'):
+                chat(folder).mkdir(parents=True)
+            (root / 'captures' / uuid).mkdir(parents=True)
+            (root / 'captures' / uuid / f'{uuid}.json').write_text(json.dumps(record))
+            for own in ('t-v1.tex', 't-v2.tex', 't-v1.pdf', 't-v2.pdf', 'n-v1.txt'):
+                (chat('download-refusal') / f'{own}.txt').write_text('answered: 404\non: t\n')
+            for name, data in {**saved, 'README.md': b'an account'}.items():
+                (chat('suggested-revision') / name).write_bytes(data)
+            out, read = library.chat_reruns({}, lambda *_: {}, root / 'captures', root / 'exports', root / 'data', root / 'output',
+                                            vet_chat=lambda chat, _, suggested: rerun.vetted(chat, suggested, PlantedCompiler))
+        return ({path.name: data for path, data in out.items()},
+                {name: (verdict.accepted, verdict.defect, verdict.why) for name, verdict in read[uuid].verdicts.items()})
+    try:
+        files, verdicts = vetted({'t-v2.tex': b'three', 't-v2.pdf': b'pdf of other', 'n-v1.txt': b'm', 't-v1.tex': b'one'})
+        _, other = vetted({'t-v2.tex': b'seven!!'})
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        files, verdicts, other = {}, {'error': repr(missing)}, {}
+    says = {name: verdict[:2] if isinstance(verdict, tuple) else verdict for name, verdict in {**verdicts, 'other t-v2.tex': other.get('t-v2.tex')}.items()}
+    want = {'t-v1.tex': (True, False), 't-v2.tex': (True, False), 't-v2.pdf': (False, False), 'n-v1.txt': (True, True), 'other t-v2.tex': (False, False)}
+    named = 'written 5 bytes' in str(verdicts.get('t-v2.tex')) and 'written 7 bytes' in str(other.get('t-v2.tex')) and 'written 5 bytes' in str(other.get('t-v2.tex'))
+    run('library: a suggested revision is accepted only where every answer that turns on it is the record\'s, the answer named', says == want and named,
+        None if says == want and named else f'judged {says}, where {want}; the reasons read {verdicts} and {other}', check='library.suggested_revision_is_vetted_by_the_record')
+    stands = {name: files.get(name) for name in ('t-v1.tex', 't-v2.tex', 't-v2.pdf', 'n-v1.txt')}
+    due = {'t-v1.tex': b'one', 't-v2.tex': b'three', 't-v2.pdf': b'pdf of three', 'n-v1.txt': b'n'}
+    beside = sorted(name for name in files if name.endswith('.suggestion.txt'))
+    kept = beside == [f'{name}.suggestion.txt' for name in ('n-v1.txt', 't-v1.tex', 't-v2.pdf', 't-v2.tex')]
+    run('library: an accepted suggestion stands where the rerun gives no file, what is made from it after it, and its verdict beside it', stands == due and kept,
+        None if stands == due and kept else f'the rebuild leaves {stands}, where {due}, and the verdicts {beside}', check='library.accepted_suggestion_stands_among_the_remade')
+
+
 @check(tier='code', on=['src/main/cli/library'], says=('rebuild.reruns_each_refused_revision',))
 def check_rebuild_reruns_each_refused_revision(run) -> None:
     """corpus-yoga browser rebuild writes, for each revision whose refusal data/input holds, its
@@ -2293,6 +2380,51 @@ def check_library_offers_each_owed_rerun(run) -> None:
             'as left': None, 'altered': {'not what the last rerun here left': 3}}
     run('library: the status offers each rerun owed - never rerun, not standing, from other inputs, not as the rerun left it', found == want,
         None if found == want else f'offered {found!r}, where {want!r}', check='library.offers_each_owed_rerun')
+
+
+@check(tier='code', on=['src/main/cli/library', 'src/main/sandbox', 'rsc/sandbox'], says=('library.rerun_clock_is_never_before_the_call', 'library.written_time_is_compared_within_its_call'))
+def check_library_written_time(run) -> None:
+    """The rerun's clock stands at the first whole second at or after a call's start, and a time a
+    command wrote into a .docx's docProps/core.xml is the same as the rerun's where it lies in the
+    interval the record gives the call that wrote it (issues/1337): of four copies a person saved of
+    one revision, the one whose times lie in the call is the same, one before the call and one after
+    its result are named with the time and the interval, and one whose title differs is other. Over a
+    planted record of two calls and planted documents."""
+    import io
+    import tempfile
+    import zipfile
+    began, ended, later = '2026-03-15T14:49:07.585987Z', '2026-03-15T14:50:32.066685Z', '2026-03-15T15:00:00Z'
+    chat = {'uuid': 'c6cccccc-0000-4000-8000-000000000006', 'chat_messages': [{'created_at': began, 'content': [
+        {'type': 'tool_use', 'id': 'one', 'name': 'bash_tool', 'input': {}, 'start_timestamp': began},
+        {'type': 'tool_result', 'tool_use_id': 'one', 'start_timestamp': ended, 'stop_timestamp': ended, 'content': []},
+        {'type': 'tool_use', 'id': 'two', 'name': 'bash_tool', 'input': {}, 'start_timestamp': later},
+        {'type': 'tool_result', 'tool_use_id': 'two', 'start_timestamp': later, 'stop_timestamp': '2026-03-15T15:00:09Z', 'content': []}]}]}
+
+    def document(stamp: str, title: str = 'a') -> bytes:
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, 'w') as archive:
+            archive.writestr(zipfile.ZipInfo('docProps/core.xml'), f'<cp:coreProperties><dc:title>{title}</dc:title>' + ''.join(
+                f'<dcterms:{kind} xsi:type="dcterms:W3CDTF">{stamp}</dcterms:{kind}>' for kind in ('created', 'modified')) + '</cp:coreProperties>')
+        return out.getvalue()
+    clock, made = None, document('2026-03-15T14:49:08.000Z')
+    saved = {'within': document('2026-03-15T14:50:21.972Z'), 'before': document('2026-03-15T14:49:07.000Z'),
+             'after': document('2026-03-15T15:00:03Z'), 'title': document('2026-03-15T14:50:21.972Z', 'b')}
+    got: dict[str, object] = {}
+    try:
+        import library
+        import rerun
+        clock = rerun.epoch({'start_timestamp': began}), rerun.epoch({'start_timestamp': later})
+        got = {f'{name}-v1.docx': rerun.difference(data, made, f'{name}-v1.docx', calls=rerun.windows(chat)) for name, data in saved.items()}
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        got = {'error': repr(missing)}
+    want_clock = (1773586148, 1773586800)
+    run("library: the rerun's clock stands at the first whole second at or after the call's start", clock == want_clock,
+        None if clock == want_clock else f'the clock stands at {clock}, where {want_clock}', check='library.rerun_clock_is_never_before_the_call')
+    outside = lambda stamp: f'dcterms:created of docProps/core.xml is {stamp}, outside its call - 2026-03-15T14:49:07.585987+00:00 to 2026-03-15T14:50:32.066685+00:00'  # noqa: E731
+    want = {'within-v1.docx': None, 'before-v1.docx': outside('2026-03-15T14:49:07.000Z'), 'after-v1.docx': outside('2026-03-15T15:00:03Z'),
+            'title-v1.docx': 'member docProps/core.xml differs'}
+    run('library: a time a command wrote is compared within the interval of the call that wrote it', got == want,
+        None if got == want else f'found {got!r}, where {want!r}', check='library.written_time_is_compared_within_its_call')
 
 
 @check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyond_the_declared_latitude',))

@@ -10,7 +10,8 @@ command whose answer differs from the record's untrusts each file it changed, an
 differs from the record's untrusts its file, and a view showing a line the file does not hold
 untrusts the file; a later write of the whole text trusts it again. A file handed over is taken as
 the rerun leaves it, with its evidence: exact where every byte came from the record's own text,
-consistent where a command whose answer matched the record's made it. A command no record answers
+consistent where a command whose answer matched the record's made it, suggested where a copy the person saved stands in
+for bytes the rerun could not make, consistent with every answer that bears on it (vetted). A command no record answers
 for - one the record holds no result of - is never guessed at.
 
 The sandbox is an interface (Sandbox): sandbox.Docker reruns in the declared container; the dev
@@ -20,9 +21,12 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
 import posixpath
 import re
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from contextlib import AbstractContextManager
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Protocol
 
@@ -31,7 +35,7 @@ import tier
 
 DECLARATION = tier.REPO / 'rsc' / 'sandbox' / 'sandbox.json'
 NAMING = tier.REPO / 'rsc' / 'naming' / 'sandbox_upload_names.csv'
-EXACT, CONSISTENT = 'exact', 'consistent'
+EXACT, CONSISTENT, SUGGESTED = 'exact', 'consistent', 'suggested'
 HOME = '/home/claude'
 VIEWED = re.compile(r'^\s*(\d+)\t(.*)$')
 
@@ -120,11 +124,60 @@ def uploads(conversation: dict, held: Path, into: Path) -> None:
                 (into / attachment['file_name']).write_text(attachment['extracted_content'])
 
 
-def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | None = None) -> str | None:
-    """What differs between two makings of a file beyond the latitude rsc/sandbox/sandbox.json
-    declares for its kind; None where nothing does. A zip member's time is a file's modification
-    time, which no sandbox holds fixed: under that latitude two zips are the same where their
-    members are, in order, by name, kind, attributes, extra field, comment and content."""
+@dataclass(frozen=True)
+class Window:
+    """The interval the record gives one call: from its start_timestamp to its result's time."""
+    start: datetime.datetime
+    end: datetime.datetime
+
+
+def moment(stamp: str) -> datetime.datetime:
+    """A time as the record or a file writes it, in UTC."""
+    return datetime.datetime.fromisoformat(stamp.replace('Z', '+00:00'))
+
+
+def windows(conversation: dict) -> tuple[Window, ...]:
+    """The interval of each call of a conversation whose record holds both its ends."""
+    out = []
+    for use, block in ordered(conversation):
+        ended = block.get('stop_timestamp') or block.get('start_timestamp')
+        if use.get('start_timestamp') and ended:
+            out.append(Window(moment(use['start_timestamp']), moment(ended)))
+    return tuple(out)
+
+
+def _written_apart(held: bytes, made: bytes, member: str, elements: list[str], calls: tuple[Window, ...]) -> str | None:
+    """How a zip member differs beyond the times the call that wrote it could have written: the
+    rerun's clock stands at one call's time throughout it, so the time the rerun wrote names the
+    call, and the other copy's must lie in that call's interval. None where nothing does."""
+    pattern = re.compile(rb'(<(' + '|'.join(map(re.escape, elements)).encode() + rb')(?:\s[^>]*)?>)([^<]*)(?=</)')
+    differs = facts.phrase('member {member} differs', member=member)
+    if pattern.sub(rb'\1', held) != pattern.sub(rb'\1', made):
+        return differs
+    for (_, element, theirs), (_, _, ours) in zip(pattern.findall(held), pattern.findall(made)):
+        if theirs == ours:
+            continue
+        try:
+            wrote, clock = moment(theirs.decode()), moment(ours.decode())
+            of = [call for call in calls if math.ceil(call.start.timestamp()) == clock.timestamp()]
+            within = any(call.start <= wrote <= call.end for call in of)
+        except (ValueError, TypeError):
+            return differs
+        if not of:
+            return differs
+        if not within:
+            return facts.phrase('{element} of {member} is {time}, outside its call - {start} to {end}', element=element.decode(), member=member,
+                                time=theirs.decode(), start=of[0].start.isoformat(), end=of[-1].end.isoformat())
+    return None
+
+
+def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | None = None, calls: tuple[Window, ...] = ()) -> str | None:
+    """What differs between two makings of a file, `made` the rerun's, beyond the latitude
+    rsc/sandbox/sandbox.json declares for its kind; None where nothing does. A zip member's time is a
+    file's modification time, which no sandbox holds fixed: under that latitude two zips are the same
+    where their members are, in order, by name, kind, attributes, extra field, comment and content. A
+    time a command writes into a member the kind's `written_time` names is the same where it lies in
+    the interval of the call that wrote it, of `calls` (issues/1337)."""
     if held == made:
         return None
     latitude = latitude if latitude is not None else declared()['latitude']
@@ -132,6 +185,7 @@ def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | N
         return facts.phrase('other bytes')
     import io
     import zipfile
+    written = declared()['written_time'].get(Path(name).suffix.lower(), {})
     try:
         with zipfile.ZipFile(io.BytesIO(held)) as before, zipfile.ZipFile(io.BytesIO(made)) as after:
             members = list(zip(before.infolist(), after.infolist()))
@@ -139,8 +193,14 @@ def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | N
                 return facts.phrase('other members')
             for old, new in members:
                 fields = ('filename', 'compress_type', 'external_attr', 'extra', 'comment')
-                if any(getattr(old, field) != getattr(new, field) for field in fields) or before.read(old) != after.read(new):
+                if any(getattr(old, field) != getattr(new, field) for field in fields):
                     return facts.phrase('member {member} differs', member=old.filename)
+                was, now = before.read(old), after.read(new)
+                if was != now:
+                    apart = (_written_apart(was, now, old.filename, written[old.filename], calls) if old.filename in written
+                             else facts.phrase('member {member} differs', member=old.filename))
+                    if apart is not None:
+                        return apart
     except (zipfile.BadZipFile, OSError):
         return facts.phrase('other bytes')
     return None
@@ -173,8 +233,24 @@ class Rerun:
 
 
 @dataclass
+class Call:
+    """One call as rerun, against the record: when it was made, by its result's place in the order of
+    calls; the files it writes, by the record or as the rerun finds; the file each of them is a copy
+    of; each file it hands over, by uuid; and what the record answers beside what the rerun does,
+    where the two can be compared."""
+    at: str
+    writes: set[str] = field(default_factory=set)
+    copied: dict[str, str] = field(default_factory=dict)
+    hands: dict[str, str] = field(default_factory=dict)
+    want: str | None = None
+    have: str | None = None
+    agrees: bool = True
+
+
+@dataclass
 class Tally:
     """What the rerun found of the record's calls."""
+    calls: list[Call] = field(default_factory=list)
     commands: int = 0
     matched: int = 0
     untrusting: int = 0
@@ -204,9 +280,10 @@ class State:
 
 
 def epoch(use: dict) -> int | None:
-    """The call's own time, in seconds since 1970, where the record holds it."""
+    """The call's own time, in whole seconds since 1970 as the sandbox's clock is set, never before the
+    call's start; None where the record holds none."""
     stamp = use.get('start_timestamp')
-    return int(datetime.datetime.fromisoformat(stamp.replace('Z', '+00:00')).timestamp()) if stamp else None
+    return math.ceil(moment(stamp).timestamp()) if stamp else None
 
 
 def recorded(use: dict, block: dict, how: dict) -> Answer | None:
@@ -234,19 +311,26 @@ def agrees(want: Answer, have: Answer, how: dict) -> bool:
     return want == have
 
 
-def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tuple[dict[str, Rerun], Tally]:
+def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plants: dict[int, dict[str, bytes]] | None = None) -> tuple[dict[str, Rerun], Tally]:
     """Each file the conversation's record hands over, by the file's uuid, as the rerun in
-    `sandbox` leaves it, and what it found of the calls."""
+    `sandbox` leaves it, and what it found of the calls; `plants` is the bytes to put at each path
+    before a call, by the call's place in the order."""
     tools = tools if tools is not None else declared()['tool']
     state, tally, out = State(), Tally(), {}
-    for use, block in ordered(conversation):
+    for place, (use, block) in enumerate(ordered(conversation)):
         how: dict = tools.get(use.get('name') or '') or {}
+        call = Call(use.get('start_timestamp') or '')
+        tally.calls.append(call)
+        for path, data in (plants or {}).get(place, {}).items():
+            sandbox.write(path, data)
+            state.made(path, SUGGESTED)
         given, failed = use.get('input') or {}, bool(block.get('is_error'))
         does = how.get('does')
         if does == 'write' and not failed and given.get(how['path']) and isinstance(given.get(how['text']), str):
             path = absolute(given[how['path']])
             sandbox.write(path, given[how['text']].encode())
             state.made(path, EXACT)
+            call.writes.add(path)
         elif does == 'edit' and given.get(how['path']):
             path = absolute(given[how['path']])
             held = sandbox.read(path)
@@ -255,6 +339,10 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
             every = str(given.get(how.get('every', ''), '')).lower() == 'true'
             found = text.count(old) if text is not None and old else 0
             applies = found == 1 or (every and found >= 1)
+            call.want, call.agrees = facts.phrase('the edit failed') if failed else facts.phrase('the edit was made'), applies != failed
+            call.have = facts.phrase('its old text stands {n} time(s) in {path}', n=found, path=path)
+            if not failed:
+                call.writes.add(path)
             if applies and not failed and text is not None:
                 sandbox.write(path, text.replace(old, new).encode(errors='surrogateescape'))
             elif applies == failed:
@@ -269,6 +357,7 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
                 for shown in filter(None, (VIEWED.match(line) for line in said(block).splitlines())):
                     n, text = int(shown.group(1)), shown.group(2)
                     if n > len(lines) or lines[n - 1] != text:
+                        call.want, call.have, call.agrees = f'{n}\t{text}', f'{n}\t{lines[n - 1]}' if n <= len(lines) else '', False
                         tally.views_otherwise += 1
                         state.spoil(path, facts.phrase('a view the record holds shows line {n} other than the rerun', n=n))
                         break
@@ -279,6 +368,8 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
                 for source, target in zip(sources, targets):
                     source, target = absolute(source), absolute(target)
                     if source != target:
+                        call.writes.add(target)
+                        call.copied[target] = source
                         sandbox.copy(source, target)
                         state.follow(source, target)
         elif does == 'run' and isinstance(given.get(how['command']), str):
@@ -289,7 +380,12 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
                 after = sandbox.tree()
                 changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
                 tally.commands += 1
-                if agrees(want, have, how):
+                call.writes.update(changed)
+                call.copied.update({path: same[0] for path in changed if path in after
+                                    for same in [sorted(other for other, digest in before.items() if other != path and digest == after[path])] if same})
+                call.want, call.have = ((want.out + want.err).decode(errors='replace'), (have.out + have.err).decode(errors='replace'))
+                call.agrees = agrees(want, have, how)
+                if call.agrees:
                     tally.matched += 1
                     for path in changed:
                         if path not in state.untrusted:
@@ -301,7 +397,121 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None) -> tu
         for path, uuid in handed(block):
             if uuid:
                 path = absolute(path)
+                call.hands[uuid] = path
                 data = sandbox.read(path)
                 why = state.untrusted.get(path) if data is not None else facts.phrase('the rerun leaves no file at its path')
                 out[uuid] = Rerun(path, data if why is None else None, state.evidence.get(path, EXACT) if why is None else None, why)
     return out, tally
+
+
+@dataclass(frozen=True)
+class Suggestion:
+    """A copy of a file the person saved, by the name of the revision they suggest it is, that
+    revision's uuid, and its bytes."""
+    own: str
+    uuid: str
+    data: bytes
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """Whether a suggestion is consistent with every answer the record holds that bears on it, and what
+    says so: an answer it agrees with, else the first it differs from. `defect` where the rerun's own
+    candidate is accepted too and the two differ, which the acceptance cannot tell apart."""
+    accepted: bool
+    why: str
+    defect: bool = False
+
+
+def _line_apart(said_by: str | None, other: str | None) -> str:
+    """The first line one answer holds that the other does not."""
+    lines = set((other or '').splitlines())
+    return next((line.strip() for line in (said_by or '').splitlines() if line not in lines), (said_by or '').strip().split('\n')[0])
+
+
+def _origin(calls: list[Call], path: str, place: int) -> tuple[str, int, int]:
+    """Where a file handed over at a call got its bytes: the path they were copied from, however many
+    copies back, the call before which that path held them, and the last call before that to write it,
+    -1 where none does."""
+    path = calls[place].copied.get(path, path)
+    while True:
+        wrote = max((n for n in range(place) if path in calls[n].writes), default=-1)
+        if wrote < 0 or path not in calls[wrote].copied:
+            return path, place, wrote
+        path, place = calls[wrote].copied[path], wrote
+
+
+def _bearing(before: Call, planted: Call) -> bool:
+    """Whether a call's answer depends on what was planted: the rerun answers otherwise with it."""
+    return before.have != planted.have or before.agrees != planted.agrees
+
+
+def vetted(conversation: dict, suggested: list[Suggestion], sandbox: Callable[[], AbstractContextManager[Sandbox]],
+           tools: dict | None = None) -> tuple[dict[str, Rerun], dict[str, Verdict]]:
+    """Each file handed over, as rerun gives it with each accepted suggestion in place, where the rerun
+    refuses the file or an answer refuses the rerun's own; and the verdict on each suggestion by its
+    name (issues/1334). A suggestion is planted where
+    the revision's bytes last came to stand: before the first call since the file was last written
+    whose answer the rerun does not give as the record does and does give once it is planted, else
+    straight after that writing. It is accepted where no call from there until the file is next written
+    answers otherwise than the record because of it. That is consistency with the record: it never
+    shows the bytes are the ones Claude handed over."""
+    def run(plants: dict[int, dict[str, bytes]]) -> tuple[dict[str, Rerun], list[Call]]:
+        with sandbox() as box:
+            given, tally = rerun(conversation, box, tools, plants)
+        return given, tally.calls
+    alone, calls = run({})
+    given, plants, verdicts = alone, dict[int, dict[str, bytes]](), dict[str, Verdict]()
+    spans = windows(conversation)
+    handed_at = {uuid: place for place, call in enumerate(calls) for uuid in call.hands}
+
+    def tried(suggestion: Suggestion) -> tuple[Verdict, tuple[dict[int, dict[str, bytes]], dict[str, Rerun], list[Call]] | None]:
+        place = handed_at.get(suggestion.uuid)
+        if place is None:
+            return Verdict(False, facts.phrase('no call the record holds hands that revision over')), None
+        own = given.get(suggestion.uuid)
+        apart = difference(suggestion.data, own.data, suggestion.own, calls=spans) if own is not None and own.data is not None else None
+        if own is not None and own.data is not None:
+            if apart is None:
+                return Verdict(True, facts.phrase('the rerun gives the same file, up to the declared latitude')), None
+            if own.data != alone[suggestion.uuid].data:   # made from a suggestion already accepted
+                return Verdict(False, facts.phrase("the record's calls make it otherwise - {difference}", difference=apart)), None
+        path, before, wrote = _origin(calls, calls[place].hands[suggestion.uuid], place)
+        until = next((n for n in range(place + 1, len(calls)) if path in calls[n].writes), len(calls) - 1)
+        refused: Verdict | None = None
+        for at, turns in [*((n, True) for n in range(wrote + 1, before) if not calls[n].agrees), (wrote + 1, False)]:
+            putting = {**plants, at: {**plants.get(at, {}), path: suggestion.data}}
+            left, planted = run(putting)
+            bears = [n for n in range(at, until + 1) if _bearing(calls[n], planted[n])]
+            if turns and at not in bears:
+                continue   # that answer does not turn on this file
+            against = next((n for n in bears if not planted[n].agrees), None)
+            if against is not None:
+                refusal = Verdict(False, facts.phrase('the call at {at} answers "{have}", where the record answers "{want}"', at=planted[against].at,
+                                                   have=_line_apart(planted[against].have, planted[against].want),
+                                                   want=_line_apart(planted[against].want, planted[against].have)))
+                if turns and against == at:
+                    refused = refused or refusal   # it may have come to stand at a later call
+                    continue
+                return refused or refusal, None
+            stands = left.get(suggestion.uuid)
+            if stands is None or stands.data != suggestion.data:
+                return Verdict(False, facts.phrase('the calls after it leave other bytes where it is handed over')), None
+            agreed = bears[0] if bears else None
+            why = (facts.phrase('the call at {at} answers "{want}", as the record does', at=planted[agreed].at,
+                                want=_line_apart(planted[agreed].want, calls[agreed].have))
+                   if agreed is not None else facts.phrase('no answer the record holds turns on it'))
+            settles = agreed is not None and not calls[agreed].agrees
+            if apart is not None and not settles:
+                if own is not None and own.evidence == EXACT:
+                    return Verdict(False, facts.phrase("the record's calls make it otherwise - {difference}", difference=apart)), None
+                return Verdict(True, facts.phrase("{why}; the rerun's own file is accepted too and differs - {difference}", why=why, difference=apart), True), None
+            return Verdict(True, why), (putting, left, planted)
+        return refused or Verdict(False, facts.phrase('no call the record holds hands that revision over')), None
+
+    for suggestion in sorted(suggested, key=lambda each: (handed_at.get(each.uuid, -1), each.own)):
+        verdicts[suggestion.own], stood = tried(suggestion)
+        if stood is not None:
+            plants, given, calls = stood
+    return {uuid: replace(made, evidence=SUGGESTED) if made.data is not None and made.data != alone[uuid].data else made
+            for uuid, made in given.items()}, verdicts

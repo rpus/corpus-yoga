@@ -1,4 +1,4 @@
-run.py: code+schema 2533/2533
+run.py: code+schema 2537/2537
 
 
 check_reply_without_text: |
@@ -650,11 +650,19 @@ check_rebuild_deletes_only_what_it_no_longer_rebuilds: |
 check_library_rerun_untrusts_what_a_diverging_call_changed: |
   ✓ library.rerun_untrusts_what_a_diverging_call_changed
 
+check_library_vets_suggested_revisions: |
+  ✓ library.suggested_revision_is_vetted_by_the_record
+  ✓ library.accepted_suggestion_stands_among_the_remade
+
 check_rebuild_reruns_each_refused_revision: |
   ✓ rebuild.reruns_each_refused_revision
 
 check_library_offers_each_owed_rerun: |
   ✓ library.offers_each_owed_rerun
+
+check_library_written_time: |
+  ✓ library.rerun_clock_is_never_before_the_call
+  ✓ library.written_time_is_compared_within_its_call
 
 check_library_rerun_differs_beyond_the_declared_latitude: |
   ✓ library.rerun_differs_beyond_the_declared_latitude
@@ -1462,104 +1470,114 @@ stages:
     failures: 0
     tier: code
     line: "650"
+  check_library_vets_suggested_revisions:
+    passes: 2
+    failures: 0
+    tier: code
+    line: "653"
   check_rebuild_reruns_each_refused_revision:
     passes: 1
     failures: 0
     tier: code
-    line: "653"
+    line: "657"
   check_library_offers_each_owed_rerun:
     passes: 1
     failures: 0
     tier: code
-    line: "656"
+    line: "660"
+  check_library_written_time:
+    passes: 2
+    failures: 0
+    tier: code
+    line: "663"
   check_library_rerun_differs_beyond_the_declared_latitude:
     passes: 1
     failures: 0
     tier: code
-    line: "659"
+    line: "667"
   check_library_rerun_names_uploads_as_the_sandbox:
     passes: 1
     failures: 0
     tier: code
-    line: "662"
+    line: "670"
   check_sandbox_names_each_orphaned_image:
     passes: 1
     failures: 0
     tier: code
-    line: "665"
+    line: "673"
   check_sandbox_sends_nothing:
     passes: 1
     failures: 0
     tier: code
-    line: "668"
+    line: "676"
   check_sandbox_lists_by_name:
     passes: 1
     failures: 0
     tier: code
-    line: "671"
+    line: "679"
   check_memories_each_deposit_is_rendered:
     passes: 1
     failures: 0
     tier: code
-    line: "674"
+    line: "682"
   check_memories_each_memory_file_is_markdown:
     passes: 1
     failures: 0
     tier: code
-    line: "677"
+    line: "685"
   check_graft_is_a_mapping_or_a_list:
     passes: 5
     failures: 0
     tier: code
-    line: "680"
+    line: "688"
   check_each_unit_is_judged_where_its_run_writes:
     passes: 1
     failures: 0
     tier: code
-    line: "683"
+    line: "691"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "686"
+    line: "694"
   check_reference:
     passes: 156
     failures: 0
     tier: schema
-    line: "689"
+    line: "697"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "695"
+    line: "703"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "701"
+    line: "709"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "704"
+    line: "712"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "709"
+    line: "717"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "712"
+    line: "720"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "726"
+    line: "734"
 
-checks[code+schema]: 393 types, 2533/2533 invocations passing
-checks[code]: 334 types, 1391/1391 invocations passing
+checks[code+schema]: 397 types, 2537/2537 invocations passing
+checks[code]: 338 types, 1395/1395 invocations passing
 checks[schema]: 59 types, 1142/1142 invocations passing
 
-dev gate: PASS - code+schema 2533/2533 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2537/2537 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
