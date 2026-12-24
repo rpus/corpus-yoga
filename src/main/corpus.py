@@ -1377,7 +1377,8 @@ def acts_on_staged(rows: list[Judged], elsewhere: str | None | bool = True) -> l
     """The acts on staged units, in the workflow's order (issues/851, issues/1028): the
     rehearsal for what is not judged, counted by why (issues/1143), and for what was judged at
     another commit than the checkout's - elsewhere, read from the record unless given - counted
-    by that commit; the capturing noun's promote for what is promotable or
+    by that commit, where a rehearsal is what the unit waits on: never one the store holds already,
+    nor an incomplete one (issues/1235); the capturing noun's promote for what is promotable or
     re-rendered, counted by which (issues/1138),
     corpus-yoga stage promote beside it where the noun is a pipeline's,
     the capture again for an incomplete unit named by a full id, and the stage's cleaner for
@@ -1389,7 +1390,7 @@ def acts_on_staged(rows: list[Judged], elsewhere: str | None | bool = True) -> l
         kind = kind_of(row.unit)
         if row.state == 'unjudged':
             acts.append(facts.Would(spell.line('pipeline', 'run', stage_rehearsal=True), {kind: {NOT_JUDGED[row.judgement]: 1}}))
-        elif elsewhere and row.judgement in JUDGED:
+        elif elsewhere and row.judgement in JUDGED and row.state not in ('held already', 'incomplete'):
             acts.append(facts.Would(spell.line('pipeline', 'run', stage_rehearsal=True), {kind: {facts.phrase('judged at {commit}', commit=elsewhere): 1}}))
         if row.state in ('promotable', 're-rendered') and (noun := noun_of(row.unit)) is not None:
             acts.append(facts.Would(spell.line(noun, 'promote', all=True) if spell.takes(noun, 'promote', 'all') else spell.line(noun, 'promote'), {kind: {row.state: 1}}))

@@ -18,6 +18,7 @@
     "{named} session(s) named, {held} held",
     "{provider} is no row of rsc/provider/providers.csv",
     "{n} message(s), held nowhere - the corpus is behind; {capture}",
+    "{n} message(s), staged and not held - the corpus is behind; {promote} once it is judged",
     "{n} message(s), {written} written by it",
     "{short} too short to tell",
     "{missing} not in its held record ({size}M)",

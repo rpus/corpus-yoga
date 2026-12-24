@@ -796,12 +796,14 @@ def check_uncaptured_chat(run) -> None:
         None if addressed == want_addressed else f'the reader said {chats!r}, where {expected!r}', check='browser.uncaptured_chat_gives_its_address')
     offered = {uuid[:8]: '"corpus-yoga browser capture --provider claude"' in acts and uuid in acts for uuid in (fresh, grown, level)}
     # the one capture names the folder it writes for each, never the id
-    writes = {uuid[:8]: (f'"{stage}/claude/chat/API-capture/{uuid}/": 1' in acts, f'"{uuid}": 1' in acts) for uuid in (fresh, grown, level)}
+    writes = {uuid[:8]: (f'"{stage}/claude/chat/{species}/{uuid}/": 1' in acts, f'"{uuid}": 1' in acts)
+              for uuid, species in ((fresh, 'API-capture'), (grown, 'API-capture'), (level, 'presented-file'))}
+    record_again = f'{stage}/claude/chat/API-capture/{level}/' in acts   # its record is level: the files alone are owed (issues/1235)
     claude_said = said['claude'] if isinstance(said['claude'], dict) else {}
     counts = ('chats listed', 'new since capture', 'grown since capture', 'captured but no longer listed', 'lacking files handed over')
     counted = {key: claude_said.get(key) for key in counts}
     whole = (chats == expected and offered == {fresh[:8]: True, grown[:8]: True, level[:8]: True}
-             and writes == {uuid[:8]: (True, False) for uuid in (fresh, grown, level)}
+             and writes == {uuid[:8]: (True, False) for uuid in (fresh, grown, level)} and not record_again
              and counted == dict(zip(counts, (3, 1, 1, 1, 1)))
              and (recorded or {}).get('org') == 'ORG')
     run('browser: each chat nothing held brings level is said with each folder read and what it holds', whole,
@@ -968,7 +970,7 @@ def check_sweep_captures_what_status_lists(run) -> None:
             (version / answer[0]).write_text(json.dumps(answer[1]))
         try:
             for said, every in (('sweep', False), ('all', True)):
-                _, wanted, taken = capture.swept('claude', every, (stage, store))
+                _, wanted, taken, *_ = capture.swept('claude', every, (stage, store))
                 found[said] = sorted(name for name, uuid in ids.items() if uuid in {*wanted, *taken})
             offers = facts.now_of([account.against('claude', chats, (stage, store), {}), account.artifacts_against(artifacts, (stage, store), agent=None)])
             named = offers.get('MAY', {}).get('corpus-yoga browser capture --provider claude', {}).get('would capture', {})
@@ -979,6 +981,85 @@ def check_sweep_captures_what_status_lists(run) -> None:
     held = all(found.get(key) == value for key, value in want.items()) and {'grown', 'level', 'level page', 'new', 'page'} <= set(found.get('all', ()))
     run('browser: the bare sweep captures the chats and artifacts the status offers it over, and --all each the account holds', held,
         None if held else f'found {found}, where {want} and --all takes each chat and page', check='browser.sweep_captures_what_status_lists')
+
+
+@check(tier='code', says=('stage.no_act_whose_effect_stands', 'browser.files_alone_leave_the_record'),
+       on=['src/main/corpus.py', 'src/main/cli/agent', 'src/main/cli/browser', 'src/main/cli/library'])
+def check_no_act_whose_effect_stands(run) -> None:
+    """No status offers an act whose effect stands (issues/1235): of three drafting sessions, one held
+    nowhere is offered its capture, one the stage holds and one the store holds are not; of three
+    staged units judged at another commit, one waiting to be promoted is offered a rehearsal, one the
+    store holds already and one incomplete are not. And a chat whose record stands at the listing's
+    update, lacking one file, is offered that file by the browser and by the library in the same
+    words, and the capture it names fetches the file and not the record. Held in process, over
+    planted trees and a planted page."""
+    import contextlib
+    import importlib
+    import io
+    import json
+    import tempfile
+    from pathlib import Path
+    from types import SimpleNamespace
+    from unittest import mock
+    import corpus
+    import facts
+    account, capture, fetch, library, drafters = (importlib.import_module(name) for name in ('account', 'capture', 'fetch', 'library', 'drafters'))
+    nowhere, staged, held = ('11111111', '22222222', '33333333')
+    chat, at = 'c4c4c4c4-0000-4000-8000-000000000000', '2026-12-13T10:00:00Z'
+    handed = {'uuid': chat, 'name': 'a chat', 'updated_at': at, 'chat_messages': [{'created_at': at, 'content': [
+        {'type': 'tool_result', 'name': 'present_files', 'content': [{'type': 'local_resource', 'file_path': '/mnt/user-data/outputs/a.pdf', 'uuid': 'u9'}]}]}]}
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        stage, store = root / 'stage', root / 'store'
+        for tree, session in ((stage, staged), (store, held)):
+            project = tree / 'claude' / 'code' / 'machine-transport' / 'a-room' / '-Users-planted'
+            project.mkdir(parents=True)
+            (project / f'{session}-0000-4000-8000-000000000000.jsonl').write_text('{}\n')
+        record = store / 'claude' / 'chat' / 'API-capture' / chat
+        record.mkdir(parents=True)
+        (record / f'{chat}.json').write_text(json.dumps(handed))
+        sessions = {('a-room', 'claude', session): [('c0c0c0c0', 'a message')] for session in (nowhere, staged, held)}
+        cached = getattr(drafters._held_all, 'cache_clear')
+        cached()
+        with (mock.patch.object(drafters, 'survey', lambda: (sessions, [], 0, 'c0c0c0c0')), mock.patch.object(corpus, 'STAGED', stage), mock.patch.object(corpus, 'HELD', store),
+              mock.patch.object(drafters.transport, 'store', lambda provider: store / provider / 'code' / 'machine-transport'),
+              mock.patch.object(drafters, 'bound_machine', lambda: 'a-room')):
+            offers = json.dumps(facts.now_of(drafters.brief()))
+        cached()
+        found['captures'] = [session for session in (nowhere, staged, held) if session in offers]
+        kinds = mock.patch.multiple(corpus, kind_of=lambda unit: unit.kind, noun_of=lambda unit: None, recapture_of=lambda unit: None)
+        rows = [SimpleNamespace(unit=SimpleNamespace(kind=state), state=state, judgement=corpus.Judgement.VALID) for state in ('promotable', 'held already', 'incomplete')]
+        with kinds:
+            found['rehearsals'] = [kind for act in corpus.acts_on_staged(rows, elsewhere='deadbeef') if act.line.endswith(' --stage-rehearsal') for kind in act.acts_on]   # type: ignore[arg-type]
+        kept = {'org': 'ORG', 'updated': {chat: at}, 'title': {}}
+        captures, exports = store / 'claude' / 'chat' / 'API-capture', root / 'exports'
+        command, folder = 'corpus-yoga browser capture --provider claude', f'{stage}/claude/chat/presented-file/{chat}/'
+        try:
+            files = library.lacking_of(captures, exports, captured=store, staged=stage)
+            said = {'browser': account.against('claude', kept, (stage, store), files),
+                    'library': library.status_facts(captures, exports, org='ORG', pages=([], {}), captured=store, staged=stage, output=root / 'output', listed=frozenset({chat}))}
+            found['offered'] = {name: facts.now_of(status).get('MAY', {}).get(command) for name, status in said.items()}
+            fetched: list[str] = []
+            still = lambda *args, **named: None  # noqa: E731
+            with (mock.patch.object(library, 'lacking_of', lambda: files), mock.patch.object(fetch, 'claude', lambda: kept), mock.patch.object(fetch, 'claude_artifacts', lambda: {'answer': {'artifacts': []}}),
+                  mock.patch.multiple(capture, safari_focus=still, safari_navigate=still, wait_for_url=still, emit=still, SETTLE_PAUSE=0, fetch_api=lambda conversation, into: fetched.append('the record'),
+                                      complete_files=lambda conversation, at: fetched.append(f'the files {at} names') or (1, 0, [])), contextlib.redirect_stdout(io.StringIO())):
+                _, wanted, _, *alone = capture.swept('claude', False, (stage, store))
+                capture.capture_all('claude', wanted, stage / 'claude' / 'chat' / 'API-capture', stage, mechanisms=('API',), **({'files_alone': alone[0]} if alone else {}))
+            found['fetched'] = fetched
+            found['staged'] = (stage / 'claude' / 'chat').exists()
+        except (AttributeError, TypeError, ValueError) as absent:
+            found['raised'] = f'{type(absent).__name__}: {absent}'
+    level = {'would capture': {folder: 1}}
+    want = {'captures': [nowhere], 'rehearsals': ['promotable']}
+    stands = {key: found.get(key) for key in want}
+    run('stage: no status offers the capture of what is staged, nor the rehearsal of what is held', stands == want,
+        None if stands == want else f'found {stands}, where {want}', check='stage.no_act_whose_effect_stands')
+    want_files = {'offered': {'browser': level, 'library': level}, 'fetched': [f'the files {record} names'], 'staged': False}
+    alone_found = {key: found.get(key) for key in want_files}
+    run('browser: a chat whose record is level is offered, and fetched, the files it lacks alone', alone_found == want_files,
+        None if alone_found == want_files else f'found {found}, where {want_files}', check='browser.files_alone_leave_the_record')
 
 
 @check(tier='code', says=('browser.page_capture_keeps_no_token',), on=['src/main/cli/browser/claude'])

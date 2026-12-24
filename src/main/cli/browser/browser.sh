@@ -10,6 +10,7 @@
 #   corpus-yoga browser capture --all                        # everything each account holds, held already or not
 #   corpus-yoga browser capture --provider gemini            # what is uncaptured of one provider (--mechanism API|DOM restricts too)
 #   corpus-yoga browser capture --provider claude --id <id>  # one conversation
+#   corpus-yoga browser capture --provider claude --id <id> --files  # the files its held record names and nothing holds
 #   corpus-yoga browser capture --provider claude --artifact <id>  # one artifact Claude Code published, or one Doc
 #   corpus-yoga browser promote --all | --provider <p> [--id <id>]   # what capture staged, into data/input
 #   corpus-yoga browser rebuild                              # each revision claude.ai refused a capture
@@ -44,10 +45,11 @@ main() {
     --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
     *) echo "Usage: corpus-yoga browser capture (--provider claude|gemini | --all) [--mechanism API|DOM] [--id <id>]  (corpus-yoga browser -h for details)" >&2; exit 1 ;;
   esac
-  local provider="" mechanism="" id="" artifact="" all=""
+  local provider="" mechanism="" id="" artifact="" all="" files=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --all) all="1"; shift ;;
+      --files) files="1"; shift ;;
       --provider)
         case "${2-}" in
           claude|gemini) provider="$2"; shift 2 ;;
@@ -84,6 +86,10 @@ main() {
   # --provider, and asking is better than guessing wrong and capturing into the wrong tree.
   if [[ -n "$id" && -z "$provider" ]]; then
     echo "error: --id names one conversation, and an id's shape does not say whose — pass --provider claude|gemini with it" >&2
+    exit 1
+  fi
+  if [[ -n "$files" && ( "$provider" != "claude" || -z "$id" ) ]]; then
+    echo "error: --files fetches the files one held claude conversation names - pass --provider claude --id <id> with it" >&2
     exit 1
   fi
   if [[ -n "$artifact" && ( "$provider" != "claude" || -n "$id" ) ]]; then
@@ -137,7 +143,7 @@ main() {
     mechs="${provider_mechs[$i]}"
     echo "$p: capturing by ${mechs//+/ and }"
     "$SCRIPT_DIR/capture.sh" --progress "${logs[$i]}" --provider "$p" ${mechanism:+--mechanism "$mechanism"} \
-      ${id:+--id "$id"} ${artifact:+--artifact "$artifact"} ${all:+--every} || rc=$?
+      ${id:+--id "$id"} ${artifact:+--artifact "$artifact"} ${all:+--every} ${files:+--files} || rc=$?
     i=$((i + 1))
   done
   # what an act reports (issues/876, issues/896): the effect, the last line where no launcher asked for

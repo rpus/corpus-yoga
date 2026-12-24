@@ -99,10 +99,23 @@ def listed(provider: str, cid: str, standing: held.Standing, title: str | None =
     return Listed(title, PROVIDERS[provider]['chat_url'].format(id=cid), updated, standing)
 
 
-def sweep(provider: str, folders: list[Path]) -> facts.Would | None:
-    """The bare sweep of a provider, over the stage folder of each thing it is to capture; None where
-    there is nothing: what a status lists as uncaptured is what the sweep takes (issues/1269)."""
-    return facts.Would(spell.line('browser', 'capture', provider=provider), {held.shown(folder): 1 for folder in folders}) if folders else None
+def sweep(provider: str, folders: dict[Path, int]) -> facts.Would | None:
+    """The bare sweep of a provider, over each stage folder it is to write, with how many it writes
+    there; None where there is nothing: what a status lists as uncaptured is what the sweep takes
+    (issues/1269)."""
+    return facts.Would(spell.line('browser', 'capture', provider=provider), {held.shown(folder): n for folder, n in folders.items()}) if folders else None
+
+
+def record_level(cid: str, updated: str, held_in: tuple[Path, Path] | None = None) -> bool:
+    """Whether the stage or the store holds a claude chat's record at the listing's update: of such a
+    chat the sweep fetches the files it lacks, alone."""
+    return claude_standing(cid, updated, held_in or held_roots())[2]
+
+
+def record_of(cid: str, held_in: tuple[Path, Path] | None = None) -> Path | None:
+    """The folder holding the latest record captured of a claude chat, the stage's or the store's."""
+    held_records = [folder for root in held_in or held_roots() for folder in [root.joinpath(*CAPTURES['claude'], cid)] if (folder / f'{cid}.json').is_file()]
+    return max(held_records, key=lambda folder: json.loads((folder / f'{cid}.json').read_text()).get('updated_at') or '', default=None)
 
 
 def claude_standing(cid: str, updated: str, roots: tuple[Path, Path], files: dict[Path, int] | None = None) -> tuple[held.Standing, bool, bool]:
@@ -181,9 +194,10 @@ def against(provider: str, kept: dict, held_in: tuple[Path, Path] | None = None,
     unlevel: dict[str, Listed] = {}
     new = grown = 0
     ends = lacking = None
+    writes: dict[Path, int] = {}
     if provider == 'claude':
+        from library import lacking_of, species_dir
         if files is None:
-            from library import lacking_of
             files = lacking_of()
         updated = kept['updated']
         titles = kept.get('title') or {}
@@ -200,6 +214,9 @@ def against(provider: str, kept: dict, held_in: tuple[Path, Path] | None = None,
                     grown += 1
                 else:
                     lacking += 1
+                    writes.update({species_dir(roots[0], folder.parent.name, cid): n for folder, n in files[cid].items()})
+                    continue
+                writes[roots[0].joinpath(*CAPTURES[provider], cid)] = 1
     else:
         ids = kept['listed']
         ends = 0
@@ -209,8 +226,9 @@ def against(provider: str, kept: dict, held_in: tuple[Path, Path] | None = None,
             if not standing.level:
                 unlevel[cid] = listed(provider, cid, standing)
                 new, grown = (new, grown + 1) if held_any else (new + 1, grown)
+                writes[roots[0].joinpath(*CAPTURES[provider], cid)] = 1
     return Account(kept.get('fetched', ''), len(ids), new, grown, len(set(chats) - set(ids)), ends, lacking, unlevel or 'none',
-                   sweep(provider, [roots[0].joinpath(*CAPTURES[provider], cid) for cid in unlevel]))
+                   sweep(provider, writes))
 
 
 @dataclass
@@ -377,7 +395,7 @@ def artifacts_against(kept: dict, held_in: tuple[Path, Path] | None = None, agen
             code[item['id']] = offered(item, 'page', roots, title, address, agent)
         else:
             unsorted[item['id']] = Unsorted(title, address, source, type_)
-    folders = [roots[0] / PLACES[kind] / uuid for kind, group in (('doc', doc), ('doc', invisible_doc), ('page', code)) for uuid in to_capture(group)]
+    folders = {roots[0] / PLACES[kind] / uuid: 1 for kind, group in (('doc', doc), ('doc', invisible_doc), ('page', code)) for uuid in to_capture(group)}
     return Artifacts(kept.get('fetched', ''), len(listed), Chat(doc or 'none', invisible_doc or 'none'), Code(code or 'none'), unsorted or None,
                      sweep('claude', folders))
 

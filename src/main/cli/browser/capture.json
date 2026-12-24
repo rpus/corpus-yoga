@@ -22,6 +22,12 @@
       "help": "capture ONE conversation, by its full id or a prefix naming exactly one of the listing - filed under the full id, which a sweep overwrites in place (the audit FAILs name it); requires --provider - an id's shape does not say whose it is"
     },
     {
+      "name": "--files",
+      "type": "",
+      "cardinality": "",
+      "help": "with --id, the files the conversation's captured record names that neither the store nor the stage holds, alone - the record is not captured again; requires --provider claude"
+    },
+    {
       "name": "--artifact",
       "type": "<uuid-prefix>",
       "cardinality": "",

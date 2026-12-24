@@ -617,11 +617,17 @@ def fetch_act() -> facts.Would:
     return facts.Would(spell.line('browser', 'fetch', provider='claude'), {'claude account': 1})
 
 
-def capture_act(read: Reading, org: str | None) -> facts.Would | None:
-    """The capture that fetches the revisions one conversation lacks, over the paths it writes them
-    at; none where no organization addresses them or none has a uuid."""
-    names = {held.shown(directory / name, folder=False): 1 for _, name, directory in fetches(read, org)}
-    return facts.Would(spell.line('browser', 'capture', provider='claude', id=read.uuid), names) if names else None
+def capture_act(read: Reading, org: str | None, recorded: bool, listed: bool = False) -> facts.Would | None:
+    """The capture that fetches the files one conversation lacks, and leaves its record as it stands: the
+    sweep where the account's listing holds the conversation, else the capture of its files alone;
+    where only a bulk export holds its record, the capture of the conversation. None where no
+    organization addresses the files or none has a uuid."""
+    import account
+    work = fetches(read, org)
+    if listed:
+        return account.sweep('claude', {directory: sum(1 for *_, at in work if at == directory) for *_, directory in work})
+    names = {held.shown(directory / name, folder=False): 1 for _, name, directory in work}
+    return facts.Would(spell.line('browser', 'capture', provider='claude', id=read.uuid, files=recorded), names) if names else None
 
 
 def rerun_inputs(uuid: str, image: str, captures: Path = CAPTURES, captured: Path = INPUT) -> str:
@@ -807,7 +813,6 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
     is the Doc store, the room's where none is given; `output` is where the rebuild remakes its
     revisions; `image` is the sandbox image standing here, the rerun owed only where one is; `listed`
     is each chat the account's listing holds, whose capture is the sweep's (issues/1269)."""
-    import account
     import publish
     import revision
     owing = revision.owed(captures, exports, store)
@@ -848,9 +853,9 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
         if uncapturable:
             refused_by_conversation[read.key] = functools.reduce(lambda one, other: facts.phrase('{one}; {other}', one=one, other=other), uncapturable)
         waits = waits or unaddressed(read, org)
-        act = capture_act(read, org)
+        act = capture_act(read, org, (captures / uuid / f'{uuid}.json').is_file(), uuid in listed)
         if act is not None:
-            acts.append(account.sweep('claude', [staged.joinpath(*account.CAPTURES['claude'], uuid)]) or act if uuid in listed else act)
+            acts.append(act)
         if read.unexplained():
             unexplained_by_conversation[read.key] = facts.phrase('{n} held, which no record explains', n=len(read.unexplained()))
     recorded = {read_uuid for read_uuid in conversations(captures, exports)}
@@ -918,7 +923,7 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
     which = lambda placing: facts.phrase('{name}, revision {n} of {of}', name=placing.handing.name, n=placing.n, of=placing.of)  # noqa: E731
     known = {within: which(found) if found is not None else facts.phrase('none of the {n} revisions rebuilt', n=sum(p.rebuildable for p in read.by_name[Path(within).name]))
              for within, found in read.identified().items()}
-    acts = [act for act in (capture_act(read, org) or (fetch_act() if unaddressed(read, org) else None),
+    acts = [act for act in (capture_act(read, org, (captures / named[0] / f'{named[0]}.json').is_file()) or (fetch_act() if unaddressed(read, org) else None),
                             rebuild_act({}, output, folder, rerun_owed(dressed, image, captures, exports, captured, output, inputs, named[0]) if image else None))
             if act is not None]
     act = acts[0] if len(acts) == 1 else facts.Acts(tuple(acts)) if acts else None
