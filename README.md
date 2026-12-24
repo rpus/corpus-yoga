@@ -41,7 +41,7 @@ and names whatever stands where the declaration names nothing, which `corpus-yog
 
 A capture writes to `stage/data/input/`, at the address its unit will have under
 `data/input/` - the claude browser capture, for a chat, each upload under
-`claude/chat/uploaded-file/<chat uuid>/`, each revision of each file Claude handed over under
+`claude/chat/uploaded-file/<chat uuid>/` - a preview claude.ai made of one at `<name>.preview.<format>` - each revision of each file Claude handed over under
 `claude/chat/presented-file/<chat uuid>/` at its own `<stem>-v<n><ext>`, and the answer claude.ai
 gave each it refused under `claude/chat/download-refusal/<chat uuid>/` at `<stem>-v<n><ext>.txt`.
 Once promoted, `corpus-yoga pipeline collate` copies each file of each of these stores to

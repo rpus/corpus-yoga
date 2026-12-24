@@ -314,20 +314,53 @@ FILES_API = 'files-api'   # the record's download_source for a file claude.ai's 
 @dataclass(frozen=True)
 class Upload:
     """One file the person attached, as the conversation's record names it: its name; the asset the
-    record addresses it at - the document original where one exists, else the image preview - and,
-    where it addresses none, the file's uuid where the record says claude.ai's files API serves it."""
+    record addresses the original at, where it does; else the file's uuid, by which claude.ai's files
+    API may serve the original; the address of its preview - another image, smaller and of a format
+    of its own (issues/1274) - and the original's size, where the record gives them."""
     name: str
     asset: str | None
     served: str | None
+    preview: str | None = None
+    size: int | None = None
 
     def address(self, org: str | None) -> str | None:
-        """The request that serves it to the signed-in page; None where the record gives no route, or
+        """The request that serves the original to the signed-in page; None where the record gives no route, or
         the route needs the organization and none is given."""
         return self.asset or (file_request(org, self.served) if self.served and org else None)
 
     @property
     def routed(self) -> bool:
         return self.asset is not None or self.served is not None
+
+    def original(self, path: Path) -> bool:
+        """Whether a file held under its name is the one attached, by the size the record gives: a file
+        of another size is claude.ai's preview, which an earlier capture wrote there (issues/1274)."""
+        return self.preview is None or self.size is None or path.stat().st_size == self.size
+
+
+PREVIEW = '.preview'   # what follows an upload's name in its preview's, before the preview's own format
+
+
+def image_format(data: bytes) -> str:
+    """The suffix of the format an image's bytes declare."""
+    signs = ((b'\x89PNG', '.png'), (b'\xff\xd8', '.jpeg'), (b'GIF8', '.gif'))
+    if data[:4] == b'RIFF' and data[8:12] == b'WEBP':
+        return '.webp'
+    return next((suffix for sign, suffix in signs if data.startswith(sign)), '.bin')
+
+
+def misnamed_previews(captured: Path = INPUT, captures: Path = CAPTURES) -> list[tuple[Path, Path]]:
+    """Each preview the store of uploads holds under the name of the original (issues/1274), with the
+    name that says which it is: what rsc/migration/1274.sh moves."""
+    out = []
+    root = species_dir(captured, UPLOADED, '')
+    for folder in sorted(root.iterdir()) if root.is_dir() else []:
+        record = record_of(folder.name, captures) if folder.is_dir() else None
+        for upload in uploads_of(record) if record is not None else []:
+            path = folder / upload.name
+            if path.is_file() and not upload.original(path):
+                out.append((path, folder / f'{upload.name}{PREVIEW}{image_format(path.read_bytes())}'))
+    return out
 
 
 def uploads_of(conversation: dict) -> list[Upload]:
@@ -348,10 +381,10 @@ def uploads_of(conversation: dict) -> list[Upload]:
             if uuid is not None:
                 seen.add(uuid)
             uploads_of_name[name] = uploads_of_name.get(name, 0) + 1
-            asset = ((item.get('document_asset') or {}).get('url') or item.get('preview_url')
-                     or (item.get('thumbnail_asset') or {}).get('url'))
+            asset = (item.get('document_asset') or {}).get('url')
+            preview = None if asset else item.get('preview_url') or (item.get('thumbnail_asset') or {}).get('url')
             out.append(Upload(name if uploads_of_name[name] == 1 else revision_name(name, uploads_of_name[name]), asset,
-                              uuid if not asset and item.get('download_source') == FILES_API else None))
+                              uuid if not asset and (preview or item.get('download_source') == FILES_API) else None, preview, item.get('size_bytes')))
     return out
 
 
@@ -524,8 +557,18 @@ class Reading:
         return identified(self.store, self.by_name)
 
     def uploads_lacking(self) -> list[Upload]:
-        """The uploads nothing holds and no refusal answers."""
-        return [upload for upload in self.uploads if upload.name not in self.store.files and upload.name not in self.store.refused]
+        """The uploads nothing holds and no refusal answers, and those whose original claude.ai refused
+        and whose preview is not held."""
+        return [upload for upload in self.uploads if upload.name not in self.store.files
+                and (upload.name not in self.store.refused or upload.preview is not None and self.preview_held(upload) is None)]
+
+    def preview_held(self, upload: Upload) -> str | None:
+        """The name an upload's preview is held under, which says it is one."""
+        return next((name for name in self.store.files if name.startswith(f'{upload.name}{PREVIEW}.')), None)
+
+    def uploads_previewed(self) -> list[Upload]:
+        """The uploads whose name a file of another size than the original's holds: a preview."""
+        return [upload for upload in self.uploads if upload.name in self.store.files and not upload.original(self.store.files[upload.name])]
 
     def uploads_unrouted(self) -> list[Upload]:
         """The uploads nothing holds that the record gives no route to."""
@@ -537,7 +580,8 @@ class Reading:
 
     def unexplained(self) -> list[str]:
         """Each file the stores hold, by its path within the conversation's files, that no record explains."""
-        names = set(self.by_name) | {placing.own for placing in self.placings()} | {upload.name for upload in self.uploads}
+        names = set(self.by_name) | {placing.own for placing in self.placings()} | {upload.name for upload in self.uploads} | {
+            held_name for upload in self.uploads for held_name in [self.preview_held(upload)] if held_name is not None}
         records = {name for placing in self.placings() for name in (refusal_name(placing.own), rebuilt_name(placing.own))} | {
             refusal_name(upload.name) for upload in self.uploads}
         known = {within for within, found in self.identified().items() if found is not None}
@@ -605,7 +649,8 @@ def fetches(read: Reading, org: str | None) -> list[tuple[str, str, Path]]:
     capture works: the request that serves it, the name it is held under, and the staged store
     directory it is deposited in - each upload the record routes, then each presented revision
     whose uuid the record names, where the organization addresses it."""
-    uploads = [(address, upload.name, species_dir(read.staged, UPLOADED, read.uuid))
+    store = species_dir(read.staged, UPLOADED, read.uuid)
+    uploads = [(address, upload.name, store) if upload.name not in read.store.refused else (str(upload.preview), upload.name + PREVIEW, store)
                for upload in read.uploads_lacking() for address in [upload.address(org)] if address is not None]
     presented = [(file_request(org, placing.handing.uuid), placing.own, species_dir(read.staged, PRESENTED, read.uuid))
                  for placing in read.wanted() if org is not None and placing.handing.uuid is not None]
@@ -841,7 +886,9 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
                                       n=len(read.uploads_refused()), folder=held.shown(read.at(refusal_name(read.uploads_refused()[0].name)).parent))]
                         if read.uploads_refused() else []) + (
                         [facts.phrase('{n} upload(s) the record gives no route to - {names}', n=len(read.uploads_unrouted()),
-                                      names=', '.join(upload.name for upload in read.uploads_unrouted()))] if read.uploads_unrouted() else [])
+                                      names=', '.join(upload.name for upload in read.uploads_unrouted()))] if read.uploads_unrouted() else []) + (
+                        [facts.phrase('{n} upload(s) not held, a preview of each standing under its name - {names}', n=len(read.uploads_previewed()),
+                                      names=', '.join(upload.name for upload in read.uploads_previewed()))] if read.uploads_previewed() else [])
         if uncapturable:
             refused_by_conversation[read.key] = functools.reduce(lambda one, other: facts.phrase('{one}; {other}', one=one, other=other), uncapturable)
         waits = waits or unaddressed(read, org)

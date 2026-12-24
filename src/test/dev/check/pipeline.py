@@ -1724,7 +1724,7 @@ def check_capture_stages_files(run) -> None:
     presented = lambda at, path, uuid: {'created_at': at, 'content': [{'type': 'tool_result', 'name': 'present_files', 'content': [   # noqa: E731
         {'type': 'local_resource', 'file_path': path, 'uuid': uuid}]}]}
     record = {'uuid': chat, 'name': 'fifth', 'chat_messages': [
-        {'sender': 'human', 'files': [{'file_name': name, 'preview_url': f'/preview/{name}'} for name in names]},
+        {'sender': 'human', 'files': [{'file_name': name, 'file_uuid': f'uuid-{name}', 'preview_url': f'/preview/{name}'} for name in names]},
         presented('t1', '/mnt/user-data/outputs/a.pdf', 'u1'), presented('t2', '/mnt/user-data/outputs/b.svg', 'u2')]}
     asked: list[str] = []
     found: dict = {}

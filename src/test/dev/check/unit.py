@@ -1956,6 +1956,80 @@ def check_library_numbers_each_repeated_upload(run) -> None:
         None if offered == want else f'the status offers {offered!r}, where {want!r}', check='library.numbers_each_repeated_upload')
 
 
+@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/claude/api.py', 'rsc/migration'],
+       says=('library.a_preview_is_named_as_one', 'library.an_original_is_held_to_its_size'))
+def check_upload_original(run) -> None:
+    """An image the person attached is held under its name only where the bytes are the original's, by
+    the size the record gives, and claude.ai's preview of it stands under a name that says it is one
+    (issues/1274). Over a planted chat attaching a.png, b.png and c.png, whose download is stood in
+    for: claude.ai serves a.png's original, refuses b.png's, and serves for c.png a file of another
+    size. Then a preview held under the original's name, as earlier captures wrote it, is named by the
+    status and moved by rsc/migration/1274.sh."""
+    import contextlib
+    import importlib.util
+    import io
+    import os
+    import subprocess
+    import tempfile
+    from unittest import mock
+    import library
+    import safari
+    spec = importlib.util.spec_from_file_location('claude_capture', SRC / 'main' / 'cli' / 'browser' / 'claude' / 'api.py')
+    assert spec is not None and spec.loader is not None
+    capture = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(capture)
+    conversation = 'cacccccc-0000-4000-8000-00000000000a'
+    original, preview = b'\x89PNG' + b'0' * 96, b'RIFF0000WEBP' + b'1' * 20
+    attached = lambda name: {'file_kind': 'image', 'file_name': name, 'file_uuid': f'u-{name}', 'size_bytes': len(original),  # noqa: E731
+                             'preview_url': f'/api/ORG/files/u-{name}/preview'}
+    record = {'uuid': conversation, 'name': 'tenth', 'chat_messages': [
+        {'sender': 'human', 'created_at': 't1', 'content': [], 'files': [attached(name) for name in ('a.png', 'b.png', 'c.png')]}]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        asked: list[str] = []
+
+        def served(url, name):
+            asked.append(url)
+            if url.endswith('/contents') and 'b.png' in url:
+                return safari.Refused(404, 'not found')
+            (root / 'download').write_bytes(original if url.endswith('/contents') and 'a.png' in url else preview)
+            return root / 'download'
+
+        folder = root / 'data' / 'input' / 'claude' / 'chat' / 'API-capture' / conversation
+        folder.mkdir(parents=True)
+        (folder / f'{conversation}.json').write_text(json.dumps(record))
+        with (mock.patch.object(capture, 'safari_fetch_asset', served), mock.patch.object(library, 'organization', lambda: 'ORG'),
+              mock.patch.object(library, 'INPUT', root / 'none'), mock.patch.object(capture.tier, 'STAGE_INPUT', root / 'staged')):
+            with contextlib.redirect_stdout(io.StringIO()):
+                capture.complete_files(conversation, folder)
+                first = len(asked)
+                capture.complete_files(conversation, folder)
+        store = root / 'staged' / 'claude' / 'chat' / 'uploaded-file' / conversation
+        held_now = {path.name: path.read_bytes() for path in store.iterdir()} if store.is_dir() else {}
+        want = {'a.png': original, 'b.png.preview.webp': preview, 'c.png.preview.webp': preview}
+        run('library: a file attached is held under its name only at the size the record gives, else as a preview named as one', held_now == want,
+            None if held_now == want else f'the capture leaves {({name: len(data) for name, data in held_now.items()})!r}, where '
+            f'{({name: len(data) for name, data in want.items()})!r} is the original and two previews', check='library.an_original_is_held_to_its_size')
+        again = asked[first:]
+        run('library: a second capture asks for no file the first settled', not again,
+            f'the second capture asked for {again}' if again else None, check='library.an_original_is_held_to_its_size')
+
+        uploaded = root / 'data' / 'input' / 'claude' / 'chat' / 'uploaded-file' / conversation
+        uploaded.mkdir(parents=True)
+        (uploaded / 'a.png').write_bytes(preview)
+        (uploaded / 'b.png').write_bytes(original)
+        script = SRC.parent / 'rsc' / 'migration' / '1274.sh'
+        (root / 'src').symlink_to(SRC)
+        (root / 'pyrightconfig.json').symlink_to(SRC.parent / 'pyrightconfig.json')
+        room = {name: value for name, value in os.environ.items() if name != 'CORPUS_YOGA_DEV_GATE'} | {'CORPUS_YOGA_ROOT': str(root)}
+        said = subprocess.run([str(script), '--apply'], capture_output=True, text=True, env=room) if script.is_file() else None
+        moved = sorted(path.name for path in uploaded.iterdir())
+        ok = moved == ['a.png.preview.webp', 'b.png']
+        run('library: a preview an earlier capture wrote under the name of the original takes a name that says so', ok,
+            None if ok else f'the store holds {moved} after the migration' + (f' - {said.stderr.strip()[-300:]}' if said else ', which does not exist'),
+            check='library.a_preview_is_named_as_one')
+
+
 @check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser'], says=('library.holds_claudes_files_as_claudes',))
 def check_library_holds_claudes_files_as_claudes(run) -> None:
     """A file the record lists on one of Claude's messages is Claude's, never the person's upload, and
