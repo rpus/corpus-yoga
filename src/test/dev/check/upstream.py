@@ -415,7 +415,8 @@ def check_upstream_chain(run) -> None:
         printed = io.StringIO()
         with mock.patch.object(reference, 'ROOT', root), mock.patch.object(reference, 'FETCH', fetch), contextlib.redirect_stdout(printed):
             reference.status()
-    status = facts.load(printed.getvalue())
+    said = facts.load(printed.getvalue())
+    status = said if isinstance(said, dict) else {}
     lifted = str(status.get('now'))
     whole = (status.get('reference') == 'behind behind upstream; level level with upstream; older older on purpose; unread not fetched yet'
              and 'behind is behind upstream' in lifted and 'a PR brings' in lifted and 'a reason' in str(status.get('older')) and 'older' not in lifted)

@@ -390,6 +390,14 @@ CHECKS: list[Declared] = []
 DID_NOT_RUN: set[str] = set()   # each check whose subject this run could not reach, by name
 
 
+def declared_files(path: str) -> list[Path]:
+    """The files one declared path of a check names: a file itself, every file beneath a directory,
+    or each file a glob matches."""
+    root = REPO_ROOT / path
+    found = [root] if root.is_file() else root.rglob('*') if root.is_dir() else REPO_ROOT.glob(path) if '*' in path else []
+    return sorted(f for f in found if f.is_file() and '__pycache__' not in f.parts)
+
+
 def did_not_run(name: str, why: str) -> None:
     """The check could not run here - a fetch failed, a daemon is absent - and says so in the report. Its
     result is not remembered, so the next run asks again, whatever its declared paths read (issues/1298)."""

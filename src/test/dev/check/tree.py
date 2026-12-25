@@ -4,11 +4,14 @@ import csv
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from gate import (
+    CHECKS,
     GATE_FILES,
     PIPELINES,
     PIPELINE_ROOT,
@@ -16,6 +19,7 @@ from gate import (
     RSC,
     SRC,
     check,
+    declared_files,
     planted_environment,
 )
 from member import members
@@ -159,6 +163,49 @@ def check_import_path(run) -> None:
     run('imports: every module\'s imports stand before any other statement', not late,
         None if not late else f'{", ".join(late[:8])}{" ..." if len(late) > 8 else ""} - move the import above the first statement that is not one',
         check='imports.at_the_top')
+
+
+@check(tier='code', says=('python.pyright_clean', 'python.pyright_clean_alone'), on=['src/**/*.py', 'pyrightconfig.json'])
+def check_python_types(run) -> None:
+    """Python is type-checked by pyright, Pylance's own engine, against pyrightconfig.json, the one
+    declaration of the import roots and the mode that the editor and this gate both read: over the
+    repository in one run, and over each file in a run of its own. The type pyright infers for a
+    function that declares none depends on the order it reads the files in, so one run can hide an
+    error that another order, an editor's among them, reports (issues/1414)."""
+    # the venv is named for both halves - which pyright runs, and which interpreter's packages it
+    # resolves - or the verdict depends on the PATH of whoever runs the gate
+    venv = Path(os.environ.get('CORPUS_YOGA_VENV', str(Path.home() / 'venvs' / 'general')))
+    pyright = str(venv / 'bin' / 'pyright') if (venv / 'bin' / 'pyright').exists() else shutil.which('pyright')
+    interpreter = ['--pythonpath', str(venv / 'bin' / 'python')] if (venv / 'bin' / 'python').exists() else []
+
+    def errors(*files: str) -> list[str]:
+        if not pyright:
+            return []
+        proc = subprocess.run([pyright, '--outputjson', *interpreter, *files], capture_output=True, text=True, cwd=REPO_ROOT)
+        try:
+            diagnostics = json.loads(proc.stdout)['generalDiagnostics']
+        except (json.JSONDecodeError, KeyError):
+            return [f'pyright gave no report on {" ".join(files) or "the repository"}: {(proc.stderr or proc.stdout).strip()[:120]}']
+        return [f"{d['file'].replace(str(REPO_ROOT) + '/', '')}:{d['range']['start']['line'] + 1} {d['message'].splitlines()[0][:60]}"
+                for d in diagnostics if d['severity'] == 'error']
+
+    sources = [str(source.relative_to(REPO_ROOT)) for source in sorted(SRC.rglob('*.py')) if source.relative_to(SRC).parts[0] != 'gen']
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
+        together, *each = pool.map(lambda files: errors(*files), [(), *((source,) for source in sources)])
+    alone = [error for found in each for error in found]
+    run('python: pyright reports nothing', not together, '; '.join(together[:4]) or None, check='python.pyright_clean')
+    run('python: pyright reports nothing in any file given to it alone', not alone, '; '.join(alone[:4]) or None, check='python.pyright_clean_alone')
+
+
+@check(tier='code', says=('gate.a_declared_path_names_a_file',), on='TREE')
+def check_declared_paths(run) -> None:
+    """A check runs again only when a file it declares has changed, so a declared path that names no
+    file would leave the check on its last verdict for ever (issues/1414): each path under src or
+    rsc, which every checkout holds, names one."""
+    bare = [f'{declared.name} declares {path}' for declared in CHECKS if isinstance(declared.on, list)
+            for path in declared.on if path.split('/')[0] in ('src', 'rsc') and not declared_files(path)]
+    run('gate: each path under src or rsc that a check declares it reads names a file', not bare,
+        '; '.join(bare[:4]) or None, check='gate.a_declared_path_names_a_file')
 
 
 @check(tier='code', says=('imports.step_module_imports',))

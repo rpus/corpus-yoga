@@ -242,6 +242,8 @@ def resolve(referred: str, referring: Path) -> tuple[str, str]:
             return canon(candidate), 'Y' if exists else 'N'
         except ValueError:
             pass
+    if '*' in bare and any(REPO_ROOT.glob(bare)):   # a glob refers to what it matches, and is missing where that is nothing
+        return bare, 'Y'
     candidate2 = (referring.parent / file_part).resolve()
     if candidate2.exists():
         try:

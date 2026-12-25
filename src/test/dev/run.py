@@ -51,6 +51,7 @@ from gate import (
     SRC_TEST_REPAIRS,
     _machine_anchor,
     _read_committed_xref,
+    declared_files,
 )
 import facts
 import xref  # the gate's sibling, src/test/dev/xref.py
@@ -64,7 +65,7 @@ for _found in sorted(m.name for m in pkgutil.iter_modules(check.__path__)):
 
 # ── Incremental sections (issues/68) ────────────────────────────────────────────────
 # A section re-runs only when its SUBJECT — the files it reads — has changed.
-# Subjects are declared conservatively as repo-relative globs; 'TREE' means every
+# Subjects are declared conservatively as repo-relative files, directories and globs; 'TREE' means every
 # tracked-or-untracked-unignored file. The two regenerated artifacts are excluded
 # from every subject (they are outputs; nothing reads them — run.sh's comments are
 # the authority), which is what makes run.sh's second run a total replay. The
@@ -103,14 +104,9 @@ def subject_hash(spec) -> str:
     else:
         rels = []
         for g in [*GATE_SOURCES, *spec]:   # the gate's own sources expanded as a subject's are, its check modules among them
-            root = REPO_ROOT / g
-            if root.is_file():
-                rels.append(g)
-            elif root.is_dir():
-                rels += [r for f in sorted(root.rglob('*'))
-                         if f.is_file() and '__pycache__' not in f.parts
-                         and not (r := str(f.relative_to(REPO_ROOT))).startswith(CACHE_PREFIX)
-                         and r not in ARTIFACTS]
+            rels += [r for f in declared_files(g)
+                     if not (r := str(f.relative_to(REPO_ROOT))).startswith(CACHE_PREFIX)
+                     and r not in ARTIFACTS]
     for rel in sorted(set(rels)):
         f = REPO_ROOT / rel
         try:
