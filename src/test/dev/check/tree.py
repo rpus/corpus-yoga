@@ -20,6 +20,7 @@ from gate import (
     SRC,
     check,
     declared_files,
+    did_not_run,
     planted_environment,
 )
 from member import members
@@ -177,6 +178,9 @@ def check_python_types(run) -> None:
     venv = Path(os.environ.get('CORPUS_YOGA_VENV', str(Path.home() / 'venvs' / 'general')))
     pyright = str(venv / 'bin' / 'pyright') if (venv / 'bin' / 'pyright').exists() else shutil.which('pyright')
     interpreter = ['--pythonpath', str(venv / 'bin' / 'python')] if (venv / 'bin' / 'python').exists() else []
+
+    if not pyright:
+        did_not_run('check_python_types', 'no pyright stands in the venv or on the PATH - corpus-yoga status satisfy installs it')
 
     def errors(*files: str) -> list[str]:
         if not pyright:
