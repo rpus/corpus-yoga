@@ -43,9 +43,20 @@ start() {
   mkdir -p "$(dirname "$LOG_FILE")"
   export PYTHONUNBUFFERED=1
   if [[ "$daemon" -eq 1 ]]; then
-    nohup "${PY[@]}" "${pyargs[@]}" > "$LOG_FILE" 2>&1 &
-    sleep 1
-    head -1 "$LOG_FILE"
+    # the daemon's own words go to its log, never to the act's effect, which is said here
+    nohup env -u CORPUS_YOGA_EFFECT "${PY[@]}" "${pyargs[@]}" > "$LOG_FILE" 2>&1 &
+    local daemon_pid=$! said
+    # it serves once it has said where: until then it may be fetching a render lib, or have ended
+    until grep '^Browse: ' "$LOG_FILE"; do
+      if ! kill -0 "$daemon_pid" 2>/dev/null; then
+        grep '^Browse: ' "$LOG_FILE" && break
+        said="$(tail -1 "$LOG_FILE")"
+        [[ "$said" == "$(act server start): NOT DONE - "* ]] || said="$(act server start): NOT DONE - $(phrase "the daemon ended as it began; {log} holds what it said" log="${LOG_FILE#"$REPO_DIR/"}")"
+        effect "$said"
+        exit 1
+      fi
+      sleep 0.1
+    done
     effect "$(act server start): DONE - $(phrase "serves {markdown} at http://localhost:{port} in the background; the daemon writes {log}" markdown="${markdown#"$REPO_DIR/"}" port="$port" log="${LOG_FILE#"$REPO_DIR/"}")"
   else
     "${PY[@]}" "${pyargs[@]}"
