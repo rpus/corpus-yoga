@@ -228,7 +228,15 @@ def check_server_reach(run) -> None:
         run('server: a file of the checkout is served, and an address that climbs out of it finds nothing', held,
             None if held else f'an address under {climbed} climbed out' if climbed else f'README.md answered {answered["/file/README.md"][0]}',
             check='server.serves_nothing_outside_the_checkout')
-        started = subprocess.run([str(REPO_ROOT / 'corpus-yoga'), 'server', 'start', '--daemon', '--markdown', scratch], capture_output=True, text=True, cwd=REPO_ROOT, timeout=120)
+        # server.sh as it stands, but for the name its daemon runs under: the status finds a daemon by its
+        # command line, and another check asking as this one ends would take it for the room's own
+        verb, daemon = Path(scratch) / 'server.sh', Path(scratch) / 'refused.py'
+        daemon.symlink_to(SRC / 'main' / 'cli' / 'server' / 'serve_markdown.py')
+        own = '"$REPO_DIR/src/main/cli/server/serve_markdown.py"'
+        text = (SRC / 'main' / 'cli' / 'server' / 'server.sh').read_text()
+        assert text.count(own) == 1, 'server.sh names its daemon once'
+        verb.write_text(text.replace(own, f'"{daemon}"'))
+        started = subprocess.run(['bash', str(verb), 'start', '--daemon', '--markdown', scratch], capture_output=True, text=True, cwd=REPO_ROOT, timeout=120)
     said = started.stdout.strip().splitlines()[-1:]
     held = started.returncode != 0 and said[:1] != [] and said[0].startswith('server start: NOT DONE - ') and 'outside the checkout' in said[0]
     run('server: a start whose server refuses the tree says that it is not done, and why', held,
