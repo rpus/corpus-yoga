@@ -1,4 +1,4 @@
-run.py: code+schema 2547/2547
+run.py: code+schema 2554/2554
 
 
 check_reply_without_text: |
@@ -57,9 +57,9 @@ check_declared_families_judge: |
 check_cache_io: |
   ✓ cache_io.registry_parses
   ✓ cache_io.pipeline_tags_match
-  ✓ cache_io.read_implies_writer  (19/19)
-  ✓ cache_io.paths_resolve  (19/19)
-  ✓ cache_io.stands_at_its_writers_verb  (19/19)
+  ✓ cache_io.read_implies_writer  (20/20)
+  ✓ cache_io.paths_resolve  (20/20)
+  ✓ cache_io.stands_at_its_writers_verb  (20/20)
   ✓ cache_io.pipeline_cache_is_the_registrys
   ✓ cache_io.every_written_cache_is_registered
 
@@ -720,6 +720,12 @@ check_mcp_factoring: |
 check_mcp_reproducible: |
   ✓ mcp.reproducible
 
+check_mcp_reproduction_inputs: |
+  ✓ mcp.reproduction_fetches_once
+  ✓ mcp.reproduction_says_it_did_not_run
+  ✓ mcp.reproduction_keeps_the_first_placed
+  ✓ mcp.status_says_what_reproduces
+
 check_upstream_chain: |
   ✓ mcp.derivation_declared
   ✓ reference.status_reads_its_fetch
@@ -817,7 +823,7 @@ stages:
     tier: code
     line: "52"
   check_cache_io:
-    passes: 61
+    passes: 64
     failures: 0
     tier: code
     line: "57"
@@ -1576,29 +1582,34 @@ stages:
     failures: 0
     tier: schema
     line: "720"
+  check_mcp_reproduction_inputs:
+    passes: 4
+    failures: 0
+    tier: schema
+    line: "723"
   check_upstream_chain:
     passes: 3
     failures: 0
     tier: schema
-    line: "723"
+    line: "729"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "728"
+    line: "734"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "731"
+    line: "737"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "745"
+    line: "751"
 
-checks[code+schema]: 404 types, 2547/2547 invocations passing
-checks[code]: 345 types, 1405/1405 invocations passing
-checks[schema]: 59 types, 1142/1142 invocations passing
+checks[code+schema]: 408 types, 2554/2554 invocations passing
+checks[code]: 345 types, 1408/1408 invocations passing
+checks[schema]: 63 types, 1146/1146 invocations passing
 
-dev gate: PASS - code+schema 2547/2547 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2554/2554 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
