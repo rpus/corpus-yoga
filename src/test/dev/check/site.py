@@ -183,6 +183,7 @@ def check_site_reads_rpus_co(run) -> None:
 
 
 @check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=(
+    'server.daemon_is_told_from_other_programs',
     'server.now_names_the_stop_or_the_start',
 ))
 def check_server_standing(run) -> None:
@@ -214,3 +215,18 @@ def check_server_standing(run) -> None:
     run("server: its now: names the stop while the daemon runs, the start only while it is down and the book index is current, none otherwise",
         said == want, None if said == want else ('status.py declares no daemon_act(running, index)' if not daemon_act else f'said {said!r}'),
         check='server.now_names_the_stop_or_the_start')
+    # the daemon is found by its command line, and a type check, a search or an editor names the
+    # same file (issues/1416); the lines are matched here as text, since a planted process would be a
+    # daemon to whatever else asks
+    import re
+    pattern = getattr(module, 'DAEMON', 'serve_markdown.py')
+    script = '/a/checkout/src/main/cli/server/serve_markdown.py'
+    lines = {f'python3 {script} --markdown /a/checkout/data/output/markdown --port 8182': True,
+             f'python3 {script} --quiet --markdown /elsewhere --port 9000': True,
+             'pyright --outputjson --pythonpath /venv/bin/python src/main/cli/server/serve_markdown.py': False,
+             f'grep -n port {script}': False, f'python3 {script} --ensure-assets': False}
+    wrong = [line for line, daemon in lines.items() if bool(re.search(pattern, line)) != daemon]
+    stops = f"pkill -f '{pattern}'" in (SRC / 'main' / 'cli' / 'server' / 'server.sh').read_text()
+    run('server: the daemon is told from any other program that names its file, by the status and the stop alike', not wrong and stops,
+        None if not wrong and stops else f'{wrong[0]!r} is taken for {"another program" if lines[wrong[0]] else "the daemon"}' if wrong else
+        f'server.sh does not stop by {pattern!r}, which status.py finds it by', check='server.daemon_is_told_from_other_programs')

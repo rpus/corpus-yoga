@@ -1739,72 +1739,74 @@ src/test/dev/check/site.py,185,path_str,src/main/cli/server/status.py,Y,"@check(
 src/test/dev/check/site.py,185,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=("
 src/test/dev/check/site.py,34,path_str,src/main/page_declaration.py,Y,"'src/main/page_declaration.py is absent: nothing declares what the page was rendered from', check='site.lag_is_read_from"
 src/test/dev/check/site.py,122,path_str,src/main/cli/site/sync.json,Y,environment = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/site/sync.json')})
-src/test/dev/check/surface.py,127,comment,rsc/CALCULUS.md,Y,calculus term a row cites is defined in rsc/CALCULUS.md (the vocabulary is
-src/test/dev/check/surface.py,133,comment,src/main/cli/pipeline/pipeline.sh,Y,a declared `step` marks is invoked BY COMMAND AND VERB in the src/main/cli/pipeline/pipeline.sh run --plan
-src/test/dev/check/surface.py,1645,comment,src/main/cli/README.md,Y,The CLI's grammar (the law list in src/main/cli/README.md) and the checks that enforce
-src/test/dev/check/surface.py,1664,comment,rsc/CALCULUS.md,Y,"surface. The parent must exist in rsc/CALCULUS.md (calculus_terms is the authority),"
-src/test/dev/check/surface.py,90,path_str,rsc/CALCULUS.md,Y,"@check(tier='code', on=['src', 'rsc/CALCULUS.md', 'corpus-yoga.code-workspace'], says=("
-src/test/dev/check/surface.py,893,path_str,src/declared_parser.py,Y,"@check(tier='code', says=('cli.exclusive_class_parses',), on=['src/main/cli', 'src/declared_parser.py'])"
-src/test/dev/check/surface.py,1121,path_str,src/main/facts.py,Y,"'src/main/facts.py has no Would and no now_of: each noun composes its now: beside its body', check='status.now_is_gather"
-src/test/dev/check/surface.py,1090,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/facts.py', 'src/main/cli'], says=("
-src/test/dev/check/surface.py,1155,path_str,src/main/tier.py,Y,"on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/cli/cli.py', 'src/main/facts.py', 'src/test/dev/run.py'])"
-src/test/dev/check/surface.py,1155,path_str,src/main/tier.sh,Y,"on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/cli/cli.py', 'src/main/facts.py', 'src/test/dev/run.py'])"
-src/test/dev/check/surface.py,1155,path_str,src/main/cli/cli.py,Y,"on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/cli/cli.py', 'src/main/facts.py', 'src/test/dev/run.py'])"
-src/test/dev/check/surface.py,1155,path_str,src/main/facts.py,Y,"on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/cli/cli.py', 'src/main/facts.py', 'src/test/dev/run.py'])"
-src/test/dev/check/surface.py,1155,path_str,src/test/dev/run.py,Y,"on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/cli/cli.py', 'src/main/facts.py', 'src/test/dev/run.py'])"
-src/test/dev/check/surface.py,1278,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/test'], says=("
-src/test/dev/check/surface.py,1278,path_str,src/test,Y,"@check(tier='code', on=['src/main', 'src/test'], says=("
-src/test/dev/check/surface.py,1370,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=("
-src/test/dev/check/surface.py,1370,path_str,src/run_python_script.sh,Y,"@check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=("
-src/test/dev/check/surface.py,1499,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'corpus-yoga'], says=("
-src/test/dev/check/surface.py,490,path_str,src/main/send.sh,Y,"None if agrees else f'src/main/send.sh SEND_REFUSED and src/main/send.py REFUSED_STATUS differ',"
-src/test/dev/check/surface.py,497,path_str,src/main/cli/forge/merge.json,Y,"handed = {**os.environ, tier_module.DECLARATION: send_module.dispatched('src/main/cli/forge/merge.json'), 'REPO_DIR': ba"
-src/test/dev/check/surface.py,1189,path_str,src/test/dev/gate.py,Y,"None if ok else ('src/test/dev/gate.py writes no check log' if write is None else f'the log read {said!r}'),"
-src/test/dev/check/surface.py,1398,path_str,src/main/cli/completions/_corpus-yoga,Y,"run(offers, False, 'src/main/cli/completions/_corpus-yoga is no file: what zsh loads is a copy of the commands, '"
-src/test/dev/check/surface.py,1401,path_str,src/main/cli/completions/_corpus-yoga,Y,"'src/main/cli/completions/_corpus-yoga is no file', check='completions.says_why_it_offers_nothing')"
-src/test/dev/check/surface.py,1402,path_str,src/main/cli/completions/_corpus-yoga,Y,"run('completions: a terminal that has pressed tab follows a change to what tab does', False, 'src/main/cli/completions/_"
-src/test/dev/check/surface.py,1611,path_str,rsc/migration/1052.sh,Y,"('a slash within a key is ~1 in its pointer', slashed[0].get('key') == 'rsc/migration/1052.sh' and slashed[0].get('at') "
-src/test/dev/check/surface.py,1068,path_str,src/test,Y,if (tgt and not tgt.startswith('src/test/')
-src/test/dev/check/surface.py,316,comment,rsc/test/pre-commit-hook.sh,Y,"# src/ AND rsc/: rsc/test/pre-commit-hook.sh is shell that gets installed and run, and"
-src/test/dev/check/surface.py,396,comment,src/main/send.py,Y,"# A send is refusable through one switch, and src/main/send.py is the only place that"
-src/test/dev/check/surface.py,1679,comment,rsc/CALCULUS.md,Y,"# from the grammar or a corpus law from rsc/CALCULUS.md, and a citation is stated if"
-src/test/dev/check/surface.py,1738,comment,rsc/CALCULUS.md,Y,"# G3 IS L5 applied to the surface, so rsc/CALCULUS.md stays the authority for the"
+src/test/dev/check/surface.py,128,comment,rsc/CALCULUS.md,Y,calculus term a row cites is defined in rsc/CALCULUS.md (the vocabulary is
+src/test/dev/check/surface.py,134,comment,src/main/cli/pipeline/pipeline.sh,Y,a declared `step` marks is invoked BY COMMAND AND VERB in the src/main/cli/pipeline/pipeline.sh run --plan
+src/test/dev/check/surface.py,1278,path_str,src/test/dev/section.py,Y,why = 'src/test/dev/section.py is absent'
+src/test/dev/check/surface.py,1708,comment,src/main/cli/README.md,Y,The CLI's grammar (the law list in src/main/cli/README.md) and the checks that enforce
+src/test/dev/check/surface.py,1727,comment,rsc/CALCULUS.md,Y,"surface. The parent must exist in rsc/CALCULUS.md (calculus_terms is the authority),"
+src/test/dev/check/surface.py,91,path_str,rsc/CALCULUS.md,Y,"@check(tier='code', on=['src', 'rsc/CALCULUS.md', 'corpus-yoga.code-workspace'], says=("
+src/test/dev/check/surface.py,896,path_str,src/declared_parser.py,Y,"@check(tier='code', says=('cli.exclusive_class_parses',), on=['src/main/cli', 'src/declared_parser.py'])"
+src/test/dev/check/surface.py,1124,path_str,src/main/facts.py,Y,"'src/main/facts.py has no Would and no now_of: each noun composes its now: beside its body', check='status.now_is_gather"
+src/test/dev/check/surface.py,1093,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/facts.py', 'src/main/cli'], says=("
+src/test/dev/check/surface.py,1158,path_str,src/main/tier.py,Y,"on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/cli/cli.py', 'src/main/facts.py', 'src/test/dev/run.py'])"
+src/test/dev/check/surface.py,1158,path_str,src/main/tier.sh,Y,"on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/cli/cli.py', 'src/main/facts.py', 'src/test/dev/run.py'])"
+src/test/dev/check/surface.py,1158,path_str,src/main/cli/cli.py,Y,"on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/cli/cli.py', 'src/main/facts.py', 'src/test/dev/run.py'])"
+src/test/dev/check/surface.py,1158,path_str,src/main/facts.py,Y,"on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/cli/cli.py', 'src/main/facts.py', 'src/test/dev/run.py'])"
+src/test/dev/check/surface.py,1158,path_str,src/test/dev/run.py,Y,"on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/cli/cli.py', 'src/main/facts.py', 'src/test/dev/run.py'])"
+src/test/dev/check/surface.py,1233,path_str,src/main/tier.py,Y,on=['src/main/tier.py'])
+src/test/dev/check/surface.py,1341,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/test'], says=("
+src/test/dev/check/surface.py,1341,path_str,src/test,Y,"@check(tier='code', on=['src/main', 'src/test'], says=("
+src/test/dev/check/surface.py,1433,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=("
+src/test/dev/check/surface.py,1433,path_str,src/run_python_script.sh,Y,"@check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=("
+src/test/dev/check/surface.py,1562,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'corpus-yoga'], says=("
+src/test/dev/check/surface.py,491,path_str,src/main/send.sh,Y,"None if agrees else f'src/main/send.sh SEND_REFUSED and src/main/send.py REFUSED_STATUS differ',"
+src/test/dev/check/surface.py,498,path_str,src/main/cli/forge/merge.json,Y,"handed = {**os.environ, tier_module.DECLARATION: send_module.dispatched('src/main/cli/forge/merge.json'), 'REPO_DIR': ba"
+src/test/dev/check/surface.py,1192,path_str,src/test/dev/gate.py,Y,"None if ok else ('src/test/dev/gate.py writes no check log' if write is None else f'the log read {said!r}'),"
+src/test/dev/check/surface.py,1461,path_str,src/main/cli/completions/_corpus-yoga,Y,"run(offers, False, 'src/main/cli/completions/_corpus-yoga is no file: what zsh loads is a copy of the commands, '"
+src/test/dev/check/surface.py,1464,path_str,src/main/cli/completions/_corpus-yoga,Y,"'src/main/cli/completions/_corpus-yoga is no file', check='completions.says_why_it_offers_nothing')"
+src/test/dev/check/surface.py,1465,path_str,src/main/cli/completions/_corpus-yoga,Y,"run('completions: a terminal that has pressed tab follows a change to what tab does', False, 'src/main/cli/completions/_"
+src/test/dev/check/surface.py,1674,path_str,rsc/migration/1052.sh,Y,"('a slash within a key is ~1 in its pointer', slashed[0].get('key') == 'rsc/migration/1052.sh' and slashed[0].get('at') "
+src/test/dev/check/surface.py,1071,path_str,src/test,Y,if (tgt and not tgt.startswith('src/test/')
+src/test/dev/check/surface.py,317,comment,rsc/test/pre-commit-hook.sh,Y,"# src/ AND rsc/: rsc/test/pre-commit-hook.sh is shell that gets installed and run, and"
+src/test/dev/check/surface.py,397,comment,src/main/send.py,Y,"# A send is refusable through one switch, and src/main/send.py is the only place that"
+src/test/dev/check/surface.py,1742,comment,rsc/CALCULUS.md,Y,"# from the grammar or a corpus law from rsc/CALCULUS.md, and a citation is stated if"
+src/test/dev/check/surface.py,1801,comment,rsc/CALCULUS.md,Y,"# G3 IS L5 applied to the surface, so rsc/CALCULUS.md stays the authority for the"
 src/test/dev/check/tree.py,60,comment,src/main/pipeline.schema.json,Y,"is a pipeline, its declaration valid against src/main/pipeline.schema.json, and"
 src/test/dev/check/tree.py,133,comment,src/run_python_script.sh,Y,"Python's import roots are pyrightconfig.json's, which src/run_python_script.sh sets for every"
-src/test/dev/check/tree.py,274,comment,rsc/machine/machines.csv,Y,"rsc/machine/machines.csv are vocabulary, not machine facts (the one exemption)."
-src/test/dev/check/tree.py,349,comment,rsc/test/xref.csv,Y,"The table is computed here, in-process; only render writes rsc/test/xref.csv"
-src/test/dev/check/tree.py,390,comment,src/main/spell.py,Y,src/main/spell.py - the one API that spells a command from its declaration - over every
-src/test/dev/check/tree.py,486,comment,src/main/tier.py,Y,"src/main/tier.py and its shell twin are the one home, and no other script builds a"
-src/test/dev/check/tree.py,575,comment,rsc/layout.csv,Y,corpus-yoga cache offers to remove whatever stands where no row of rsc/layout.csv types it
-src/test/dev/check/tree.py,624,comment,rsc/layout.csv,Y,"A row of rsc/layout.csv declares the path it names, and what lies beneath it only where it"
-src/test/dev/check/tree.py,655,comment,rsc/layout.csv,Y,"Each row of rsc/layout.csv says who holds its path - git, every room or this room - and names"
-src/test/dev/check/tree.py,697,comment,rsc/layout.csv,Y,A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
+src/test/dev/check/tree.py,273,comment,rsc/machine/machines.csv,Y,"rsc/machine/machines.csv are vocabulary, not machine facts (the one exemption)."
+src/test/dev/check/tree.py,348,comment,rsc/test/xref.csv,Y,"The table is computed here, in-process; only render writes rsc/test/xref.csv"
+src/test/dev/check/tree.py,389,comment,src/main/spell.py,Y,src/main/spell.py - the one API that spells a command from its declaration - over every
+src/test/dev/check/tree.py,485,comment,src/main/tier.py,Y,"src/main/tier.py and its shell twin are the one home, and no other script builds a"
+src/test/dev/check/tree.py,574,comment,rsc/layout.csv,Y,corpus-yoga cache offers to remove whatever stands where no row of rsc/layout.csv types it
+src/test/dev/check/tree.py,623,comment,rsc/layout.csv,Y,"A row of rsc/layout.csv declares the path it names, and what lies beneath it only where it"
+src/test/dev/check/tree.py,654,comment,rsc/layout.csv,Y,"Each row of rsc/layout.csv says who holds its path - git, every room or this room - and names"
+src/test/dev/check/tree.py,696,comment,rsc/layout.csv,Y,A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
 src/test/dev/check/tree.py,169,path_str,src/**/*.py,Y,"@check(tier='code', says=('python.pyright_clean', 'python.pyright_clean_alone'), on=['src/**/*.py', 'pyrightconfig.json'"
-src/test/dev/check/tree.py,235,path_str,src/run_python_script.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
-src/test/dev/check/tree.py,235,path_str,src/import_roots.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
-src/test/dev/check/tree.py,235,path_str,src/main/tier.py,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
-src/test/dev/check/tree.py,382,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
-src/test/dev/check/tree.py,382,path_str,src/test,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
-src/test/dev/check/tree.py,382,path_str,rsc/CALCULUS.md,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
-src/test/dev/check/tree.py,382,path_str,rsc/schema/WORKFLOW.md,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
-src/test/dev/check/tree.py,483,path_str,src/main,Y,"@check(tier='code', says=('tier.paths_from_contract', 'tier.stage_is_one_directory', 'tier.stage_mirrors_the_checkout', "
-src/test/dev/check/tree.py,483,path_str,src/test/dev/run.sh,Y,"@check(tier='code', says=('tier.paths_from_contract', 'tier.stage_is_one_directory', 'tier.stage_mirrors_the_checkout', "
-src/test/dev/check/tree.py,573,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,573,path_str,src/main/cli/cache,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,573,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,622,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,622,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,653,path_str,rsc/layout.csv,Y,"@check(tier='code', says=('layout.each_tier_says_who_holds_it', 'layout.status_says_what_is_on_this_disk'), on=['rsc/lay"
-src/test/dev/check/tree.py,653,path_str,src/main/cli/layout,Y,"@check(tier='code', says=('layout.each_tier_says_who_holds_it', 'layout.status_says_what_is_on_this_disk'), on=['rsc/lay"
-src/test/dev/check/tree.py,695,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
-src/test/dev/check/tree.py,695,path_str,src/test/dev/xref.py,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
-src/test/dev/check/tree.py,402,path_str,src/main/spell.py,Y,"'src/main/spell.py does not exist: every site types its command', law='G17', check='command.every_spelling_is_declared')"
-src/test/dev/check/tree.py,437,path_str,rsc/CALCULUS.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
-src/test/dev/check/tree.py,437,path_str,rsc/schema/WORKFLOW.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
-src/test/dev/check/tree.py,461,path_str,rsc/test/xref.csv,Y,if rel.parts[0] in xref.IGNORED_ROOTS | {'.git'} or str(rel) == 'rsc/test/xref.csv' or path in GATE_FILES:
+src/test/dev/check/tree.py,234,path_str,src/run_python_script.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
+src/test/dev/check/tree.py,234,path_str,src/import_roots.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
+src/test/dev/check/tree.py,234,path_str,src/main/tier.py,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
+src/test/dev/check/tree.py,381,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
+src/test/dev/check/tree.py,381,path_str,src/test,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
+src/test/dev/check/tree.py,381,path_str,rsc/CALCULUS.md,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
+src/test/dev/check/tree.py,381,path_str,rsc/schema/WORKFLOW.md,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
+src/test/dev/check/tree.py,482,path_str,src/main,Y,"@check(tier='code', says=('tier.paths_from_contract', 'tier.stage_is_one_directory', 'tier.stage_mirrors_the_checkout', "
+src/test/dev/check/tree.py,482,path_str,src/test/dev/run.sh,Y,"@check(tier='code', says=('tier.paths_from_contract', 'tier.stage_is_one_directory', 'tier.stage_mirrors_the_checkout', "
+src/test/dev/check/tree.py,572,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,572,path_str,src/main/cli/cache,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,572,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,621,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,621,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,652,path_str,rsc/layout.csv,Y,"@check(tier='code', says=('layout.each_tier_says_who_holds_it', 'layout.status_says_what_is_on_this_disk'), on=['rsc/lay"
+src/test/dev/check/tree.py,652,path_str,src/main/cli/layout,Y,"@check(tier='code', says=('layout.each_tier_says_who_holds_it', 'layout.status_says_what_is_on_this_disk'), on=['rsc/lay"
+src/test/dev/check/tree.py,694,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
+src/test/dev/check/tree.py,694,path_str,src/test/dev/xref.py,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
+src/test/dev/check/tree.py,401,path_str,src/main/spell.py,Y,"'src/main/spell.py does not exist: every site types its command', law='G17', check='command.every_spelling_is_declared')"
+src/test/dev/check/tree.py,436,path_str,rsc/CALCULUS.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
+src/test/dev/check/tree.py,436,path_str,rsc/schema/WORKFLOW.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
+src/test/dev/check/tree.py,460,path_str,rsc/test/xref.csv,Y,if rel.parts[0] in xref.IGNORED_ROOTS | {'.git'} or str(rel) == 'rsc/test/xref.csv' or path in GATE_FILES:
 src/test/dev/check/tree.py,121,path_str,src/main,Y,"f'src/main/{name}/{p}/ lacks {"", "".join(absent)} - run.sh calls each by the provider\'s name',"
 src/test/dev/check/tree.py,107,path_str,src/main,Y,(f'src/main/{name}/{p}/ exists and pipeline.json names no provider {p}' if p in placed else
-src/test/dev/check/tree.py,369,comment,src/main/latest.py,Y,"# number written elsewhere is a second home for the family's latest, which src/main/latest.py"
+src/test/dev/check/tree.py,368,comment,src/main/latest.py,Y,"# number written elsewhere is a second home for the family's latest, which src/main/latest.py"
 src/test/dev/check/unit.py,23,comment,src/main/rehearsal.schema.json,Y,"src/main/rehearsal.schema.json, holds each unit of the extent with its digests and the"
 src/test/dev/check/unit.py,667,comment,rsc/naming/checkout_paths.csv,Y,"A checkout's former paths, rsc/naming/checkout_paths.csv, name one project: an install"
 src/test/dev/check/unit.py,724,comment,rsc/migration/1063.sh,Y,"undo, and rsc/migration/1063.sh strips the merge records a room's memory index holds, its"
@@ -2007,7 +2009,7 @@ src/test/dev/check/upstream.py,261,path_str,src/main/cli/mcp/reproduce.json,Y,"e
 src/test/dev/check/upstream.py,343,path_str,src/main/cli/reference,Y,verbs = sorted(d.stem for d in (REPO_ROOT / 'src/main/cli/reference').glob('*.json') if d.stem != 'reference')
 src/test/dev/check/upstream.py,344,path_str,src/main/cli/reference/reference.json,Y,sends = json.loads((REPO_ROOT / 'src/main/cli/reference/reference.json').read_text()).get('sends')
 src/test/dev/gate.py,5,comment,src/test/dev/run.py,Y,"under src/test/dev/check/. The runner, src/test/dev/run.py, derives its sections, its"
-src/test/dev/gate.py,352,comment,rsc/test/xref.csv,Y,rsc/test/xref.csv. Used only when check_xref replayed from the section cache
+src/test/dev/gate.py,348,comment,rsc/test/xref.csv,Y,rsc/test/xref.csv. Used only when check_xref replayed from the section cache
 src/test/dev/repairs/documentation.every_definition_has_title_and_description.py,3,comment,src/test/dev/repairs/documentation.every_definition_has_title_and_description.py,Y,Usage: python src/test/dev/repairs/documentation.every_definition_has_title_and_description.py <schema>
 src/test/dev/repairs/naming.title_matches_key.py,3,comment,src/test/dev/repairs/naming.title_matches_key.py,Y,Usage: python src/test/dev/repairs/naming.title_matches_key.py <schema>
 src/test/dev/repairs/naming.upper_camel_case.py,3,comment,src/test/dev/repairs/naming.upper_camel_case.py,Y,Usage: python src/test/dev/repairs/naming.upper_camel_case.py <schema> <old_name> <new_name>
@@ -2021,37 +2023,40 @@ src/test/dev/repairs/structure.required_subset_of_properties.py,3,comment,src/te
 src/test/dev/run.py,5,comment,src/test/dev/run.sh,Y,src/test/dev/run.sh
 src/test/dev/run.py,6,comment,src/test/dev/run.sh,Y,src/test/dev/run.sh --fix   # run all fix commands; stages nothing
 src/test/dev/run.py,20,comment,src/test/dev/gate.py,Y,"src/test/dev/check/ (src/test/dev/gate.py's `check`): its tier, the names it reports and"
-src/test/dev/run.py,75,path_str,src/test/dev/run.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/check', 'src/test/dev/xref.py',"
-src/test/dev/run.py,75,path_str,src/test/dev/gate.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/check', 'src/test/dev/xref.py',"
-src/test/dev/run.py,75,path_str,src/test/dev/check,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/check', 'src/test/dev/xref.py',"
-src/test/dev/run.py,75,path_str,src/test/dev/xref.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/check', 'src/test/dev/xref.py',"
-src/test/dev/run.py,76,path_str,rsc/test/xref_expected_score,Y,'rsc/test/xref_expected_score']
-src/test/dev/run.py,77,path_str,rsc/test/run.log,Y,"ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
-src/test/dev/run.py,77,path_str,rsc/test/xref.csv,Y,"ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
-src/test/dev/run.py,81,path_str,rsc/schema,Y,SCHEMA = ['rsc/schema']
-src/test/dev/run.py,82,path_str,rsc/metamodel,Y,"MODEL = ['rsc/metamodel']   # the cross-family model: the table, its schema, the join, its kinds, the rejections"
-src/test/dev/run.py,491,comment,rsc/test/run.log,Y,"'committed' is rsc/test/run.log (code+schema only, byte-identical on any"
-src/test/dev/run.py,695,path_str,rsc/test/run.log,Y,"('rsc/test/run.log', run_result.committed_text, written_committed),"
-src/test/dev/run.py,696,path_str,rsc/test/xref.csv,Y,"('rsc/test/xref.csv', run_result.xref_csv_text, written_xref),"
-src/test/dev/run.py,415,path_str,src/run_python_script.sh,Y,"_add(f'src/run_python_script.sh {repair.relative_to(REPO_ROOT)} {schema_path.relative_to(REPO_ROOT)}', name)"
-src/test/dev/run.py,417,path_str,src/run_python_script.sh,Y,"_add(f'src/run_python_script.sh {diagnostic.relative_to(REPO_ROOT)} {schema_path.relative_to(REPO_ROOT)}', name)"
-src/test/dev/run.py,168,comment,rsc/test/run.log,Y,# Two buffers: the committed rsc/test/run.log renders from results (identical
-src/test/dev/run.py,179,comment,src/main/cli/README.md,Y,"# src/main/cli/README.md (G<n>) or a corpus law from rsc/CALCULUS.md (L<n>), two"
-src/test/dev/run.py,179,comment,rsc/CALCULUS.md,Y,"# src/main/cli/README.md (G<n>) or a corpus law from rsc/CALCULUS.md (L<n>), two"
-src/test/dev/run.py,316,comment,rsc/test/xref.csv,Y,# xref_rows is None. The committed rsc/test/xref.csv is already at that
-src/test/dev/run.py,379,comment,rsc/test/run.log,Y,# any clone; this script writes it to rsc/test/run.log itself) and the
-src/test/dev/run.py,744,comment,rsc/test/run.log,Y,# settle loop above already wrote rsc/test/run.log and rsc/test/xref.csv
-src/test/dev/run.py,744,comment,rsc/test/xref.csv,Y,# settle loop above already wrote rsc/test/run.log and rsc/test/xref.csv
+src/test/dev/run.py,72,path_str,src/test/dev/run.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
+src/test/dev/run.py,72,path_str,src/test/dev/gate.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
+src/test/dev/run.py,72,path_str,src/test/dev/section.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
+src/test/dev/run.py,72,path_str,src/test/dev/slot.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
+src/test/dev/run.py,73,path_str,src/test/dev/check,Y,"'src/test/dev/check', 'src/test/dev/xref.py',"
+src/test/dev/run.py,73,path_str,src/test/dev/xref.py,Y,"'src/test/dev/check', 'src/test/dev/xref.py',"
+src/test/dev/run.py,74,path_str,rsc/test/xref_expected_score,Y,'rsc/test/xref_expected_score']
+src/test/dev/run.py,75,path_str,rsc/test/run.log,Y,"ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
+src/test/dev/run.py,75,path_str,rsc/test/xref.csv,Y,"ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
+src/test/dev/run.py,79,path_str,rsc/schema,Y,SCHEMA = ['rsc/schema']
+src/test/dev/run.py,80,path_str,rsc/metamodel,Y,"MODEL = ['rsc/metamodel']   # the cross-family model: the table, its schema, the join, its kinds, the rejections"
+src/test/dev/run.py,408,comment,rsc/test/run.log,Y,"'committed' is rsc/test/run.log (code+schema only, byte-identical on any"
+src/test/dev/run.py,614,path_str,rsc/test/run.log,Y,"('rsc/test/run.log', run_result.committed_text, written_committed),"
+src/test/dev/run.py,615,path_str,rsc/test/xref.csv,Y,"('rsc/test/xref.csv', run_result.xref_csv_text, written_xref),"
+src/test/dev/run.py,332,path_str,src/run_python_script.sh,Y,"_add(f'src/run_python_script.sh {repair.relative_to(REPO_ROOT)} {schema_path.relative_to(REPO_ROOT)}', name)"
+src/test/dev/run.py,334,path_str,src/run_python_script.sh,Y,"_add(f'src/run_python_script.sh {diagnostic.relative_to(REPO_ROOT)} {schema_path.relative_to(REPO_ROOT)}', name)"
+src/test/dev/run.py,166,comment,rsc/test/run.log,Y,# Two buffers: the committed rsc/test/run.log renders from results (identical
+src/test/dev/run.py,231,comment,rsc/test/xref.csv,Y,# xref_rows is None. The committed rsc/test/xref.csv is already at that
+src/test/dev/run.py,296,comment,rsc/test/run.log,Y,# any clone; this script writes it to rsc/test/run.log itself) and the
+src/test/dev/run.py,663,comment,rsc/test/run.log,Y,# settle loop above already wrote rsc/test/run.log and rsc/test/xref.csv
+src/test/dev/run.py,663,comment,rsc/test/xref.csv,Y,# settle loop above already wrote rsc/test/run.log and rsc/test/xref.csv
 src/test/dev/run.sh,5,comment,src/test/dev/run.sh,Y,#   src/test/dev/run.sh [--fix]    # --fix runs every fix command; stages nothing
 src/test/dev/run.sh,6,comment,src/test/dev/run.sh,Y,#   src/test/dev/run.sh --fresh     # ignore the section cache: re-run every check
 src/test/dev/run.sh,35,comment,rsc/test/run.log,Y,# git diff rsc/test/run.log
 src/test/dev/run.sh,84,comment,rsc/test/pre-commit-hook.sh,Y,"# The test is EQUALITY with rsc/test/pre-commit-hook.sh, the one authority on what an"
-src/test/dev/run.sh,132,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
-src/test/dev/run.sh,141,comment,rsc/test/run.log,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
-src/test/dev/run.sh,141,comment,rsc/test/xref.csv,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
-src/test/dev/run.sh,168,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
+src/test/dev/run.sh,130,comment,src/test/dev/section.py,Y,# src/test/dev/section.py lays each out.
+src/test/dev/run.sh,131,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
+src/test/dev/run.sh,138,comment,rsc/test/run.log,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
+src/test/dev/run.sh,138,comment,rsc/test/xref.csv,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
+src/test/dev/run.sh,165,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
 src/test/dev/schema_recommendations.py,6,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/test/dev/schema_recommendations.py <instance-file> <schema-file>
 src/test/dev/schema_recommendations.py,6,comment,src/test/dev/schema_recommendations.py,Y,src/run_python_script.sh src/test/dev/schema_recommendations.py <instance-file> <schema-file>
+src/test/dev/section.py,43,comment,src/main/cli/README.md,Y,"# src/main/cli/README.md (G<n>) or a corpus law from rsc/CALCULUS.md (L<n>),"
+src/test/dev/section.py,43,comment,rsc/CALCULUS.md,Y,"# src/main/cli/README.md (G<n>) or a corpus law from rsc/CALCULUS.md (L<n>),"
 src/test/dev/xref.py,3,comment,rsc/test/xref.csv,Y,"rebuilds it, writes rsc/test/xref.csv, and reports; the dev gate rebuilds it on every run and holds its"
 src/test/dev/xref.py,6,comment,rsc/test/xref.csv,Y,are the header of rsc/test/xref.csv; exists=N marks a stale reference).
 src/test/dev/xref.py,10,comment,rsc/test/xref.csv,Y,"awk -F, '$5==""N""' rsc/test/xref.csv    # the stale references"

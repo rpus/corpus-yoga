@@ -21,6 +21,7 @@ from member import is_member
 from member import members
 from send import SWITCH as SEND_SWITCH
 import send as send_module
+import slot
 import tier as tier_module
 import xref  # the gate's sibling, src/test/dev/xref.py
 import cli
@@ -830,6 +831,9 @@ def check_cli_verb_help(run) -> None:
     import importlib
     facts = importlib.import_module('facts')
     env = {**os.environ, 'CORPUS_YOGA_NO_SEND': '1'}
+    typed = [(c['command'], verb) for c in cli.commands() for verb in cli.subcommands_of(c['command'])]
+    answered = dict(zip(typed, slot.each(lambda words: subprocess.run([str(REPO_ROOT / 'corpus-yoga'), *words, '-h'], capture_output=True,
+                                                                      text=True, cwd=REPO_ROOT, env=env), typed)))
     for c in cli.commands():
         # a python target parses through command_parser, whose subparsers re-accept the
         # command's own flags after the verb (issues/33) and say so; a bash target's verb
@@ -855,8 +859,7 @@ def check_cli_verb_help(run) -> None:
             run(f'cli: {c["command"]} {verb}: -h is the verb\'s entry of the noun\'s help', generated == expected,
                 None if generated == expected else f'the generated parser says {generated.splitlines()[0]!r}',
                 check='cli.verb_help_is_the_nouns_entry')
-            proc = subprocess.run([str(REPO_ROOT / 'corpus-yoga'), c['command'], verb, '-h'],
-                                  capture_output=True, text=True, cwd=REPO_ROOT, env=env)
+            proc = answered[c['command'], verb]
             ok = proc.returncode == 0 and proc.stdout == generated
             detail = None
             if not ok:
@@ -1224,6 +1227,66 @@ def check_gate_logs(run) -> None:
     held = reached == (['file'], [])
     run("gate: a check's git in a repository it plants reaches that repository alone, under the commit hook's environment", held,
         None if held else f'(planted, sentinel) staged {reached!r}, where ([\'file\'], [])', check='gate.planted_git_reaches_only_its_repository')
+
+
+@check(tier='code', says=('gate.runs_no_more_at_once_than_its_slots', 'gate.a_check_has_a_directory_of_its_own', 'gate.a_check_without_results_fails'),
+       on=['src/main/tier.py'])
+def check_slots(run) -> None:
+    """The gate runs at once what the machine has cores for, and no check sees another's work
+    (issues/1416): jobs handed to slot.each run in its caller's slot and the free ones alone, answer in
+    their order, and give each slot back; this check's data directory is its own, empty and named
+    for it; and a check whose process ends without its results is a failure under its name."""
+    import threading
+    import tier
+    free, jobs = 3, 24
+    pipe, kept = slot.opened(free), slot.ends
+    now: list[int] = []
+    seen: list[int] = []
+    lock = threading.Lock()
+
+    def job(number: int) -> int:
+        with lock:
+            now.append(number)
+            seen.append(len(now))
+        threading.Event().wait(0.02)
+        with lock:
+            now.remove(number)
+        return number * 2
+    slot.ends = pipe
+    try:
+        answers = slot.each(job, range(jobs))
+        returned = len(os.read(pipe[0], 100))
+    finally:
+        slot.ends = kept
+        for end in pipe:
+            os.close(end)
+    held = answers == [number * 2 for number in range(jobs)] and 1 < max(seen) <= free + 1 and returned == free
+    run('gate: what a check runs at once is held to its own slot and the free ones, answers in order and gives each back', held,
+        None if held else f'with {free} slots free, {max(seen)} ran at once, {returned} came back, and the answers were {answers}',
+        check='gate.runs_no_more_at_once_than_its_slots')
+
+    own = tier.DEV_GATE
+    found = sorted(p.relative_to(own).as_posix() for p in own.rglob('*') if not p.is_dir()) if own is not None else []
+    alone = own is not None and own.name.startswith('check_slots.') and not found
+    run('gate: each check has a data directory of its own, empty as it begins', alone,
+        None if alone else f'this check was given {own.name if own is not None else None}, holding {found[:4]}', check='gate.a_check_has_a_directory_of_its_own')
+
+    try:
+        section = importlib.import_module('section')
+    except ImportError:
+        section = None
+    why = 'src/test/dev/section.py is absent'
+    if section is not None:
+        import contextlib
+        import io
+        with contextlib.redirect_stderr(io.StringIO()):
+            given = section.each(['check_no_such_check'], 'probe').get('check_no_such_check', {})
+        why = f'it gave {given!r}'[:300]
+        named = [(label, passed) for label, passed, _detail in given.get('results', [])] == [('check_no_such_check: gives its results', False)]
+    else:
+        named = False
+    run('gate: a check whose process ends without its results is a failure under its name', named, None if named else why,
+        check='gate.a_check_without_results_fails')
 
 
 @check(tier='code', says=('gate.leaves_the_gated_configuration_as_found',), after_all=True)

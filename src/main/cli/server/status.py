@@ -65,6 +65,10 @@ class Status:
     now: dict | str = facts.phrase('none - nothing to do')   # every act the body names, gathered (issues/1028)
 
 
+# the daemon's command line, as server.sh starts it and stops it: --port is what no other program that names the file is given
+DAEMON = '/serve_markdown[.]py .*--port '
+
+
 def daemon_act(running: bool, index: BookIndex | None) -> facts.Would | None:
     """The act the daemon's state allows (issues/960): the stop while it runs; the start while it
     is down and the book index is current, as site sync waits on site build (issues/1125); none
@@ -77,7 +81,7 @@ def daemon_act(running: bool, index: BookIndex | None) -> facts.Would | None:
 
 
 def main() -> int:
-    found = subprocess.run(['pgrep', '-f', 'serve_markdown.py'], capture_output=True, text=True).stdout.split()
+    found = subprocess.run(['pgrep', '-f', DAEMON], capture_output=True, text=True).stdout.split()
     manifest = REPO / 'src' / 'main' / 'cli' / 'server' / 'serve_assets.txt'
     assets = REPO / 'ext' / 'lib' / 'serve_markdown'
     lines = [line.split('#', 1)[0].strip() for line in manifest.read_text().splitlines()]
