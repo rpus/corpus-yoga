@@ -22,6 +22,7 @@ import grammar as grammar_module
 import extraction
 import face
 import factoring
+import facts
 
 
 def grammar_reading(project) -> dict | None:
@@ -293,7 +294,9 @@ esac
 
 @check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/reference', 'src/main/derivation.schema.json'], says=(
     'mcp.derivation_declared',
+    'mcp.newer_schema_is_said',
     'mcp.upstream_as_fetched_is_judged',
+    'reference.says_what_follows',
     'reference.status_reads_its_fetch',
 ))
 def check_upstream_chain(run) -> None:
@@ -378,7 +381,43 @@ def check_upstream_chain(run) -> None:
                 judged = (judge(have, agreeing), judge(have, differing))
             except extraction.ParserAbsent as refused:   # the judgment parses schema.ts; grammar.parser_current names the same absence
                 absent = str(refused)
-    held = judged is not None and isinstance(judged[0], str) and getattr(judged[1], 'FAIL', None) is not None
-    run("mcp: upstream's schema.json as fetched is judged against the committed version - agreeing, or a finding", held,
+    # each says what upstream did, whether the house schema is still right, and that a PR follows (issues/1408)
+    worded = [str(getattr(judged[0], 'reading', '')), str(getattr(judged[1], 'FAIL', ''))] if judged is not None else ['', '']
+    held = 'reworded' in worded[0] and 'still right' in worded[0] and 'no longer match' in worded[1] and all('a PR brings' in said for said in worded)
+    run("mcp: upstream's schema.json as fetched is judged against the committed version - reworded and ours still right, or changed and ours no longer matching - and says that a PR follows", held,
         None if held else absent if absent else 'src/main/mcp/mcp.py has no as_fetched(have, path)' if not callable(judge) else f'judged {judged!r}'[:300],
         check='mcp.upstream_as_fetched_is_judged')
+    newer = getattr(mcp, 'newer_schema', None)
+    with tempfile.TemporaryDirectory() as tmp:
+        recorded = Path(tmp)
+        unfetched = newer(recorded) if newer else None
+        (recorded / 'fetched.csv').write_text(f'"lineage","file"\n"{factoring.LINEAGE}","schema.json"\n')
+        same_date = newer(recorded) if newer else None
+        (recorded / 'fetched.csv').write_text(f'"lineage","file"\n"{factoring.LINEAGE}","schema.json"\n"9999-01-01","schema.json"\n')
+        later = newer(recorded) if newer else None
+    said = later is not None and unfetched is None and same_date is None and '9999-01-01' in later.reading and 'a PR brings' in later.reading
+    run('mcp: a schema upstream has published under a later date is said, with that a PR follows', said,
+        None if said else 'src/main/mcp/mcp.py has no newer_schema(recorded)' if not newer else f'unfetched {unfetched!r}, the same date {same_date!r}, a later one {later!r}',
+        check='mcp.newer_schema_is_said')
+
+    import contextlib
+    import io
+    from unittest import mock
+    with tempfile.TemporaryDirectory() as tmp:
+        root, fetch = Path(tmp) / 'held', Path(tmp) / 'fetch'
+        for name, now_upstream, declared in (('behind', 'bb', '{}'), ('level', 'aa', '{}'), ('older', 'bb', '{"held_back": "a reason"}'), ('unread', None, '{}')):
+            (root / name).mkdir(parents=True)
+            (root / name / 'reference.json').write_text(declared)
+            (root / name / 'provenance.csv').write_text(header + '"one","schema","u","etag 1","aa"\n')
+            if now_upstream is not None:
+                (fetch / name).mkdir(parents=True)
+                (fetch / name / 'fetched.csv').write_text(header + f'"one","schema","u","etag 2","{now_upstream}"\n')
+        printed = io.StringIO()
+        with mock.patch.object(reference, 'ROOT', root), mock.patch.object(reference, 'FETCH', fetch), contextlib.redirect_stdout(printed):
+            reference.status()
+    status = facts.load(printed.getvalue())
+    lifted = str(status.get('now'))
+    whole = (status.get('reference') == 'behind behind upstream; level level with upstream; older older on purpose; unread not fetched yet'
+             and 'behind is behind upstream' in lifted and 'a PR brings' in lifted and 'a reason' in str(status.get('older')) and 'older' not in lifted)
+    run('reference: its status says which projects are behind upstream, and that a PR follows, and which are older on purpose, and why', whole,
+        None if whole else f'it ends on {status.get("reference")!r}, and its now says {lifted[:200]}', check='reference.says_what_follows')

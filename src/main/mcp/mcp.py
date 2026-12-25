@@ -28,6 +28,7 @@ Usage:
                                  # schema.ts? - src/main/mcp/reproduce.sh, whose header states the run
 """
 
+import csv
 import difflib
 import hashlib
 import json
@@ -117,22 +118,36 @@ class Family:
     faces: str = ''
     layers: dict[str, int] | None = None
     differs_by: str | None = None
-    upstream_as_fetched: str | facts.Finding | None = None   # the last fetch's witness, where it is no longer the committed one (issues/1054)
+    upstream_as_fetched: facts.Unsettled | facts.Finding | None = None   # what upstream has changed since the copy was taken, as the last fetch recorded it (issues/1054, issues/1408)
+    newer_schema: facts.Unsettled | None = None   # a later lineage upstream has published
     act: facts.Would | None = None
 
 
-FETCHED = tier.FETCH / 'reference' / factoring.SNAPSHOT_DIR.name / factoring.LINEAGE / factoring.WITNESS.name   # what corpus-yoga reference fetch recorded
+RECORDED = tier.FETCH / 'reference' / factoring.SNAPSHOT_DIR.name   # what corpus-yoga reference fetch recorded
 
 
-def as_fetched(have: dict, path: Path) -> str | facts.Finding:
-    """The committed version judged against upstream's schema.json as the last fetch recorded it
-    (issues/1054), as it is against the committed witness: agreeing - upstream moved and the
-    derivation holds, so only the pin is behind - or a finding, the version no longer what
-    upstream publishes, which a revision of the reference and the family remedies, by a PR."""
+def as_fetched(have: dict, path: Path) -> facts.Unsettled | facts.Finding:
+    """What upstream's change to its schema means for ours, the committed version judged against
+    upstream's schema.json as the last fetch recorded it (issues/1054), as it is against the committed
+    witness: where they agree, upstream changed wording alone; where they do not, a finding. A PR
+    follows either way, and each says so (issues/1408)."""
     bad = factoring.disagreements(have, json.loads(path.read_text()), factoring.additions(), factoring.generated().constants)
     if not bad:
-        return facts.phrase('differs from the pinned witness, and the version still agrees with it - the pin is behind')
-    return facts.Finding(facts.phrase('{n} definition(s) no longer agree with upstream as fetched - {first}', n=len(bad), first=bad[0]))
+        return facts.Unsettled(facts.phrase('upstream has reworded its schema since our copy was taken - our schema is still right, and a PR brings the copy up to date'), 'mcp')
+    return facts.Finding(facts.phrase('upstream has changed its schema since our copy was taken - {n} definition(s) of ours no longer match it, {first} the first, and a PR brings the copy and our schema up to date',
+                                      n=len(bad), first=bad[0].split(':')[0]))
+
+
+def newer_schema(recorded: Path) -> facts.Unsettled | None:
+    """The latest lineage the last fetch found upstream publishing, where it is later than the one the
+    derivation reads; None where it is not, or nothing was fetched."""
+    if not (recorded / 'fetched.csv').is_file():
+        return None
+    with (recorded / 'fetched.csv').open(newline='') as fetched:
+        latest = max((row['lineage'] for row in csv.DictReader(fetched)), default='')
+    if latest <= factoring.LINEAGE:
+        return None
+    return facts.Unsettled(facts.phrase('upstream has published a newer schema, {latest} - ours is still right for {held}, and a PR brings the newer one in', latest=latest, held=factoring.LINEAGE), 'mcp')
 
 
 @dataclass
@@ -257,8 +272,10 @@ def status() -> int:
                     layers=dict(factoring.partition(json.loads(wanted))))
     if not face.current(json.loads(have)):
         family.act = facts.Would(spell.line('mcp', 'derive'), {cache: 1})
-    if FETCHED.is_file() and FETCHED.read_bytes() != snapshot_path.read_bytes():
-        family.upstream_as_fetched = as_fetched(json.loads(have), FETCHED)
+    fetched = RECORDED / factoring.LINEAGE
+    if any((fetched / name).is_file() and (fetched / name).read_bytes() != (snapshot_path.parent / name).read_bytes() for name in (factoring.WITNESS.name, factoring.schema_ts().name)):
+        family.upstream_as_fetched = as_fetched(json.loads(have), fetched / factoring.WITNESS.name)
+    family.newer_schema = newer_schema(RECORDED)
     if not current:
         changed = sum(1 for l in _diff(have, wanted, rel.name, 'derivation').splitlines()
                       if l[:1] in '+-' and not l.startswith(('+++', '---')))
