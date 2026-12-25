@@ -161,7 +161,7 @@ def reproduction(held: Path) -> Reproduction:
         image = held / 'image' / version
         if image.is_file():
             said.image = facts.phrase('{tag}, by its digest {digest}', tag=f'node:{version}', digest=image.read_text().strip())
-        packages = held / 'packages' / hashlib.sha256((files / 'package-lock.json').read_bytes()).hexdigest()
+        packages = held / 'packages' / version / hashlib.sha256((files / 'package-lock.json').read_bytes()).hexdigest()
         if packages.is_dir():
             said.packages = facts.phrase("as upstream's package-lock.json locks them at that commit")
     return said

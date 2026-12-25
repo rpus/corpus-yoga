@@ -15,7 +15,7 @@
 # Every input it reads is pinned, and each is fetched once, into cache/mcp/reproduce/ (issues/1298):
 #   upstream/<commit>/     what the generator reads of upstream, at the commit provenance.csv pins
 #   image/<version>        the digest of the node image of the version upstream's .nvmrc names
-#   packages/<sha256>/     what npm ci installs from the package-lock.json of that sha256
+#   packages/<version>/<sha256>/   what npm ci of that node installs from the package-lock.json of that sha256
 # A run that finds all three sends nothing, so its verdict is a function of the pin and of the
 # committed schema.ts and schema.json. Each is made beside its address and moved there whole, so
 # that a fetch cut short leaves nothing a later run would read.
@@ -86,16 +86,27 @@ trap 'rm -rf "$WORK"' EXIT
 # command below at the repository being committed rather than at the clone in $WORK.
 unset "${!GIT_@}"
 
-# not_run <what>: the act's effect where an input is neither held nor fetched - no comparison was made
+# not_run <what>: the act's effect where an input is neither held nor fetched - no comparison was made.
+# Called on the fetch's own status, which tells a refused fetch from a failed one.
 not_run() {
-  effect "$(act mcp reproduce): NOT DONE - did not run; $1 is not held under cache/mcp/reproduce and could not be fetched"
+  local status=$? why="could not be fetched"
+  [[ $status -ne 75 ]] || why="its fetch was refused"
+  effect "$(act mcp reproduce): NOT DONE - did not run; $1 is not held under cache/mcp/reproduce and $why"
   exit 75
 }
 
-# keep <made> <address>: what a fetch made, moved whole to its address in the cache
+# keep <made> <address>: what a fetch made, renamed whole to its address in the cache. Where another
+# run placed the same input first, that one stands: mv would put this one inside it.
 keep() {
   mkdir -p "${2%/*}"
-  mv "$1" "$2"
+  python3 -c '
+import os, sys
+try:
+    os.rename(sys.argv[1], sys.argv[2])
+except OSError:
+    if not os.path.exists(sys.argv[2]):
+        raise
+' "$1" "$2"
 }
 
 # Upstream at the pinned commit: only what the check reads.
@@ -133,7 +144,7 @@ NODE="$(tr -d 'v[:space:]' < "$READ/.nvmrc")"
 [[ -f "$HELD/image/$NODE" ]] || fetch_image "$HELD/image/$NODE" || not_run "the node:$NODE image"
 IMAGE="$(cat "$HELD/image/$NODE")"
 docker image inspect "$IMAGE" > /dev/null 2>&1 || send labour image "$IMAGE" || not_run "$IMAGE"
-PACKAGES="$HELD/packages/$(shasum -a 256 "$READ/package-lock.json" | cut -d' ' -f1)"
+PACKAGES="$HELD/packages/$NODE/$(shasum -a 256 "$READ/package-lock.json" | cut -d' ' -f1)"
 [[ -d "$PACKAGES" ]] || fetch_packages "$PACKAGES" || not_run "what upstream's package-lock.json locks"
 
 # The committed schema.ts stands in for upstream's, so the generation is over our bytes.

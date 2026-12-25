@@ -1961,31 +1961,31 @@ src/test/dev/check/unit.py,1566,path_str,rsc/migration/1189.sh,Y,"return subproc
 src/test/dev/check/unit.py,1754,path_str,src/main/cli/library/library.py,Y,"f'src/main/cli/library/library.py says no conversation asked after on its own ({e})', check='library.names_every_file_ha"
 src/test/dev/check/unit.py,1259,path_str,rsc/migration,Y,"done = subprocess.run([str(checkout / 'rsc/migration' / name), '--apply'], capture_output=True, text=True, env=env, cwd="
 src/test/dev/check/upstream.py,191,comment,src/main/mcp/reproduce.sh,Y,"committed schema.ts: src/main/mcp/reproduce.sh runs upstream's generator unchanged, at"
-src/test/dev/check/upstream.py,290,comment,src/main/mcp/derivation.json,Y,"The mcp derivation is declared in one file, src/main/mcp/derivation.json - the lineage it"
+src/test/dev/check/upstream.py,300,comment,src/main/mcp/derivation.json,Y,"The mcp derivation is declared in one file, src/main/mcp/derivation.json - the lineage it"
 src/test/dev/check/upstream.py,31,path_str,src/main/cli/grammar/grammar.json,Y,os.environ[tier.DECLARATION] = send.dispatched('src/main/cli/grammar/grammar.json')
 src/test/dev/check/upstream.py,43,path_str,rsc/rpus/grammar,Y,"@check(tier='schema', on=['rsc/rpus/grammar', 'src/main/grammar', 'src/gen/grammar'], says=("
 src/test/dev/check/upstream.py,43,path_str,src/main/grammar,Y,"@check(tier='schema', on=['rsc/rpus/grammar', 'src/main/grammar', 'src/gen/grammar'], says=("
 src/test/dev/check/upstream.py,71,path_str,rsc/reference,Y,"@check(tier='schema', on=['rsc/reference'], says=("
-src/test/dev/check/upstream.py,219,path_str,src/main/send.sh,Y,"@check(tier='schema', says=('mcp.reproduction_fetches_once', 'mcp.reproduction_says_it_did_not_run', 'mcp.status_says_wh"
-src/test/dev/check/upstream.py,219,path_str,src/main/enact.sh,Y,"@check(tier='schema', says=('mcp.reproduction_fetches_once', 'mcp.reproduction_says_it_did_not_run', 'mcp.status_says_wh"
-src/test/dev/check/upstream.py,299,path_str,src/main/mcp/derivation.json,Y,"declared_at, schema_at = REPO_ROOT / 'src/main/mcp/derivation.json', REPO_ROOT / 'src/main/derivation.schema.json'"
-src/test/dev/check/upstream.py,299,path_str,src/main/derivation.schema.json,Y,"declared_at, schema_at = REPO_ROOT / 'src/main/mcp/derivation.json', REPO_ROOT / 'src/main/derivation.schema.json'"
-src/test/dev/check/upstream.py,326,path_str,src/main/reference/reference.py,Y,"reference = loaded('reference_noun', REPO_ROOT / 'src/main/reference/reference.py')"
-src/test/dev/check/upstream.py,347,path_str,src/main/mcp/mcp.py,Y,"mcp = loaded('mcp_noun', REPO_ROOT / 'src/main/mcp/mcp.py')"
-src/test/dev/check/upstream.py,284,path_str,rsc/reference,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
-src/test/dev/check/upstream.py,284,path_str,src/main/reference,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
-src/test/dev/check/upstream.py,284,path_str,src/main/cli/reference,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
-src/test/dev/check/upstream.py,284,path_str,src/main/derivation.schema.json,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
-src/test/dev/check/upstream.py,280,path_str,src/main/mcp/mcp.py,Y,None if says else 'src/main/mcp/mcp.py has no reproduction(held)' if not read else f'held reads {told}; unfetched reads 
-src/test/dev/check/upstream.py,343,path_str,src/main/reference/reference.py,Y,"None if same else 'src/main/reference/reference.py has no drift(project, fetched)' if not callable(read)"
-src/test/dev/check/upstream.py,267,path_str,src/main/mcp/mcp.py,Y,"read = getattr(loaded('mcp_noun', REPO_ROOT / 'src/main/mcp/mcp.py'), 'reproduction', None)"
-src/test/dev/check/upstream.py,302,path_str,src/main/mcp/derivation.json,Y,"why = f'{""src/main/mcp/derivation.json"" if not declared_at.is_file() else ""src/main/derivation.schema.json""} is absent'"
-src/test/dev/check/upstream.py,302,path_str,src/main/derivation.schema.json,Y,"why = f'{""src/main/mcp/derivation.json"" if not declared_at.is_file() else ""src/main/derivation.schema.json""} is absent'"
-src/test/dev/check/upstream.py,367,path_str,src/main/mcp/mcp.py,Y,"None if held else absent if absent else 'src/main/mcp/mcp.py has no as_fetched(have, path)' if not callable(judge) else "
+src/test/dev/check/upstream.py,219,path_str,src/main/send.sh,Y,"@check(tier='schema', says=('mcp.reproduction_fetches_once', 'mcp.reproduction_says_it_did_not_run', 'mcp.reproduction_k"
+src/test/dev/check/upstream.py,219,path_str,src/main/enact.sh,Y,"@check(tier='schema', says=('mcp.reproduction_fetches_once', 'mcp.reproduction_says_it_did_not_run', 'mcp.reproduction_k"
+src/test/dev/check/upstream.py,309,path_str,src/main/mcp/derivation.json,Y,"declared_at, schema_at = REPO_ROOT / 'src/main/mcp/derivation.json', REPO_ROOT / 'src/main/derivation.schema.json'"
+src/test/dev/check/upstream.py,309,path_str,src/main/derivation.schema.json,Y,"declared_at, schema_at = REPO_ROOT / 'src/main/mcp/derivation.json', REPO_ROOT / 'src/main/derivation.schema.json'"
+src/test/dev/check/upstream.py,336,path_str,src/main/reference/reference.py,Y,"reference = loaded('reference_noun', REPO_ROOT / 'src/main/reference/reference.py')"
+src/test/dev/check/upstream.py,357,path_str,src/main/mcp/mcp.py,Y,"mcp = loaded('mcp_noun', REPO_ROOT / 'src/main/mcp/mcp.py')"
+src/test/dev/check/upstream.py,294,path_str,rsc/reference,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
+src/test/dev/check/upstream.py,294,path_str,src/main/reference,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
+src/test/dev/check/upstream.py,294,path_str,src/main/cli/reference,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
+src/test/dev/check/upstream.py,294,path_str,src/main/derivation.schema.json,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
+src/test/dev/check/upstream.py,290,path_str,src/main/mcp/mcp.py,Y,None if says else 'src/main/mcp/mcp.py has no reproduction(held)' if not read else f'held reads {told}; unfetched reads 
+src/test/dev/check/upstream.py,353,path_str,src/main/reference/reference.py,Y,"None if same else 'src/main/reference/reference.py has no drift(project, fetched)' if not callable(read)"
+src/test/dev/check/upstream.py,273,path_str,src/main/mcp/mcp.py,Y,"read = getattr(loaded('mcp_noun', REPO_ROOT / 'src/main/mcp/mcp.py'), 'reproduction', None)"
+src/test/dev/check/upstream.py,312,path_str,src/main/mcp/derivation.json,Y,"why = f'{""src/main/mcp/derivation.json"" if not declared_at.is_file() else ""src/main/derivation.schema.json""} is absent'"
+src/test/dev/check/upstream.py,312,path_str,src/main/derivation.schema.json,Y,"why = f'{""src/main/mcp/derivation.json"" if not declared_at.is_file() else ""src/main/derivation.schema.json""} is absent'"
+src/test/dev/check/upstream.py,377,path_str,src/main/mcp/mcp.py,Y,"None if held else absent if absent else 'src/main/mcp/mcp.py has no as_fetched(have, path)' if not callable(judge) else "
 src/test/dev/check/upstream.py,204,path_str,src/main/cli/mcp/reproduce.json,Y,env = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/mcp/reproduce.json')})
 src/test/dev/check/upstream.py,260,path_str,src/main/cli/mcp/reproduce.json,Y,"env = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/mcp/reproduce.json'), 'CORPUS_YOGA_DEV_GATE"
-src/test/dev/check/upstream.py,328,path_str,src/main/cli/reference,Y,verbs = sorted(d.stem for d in (REPO_ROOT / 'src/main/cli/reference').glob('*.json') if d.stem != 'reference')
-src/test/dev/check/upstream.py,329,path_str,src/main/cli/reference/reference.json,Y,sends = json.loads((REPO_ROOT / 'src/main/cli/reference/reference.json').read_text()).get('sends')
+src/test/dev/check/upstream.py,338,path_str,src/main/cli/reference,Y,verbs = sorted(d.stem for d in (REPO_ROOT / 'src/main/cli/reference').glob('*.json') if d.stem != 'reference')
+src/test/dev/check/upstream.py,339,path_str,src/main/cli/reference/reference.json,Y,sends = json.loads((REPO_ROOT / 'src/main/cli/reference/reference.json').read_text()).get('sends')
 src/test/dev/gate.py,5,comment,src/test/dev/run.py,Y,"under src/test/dev/check/. The runner, src/test/dev/run.py, derives its sections, its"
 src/test/dev/gate.py,352,comment,rsc/test/xref.csv,Y,rsc/test/xref.csv. Used only when check_xref replayed from the section cache
 src/test/dev/repairs/documentation.every_definition_has_title_and_description.py,3,comment,src/test/dev/repairs/documentation.every_definition_has_title_and_description.py,Y,Usage: python src/test/dev/repairs/documentation.every_definition_has_title_and_description.py <schema>
