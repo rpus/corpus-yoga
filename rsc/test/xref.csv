@@ -689,9 +689,9 @@ rsc/reference/mcp/2025-11-25/CHANGELOG.md,11,history,rsc/model/model_join.csv,N,
 rsc/reference/mcp/2025-11-25/CHANGELOG.md,26,history,rsc/model/model_join.csv,N,"- Sampling carries tool use and tool result content (`ToolUseContent`, `ToolResultContent`, `ToolChoice`) - the model-fa"
 rsc/reference/mcp/2026-07-28/CHANGELOG.md,3,history,rsc/reference/mcp/2026-07-28,Y,"The 2026-07-28 lineage of the Model Context Protocol schema, held verbatim under `rsc/reference/mcp/2026-07-28/` at the "
 rsc/reference/mcp/2026-07-28/CHANGELOG.md,3,history,rsc/reference/mcp/generate.md,Y,"The 2026-07-28 lineage of the Model Context Protocol schema, held verbatim under `rsc/reference/mcp/2026-07-28/` at the "
-rsc/reference/mcp/2026-07-28/CHANGELOG.md,9,history,rsc/reference/mcp/generate.md,Y,Taken 2026-09-09 (reading-room) by `corpus-yoga reference sync`'s procedure from upstream's `schema/2026-07-28/` at comm
-rsc/reference/mcp/2026-07-28/CHANGELOG.md,9,history,rsc/schema/mcp/mcpMessage,N,Taken 2026-09-09 (reading-room) by `corpus-yoga reference sync`'s procedure from upstream's `schema/2026-07-28/` at comm
-rsc/reference/mcp/2026-07-28/CHANGELOG.md,21,history,rsc/schema/mcp/mcpMessage/unreachable.csv,N,"- The wire loses a direction: `ServerRequest` is gone, a server sends requests to no one, and a client returns no result"
+rsc/reference/mcp/2026-07-28/CHANGELOG.md,26,history,rsc/reference/mcp/generate.md,Y,Taken 2026-09-09 (reading-room) by `corpus-yoga reference sync`'s procedure from upstream's `schema/2026-07-28/` at comm
+rsc/reference/mcp/2026-07-28/CHANGELOG.md,26,history,rsc/schema/mcp/mcpMessage,N,Taken 2026-09-09 (reading-room) by `corpus-yoga reference sync`'s procedure from upstream's `schema/2026-07-28/` at comm
+rsc/reference/mcp/2026-07-28/CHANGELOG.md,38,history,rsc/schema/mcp/mcpMessage/unreachable.csv,N,"- The wire loses a direction: `ServerRequest` is gone, a server sends requests to no one, and a client returns no result"
 rsc/reference/mcp/README.md,19,doc,src/main/mcp/derivation.json,Y,family re-derived (`src/main/mcp/derivation.json` names the lineage). The dev gate
 rsc/reference/mcp/README.md,26,doc,rsc/schema/mcp/2026-07-28/mcpMessage,Y,"`rsc/schema/mcp/2026-07-28/mcpMessage` from it, and `corpus-yoga mcp reproduce` witnesses"
 rsc/reference/mcp/generate.md,39,doc,src/main/mcp/reproduce.sh,Y,`corpus-yoga mcp reproduce` (`src/main/mcp/reproduce.sh`) runs upstream's own
@@ -863,11 +863,13 @@ rsc/schema/indexing/semanticConcepts/CHANGELOG.md,35,history,rsc/schema,Y,"migra
 rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,7,history,src/main/mcp/derivation.json,Y,"`src/main/mcp/derivation.json` declares, under `rsc/reference/mcp` (whose"
 rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,13,history,src/main/mcp/generation.py,Y,"(`src/main/mcp/generation.py`), composes it over the extends clauses and tags"
 rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,14,history,src/main/mcp/extraction.py,Y,"it by the categories `src/main/mcp/extraction.py` reads (issues/581, issues/595; the two"
-rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,43,history,rsc/reference/mcp/2026-07-28/schema.ts,Y,Generated 2026-09-09 (reading-room) from `rsc/reference/mcp/2026-07-28/schema.ts`
-rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,47,history,src/main/mcp/mcp_generation.py,N,"upstream's generator would give it (`src/main/mcp/mcp_generation.py`, one rule per"
-rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,95,history,rsc/schema/mcp/2026-07-28/mcpMessage,Y,"no longer by the family's address, which is `rsc/schema/mcp/2026-07-28/mcpMessage`"
-rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,100,history,src/main/mcp/generation.py,Y,"named since 2026-11-10, `src/main/mcp/generation.py` - its directory names the noun,"
-rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,106,history,rsc/schema/mcp/mcpMessage,N,"`rsc/schema/mcp/mcpMessage/`, the layout by writer that moved the family beside"
+rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,43,history,rsc/reference/mcp/2026-07-28/schema.ts,Y,"Generated 2026-12-25 (home-room) from `rsc/reference/mcp/2026-07-28/schema.ts` alone, at"
+rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,58,history,rsc/reference/mcp/2026-07-28/CHANGELOG.md,Y,`rsc/reference/mcp/2026-07-28/CHANGELOG.md`.
+rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,63,history,rsc/reference/mcp/2026-07-28/schema.ts,Y,Generated 2026-09-09 (reading-room) from `rsc/reference/mcp/2026-07-28/schema.ts`
+rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,67,history,src/main/mcp/mcp_generation.py,N,"upstream's generator would give it (`src/main/mcp/mcp_generation.py`, one rule per"
+rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,115,history,rsc/schema/mcp/2026-07-28/mcpMessage,Y,"no longer by the family's address, which is `rsc/schema/mcp/2026-07-28/mcpMessage`"
+rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,120,history,src/main/mcp/generation.py,Y,"named since 2026-11-10, `src/main/mcp/generation.py` - its directory names the noun,"
+rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,126,history,rsc/schema/mcp/mcpMessage,N,"`rsc/schema/mcp/mcpMessage/`, the layout by writer that moved the family beside"
 rsc/site/README.md,1,doc,rsc/site,Y,"# rsc/site - the rpus.co web surface, as authored"
 rsc/site/README.md,10,doc,rsc/site/corpus-yoga.html,Y,"naming the page, where a page's source has left. `rsc/site/corpus-yoga.html` is the corpus-yoga landing, served at"
 rsc/site/README.md,37,doc,src/main/compare_pages.py,Y,"(`src/main/compare_pages.py`, issues/652), since a line diff of two renders"
@@ -2088,7 +2090,6 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,rsc/reference/mcp/2025-03-26/CHANGELOG.md,Y,
 ,,,rsc/reference/mcp/2025-06-18/CHANGELOG.md,Y,
 ,,,rsc/reference/mcp/2025-11-25/CHANGELOG.md,Y,
-,,,rsc/reference/mcp/2026-07-28/CHANGELOG.md,Y,
 ,,,rsc/reference/mcp/README.md,Y,
 ,,,rsc/reference/skills/docx/CHANGELOG.md,Y,
 ,,,rsc/reference/skills/frontend-design/CHANGELOG.md,Y,
@@ -2141,7 +2142,7 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,rsc/schema/indexing/chatCategories/v1.json,Y,
 ,,,rsc/schema/indexing/semanticConcepts/CHANGELOG.md,Y,
 ,,,rsc/schema/indexing/semanticConcepts/v2.json,Y,
-,,,rsc/schema/mcp/2026-07-28/mcpMessage/v5.json,Y,
+,,,rsc/schema/mcp/2026-07-28/mcpMessage/v6.json,Y,
 ,,self_only,src/main/agent/claude/list_sessions.sh,Y,
 ,,self_only,src/main/agent/claude/project_conversation.py,Y,
 ,,self_only,src/main/agent/claude/session_to_json.sh,Y,
