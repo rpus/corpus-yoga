@@ -1176,8 +1176,8 @@ src/main/cli/readings.md,11,doc,rsc/schema/indexing/semanticConcepts,Y,- `inferr
 src/main/cli/readings.md,14,doc,rsc/schema/indexing/chatCategories,Y,- `inferred-chat-categories.json` — `rsc/schema/indexing/chatCategories/`; id-keyed so
 src/main/cli/readings.md,15,doc,rsc/site/index.template.html,Y,identity survives renumbering; the palette is authored in `rsc/site/index.template.html`.
 src/main/cli/reference/fetch.json,7,path_str,rsc/reference,Y,"""rsc/reference"""
-src/main/cli/reference/reference.json,13,path_str,src/main/reference/reference.py,Y,"""target"": ""src/main/reference/reference.py"","
-src/main/cli/reference/reference.json,17,path_str,rsc/reference,Y,"""rsc/reference"","
+src/main/cli/reference/reference.json,15,path_str,src/main/reference/reference.py,Y,"""target"": ""src/main/reference/reference.py"","
+src/main/cli/reference/reference.json,19,path_str,rsc/reference,Y,"""rsc/reference"","
 src/main/cli/root.schema.json,30,$ref,src/main/cli/argument.schema.json,Y,"""$ref"": ""argument.schema.json"""
 src/main/cli/sandbox/build.json,7,path_str,rsc/sandbox,Y,"""rsc/sandbox"","
 src/main/cli/sandbox/build.json,8,path_str,rsc/reference/skills,Y,"""rsc/reference/skills"""
@@ -1966,21 +1966,21 @@ src/test/dev/check/upstream.py,28,path_str,src/main/cli/grammar/grammar.json,Y,o
 src/test/dev/check/upstream.py,40,path_str,rsc/rpus/grammar,Y,"@check(tier='schema', on=['rsc/rpus/grammar', 'src/main/grammar', 'src/gen/grammar'], says=("
 src/test/dev/check/upstream.py,40,path_str,src/main/grammar,Y,"@check(tier='schema', on=['rsc/rpus/grammar', 'src/main/grammar', 'src/gen/grammar'], says=("
 src/test/dev/check/upstream.py,68,path_str,rsc/reference,Y,"@check(tier='schema', on=['rsc/reference'], says=("
-src/test/dev/check/upstream.py,225,path_str,src/main/mcp/derivation.json,Y,"declared_at, schema_at = REPO_ROOT / 'src/main/mcp/derivation.json', REPO_ROOT / 'src/main/derivation.schema.json'"
-src/test/dev/check/upstream.py,225,path_str,src/main/derivation.schema.json,Y,"declared_at, schema_at = REPO_ROOT / 'src/main/mcp/derivation.json', REPO_ROOT / 'src/main/derivation.schema.json'"
-src/test/dev/check/upstream.py,252,path_str,src/main/reference/reference.py,Y,"reference = loaded('reference_noun', REPO_ROOT / 'src/main/reference/reference.py')"
-src/test/dev/check/upstream.py,273,path_str,src/main/mcp/mcp.py,Y,"mcp = loaded('mcp_noun', REPO_ROOT / 'src/main/mcp/mcp.py')"
+src/test/dev/check/upstream.py,227,path_str,src/main/mcp/derivation.json,Y,"declared_at, schema_at = REPO_ROOT / 'src/main/mcp/derivation.json', REPO_ROOT / 'src/main/derivation.schema.json'"
+src/test/dev/check/upstream.py,227,path_str,src/main/derivation.schema.json,Y,"declared_at, schema_at = REPO_ROOT / 'src/main/mcp/derivation.json', REPO_ROOT / 'src/main/derivation.schema.json'"
+src/test/dev/check/upstream.py,254,path_str,src/main/reference/reference.py,Y,"reference = loaded('reference_noun', REPO_ROOT / 'src/main/reference/reference.py')"
+src/test/dev/check/upstream.py,279,path_str,src/main/mcp/mcp.py,Y,"mcp = loaded('mcp_noun', REPO_ROOT / 'src/main/mcp/mcp.py')"
 src/test/dev/check/upstream.py,203,path_str,rsc/reference,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
 src/test/dev/check/upstream.py,203,path_str,src/main/reference,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
 src/test/dev/check/upstream.py,203,path_str,src/main/cli/reference,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
 src/test/dev/check/upstream.py,203,path_str,src/main/derivation.schema.json,Y,"@check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/referen"
-src/test/dev/check/upstream.py,269,path_str,src/main/reference/reference.py,Y,"None if same else 'src/main/reference/reference.py has no drift(project, fetched)' if not callable(read)"
-src/test/dev/check/upstream.py,228,path_str,src/main/mcp/derivation.json,Y,"why = f'{""src/main/mcp/derivation.json"" if not declared_at.is_file() else ""src/main/derivation.schema.json""} is absent'"
-src/test/dev/check/upstream.py,228,path_str,src/main/derivation.schema.json,Y,"why = f'{""src/main/mcp/derivation.json"" if not declared_at.is_file() else ""src/main/derivation.schema.json""} is absent'"
-src/test/dev/check/upstream.py,293,path_str,src/main/mcp/mcp.py,Y,"None if held else absent if absent else 'src/main/mcp/mcp.py has no as_fetched(have, path)' if not callable(judge) else "
+src/test/dev/check/upstream.py,275,path_str,src/main/reference/reference.py,Y,"None if same else 'src/main/reference/reference.py has no drift(project, fetched)' if not callable(read)"
+src/test/dev/check/upstream.py,230,path_str,src/main/mcp/derivation.json,Y,"why = f'{""src/main/mcp/derivation.json"" if not declared_at.is_file() else ""src/main/derivation.schema.json""} is absent'"
+src/test/dev/check/upstream.py,230,path_str,src/main/derivation.schema.json,Y,"why = f'{""src/main/mcp/derivation.json"" if not declared_at.is_file() else ""src/main/derivation.schema.json""} is absent'"
+src/test/dev/check/upstream.py,299,path_str,src/main/mcp/mcp.py,Y,"None if held else absent if absent else 'src/main/mcp/mcp.py has no as_fetched(have, path)' if not callable(judge) else "
 src/test/dev/check/upstream.py,193,path_str,src/main/cli/mcp/reproduce.json,Y,env = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/mcp/reproduce.json')})
-src/test/dev/check/upstream.py,254,path_str,src/main/cli/reference,Y,verbs = sorted(d.stem for d in (REPO_ROOT / 'src/main/cli/reference').glob('*.json') if d.stem != 'reference')
-src/test/dev/check/upstream.py,255,path_str,src/main/cli/reference/reference.json,Y,sends = json.loads((REPO_ROOT / 'src/main/cli/reference/reference.json').read_text()).get('sends')
+src/test/dev/check/upstream.py,256,path_str,src/main/cli/reference,Y,verbs = sorted(d.stem for d in (REPO_ROOT / 'src/main/cli/reference').glob('*.json') if d.stem != 'reference')
+src/test/dev/check/upstream.py,257,path_str,src/main/cli/reference/reference.json,Y,sends = json.loads((REPO_ROOT / 'src/main/cli/reference/reference.json').read_text()).get('sends')
 src/test/dev/gate.py,5,comment,src/test/dev/run.py,Y,"under src/test/dev/check/. The runner, src/test/dev/run.py, derives its sections, its"
 src/test/dev/gate.py,352,comment,rsc/test/xref.csv,Y,rsc/test/xref.csv. Used only when check_xref replayed from the section cache
 src/test/dev/repairs/documentation.every_definition_has_title_and_description.py,3,comment,src/test/dev/repairs/documentation.every_definition_has_title_and_description.py,Y,Usage: python src/test/dev/repairs/documentation.every_definition_has_title_and_description.py <schema>

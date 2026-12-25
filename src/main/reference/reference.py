@@ -142,6 +142,18 @@ def _pin(project: Path, item: dict, headers: dict, pinned: dict[str, str]) -> st
     return f'etag {etag}' if etag else f'sha256 {hashlib.sha256(item["bytes"]).hexdigest()}'
 
 
+COMMIT = re.compile(r'[0-9a-f]{40}')
+
+
+def pin_said(pin: str) -> str:
+    """A pin as a status names it, its kind and then its value: `commit` and its first 8 digits,
+    or `etag` - `sha256` where upstream gave no ETag - and its first 12."""
+    if COMMIT.fullmatch(pin):
+        return f'commit {pin[:8]}'
+    kind, _, value = pin.partition(' ')
+    return f'{kind} {value[:12]}' if value else pin
+
+
 def drift(project: Path, fetched: Path) -> dict[str, str] | None:
     """What the last fetch found of upstream against what the project pins, by file: missing
     here, drifted from its pin, or gone upstream; None where no fetch has recorded what upstream
@@ -154,9 +166,11 @@ def drift(project: Path, fetched: Path) -> dict[str, str] | None:
     for found in rows(fetched, 'fetched.csv'):
         row = held.get((found['lineage'], found['file']))
         if row is None:
-            lines[f'{found["lineage"]}/{found["file"]}'] = 'missing'
+            lines[f'{found["lineage"]}/{found["file"]}'] = facts.phrase('missing here')
         elif row['sha256'] != found['sha256']:
-            lines[f'{found["lineage"]}/{found["file"]}'] = f'drifted - upstream hashes {found["sha256"][:12]}, provenance.csv pins {row["sha256"][:12]}'
+            lines[f'{found["lineage"]}/{found["file"]}'] = facts.phrase(
+                'drifted - upstream at {upstream} (sha256 {found}), provenance.csv pins {pinned} (sha256 {held})',
+                upstream=pin_said(found['pin']), found=found['sha256'][:12], pinned=pin_said(row['pin']), held=row['sha256'][:12])
     return lines
 
 

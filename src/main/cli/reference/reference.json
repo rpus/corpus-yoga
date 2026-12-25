@@ -6,6 +6,8 @@
     "as fetched, {n} file(s) differ from what is held",
     "as fetched, every file is held as pinned",
     "gone upstream",
+    "missing here",
+    "drifted - upstream at {upstream} (sha256 {found}), provenance.csv pins {pinned} (sha256 {held})",
     "{n} project(s), {differing} file(s) differing from upstream as fetched, {unfetched} unfetched",
     "{n} file(s) of {project} as upstream publishes them",
     "did record what upstream publishes; corpus-yoga reference says what differs from what is held"
