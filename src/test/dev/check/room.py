@@ -149,9 +149,9 @@ def check_tool_table(run) -> None:
 
 
 @check(tier='code', on=['src/main/cli', 'src/main/source.py', 'src/main/reference/reference.py'],
-       says=('source.each_reader_declares_its_source', 'source.last_read_is_said', 'source.reference_fetch_is_dated'))
+       says=('source.each_reader_declares_its_source', 'source.date_is_said', 'source.reference_fetch_is_dated'))
 def check_outside_sources(run) -> None:
-    """Bare corpus-yoga status says when each outside source was last read, or never (issues/1407):
+    """Bare corpus-yoga status says when each outside source was last fetched or captured, or never (issues/1407):
     a verb that writes beneath fetch or stage/data/input declares its source, so that a new one
     cannot be forgotten; the date is the newest its records hold, held or staged; and corpus-yoga
     reference fetch dates its read. Over planted roots, with nothing sent."""
@@ -175,7 +175,7 @@ def check_outside_sources(run) -> None:
         (root / 'rows').write_text('')
         report = subprocess.run([sys.executable, str(CLI / 'status' / 'report.py'), 'report', str(root / 'rows'), '0'], capture_output=True, text=True, env=env, cwd=REPO_ROOT)
         said = importlib.import_module('facts').load(report.stdout) if report.returncode == 0 else {}
-        section = said.get('outside sources, last read')
+        section = said.get('outside sources')
         listed = sorted(section) if isinstance(section, dict) else section
         commands = ['corpus-yoga browser fetch --provider claude', 'corpus-yoga browser fetch --provider gemini',
                     'corpus-yoga export capture --manifest <file>', 'corpus-yoga forge capture', 'corpus-yoga reference fetch']
@@ -194,9 +194,9 @@ def check_outside_sources(run) -> None:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text)
             read = last_read(fetch, (held, staged))
-            want = dict(zip(commands, ('on 2026-01-02', 'never', 'on 2026-01-05', 'on 2026-01-04', 'at a date its record does not hold - the next read dates it')))
+            want = dict(zip(commands, ('fetched on 2026-01-02', 'never', 'captured on 2026-01-05', 'captured on 2026-01-04', 'fetched at a date its record does not hold - the next one is dated')))
             wrong = f'with nothing read it says {unread}' if set(unread.values()) != {'never'} else f'it says {read}' if read != want else None
-        run('source: bare corpus-yoga status says when each outside source was last read, by its command, or never', wrong is None, wrong, check='source.last_read_is_said')
+        run('source: bare corpus-yoga status says when each outside source was last fetched or captured, by its command, or never', wrong is None, wrong, check='source.date_is_said')
 
         spec = importlib.util.spec_from_file_location('reference_noun', REPO_ROOT / 'src' / 'main' / 'reference' / 'reference.py')
         assert spec is not None and spec.loader is not None
@@ -632,8 +632,8 @@ def check_status_facts(run) -> None:
     except yaml.YAMLError as error:
         loaded_empty = f'does not load - {getattr(error, "problem", error)}'
     # the outside sources, the nouns' findings and the standing are the room's, rows or none
-    alone = isinstance(loaded_empty, dict) and list(loaded_empty) in (['outside sources, last read', 'now'], ['outside sources, last read', 'FAIL', 'now'])
-    run('status: the report of a room with no row to say loads as one mapping - when each outside source was last read, then its now:, after FAIL: where a noun holds a finding - and no other section', alone,
+    alone = isinstance(loaded_empty, dict) and list(loaded_empty) in (['outside sources', 'now'], ['outside sources', 'FAIL', 'now'])
+    run('status: the report of a room with no row to say loads as one mapping - when each outside source was last fetched or captured, then its now:, after FAIL: where a noun holds a finding - and no other section', alone,
         None if alone else f'it says {said_empty.strip()[:120]!r}',
         check='status.lines_load_as_yaml')
 

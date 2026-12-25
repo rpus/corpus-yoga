@@ -234,7 +234,7 @@ check_tool_table: |
 
 check_outside_sources: |
   ✓ source.each_reader_declares_its_source
-  ✓ source.last_read_is_said
+  ✓ source.date_is_said
   ✓ source.reference_fetch_is_dated
 
 check_status_claude_cli: |

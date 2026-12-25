@@ -49,7 +49,7 @@
       "description": "Whether the room must or may run the act, in RFC 2119's words (issues/1050): MUST where the room fails a property some check states until the act runs - every such verb one status satisfy runs - and MAY where the act waits on the reader's choice. A status says each act it names under now:, beneath its modality, and nowhere else. A verb that declares would declares this."
     },
     "source": {
-      "description": "The outside source this verb reads into the room (issues/1407). Where the room cannot see that the source has changed, `record` is where each read is recorded, <argument> standing for a required argument's value and data/input for the store and the stage alike, and `dated` the key in the record that dates the read, the record's own name dating it where none is given: bare corpus-yoga status says when each was last read. Where the room can see it, `seen` says what shows that a read is owed. A verb that writes beneath fetch or stage/data/input declares this.",
+      "description": "The outside source this verb reads into the room (issues/1407). Where the room cannot see that the source has changed, `record` is where each read is recorded, <argument> standing for a required argument's value and data/input for the store and the stage alike, and `dated` the key in the record that dates the read, the record's own name dating it where none is given: bare corpus-yoga status says when each was last fetched, where its record stands beneath fetch, or captured, where beneath data/input. Where the room can see it, `seen` says what shows that a read is owed. A verb that writes beneath fetch or stage/data/input declares this.",
       "oneOf": [
         {
           "type": "object",

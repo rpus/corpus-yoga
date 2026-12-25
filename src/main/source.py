@@ -1,7 +1,9 @@
 """
-source.py - when each outside source was last read (issues/1407). A verb that reads a source whose
-changes the room cannot see declares, as `source`, the record its read leaves and the key that
-dates it; the fact here is that date, or never. It recommends nothing and judges no date too old.
+source.py - when each outside source was last fetched or captured (issues/1407). A verb that reads a
+source whose changes the room cannot see declares, as `source`, the record its read leaves and the
+key that dates it; the fact here is that date, or never. A fetch, recorded beneath fetch, is dated
+by the day this room looked; a capture, deposited beneath data/input, by the moment its contents
+were taken, which every room shares. It recommends nothing and judges no date too old.
 """
 from __future__ import annotations
 import itertools
@@ -25,18 +27,18 @@ def _date(record: Path, key: str | None) -> str | None:
 
 
 def _read(pattern: str, key: str | None, fetch: Path, stores: tuple[Path, ...]) -> str:
-    """When the source whose records stand at `pattern` was last read, as the room holds it."""
+    """When the source whose records stand at `pattern` was last fetched or captured: which, the root its records stand under says."""
     if pattern.startswith('fetch/'):
-        roots, beneath = (fetch,), pattern.removeprefix('fetch/')
+        word, roots, beneath = 'fetched', (fetch,), pattern.removeprefix('fetch/')
     else:
-        roots, beneath = stores, pattern.removeprefix('data/input/')
+        word, roots, beneath = 'captured', stores, pattern.removeprefix('data/input/')
     dates = [date for root in roots for record in root.glob(beneath) if not record.name.startswith('.') and (date := _date(record, key))]
     if dates:
-        return facts.phrase('on {date}', date=max(dates))
+        return facts.phrase('{word} on {date}', word=word, date=max(dates))
     parts = Path(beneath).parts[:-1]
     folder = Path(*itertools.takewhile(lambda part: '*' not in part, parts))
     held = any(not item.name.startswith('.') for root in roots if (root / folder).is_dir() for item in (root / folder).iterdir())
-    return facts.phrase('at a date its record does not hold - the next read dates it') if held else facts.phrase('never')
+    return facts.phrase('{word} at a date its record does not hold - the next one is dated', word=word) if held else facts.phrase('never')
 
 
 def last_read(fetch: Path = tier.FETCH, stores: tuple[Path, ...] = STORES, cli: Path = spell.CLI) -> dict[str, str]:
