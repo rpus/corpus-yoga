@@ -409,7 +409,7 @@ eighth principle or a smell.
   shell's, and names no sequence (`anchor.names_its_sequence` holds the
   files). In prose an author writes for the forge - an issue's or a PR's body,
   a comment, a ledger note - it is `issue #N` or `pull #N`: GitHub links it,
-  and the word names the sequence. What the forge generates for GitHub's
+  and the word names the kind, which the raise holds to the forge's own. What the forge generates for GitHub's
   parser keeps the grammar the parser reads. An author's anchor closes
   nothing: the raise refuses a PR's body that holds a closing word directly
   before a hash, and the merge reads the closing references back

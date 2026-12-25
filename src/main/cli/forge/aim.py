@@ -27,6 +27,7 @@ _FENCE = re.compile(r'```.*?```', re.S)
 _CODE = re.compile(r'`[^`\n]*`')
 # every word GitHub closes on, before each spelling of the reference it binds to
 _CLOSING = re.compile(r'\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:[\w.-]+/[\w.-]+#|#|GH-|https://github\.com/[\w.-]+/[\w.-]+/issues/)\d+', re.I)
+_ANCHOR = re.compile(r'(?<![\w/&-])(?:(issue|pull)\s+)?#(\d+)\b', re.I)
 
 
 def line(number: int, title: str) -> str:
@@ -46,6 +47,12 @@ def closing(body: str) -> list[str]:
     """Each place the body's own text would close an issue as GitHub reads it: a closing word
     directly before a reference. A word between them, as in `closes issue #N`, binds nothing."""
     return [' '.join(match.group(0).split()) for match in _CLOSING.finditer(bare(body))]
+
+
+def anchors(body: str) -> list[tuple[str | None, int]]:
+    """Each number of this repository's one sequence the body's own text anchors by a hash, with
+    the kind written before it - 'issue', 'pull', or None where the hash stands bare."""
+    return [(match.group(1) and match.group(1).lower(), int(match.group(2))) for match in _ANCHOR.finditer(bare(body))]
 
 
 def aimed(body: str) -> list[int]:

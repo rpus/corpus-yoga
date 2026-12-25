@@ -1031,6 +1031,7 @@ def check_settle_gates_the_relocated_tree(run) -> None:
     'forge.anchor_names_the_machine',
     'forge.a_mention_is_never_refused',
     'forge.a_raised_pr_closes_nothing',
+    'forge.an_anchor_says_its_kind',
     'forge.default_branch_refuses_a_force_push',
     'forge.merge_names_its_issues',
     'forge.squash_read_back',
@@ -1186,11 +1187,45 @@ def check_forge_aim(run) -> None:
     enacting = [f'This {word} #12.' for word in words] + [  # GitHub's grammar, hashed
         'Fixes: #12', 'does NOT close #12', 'fixes\n#12', 'fixes an-owner/a-repository#12', 'fixes GH-12',  # GitHub's grammar, hashed
         'fixes https://github.com/an-owner/a-repository/issues/12']
-    referring = ['issue #12, as pull #13 left it', 'this fixes issue #12 in part', 'a prefix #12', 'about `fixes #12`']  # GitHub's grammar, hashed
+    referring = ['issue #12, as pull #13 left it', 'this fixes issue #12 in part', 'a prefix issue #12', 'about `fixes #12`']  # GitHub's grammar, hashed
     passed, turned_away = [text for text in enacting if raisable(text)], [text for text in referring if not raisable(text)]
     run('forge: a PR is raised with no word GitHub closes on before a reference, and with any reference besides', not passed and not turned_away,
         None if not passed and not turned_away else f'it would raise {passed!r}; it refuses {turned_away!r}',
         check='forge.a_raised_pr_closes_nothing')
+
+    # Issues and pull requests share one sequence: the raise runs whole over a stub forge that
+    # holds 12 as an issue and 13 as a pull request, and what it creates is what it let through.
+    created: list[str] = []
+    class KindedForge:
+        SendRefused = send.SendRefused
+        @staticmethod
+        def run(_face: str, name: str, *args: str) -> str:
+            if name in ('create-pr', 'create-issue'):
+                created.append(name)
+                return 'https://github.com/an-owner/a-repository/issues/20'
+            if name == 'read':
+                return '0123456789abcdef\ta subject' if '/commits/' in args[0] else 'pull' if args[0].endswith('/13') else 'issues'
+            return {'issue': 'OPEN\tan open should', 'default-branch': 'main'}.get(name, '')
+    def raised(kind: str, text: str) -> bool:
+        created.clear()
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, stub in (('send', KindedForge), ('RECORD', Path(tmp) / 'record')):
+                setattr(raising, name, stub)
+            drafted = Path(tmp) / 'body.md'
+            drafted.write_text(f'## what\n\n- {text}\n' if kind == 'pr' else f'## currently\n\n### as is\n\n- {text}\n\n## but, in future\n\n- a should.\n')
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    raising.main(['pr', '5', '--head', 'a-branch', '--body', str(drafted)] if kind == 'pr'
+                                 else ['issue', '--title', 'a thing should hold', '--body', str(drafted)])
+            finally:
+                os.chdir(stood)
+        return bool(created)
+    unnamed = ['see #12', 'see (#12)', 'see issue #12 and #13', 'see tissue #12', 'see issue #13', 'see pull #12']  # GitHub's grammar, hashed
+    named_kinds = ['see issue #12 and pull #13', 'Issue #12 stands', 'about `#12`', 'an-owner/a-repository#12', 'a page.html#12', 'no anchor']  # GitHub's grammar, hashed
+    let_through = [f'{kind}: {text}' for kind in ('pr', 'issue') for text in unnamed if raised(kind, text)]
+    kept_out = [f'{kind}: {text}' for kind in ('pr', 'issue') for text in named_kinds if not raised(kind, text)]
+    run('forge: a raised body says of each number whether it is an issue or a pull request, as the forge holds it', not let_through and not kept_out,
+        None if not let_through and not kept_out else f'it raises {let_through!r}; it refuses {kept_out!r}', check='forge.an_anchor_says_its_kind')
 
     # The default branch's protection is declared and reconciled (issues/623): over an
     # unprotected branch each declared row is a drift whose remedy is the one call that sets
