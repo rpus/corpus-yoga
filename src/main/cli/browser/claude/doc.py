@@ -27,14 +27,13 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 import facts
+from .credential import stripped
 import send
 
 CONNECTOR = 'claude.ai Claude Docs'
 READ = 'mcp__claude_ai_Claude_Docs__read'
 EXPORT = 'mcp__claude_ai_Claude_Docs__export'
 BOUND = 600
-TOKEN = re.compile('token', re.I)
-URL = re.compile('https?://', re.I)
 EMBED = re.compile(r'<embed\b[^>]*>')
 ATTRIBUTE = re.compile(r"(\w+)='([^']*)'")
 PROMPT = ('Using only the Claude Docs connector, in the project {uuid}: read the project to list its tabs; for every tab, '
@@ -217,18 +216,6 @@ def held(roots: tuple[Path, ...], uuid: str) -> list[dict]:
             identities.append({'tabs': {tab: kept['rev'] for tab, kept in tabs.items()},
                                'drawings': {drawn['widget']: drawn['pub'] for kept in tabs.values() for drawn in kept.get('embeds') or []}})
     return identities
-
-
-def stripped(node):
-    """The answer with every field named for a token removed, and every URL's query, where a
-    credential such as a thumbnail's __frame_t travels, at any depth."""
-    if isinstance(node, dict):
-        return {key: stripped(value) for key, value in node.items() if not TOKEN.search(key)}
-    if isinstance(node, list):
-        return [stripped(value) for value in node]
-    if isinstance(node, str) and URL.match(node):
-        return node.split('?', 1)[0]
-    return node
 
 
 def write_version(root: Path, uuid: str, listed: dict, got: Exported) -> Path:

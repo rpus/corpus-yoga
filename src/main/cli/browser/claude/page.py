@@ -29,9 +29,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import facts
+from .credential import stripped
 from safari import PAGE_LOAD_WAIT, safari_eval_js, safari_navigate
 
-TOKEN = re.compile('token', re.I)
 
 # NB: no // comments in eval'd JS - safari_eval_js flattens newlines to spaces.
 HOOK_JS = """(function(){
@@ -103,15 +103,6 @@ VERSION_JS = """(function(){
     .then(said => { window.__version = JSON.stringify(said.find(one => one.status !== 200) || said[0] || {status: 0, message: 'the live version lists no file'}); })
     .catch(why => { window.__version = JSON.stringify({status: 0, message: String(why)}); });
 })()"""
-
-
-def stripped(node):
-    """The answer with every field named for a token removed, at any depth."""
-    if isinstance(node, dict):
-        return {key: stripped(value) for key, value in node.items() if not TOKEN.search(key)}
-    if isinstance(node, list):
-        return [stripped(value) for value in node]
-    return node
 
 
 def write_version(root: Path, uuid: str, answer: dict, files: dict[str, bytes]) -> Path:
