@@ -226,7 +226,7 @@ def _continued(rows: list[tuple[int, str]], at: int, indent: int, value: str) ->
     return value, at
 
 
-def _block(rows: list[tuple[int, str]], start: int, indent: int):
+def _block(rows: list[tuple[int, str]], start: int, indent: int) -> tuple[dict | list, int]:
     """The mapping or list whose lines stand at `indent` from row `start`: (it, the row after it)."""
     at = start
     if rows[at][1] == '-' or rows[at][1].startswith('- '):
@@ -295,7 +295,7 @@ def faults(said) -> str | None:
     return walk(said, '')
 
 
-def load(text: str):
+def load(text: str) -> dict | list:
     """What `lines` printed, read back as the mappings, lists and scalars it was printed
     from: the printer's inverse, and no more of YAML than the printer writes. It needs
     nothing outside the standard library, so a reader of a status runs where the printer

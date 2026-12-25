@@ -116,7 +116,6 @@ def sends_run_by_name() -> dict[str, str]:
     'naming.target_stem_matches_command',
     'naming.venv_default_agrees',
     'output.plan_lines_name_their_target',
-    'python.pyright_clean',
     'shell.shellcheck_clean',
     'structure.cli_declaration_mirrors_the_api',
     'structure.cli_declaration_validates',
@@ -506,42 +505,6 @@ def check_cli_surface(run) -> None:
         None if held else f'from a tree holding no declaration, the shell runner answered {answers[0] or shell.stderr.strip()[:120]!r} '
                           f'and the python runner {answers[1] or python.stderr.strip()[-120:]!r}, where the dispatched merge.json runs git fetch origin',
         check='effects.sends_are_dispatched')
-
-    # Python is type-checked by pyright — Pylance's own engine — against
-    # pyrightconfig.json, the ONE declaration of the import roots that the editor, this
-    # gate and any CLI all read. `standard` mode, matching what an editor reports today;
-    # strict would demand ~4000 annotations to surface a tail that is currently all
-    # false positives (a heterogeneous PROVIDERS dict, and a call dispatched by
-    # inspect.signature, neither of which a type checker can follow).
-    #
-    # --pythonpath names the venv explicitly: without it pyright resolves imports from
-    # whatever python is on PATH, and a run without the venv reports 25 errors that are
-    # nothing but unresolved third-party packages.
-    # The CORPUS_YOGA_VENV the repo builds, ONE resolution for both halves: which pyright runs, and
-    # which interpreter it analyses with. Looking pyright up on PATH alone made the check
-    # depend on the reader's shell — it ran here only because that shell happens to put
-    # the venv first, which is the same accident --pythonpath was added to avoid.
-    venv = Path(os.environ.get('CORPUS_YOGA_VENV', str(Path.home() / 'venvs' / 'general')))
-    venv_pyright, venv_python = venv / 'bin' / 'pyright', venv / 'bin' / 'python'
-    pyright = str(venv_pyright) if venv_pyright.exists() else shutil.which('pyright')
-    py_ok, py_detail = True, None
-    if pyright:
-        cmd = [pyright, '--outputjson']
-        if venv_python.exists():
-            cmd += ['--pythonpath', str(venv_python)]
-        proc = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO_ROOT)
-        try:
-            report = json.loads(proc.stdout)
-        except json.JSONDecodeError:
-            report = None
-        if report is not None:
-            diags = [d for d in report['generalDiagnostics'] if d['severity'] == 'error']
-            py_ok = not diags
-            py_detail = None if py_ok else '; '.join(
-                f"{d['file'].replace(str(REPO_ROOT) + '/', '')}:"
-                f"{d['range']['start']['line'] + 1} {d['message'].splitlines()[0][:60]}"
-                for d in diags[:4])
-    run('python: pyright reports nothing', py_ok, py_detail, check='python.pyright_clean')
 
     # Every printed plan line names where its step is implemented (issues/45). The plan is the
     # one place the whole program is listed, and a bare label does not resolve there:
