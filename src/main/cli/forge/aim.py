@@ -25,6 +25,8 @@ CLOSES = 'closes'
 _AIM = re.compile(r'^- aims to complete #(\d+) - ([^#]*)$')
 _FENCE = re.compile(r'```.*?```', re.S)
 _CODE = re.compile(r'`[^`\n]*`')
+# every word GitHub closes on, before each spelling of the reference it binds to
+_CLOSING = re.compile(r'\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:[\w.-]+/[\w.-]+#|#|GH-|https://github\.com/[\w.-]+/[\w.-]+/issues/)\d+', re.I)
 
 
 def line(number: int, title: str) -> str:
@@ -38,6 +40,12 @@ def bare(body: str) -> str:
     """The body with every mention stripped - a fenced block, then each backticked span -
     so that what remains says the phrase only where it aims."""
     return _CODE.sub('', _FENCE.sub('', body))
+
+
+def closing(body: str) -> list[str]:
+    """Each place the body's own text would close an issue as GitHub reads it: a closing word
+    directly before a reference. A word between them, as in `closes issue #N`, binds nothing."""
+    return [' '.join(match.group(0).split()) for match in _CLOSING.finditer(bare(body))]
 
 
 def aimed(body: str) -> list[int]:

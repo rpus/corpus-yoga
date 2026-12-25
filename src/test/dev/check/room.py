@@ -1030,6 +1030,7 @@ def check_settle_gates_the_relocated_tree(run) -> None:
     'forge.issue_is_a_should_with_wired_relations',
     'forge.anchor_names_the_machine',
     'forge.a_mention_is_never_refused',
+    'forge.a_raised_pr_closes_nothing',
     'forge.default_branch_refuses_a_force_push',
     'forge.merge_names_its_issues',
     'forge.squash_read_back',
@@ -1170,6 +1171,26 @@ def check_forge_aim(run) -> None:
     run('forge: a body\'s mention of what the forge writes is never refused, and its use still is', mentioned and still,
         None if mentioned and still else 'a mention in backticks or in a fenced block is refused' if not mentioned else 'an attribution line or a footer in the body\'s own text passed',
         check='forge.a_mention_is_never_refused')
+
+    # GitHub closes on each of its words directly before a reference, and on no word before
+    # `issue #N`: a PR's body as drafted holds none of the first and may hold the second.
+    import types
+    asked = types.SimpleNamespace(issue=['5'], head='a-branch', title=None, blocked_by=None, blocks=None, supersedes=None)
+    def raisable(text: str) -> bool:
+        try:
+            raising.check_pr(asked, f'## what\n\n- a feature.\n\n## how\n\n{text}\n')
+        except raising.Refused:
+            return False
+        return True
+    words = ('close', 'closes', 'closed', 'fix', 'fixes', 'fixed', 'resolve', 'resolves', 'resolved')
+    enacting = [f'This {word} #12.' for word in words] + [  # GitHub's grammar, hashed
+        'Fixes: #12', 'does NOT close #12', 'fixes\n#12', 'fixes an-owner/a-repository#12', 'fixes GH-12',  # GitHub's grammar, hashed
+        'fixes https://github.com/an-owner/a-repository/issues/12']
+    referring = ['issue #12, as pull #13 left it', 'this fixes issue #12 in part', 'a prefix #12', 'about `fixes #12`']  # GitHub's grammar, hashed
+    passed, turned_away = [text for text in enacting if raisable(text)], [text for text in referring if not raisable(text)]
+    run('forge: a PR is raised with no word GitHub closes on before a reference, and with any reference besides', not passed and not turned_away,
+        None if not passed and not turned_away else f'it would raise {passed!r}; it refuses {turned_away!r}',
+        check='forge.a_raised_pr_closes_nothing')
 
     # The default branch's protection is declared and reconciled (issues/623): over an
     # unprotected branch each declared row is a drift whose remedy is the one call that sets

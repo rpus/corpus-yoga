@@ -118,9 +118,10 @@ def check_pr(args, text: str) -> None:
     bare = aim.bare(text)
     if aim.PHRASE in bare:
         raise Refused(f'the body says {aim.PHRASE}; the forge writes the aim lines')
-    for word in ('## why', f'{aim.CLOSES} #'):
-        if word in bare:
-            raise Refused(f'the body carries {word!r}, which the forge writes or the merge alone may')
+    if '## why' in bare:
+        raise Refused("the body carries '## why', which the forge writes")
+    if closing := aim.closing(text):
+        raise Refused(f'the body carries {", ".join(map(repr, closing))}, which GitHub would close on; the merge alone may')
 
 
 def check_issue(args, text: str) -> None:

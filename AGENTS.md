@@ -410,8 +410,9 @@ eighth principle or a smell.
   files). In prose an author writes for the forge - an issue's or a PR's body,
   a comment, a ledger note - it is `issue #N` or `pull #N`: GitHub links it,
   and the word names the sequence. What the forge generates for GitHub's
-  parser keeps the grammar the parser reads, and that an author's anchor
-  closes nothing is held by the merge's read-back of the closing references
+  parser keeps the grammar the parser reads. An author's anchor closes
+  nothing: the raise refuses a PR's body that holds a closing word directly
+  before a hash, and the merge reads the closing references back
   (issues/884).
 - Verify world state before asserting: re-check cheap external facts (git,
   files, push state) rather than restating transcript memory; an anchored
