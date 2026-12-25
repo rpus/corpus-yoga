@@ -267,7 +267,7 @@ def check_upstream_chain(run) -> None:
                                              + f'"2026-02-02","schema.json","u","{moved_to}","cccc"\n"draft-04","schema","u","etag 9ab4bb1942375cf57495","bbbb"\n')
         found = read(project, fetched) if callable(read) else None
     same = (callable(read) and unfetched is None and found == {
-                '2026-01-01/schema.json': 'drifted - upstream at 2bbace55 (sha256 2e3a8972df21), provenance.csv pins 271ecc9a (sha256 ef70b61f99b6)',
+                '2026-01-01/schema.json': 'drifted - upstream at commit 2bbace55 (sha256 2e3a8972df21), provenance.csv pins commit 271ecc9a (sha256 ef70b61f99b6)',
                 '2026-02-02/schema.json': 'missing here',
                 'draft-04/schema': 'drifted - upstream at etag 9ab4bb194237 (sha256 bbbb), provenance.csv pins etag 7ce4bb194237 (sha256 aaaa)'}
             and verbs == ['fetch'] and not sends)

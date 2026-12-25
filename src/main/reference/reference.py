@@ -146,10 +146,10 @@ COMMIT = re.compile(r'[0-9a-f]{40}')
 
 
 def pin_said(pin: str) -> str:
-    """A pin as a status names it: a commit by its first 8 digits, any other by its kind - `etag`,
-    or `sha256` where upstream gave no ETag - and its value's first 12."""
+    """A pin as a status names it, its kind and then its value: `commit` and its first 8 digits,
+    or `etag` - `sha256` where upstream gave no ETag - and its first 12."""
     if COMMIT.fullmatch(pin):
-        return pin[:8]
+        return f'commit {pin[:8]}'
     kind, _, value = pin.partition(' ')
     return f'{kind} {value[:12]}' if value else pin
 
