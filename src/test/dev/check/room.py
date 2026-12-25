@@ -1148,7 +1148,7 @@ def check_forge_aim(run) -> None:
             os.chdir(stood)
     anchors = [line for line in written.get('body', '').splitlines() if line.startswith('main @ ')]
     note = written.get('note', '')
-    named = (len(anchors) == 1 and re.fullmatch(r'main @ 0123456, after #7 merged; raised from a-room on \d{4}-\d{2}-\d{2}', anchors[0]) is not None  # GitHub's grammar, hashed
+    named = (len(anchors) == 1 and re.fullmatch(r'main @ 0123456, after pull #7 merged; raised from a-room on \d{4}-\d{2}-\d{2}', anchors[0]) is not None  # GitHub's grammar, hashed
              and note.startswith('Signature: a-room/claude/0123abcd\n') and "word, a-room, " in note)
     run('forge: an issue\'s as-at and a superseded issue\'s note name the machine, never the stamped line\'s head', named,
         None if named else f'the as-at reads {anchors!r}; the note opens {note[:120]!r}', check='forge.anchor_names_the_machine')

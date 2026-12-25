@@ -52,7 +52,7 @@ Signature: <machine>/<provider>/<session>
      "currently" dereferences differently for every reader and every week;
      with it, every sentence in "as is" is a checkable, immutable claim. -->
 
-main @ <sha>[, after #<N> merged]
+main @ <sha>[, after pull #<N> merged]
 
 ### as is
 
