@@ -4,6 +4,23 @@ The 2026-07-28 lineage of the Model Context Protocol schema, held verbatim under
 
 ---
 
+## 2bbace557bbf2cb5d03d6f9b48905415cd7607b0
+
+Taken 2026-12-25 (home-room) by `corpus-yoga reference fetch` and a commit (issues/1412), from upstream's `schema/2026-07-28/` at commit `2bbace557bbf2cb5d03d6f9b48905415cd7607b0`, the newest commit touching that directory on upstream's main ("docs: fix small errors in the 2026-07-28 and draft specification", 2026-11-24). schema.json 182,025 bytes, SHA256 `2e3a8972df2154523045cd33e388f8856b3505cbcd7d38d048f3cd3cf6c5d937`; schema.ts 99,387 bytes, SHA256 `862681b71ee6323250ee47741796e6c7503c1649bfdaa303748fb39323028464`. Upstream touched the directory in four commits since the pin before: 38353251, ac00313f, 51735935 and this one. `.nvmrc` at this commit names node 24.21.0, where it named 24.2.0, and upstream's generator on it makes `schema.json` from `schema.ts` byte for byte (`corpus-yoga mcp reproduce`).
+
+The wording alone changes: `schema.json` differs in three descriptions and `schema.ts` in comments, and no type, field or value differs.
+
+### Replaces
+
+271ecc9accafdd9b83a3c869fa67c22953b2af80
+
+#### Refactored
+
+- `InvalidParamsError` - its description says that invalid tool arguments are reported as tool execution errors, with `isError` set to true, and that an unknown tool name or a request that does not satisfy the `CallToolRequest` schema is what this error reports of tools; its logging and sampling cases are marked deprecated.
+- `PrimitiveSchemaDefinition` - its description names strings, numbers, booleans and enums, and allows arrays as multi-select enums only.
+- `Tool.inputSchema` - its description says how to use composition keywords: `properties` declared at the schema root, the branches kept to presence assertions such as `required`.
+- In `schema.ts` alone, which upstream's generator does not carry into `schema.json`: four links to the `_meta` section corrected, `InputResponseRequestParams` said to serve `prompts/get`, `resources/read` and `tools/call`, and examples added or renamed.
+
 ## 271ecc9accafdd9b83a3c869fa67c22953b2af80
 
 Taken 2026-09-09 (reading-room) by `corpus-yoga reference sync`'s procedure from upstream's `schema/2026-07-28/` at commit `271ecc9accafdd9b83a3c869fa67c22953b2af80`, the newest commit touching that directory on upstream's main ("fix(schema): apply subscriptions/listen envelope and MetaObject rename", 2026-07-28); first held 2026-09-06 (issues/561, as `_reference/mcp` v3), moved here verbatim by issues/572 with `schema.ts` beside it. 155 definitions under `$defs`, `$schema` `https://json-schema.org/draft/2020-12/schema`; schema.json 181,474 bytes, SHA256 `ef70b61f99b6d2e5e3b46863822eab08dff6a45bedc7a08914e0e5b133f40203`; schema.ts 98,426 bytes, SHA256 `742750af0bb8c716e7030c4977c992b55d1adc4407e9e66997db5846baedc2cd`. `schema.json` is generated from `schema.ts` by upstream's generator (`../generate.md`; `corpus-yoga mcp reproduce` witnesses it). `rsc/schema/mcp/mcpMessage` is the house factoring derived from this lineage.

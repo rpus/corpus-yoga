@@ -38,6 +38,26 @@ readings the sync writes under `tmp/cache/mcp/`, never versions of this family.
 
 ---
 
+## v6
+
+Generated 2026-12-25 (home-room) from `rsc/reference/mcp/2026-07-28/schema.ts` alone, at
+upstream's commit `2bbace557bbf2cb5d03d6f9b48905415cd7607b0`, which the copy now holds
+(issues/1412); v5 was generated at `271ecc9accafdd9b83a3c869fa67c22953b2af80`. Upstream
+changed wording alone between the two, so the 161 definitions admit and refuse what v5's
+did, and the witness agrees on every one, the two additions set back. No data is validated
+against this family.
+
+### Replaces
+
+v5
+
+#### Refactored
+
+- `InvalidParamsError`, `PrimitiveSchemaDefinition` and `Tool.inputSchema` - each
+  description is upstream's new wording; what each now says is in
+  `rsc/reference/mcp/2026-07-28/CHANGELOG.md`.
+- The family description names the upstream commit it is generated from.
+
 ## v5
 
 Generated 2026-09-09 (reading-room) from `rsc/reference/mcp/2026-07-28/schema.ts`

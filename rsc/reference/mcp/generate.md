@@ -47,6 +47,6 @@ node, image and packages those are.
 Demonstrated on home-room, 2026-09-07: the script printed no diff and
 "reproduced", exit 0 - the regenerated file was byte-identical to the committed
 `schema.json` (SHA256
-`ef70b61f99b6d2e5e3b46863822eab08dff6a45bedc7a08914e0e5b133f40203`, the pinned
-value); with one optional field added to a copy of `schema.ts`, it printed the
+`ef70b61f99b6d2e5e3b46863822eab08dff6a45bedc7a08914e0e5b133f40203`, the value
+pinned then); with one optional field added to a copy of `schema.ts`, it printed the
 three generated lines as a diff and exited 1.
