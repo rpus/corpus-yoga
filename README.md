@@ -150,7 +150,7 @@ shared venv (`~/venvs/general`, override via `CORPUS_YOGA_VENV=`) and installs `
 the one act that does: `corpus-yoga status` offers it under `now:` wherever the venv lacks a requirement, and
 `corpus-yoga pipeline run` and `collate` refuse until it has run. The satisfy is also
 the one place the name `python3` survives (issues/478): `corpus-yoga` itself and every `.py` run in the venv. Browser capture needs macOS + Safari; a claude.ai Doc's capture needs the `claude` CLI (Claude Code), signed in to the claude.ai account whose Docs it captures, with the claude.ai Claude Docs connector, which `claude mcp list` lists - the capture starts it without `ANTHROPIC_API_KEY`, so that it signs in to claude.ai, whose login alone carries the connector. The repo ships no
-data — every machine-local root, `cache/ data/ ext/ fetch/ logs/ pycache/ stage/ tmp/`, is git-ignored. Install the hook (required;
+data — every root git does not hold, `cache/ data/ ext/ fetch/ logs/ pycache/ stage/ tmp/`, is git-ignored. Install the hook (required;
 `corpus-yoga status` reports whether it is):
 `./corpus-yoga test install-hook`. And the
 signature hook (convention, optional; grammar in its own header):

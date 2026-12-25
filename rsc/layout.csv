@@ -3,7 +3,7 @@ path,tier,medium,holds,lasts
 src/**,git,,the code,as long as git holds it - clone again
 src/gen/**,this room,,the parsers derived from the committed grammars,until corpus-yoga grammar generate remakes it
 rsc/**,git,,"the declarations, registries and expectations the code reads",as long as git holds it - clone again
-.gitignore,git,,"the machine-local roots, anchored, and the names git ignores wherever they stand",as long as git holds it - clone again
+.gitignore,git,,"the roots git does not hold, anchored, and the names git ignores wherever they stand",as long as git holds it - clone again
 .claude/**,this room,,the agent harness's settings for this checkout,as long as the harness keeps them
 machine-name.txt,this room,,"this machine's name for itself, one rsc/machine/machines.csv declares",as long as the machine
 data/,every room,iCloud Drive,"the store and what is written from it; a link where the machine keeps them in shared storage",as long as its medium holds it
