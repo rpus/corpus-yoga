@@ -7,7 +7,6 @@ import re
 import shutil
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from gate import (
@@ -25,6 +24,7 @@ from gate import (
 )
 from member import members
 import provider
+import slot
 import xref  # the gate's sibling, src/test/dev/xref.py
 
 
@@ -194,8 +194,7 @@ def check_python_types(run) -> None:
                 for d in diagnostics if d['severity'] == 'error']
 
     sources = [str(source.relative_to(REPO_ROOT)) for source in sorted(SRC.rglob('*.py')) if source.relative_to(SRC).parts[0] != 'gen']
-    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
-        together, *each = pool.map(lambda files: errors(*files), [(), *((source,) for source in sources)])
+    together, *each = slot.each(lambda files: errors(*files), [(), *((source,) for source in sources)])
     alone = [error for found in each for error in found]
     run('python: pyright reports nothing', not together, '; '.join(together[:4]) or None, check='python.pyright_clean')
     run('python: pyright reports nothing in any file given to it alone', not alone, '; '.join(alone[:4]) or None, check='python.pyright_clean_alone')

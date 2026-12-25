@@ -53,7 +53,7 @@ start() {
 }
 
 stop() {
-  if pkill -f 'serve_markdown.py' 2>/dev/null; then
+  if pkill -f '/serve_markdown[.]py .*--port ' 2>/dev/null; then
     effect "$(act server stop): DONE - $(phrase "stopped the serve_markdown daemon")"
   else
     effect "$(act server stop): DONE - $(phrase "no serve_markdown daemon was running")"

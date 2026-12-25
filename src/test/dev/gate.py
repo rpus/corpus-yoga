@@ -17,6 +17,7 @@ from typing import Any
 
 import cache_io  # the declared cache/ IO registry (check_cache_io)
 import cli  # the CLI table machinery (check_cli_surface)
+import slot  # how many programs run at once
 import tier  # the act's stamp, one reading (issues/912)
 from latest import latest_file  # the one reading of the latest
 from member import members  # the one reading of membership by placement
@@ -146,12 +147,7 @@ def _call_many(jobs):
     parallelism is invisible in the artifact. run() is still called from one thread, in
     sequence — a report assembled in completion order would differ run to run, which is
     exactly what the committed log must not do (L2)."""
-    if not jobs:
-        return []
-    from concurrent.futures import ThreadPoolExecutor
-    workers = min(len(jobs), (os.cpu_count() or 4))
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(lambda j: _call(j[0], str(j[1])), jobs))
+    return slot.each(lambda j: _call(j[0], str(j[1])), jobs)
 
 
 def _walk_pointer(doc: object, pointer: str) -> bool:
@@ -365,6 +361,7 @@ def _read_committed_xref(path: Path) -> list[list]:
 
 DIAGNOSTIC_NAMES = tuple(p.stem for p in sorted(SRC_TEST_DIAGNOSTICS.glob('*.py')))   # each diagnostic reports under its own name
 GATE_FILES = frozenset({SRC / 'test' / 'dev' / 'run.py', SRC / 'test' / 'dev' / 'gate.py',
+                        SRC / 'test' / 'dev' / 'section.py', SRC / 'test' / 'dev' / 'slot.py',
                         *(SRC / 'test' / 'dev' / 'check').glob('*.py')})   # the gate's own sources, which hold its fixtures
 
 
@@ -385,6 +382,16 @@ class Declared:
 
 
 CHECKS: list[Declared] = []
+
+
+def declared_checks() -> list[Declared]:
+    """Every check, in its module's order: each module beneath check/ declares its own as it loads."""
+    import importlib
+    import pkgutil
+    family = importlib.import_module('check')
+    for name in sorted(module.name for module in pkgutil.iter_modules(family.__path__)):
+        importlib.import_module(f'check.{name}')
+    return CHECKS
 
 
 DID_NOT_RUN: set[str] = set()   # each check whose subject this run could not reach, by name

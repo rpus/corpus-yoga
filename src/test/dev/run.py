@@ -41,7 +41,6 @@ from pathlib import Path
 from gate import (
     write_check_logs,
     CHECKS,
-    DID_NOT_RUN,
     REPORT,
     REPORT_REL,
     REPO_ROOT,
@@ -51,17 +50,15 @@ from gate import (
     SRC_TEST_REPAIRS,
     _machine_anchor,
     _read_committed_xref,
+    declared_checks,
     declared_files,
 )
 import facts
 import xref  # the gate's sibling, src/test/dev/xref.py
-from tier import GATE_CHECK
-import check
-import pkgutil
-import importlib
+import section
+import tier
 
-for _found in sorted(m.name for m in pkgutil.iter_modules(check.__path__)):
-    importlib.import_module(f'check.{_found}')   # each subject's checks declare themselves as they load
+declared_checks()
 
 # ── Incremental sections (issues/68) ────────────────────────────────────────────────
 # A section re-runs only when its SUBJECT — the files it reads — has changed.
@@ -72,7 +69,8 @@ for _found in sorted(m.name for m in pkgutil.iter_modules(check.__path__)):
 # gate's own sources and the committed expectations are in EVERY subject, so a
 # gate edit or an expectation edit re-runs everything. Escape hatch: --fresh.
 
-GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/check', 'src/test/dev/xref.py',
+GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',
+                'src/test/dev/check', 'src/test/dev/xref.py',
                 'rsc/test/xref_expected_score']
 ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv'}
 # the cache's own home: inside cache, which subject scans must skip -
@@ -84,6 +82,7 @@ MODEL = ['rsc/metamodel']   # the cross-family model: the table, its schema, the
 SUBJECTS: dict[str, list[str] | str] = {d.name: d.on for d in CHECKS if d.on is not None}   # each check's declared paths (issues/1023)
 
 SECTION_CACHE = REPO_ROOT / 'cache' / 'test' / 'run' / 'sections.json'
+TIMES = SECTION_CACHE.with_name('times.json')   # how long each check last took, so that the longest start first
 
 
 def _tree_files():
@@ -162,7 +161,6 @@ def _run_once(allow_replay: bool) -> RunOnce:
         except (ValueError, OSError):
             cache = {}
     fresh_cache: dict = {}
-    replayed: list[str] = []
 
     results = []
     # Two buffers: the committed rsc/test/run.log renders from results (identical
@@ -174,29 +172,6 @@ def _run_once(allow_replay: bool) -> RunOnce:
     cited_laws: dict[str, list[str]] = {}   # grammar law id -> the labels citing it
     check_types: list[str | None] = []     # per result: which TYPE of check it is an instance of
 
-    def run(label, passed, detail=None, law=None, check=None):
-        # `law` cites the law this fact enforces — a CLI grammar law from
-        # src/main/cli/README.md (G<n>) or a corpus law from rsc/CALCULUS.md (L<n>), two
-        # vocabularies because a check enforces either a surface law or a corpus one.
-        # Space-separated when a check enforces more than one: accumulate's contract is
-        # both L1 (re-deposit is silence) and L6 (a same-stamp mismatch is loud).
-        # Recorded, not printed: the law checks read the citations to hold the documents
-        # and the checks to each other, in both directions.
-        results.append((label, passed, detail))
-        # `check` is the check's TYPE — the thing a reader means by "a check". The label is
-        # one INVOCATION of it, over one schema, command or conversation. Adding a schema
-        # multiplies invocations and adds no check, which is why the committed expectation
-        # is the set of types and not a count of lines.
-        check_types.append(check)
-        for cited in (law.split() if law else []):
-            cited_laws.setdefault(cited, []).append(label)
-        # One failure sigil (issues/530).
-        mark = '✓' if passed else '✗'
-        # per-INVOCATION, and only to the machine log: the committed body is grouped by
-        # type (_by_type), so printing each instance there would defeat the point
-        print(f'  {mark} {label}' + (f'\n      {detail}' if not passed and detail else ''),
-              file=machine_buffer)
-
     # Each hint is deduplicated but remembers the tier it was raised in (the
     # committed log carries only deterministic-tier hints), every problem it
     # remedies — the tail prints problem statement(s) above each command; a bare
@@ -204,113 +179,53 @@ def _run_once(allow_replay: bool) -> RunOnce:
     # GUIDANCE: prose advice rendered as an indented note under the command and
     # NEVER passed to the --fix runner (prose is not executable).
     fix_hints:    list[str] = []
-    fix_tier:     dict[str, str] = {}
     fix_problems: dict[str, list[str]] = {}
     fix_guidance: dict[str, list[str]] = {}
 
-    def fix(hint: str, problem: str | None = None, guidance: str | None = None) -> None:
-        if hint not in fix_tier:
-            fix_hints.append(hint)
-            fix_tier[hint] = current_tier[0] or 'schema'
-            fix_problems[hint] = []
-            fix_guidance[hint] = []
-        if problem and problem not in fix_problems[hint]:
-            fix_problems[hint].append(problem)
-        if guidance and guidance not in fix_guidance[hint]:
-            fix_guidance[hint].append(guidance)
-
     sections: list[str] = []
     tiers:    list[str] = []
-    current_tier: list = [None]
-
+    current_tier: str | None = None
     section_ms: dict[str, float] = {}
     section_chunks: dict[str, str] = {}
 
-    def run_section(fn, label=None, tier='schema'):
-        name = label or fn.__name__
-        sys.stdout = machine_buffer
-        if tier != current_tier[0]:
-            current_tier[0] = tier
-            print(f'\n# ════ {tier} tier {"═" * (66 - len(tier))}')   # a comment: the tier is a fold, not a section
-        print(f'\n{name}: |')   # a section is a key with a literal block scalar, its lines beneath (issues/755)
-        t0 = time.monotonic()
-        sh = subject_hash(SUBJECTS[name]) if name in SUBJECTS else None
-        entry = cache.get(name)
-        if sh and entry and entry.get('hash') == sh:
-            # REPLAY: the subject is unchanged, so the section's whole contribution —
-            # results, types, law citations, fix hints, machine-log text — is the
-            # recorded one. The committed log derives from results, so byte-stability
-            # follows; a section that WROTE an artifact (xref) left it at its fixpoint.
-            for label_, passed_, detail_ in entry['results']:
-                results.append((label_, passed_, detail_))
-            check_types.extend(entry['types'])
-            for law_, labels_ in entry['laws'].items():
-                cited_laws.setdefault(law_, []).extend(labels_)
-            for hint_, problem_, guidance_ in entry['fix']:
-                fix(hint_, problem_ or None, guidance_ or None)
-            machine_buffer.write(entry['chunk'])
-            section_chunks[name] = entry['chunk']
-            n = len(entry['results'])
-            sections.extend([name] * n)
-            tiers.extend([tier] * n)
-            fresh_cache[name] = entry
-            replayed.append(name)
-            section_ms[name] = (time.monotonic() - t0) * 1000
-            return None
-        before = len(results)
-        laws_before = {k: len(v) for k, v in cited_laws.items()}
-        fix_before = {h: (len(fix_problems[h]), len(fix_guidance[h])) for h in fix_hints}
-        chunk_from = machine_buffer.tell()
-        os.environ[GATE_CHECK] = f'{REPORT.stem}/{name}'   # an act the check runs is logged beneath it (issues/1030)
-        try:
-            ret = fn(run)
-        finally:
-            os.environ.pop(GATE_CHECK, None)
-        section_chunks[name] = machine_buffer.getvalue()[chunk_from:]
-        section_ms[name] = (time.monotonic() - t0) * 1000
-        n = len(results) - before
-        sections.extend([name] * n)
-        tiers.extend([tier] * n)
-        if sh and name not in DID_NOT_RUN:
-            laws_delta = {k: v[laws_before.get(k, 0):] for k, v in cited_laws.items()
-                          if len(v) > laws_before.get(k, 0)}
-            fix_delta = []
-            for h in fix_hints:
-                pb, gb = fix_before.get(h, (0, 0))
-                for pr in fix_problems[h][pb:]:
-                    fix_delta.append((h, pr, ''))
-                for gd in fix_guidance[h][gb:]:
-                    fix_delta.append((h, '', gd))
-                if h not in fix_before and not fix_problems[h] and not fix_guidance[h]:
-                    fix_delta.append((h, '', ''))
-            fresh_cache[name] = {
-                'hash': sh,
-                'results': [list(r) for r in results[before:]],
-                'types': check_types[before:],
-                'laws': laws_delta,
-                'fix': fix_delta,
-                'chunk': machine_buffer.getvalue()[chunk_from:],
-            }
-        return ret
-
+    # every declared check, in its module's order; a check that reads what every other check
+    # cited runs after them all, once the ledger is whole (issues/1023), and in this process,
+    # which has stood since before the first began
+    ordered = [d for d in CHECKS if not d.after_all] + [d for d in CHECKS if d.after_all]
+    hashes = {name: subject_hash(spec) for name, spec in SUBJECTS.items()}
+    # REPLAY: a check whose subject is unchanged contributes what it last did. The committed log
+    # derives from the contributions, so byte-stability follows; one that WROTE an artifact (xref)
+    # left it at its fixpoint.
+    contributed = {name: entry for name, entry in cache.items() if name in hashes and entry.get('hash') == hashes[name]}
     try:
-        # every declared check, in its module's order; a check that reads what every other check
-        # cited runs after them all, once the ledger is whole (issues/1023)
-        returned: dict[str, object] = {}
-        for declared in [d for d in CHECKS if not d.after_all] + [d for d in CHECKS if d.after_all]:
-            if declared.after_all:
-                returned[declared.name] = run_section(lambda run, _fn=declared.fn, _c=cited_laws: _fn(run, _c),
-                                                      label=declared.name, tier=declared.tier)
-            else:
-                returned[declared.name] = run_section(declared.fn, tier=declared.tier)
-        found = returned.get('check_xref')
-        xref_rows = found if isinstance(found, list) else None
-
-
-
-
-    finally:
-        sys.stdout = sys.__stdout__
+        times = json.loads(TIMES.read_text())
+    except (ValueError, OSError):
+        times = {}
+    due = [d.name for d in ordered if not d.after_all and d.name not in contributed]
+    replayed = len(contributed)
+    began = time.monotonic()
+    # the longest first, one never timed before those: a long check started last would run on alone
+    contributed.update(section.each(sorted(due, key=lambda name: -times.get(name, float('inf'))), REPORT.stem))
+    for declared in ordered:
+        name = declared.name
+        entry = contributed.get(name) or section.contribution(declared, REPORT.stem, cited_laws)
+        if declared.tier != current_tier:
+            current_tier = declared.tier
+            print(f'\n# ════ {declared.tier} tier {"═" * (66 - len(declared.tier))}', file=machine_buffer)   # a comment: the tier is a fold, not a section
+        print(f'\n{name}: |', file=machine_buffer)   # a section is a key with a literal block scalar, its lines beneath (issues/755)
+        machine_buffer.write(entry['chunk'])
+        section_chunks[name] = entry['chunk']
+        results.extend((label, passed, detail) for label, passed, detail in entry['results'])
+        check_types.extend(entry['types'])
+        sections.extend([name] * len(entry['results']))
+        tiers.extend([declared.tier] * len(entry['results']))
+        for law, labels in entry['laws'].items():
+            cited_laws.setdefault(law, []).extend(labels)
+        section_ms[name] = entry['ms'] if entry.get('hash') is None else 0.0
+        if name in hashes and not entry['did_not_run']:
+            fresh_cache[name] = {**{key: value for key, value in entry.items() if key != 'rows'}, 'hash': hashes[name]}
+    elapsed = time.monotonic() - began
+    xref_rows = contributed['check_xref'].get('rows')
 
     # check_xref replayed: its subject (TREE) is unchanged, so it never ran and
     # xref_rows is None. The committed rsc/test/xref.csv is already at that
@@ -322,16 +237,18 @@ def _run_once(allow_replay: bool) -> RunOnce:
     try:
         SECTION_CACHE.parent.mkdir(parents=True, exist_ok=True)
         SECTION_CACHE.write_text(json.dumps(fresh_cache))
+        TIMES.write_text(json.dumps({**times, **{name: ms for name, ms in section_ms.items() if ms}}))
     except OSError:
         pass
     if replayed:
-        print(f'  {len(replayed)} section(s) replayed unchanged '
+        print(f'  {replayed} section(s) replayed unchanged '
               f'(code/schema subjects content-keyed, data subjects stat-keyed; '
               f'--fresh re-runs all)', file=sys.stderr)
     if os.environ.get('CORPUS_YOGA_GATE_TIMINGS'):
         for _n, _ms in sorted(section_ms.items(), key=lambda kv: -kv[1]):
             print(f'  {_ms:8.1f} ms  {_n}', file=sys.stderr)
         print(f'  {sum(section_ms.values()):8.1f} ms  TOTAL (sections)', file=sys.stderr)
+        print(f'  {elapsed * 1000:8.1f} ms  ELAPSED', file=sys.stderr)
 
     failures = [(n, d) for n, p, d in results if not p]
 
@@ -646,6 +563,8 @@ def main():
     # running act's effect (issues/1147). run.sh, the gate's parent, says the gate's own verdict.
     for handed_through in (facts.ACT, facts.EFFECT):
         os.environ.pop(handed_through, None)
+    if tier.DEV_GATE is not None:
+        section.laid_out(tier.DEV_GATE)
     ap = argparse.ArgumentParser()
     ap.add_argument('--fix', action='store_true')
     ap.add_argument('--fresh', action='store_true',
