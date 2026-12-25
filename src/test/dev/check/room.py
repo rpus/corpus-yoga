@@ -1030,6 +1030,8 @@ def check_settle_gates_the_relocated_tree(run) -> None:
     'forge.issue_is_a_should_with_wired_relations',
     'forge.anchor_names_the_machine',
     'forge.a_mention_is_never_refused',
+    'forge.a_raised_pr_closes_nothing',
+    'forge.an_anchor_says_its_kind',
     'forge.default_branch_refuses_a_force_push',
     'forge.merge_names_its_issues',
     'forge.squash_read_back',
@@ -1090,6 +1092,8 @@ def check_forge_aim(run) -> None:
     body_held = (not refuses(lambda: should.check_body(clean))
                  and refuses(lambda: should.check_body(clean.replace('a fact.', 'a fact, blocked by #3.')))  # GitHub's grammar, hashed
                  and refuses(lambda: should.check_body(clean.replace('a should;', 'a should, part of #740;')))  # GitHub's grammar, hashed
+                 and refuses(lambda: should.check_body(clean.replace('a fact.', 'a fact, blocked by issue #3.')))  # GitHub's grammar, hashed
+                 and not refuses(lambda: should.check_body(clean.replace('a fact.', 'a fact of issue #3, as pull #4 left it.')))  # GitHub's grammar, hashed
                  and refuses(lambda: should.check_body(clean.replace('## currently', '## currently\n\n### as at\n\nmain @ abc')))
                  and refuses(lambda: should.check_body('## but, in future\n\n- a should.\n\n## currently\n\n### as is\n')))
     run('forge: an issue\'s body is the template\'s sections, and narrates no relation', body_held,
@@ -1144,7 +1148,7 @@ def check_forge_aim(run) -> None:
             os.chdir(stood)
     anchors = [line for line in written.get('body', '').splitlines() if line.startswith('main @ ')]
     note = written.get('note', '')
-    named = (len(anchors) == 1 and re.fullmatch(r'main @ 0123456, after #7 merged; raised from a-room on \d{4}-\d{2}-\d{2}', anchors[0]) is not None  # GitHub's grammar, hashed
+    named = (len(anchors) == 1 and re.fullmatch(r'main @ 0123456, after pull #7 merged; raised from a-room on \d{4}-\d{2}-\d{2}', anchors[0]) is not None  # GitHub's grammar, hashed
              and note.startswith('Signature: a-room/claude/0123abcd\n') and "word, a-room, " in note)
     run('forge: an issue\'s as-at and a superseded issue\'s note name the machine, never the stamped line\'s head', named,
         None if named else f'the as-at reads {anchors!r}; the note opens {note[:120]!r}', check='forge.anchor_names_the_machine')
@@ -1168,6 +1172,60 @@ def check_forge_aim(run) -> None:
     run('forge: a body\'s mention of what the forge writes is never refused, and its use still is', mentioned and still,
         None if mentioned and still else 'a mention in backticks or in a fenced block is refused' if not mentioned else 'an attribution line or a footer in the body\'s own text passed',
         check='forge.a_mention_is_never_refused')
+
+    # GitHub closes on each of its words directly before a reference, and on no word before
+    # `issue #N`: a PR's body as drafted holds none of the first and may hold the second.
+    import types
+    asked = types.SimpleNamespace(issue=['5'], head='a-branch', title=None, blocked_by=None, blocks=None, supersedes=None)
+    def raisable(text: str) -> bool:
+        try:
+            raising.check_pr(asked, f'## what\n\n- a feature.\n\n## how\n\n{text}\n')
+        except raising.Refused:
+            return False
+        return True
+    words = ('close', 'closes', 'closed', 'fix', 'fixes', 'fixed', 'resolve', 'resolves', 'resolved')
+    enacting = [f'This {word} #12.' for word in words] + [  # GitHub's grammar, hashed
+        'Fixes: #12', 'does NOT close #12', 'fixes\n#12', 'fixes an-owner/a-repository#12', 'fixes GH-12',  # GitHub's grammar, hashed
+        'fixes https://github.com/an-owner/a-repository/issues/12']
+    referring = ['issue #12, as pull #13 left it', 'this fixes issue #12 in part', 'a prefix issue #12', 'about `fixes #12`']  # GitHub's grammar, hashed
+    passed, turned_away = [text for text in enacting if raisable(text)], [text for text in referring if not raisable(text)]
+    run('forge: a PR is raised with no word GitHub closes on before a reference, and with any reference besides', not passed and not turned_away,
+        None if not passed and not turned_away else f'it would raise {passed!r}; it refuses {turned_away!r}',
+        check='forge.a_raised_pr_closes_nothing')
+
+    # Issues and pull requests share one sequence: the raise runs whole over a stub forge that
+    # holds 12 as an issue and 13 as a pull request, and what it creates is what it let through.
+    created: list[str] = []
+    class KindedForge:
+        SendRefused = send.SendRefused
+        @staticmethod
+        def run(_face: str, name: str, *args: str) -> str:
+            if name in ('create-pr', 'create-issue'):
+                created.append(name)
+                return 'https://github.com/an-owner/a-repository/issues/20'
+            if name == 'read':
+                return '0123456789abcdef\ta subject' if '/commits/' in args[0] else 'pull' if args[0].endswith('/13') else 'issues'
+            return {'issue': 'OPEN\tan open should', 'default-branch': 'main'}.get(name, '')
+    def raised(kind: str, text: str) -> bool:
+        created.clear()
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, stub in (('send', KindedForge), ('RECORD', Path(tmp) / 'record')):
+                setattr(raising, name, stub)
+            drafted = Path(tmp) / 'body.md'
+            drafted.write_text(f'## what\n\n- {text}\n' if kind == 'pr' else f'## currently\n\n### as is\n\n- {text}\n\n## but, in future\n\n- a should.\n')
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    raising.main(['pr', '5', '--head', 'a-branch', '--body', str(drafted)] if kind == 'pr'
+                                 else ['issue', '--title', 'a thing should hold', '--body', str(drafted)])
+            finally:
+                os.chdir(stood)
+        return bool(created)
+    unnamed = ['see #12', 'see (#12)', 'see issue #12 and #13', 'see tissue #12', 'see issue #13', 'see pull #12']  # GitHub's grammar, hashed
+    named_kinds = ['see issue #12 and pull #13', 'Issue #12 stands', 'about `#12`', 'an-owner/a-repository#12', 'a page.html#12', 'no anchor']  # GitHub's grammar, hashed
+    let_through = [f'{kind}: {text}' for kind in ('pr', 'issue') for text in unnamed if raised(kind, text)]
+    kept_out = [f'{kind}: {text}' for kind in ('pr', 'issue') for text in named_kinds if not raised(kind, text)]
+    run('forge: a raised body says of each number whether it is an issue or a pull request, as the forge holds it', not let_through and not kept_out,
+        None if not let_through and not kept_out else f'it raises {let_through!r}; it refuses {kept_out!r}', check='forge.an_anchor_says_its_kind')
 
     # The default branch's protection is declared and reconciled (issues/623): over an
     # unprotected branch each declared row is a drift whose remedy is the one call that sets

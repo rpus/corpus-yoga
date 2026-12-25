@@ -28,7 +28,8 @@
 
      Relations vocabulary: closes / enacts / advances / supersedes / reopens.
      The protection is LEXICAL: every relation but one only REFERS —
-     `#N` alone never enacts, whatever section it sits in. `closes #N` is the
+     `issue #N` and `pull #N` never enact, whatever section they sit in, and a hash
+     without its kind before it is refused by the raise. `closes #N` is the
      vocabulary's one ENACTING word, parser-aligned: the forge executes it at
      merge, atomically, wherever it appears (the parser is position-blind — the
      why-section lead is style, not safety). Never spell the parser's other words

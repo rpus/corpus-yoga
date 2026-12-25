@@ -15,7 +15,7 @@ from forge import aim  # bare(), the one stripping of mentions
 SECTIONS = ('## currently', '### as is', '## but, in future')
 WRITTEN = ('Signature:', '### as at')
 _SHOULD = re.compile(r'\bshould\b')
-_NARRATED = re.compile(r'\b(blocked by|blocks|part of|supersedes|closes) (?:#|issues/|pull/)\d+|\bsub-?issues?\b', re.I)
+_NARRATED = re.compile(r'\b(blocked by|blocks|part of|supersedes|closes) (?:(?:issue |pull )?#|issues/|pull/)\d+|\bsub-?issues?\b', re.I)
 
 
 def check_title(title: str) -> None:
@@ -48,7 +48,7 @@ def as_at(sha: str, subject: str, machine: str, date: str) -> str:
     """The anchor, derived from the forge's main: its sha, the PR its subject names, the
     machine and the date of the raise."""
     merged = re.search(r'\(#(\d+)\)\s*$', subject)
-    return f'main @ {sha[:7]}' + (f', after #{merged.group(1)} merged' if merged else '') + f'; raised from {machine} on {date}'
+    return f'main @ {sha[:7]}' + (f', after pull #{merged.group(1)} merged' if merged else '') + f'; raised from {machine} on {date}'
 
 
 def compose(signature: str, text: str, anchor: str, supersedes: int | None) -> str:

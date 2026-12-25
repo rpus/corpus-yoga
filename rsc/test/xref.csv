@@ -1,6 +1,6 @@
 referring_file,line,ref_type,referred_file,exists,line_text
 .github/ISSUE_TEMPLATE.md,13,doc,src/main/stamp_signature.sh,Y,src/main/stamp_signature.sh's stamp already rules for commits.
-.github/ISSUE_TEMPLATE.md,34,doc,.github/PULL_REQUEST_TEMPLATE.md,Y,(.github/PULL_REQUEST_TEMPLATE.md) with no licensed position here.
+.github/ISSUE_TEMPLATE.md,35,doc,.github/PULL_REQUEST_TEMPLATE.md,Y,(.github/PULL_REQUEST_TEMPLATE.md) with no licensed position here.
 .github/PULL_REQUEST_TEMPLATE.md,9,doc,src/main/stamp_signature.sh,Y,stamps (src/main/stamp_signature.sh's header is the one authority for
 AGENTS.md,59,doc,rsc/provider/providers.csv,Y,should be a row of the provider registry (rsc/provider/providers.csv)
 AGENTS.md,67,doc,.github/ISSUE_TEMPLATE.md,Y,- .github/ISSUE_TEMPLATE.md and .github/PULL_REQUEST_TEMPLATE.md are the
@@ -1680,10 +1680,10 @@ src/test/dev/check/room.py,426,path_str,src/main/standing.py,Y,None if same else
 src/test/dev/check/room.py,652,path_str,src/main,Y,"'src/main has no printer of facts: every status prints prose of its own', check='facts.lines_are_yaml')"
 src/test/dev/check/room.py,826,path_str,rsc/provider/providers.csv,Y,"None if declared else 'rsc/provider/providers.csv declares no provider', check='provider.registry_parses')"
 src/test/dev/check/room.py,986,path_str,src/main/cli/forge/rebase.json,Y,tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}
-src/test/dev/check/room.py,1051,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
-src/test/dev/check/room.py,1076,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
-src/test/dev/check/room.py,1207,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
-src/test/dev/check/room.py,1237,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
+src/test/dev/check/room.py,1053,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
+src/test/dev/check/room.py,1078,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
+src/test/dev/check/room.py,1265,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
+src/test/dev/check/room.py,1295,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
 src/test/dev/check/schema.py,30,comment,rsc/provider/providers.csv,Y,segment that is a row of rsc/provider/providers.csv or a lineage the reference holds under
 src/test/dev/check/schema.py,61,comment,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"(rsc/rpus/grammar/JSONSchema/draft04.g4), annotation or restriction - $ref, a JSON"
 src/test/dev/check/schema.py,105,comment,rsc/reference/JSONSchema/draft-04/schema.json,Y,"(rsc/reference/JSONSchema/draft-04/schema.json), the dialect every one of them"

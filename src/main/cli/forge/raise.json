@@ -31,7 +31,7 @@
       "name": "--body",
       "type": "<file>",
       "cardinality": "1",
-      "help": "the body as drafted - a PR's what, how and to; an issue's currently with its as is, and its but, in future; it carries no Signature, no aim line, no as-at and no narrated relation, which the forge writes or wires"
+      "help": "the body as drafted - a PR's what, how and to; an issue's currently with its as is, and its but, in future; it carries no Signature, no aim line, no as-at and no narrated relation, which the forge writes or wires, and the word issue or pull stands before each number it names, as the forge holds it"
     },
     {
       "name": "--blocked-by",

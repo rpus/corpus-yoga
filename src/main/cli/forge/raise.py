@@ -118,9 +118,10 @@ def check_pr(args, text: str) -> None:
     bare = aim.bare(text)
     if aim.PHRASE in bare:
         raise Refused(f'the body says {aim.PHRASE}; the forge writes the aim lines')
-    for word in ('## why', f'{aim.CLOSES} #'):
-        if word in bare:
-            raise Refused(f'the body carries {word!r}, which the forge writes or the merge alone may')
+    if '## why' in bare:
+        raise Refused("the body carries '## why', which the forge writes")
+    if closing := aim.closing(text):
+        raise Refused(f'the body carries {", ".join(map(repr, closing))}, which GitHub would close on; the merge alone may')
 
 
 def check_issue(args, text: str) -> None:
@@ -131,6 +132,17 @@ def check_issue(args, text: str) -> None:
         raise Refused('--title states the should an issue is raised for')
     should.check_title(args.title)
     should.check_body(text)
+
+
+def check_anchors(text: str) -> None:
+    """Issues and pull requests share one sequence, so a bare hash names neither kind: each
+    anchor says its kind, and the kind it says is the one the forge holds the number as."""
+    anchors = aim.anchors(text)
+    if bare := sorted({number for word, number in anchors if word is None}):
+        raise Refused(f'the body names {", ".join(f"#{n}" for n in bare)} without its kind; write issue #N or pull #N')
+    held = {number: 'pull' if kind(number) == 'pull' else 'issue' for number in sorted({number for _word, number in anchors})}
+    if wrong := sorted({(word, number) for word, number in anchors if word != held[number]}):
+        raise Refused('the body misnames ' + ', '.join(f'{word} #{n}, which is {held[n]} #{n}' for word, n in wrong))
 
 
 def raise_pr(args, triad: str, text: str, stamp: str) -> tuple[dict, str]:
@@ -212,6 +224,7 @@ def main(argv: list[str]) -> int:
             raise Refused(f'the kind is pr or issue, not {args.kind!r}')
         text = drafted(Path(args.body))
         (check_pr if args.kind == 'pr' else check_issue)(args, text)
+        check_anchors(text)
         signature = provider.signature()
         if signature.count('/') != 2:
             raise Refused(f'the Signature triad is not derivable here: {signature}; the session names no provider the registry declares')

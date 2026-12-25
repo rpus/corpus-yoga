@@ -28,8 +28,9 @@
      example: issues/259.
 
      Relations are the raise's arguments, wired as data: --blocked-by, --blocks
-     (the parent of a part), --supersedes. In prose, "guards #N" refers to the
-     check that holds an issue; "part of #N" and "supersedes #N" are refused, since
+     (the parent of a part), --supersedes. In prose, "guards issue #N" refers
+     to the check that holds an issue, and a hash without its kind before it, issue
+     or pull, is refused; "part of #N" and "supersedes #N" are refused, since
      the argument wires them, and `closes` is the PR grammar's one enacting word
      (.github/PULL_REQUEST_TEMPLATE.md) with no licensed position here.
 
@@ -51,7 +52,7 @@ Signature: <machine>/<provider>/<session>
      "currently" dereferences differently for every reader and every week;
      with it, every sentence in "as is" is a checkable, immutable claim. -->
 
-main @ <sha>[, after #<N> merged]
+main @ <sha>[, after pull #<N> merged]
 
 ### as is
 
