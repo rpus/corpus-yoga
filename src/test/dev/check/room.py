@@ -148,6 +148,68 @@ def check_tool_table(run) -> None:
         None if not malformed else '; '.join(malformed), check='tool.row_is_well_formed')
 
 
+@check(tier='code', on=['src/main/cli', 'src/main/source.py', 'src/main/reference/reference.py'],
+       says=('source.each_reader_declares_its_source', 'source.last_read_is_said', 'source.reference_fetch_is_dated'))
+def check_outside_sources(run) -> None:
+    """Bare corpus-yoga status says when each outside source was last read, or never (issues/1407):
+    a verb that writes beneath fetch or stage/data/input declares its source, so that a new one
+    cannot be forgotten; the date is the newest its records hold, held or staged; and corpus-yoga
+    reference fetch dates its read. Over planted roots, with nothing sent."""
+    import contextlib
+    import importlib.util
+    import io
+    import tempfile
+    from unittest import mock
+    undeclared = []
+    for path in sorted(CLI.glob('*/*.json')):
+        declared = json.loads(path.read_text())
+        if any(written.startswith(('fetch/', 'stage/data/input')) for written in declared.get('w', [])) and 'source' not in declared:
+            undeclared.append(f'{path.parent.name} {path.stem}')
+    run('source: every verb that writes what it reads from outside declares its source', not undeclared,
+        None if not undeclared else f'{", ".join(undeclared)}: declare source - the record that dates the read, or what shows that one is owed',
+        check='source.each_reader_declares_its_source')
+
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        env = {**os.environ, 'CORPUS_YOGA_VENV': str(root / 'none'), 'CORPUS_YOGA_DEV_GATE': str(root), 'PYTHONPATH': str(REPO_ROOT / 'src' / 'main')}
+        (root / 'rows').write_text('')
+        report = subprocess.run([sys.executable, str(CLI / 'status' / 'report.py'), 'report', str(root / 'rows'), '0'], capture_output=True, text=True, env=env, cwd=REPO_ROOT)
+        said = importlib.import_module('facts').load(report.stdout) if report.returncode == 0 else {}
+        section = said.get('outside sources, last read')
+        listed = sorted(section) if isinstance(section, dict) else section
+        commands = ['corpus-yoga browser fetch --provider claude', 'corpus-yoga browser fetch --provider gemini',
+                    'corpus-yoga export capture --manifest <file>', 'corpus-yoga forge capture', 'corpus-yoga reference fetch']
+        try:
+            last_read = importlib.import_module('source').last_read
+        except ModuleNotFoundError:
+            last_read = None
+        wrong = None if listed == commands else f'the report lists {listed}'
+        if last_read is not None and wrong is None:
+            fetch, held, staged = root / 'fetch', root / 'held', root / 'staged'
+            unread = last_read(fetch, (held, staged))
+            for at, address, text in ((fetch, 'claude chat listing.json', '{"fetched": "2026-01-02T030405Z"}'), (fetch, 'reference mcp fetched.csv', ''),
+                                      (held, 'github forge gh-CLI 2026-01-03T000000Z issues.json', ''), (staged, 'github forge gh-CLI 2026-01-04T000000Z issues.json', ''),
+                                      (held, 'claude chat bulk-export data-x manifest.json', '{"created_at": "2026-01-05T06:07:08+00:00"}')):
+                path = at.joinpath(*address.split())
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            read = last_read(fetch, (held, staged))
+            want = dict(zip(commands, ('on 2026-01-02', 'never', 'on 2026-01-05', 'on 2026-01-04', 'at a date its record does not hold - the next read dates it')))
+            wrong = f'with nothing read it says {unread}' if set(unread.values()) != {'never'} else f'it says {read}' if read != want else None
+        run('source: bare corpus-yoga status says when each outside source was last read, by its command, or never', wrong is None, wrong, check='source.last_read_is_said')
+
+        spec = importlib.util.spec_from_file_location('reference_noun', REPO_ROOT / 'src' / 'main' / 'reference' / 'reference.py')
+        assert spec is not None and spec.loader is not None
+        reference = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(reference)
+        with mock.patch.object(reference, 'FETCH', root), mock.patch.object(reference, 'projects', lambda: []), contextlib.redirect_stdout(io.StringIO()):
+            reference.fetch()
+        record = root / 'fetched.json'
+        dated = record.is_file() and re.fullmatch(r'\d{4}-\d\d-\d\dT\d{6}Z', json.loads(record.read_text())['fetched']) is not None
+    run('source: corpus-yoga reference fetch records when it read upstream', dated,
+        None if dated else 'it leaves no fetched.json holding a stamp', check='source.reference_fetch_is_dated')
+
+
 @check(tier='code', on=['src/main/cli/status'], says=('status.claude_cli_said_as_a_tool',))
 def check_status_claude_cli(run) -> None:
     """The full status says, under tools, the claude CLI that corpus-yoga browser capture starts
@@ -569,8 +631,9 @@ def check_status_facts(run) -> None:
         loaded_empty = yaml.load(said_empty, Loader=Strict)
     except yaml.YAMLError as error:
         loaded_empty = f'does not load - {getattr(error, "problem", error)}'
-    alone = isinstance(loaded_empty, dict) and list(loaded_empty) in (['now'], ['FAIL', 'now'])   # the nouns' findings and standing are the room's, rows or none
-    run('status: the report of a room with no row to say loads as one mapping - its now:, after FAIL: where a noun holds a finding - and no section', alone,
+    # the outside sources, the nouns' findings and the standing are the room's, rows or none
+    alone = isinstance(loaded_empty, dict) and list(loaded_empty) in (['outside sources, last read', 'now'], ['outside sources, last read', 'FAIL', 'now'])
+    run('status: the report of a room with no row to say loads as one mapping - when each outside source was last read, then its now:, after FAIL: where a noun holds a finding - and no other section', alone,
         None if alone else f'it says {said_empty.strip()[:120]!r}',
         check='status.lines_load_as_yaml')
 

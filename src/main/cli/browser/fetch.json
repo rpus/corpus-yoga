@@ -2,6 +2,10 @@
   "help": "read, through Safari, which chats a provider's account holds and how far each has gone, and record it at fetch/<provider>/chat/listing.json - so that a bare corpus-yoga browser says which chats are new or have grown since their capture without sending; claude's is one read of the chat list, gemini's opens every captured chat the account's listing still shows; claude's also records the account's artifacts at fetch/claude/artifact/listing.json, as the artifacts page answers its own listing request with the Docs it leaves out put back, so that a bare corpus-yoga browser sorts them by the source the listing declares - the Docs made in chats, the invisible Docs the page does not show among them, and what Claude Code published",
   "would": "would fetch",
   "modality": "MAY",
+  "source": {
+    "record": "fetch/<provider>/chat/listing.json",
+    "dated": "fetched"
+  },
   "args": [
     {
       "name": "--provider",

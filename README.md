@@ -128,6 +128,8 @@ reading-room, 2026-08-22, at 17e173c (issues/498).
 
 ## Getting data
 
+Bare `corpus-yoga status` says when each outside source the room cannot see into was last read, by the command that reads it.
+
 Bulk export: claude.ai → Settings → Data privacy controls → "Export data"; the
 emailed link downloads a manifest, and `corpus-yoga export capture --manifest <file>`
 stages it with the payload it lists. Browser captures:

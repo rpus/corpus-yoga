@@ -7,7 +7,7 @@ file byte-for-byte at the pin its provenance.csv row names.
 `reference` is a NOUN: what is held. Upstream is its remote, and reaches a room by
 `fetch` alone (issues/1054): every file upstream publishes, written under
 fetch/reference/<project>/<lineage>/ with a record beside them, fetched.csv, in
-provenance.csv's columns. A bare invocation reads that record against provenance.csv
+provenance.csv's columns, and fetched.json above them all, saying when. A bare invocation reads that record against provenance.csv
 and sends nothing: per project, the lineages held, and each file the fetch found
 missing here or drifted from its pin - or that no fetch has recorded what upstream
 holds. No verb writes rsc/reference: it is the dev gate's witness, and what a fetch
@@ -236,6 +236,7 @@ def fetch() -> int:
         into.mkdir(parents=True, exist_ok=True)
         write_rows(into, table, 'fetched.csv')
         print(f'  ✓ {(into / "fetched.csv").relative_to(tier.DATA_ROOT)} (' + facts.phrase('{n} file(s) of {project} as upstream publishes them', n=len(table), project=project.name) + ')')
+    (FETCH / 'fetched.json').write_text(json.dumps({'fetched': tier.stamp_of('reference fetch')}, indent=1) + '\n')   # last, so that it dates a whole read
     facts.report(None, facts.act('reference', 'fetch') + ': DONE - ' + facts.phrase('did record what upstream publishes; corpus-yoga reference says what differs from what is held'))
     return 0
 
