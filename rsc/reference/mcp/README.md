@@ -11,7 +11,9 @@ fetch` records what upstream publishes under `fetch/reference/mcp/`, each
 lineage's files with `fetched.csv` beside them in `provenance.csv`'s columns, and
 writes nothing here; `corpus-yoga reference` reads that record and says each file
 missing here or drifted from its pin, and `corpus-yoga mcp` judges upstream's
-`schema.json` as fetched against the committed version. What a fetch brings reaches
+`schema.json` as fetched against the committed version. The copy follows upstream: its newest commit of
+each lineage, and its newest lineage, and `corpus-yoga status` says so while it is behind.
+What a fetch brings reaches
 this directory as a commit, never by a verb: the fetched files and their
 `fetched.csv` rows copied in, the changelog section written by hand, and the
 family re-derived (`src/main/mcp/derivation.json` names the lineage). The dev gate

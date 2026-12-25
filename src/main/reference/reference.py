@@ -178,7 +178,7 @@ def drift(project: Path, fetched: Path) -> dict[str, str] | None:
 class Project:
     lineages_held: list[str] | None = None
     pinned_files: int | None = None
-    upstream: str | facts.Unsettled | None = None
+    upstream: str | facts.Unsettled | None = None         # behind, where the project follows upstream; held back, where its reference.json says why (issues/1408)
     upstream_as_fetched: dict[str, str] | None = None   # by file: missing here, or drifted from its pin
     act: facts.Would | None = None
 
@@ -195,25 +195,31 @@ class Status:
 def status() -> int:
     """Each project's held lineages, and what the last fetch found of upstream against them, as
     facts (issues/753): read from the fetch's record, never sent for (issues/1054)."""
-    differing = unfetched = 0
+    standing: dict[str, list[str]] = {'behind': [], 'level': [], 'held_back': [], 'unfetched': []}
     out: dict[str, Project] = {}
     for project in projects():
         name = project.name
         item = Project(lineages_held=held_lineages(project), pinned_files=len(rows(project)))
         lines = drift(project, FETCH / name)
         if lines is None:
-            unfetched += 1
+            standing['unfetched'].append(name)
             item.upstream = facts.Unsettled(facts.phrase('unfetched - no fetch has recorded what upstream holds'), 'reference')
             item.act = facts.Would(spell.line('reference', 'fetch'), {name: 1})
         elif lines:
-            differing += len(lines)
-            item.upstream = facts.phrase('as fetched, {n} file(s) differ from what is held', n=len(lines))
+            why = declaration(project).get('held_back')
+            item.upstream = (facts.phrase('{n} file(s) differ upstream, as last fetched - ours are older on purpose, since {why}', n=len(lines), why=why) if why else
+                             facts.Unsettled(facts.phrase('{project} is behind upstream, {n} file(s) differing as last fetched - a PR brings our copy up to date', project=name, n=len(lines)), 'reference'))
+            standing['held_back' if why else 'behind'].append(name)
             item.upstream_as_fetched = lines
         else:
-            item.upstream = facts.phrase('as fetched, every file is held as pinned')
+            item.upstream = facts.phrase('every file is as upstream held it when last fetched')
+            standing['level'].append(name)
         out[name] = item
-    facts.say_standing(Status(out, facts.phrase('{n} project(s), {differing} file(s) differing from upstream as fetched, {unfetched} unfetched',
-                                                n=len(out), differing=differing, unfetched=unfetched)))
+    said = {'behind': facts.phrase('{names} behind upstream', names=', '.join(standing['behind'])),
+            'level': facts.phrase('{names} level with upstream', names=', '.join(standing['level'])),
+            'held_back': facts.phrase('{names} older on purpose', names=', '.join(standing['held_back'])),
+            'unfetched': facts.phrase('{names} not fetched yet', names=', '.join(standing['unfetched']))}
+    facts.say_standing(Status(out, '; '.join(words for key, words in said.items() if standing[key])))
     return 0
 
 
