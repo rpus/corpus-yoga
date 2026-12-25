@@ -9,7 +9,8 @@ graft <noun> <pointer>` is what that noun's own status says at that spot, loaded
 the spot's facts as they stand. The full report, --show-all, shows instead every standing noun's
 whole status, as the noun prints it, its now: included, each under `corpus-yoga <noun>`, so that
 one run of it reads every noun once (issues/1131). Before it stands FAIL:, every finding the nouns' statuses hold, by noun, where any
-does (issues/1058). The report ends on now:, the room's standing folded once from every noun's own
+does (issues/1058). Every report says when each outside source was last fetched or captured
+(src/main/source.py, issues/1407). The report ends on now:, the room's standing folded once from every noun's own
 (src/main/standing.py, issues/949) with the acts the rows name - every act under MAY or MUST, as
 its verb declares. Runs under the venv's python, or under python3 before the venv is minted,
 where no noun can be asked.
@@ -24,6 +25,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 import facts
+import source
 import spell
 import standing
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
@@ -137,13 +139,14 @@ def main() -> int:
                 section.update(said)
             else:
                 section[noun] = said
+    sections['outside sources'] = source.last_read()
     own = facts.now_of(facts.Acts(tuple(acts)))
     if mode == 'must':
         # what satisfy runs: each command the rows name as typed, and every MUST act of the nouns
         for command, does, where in typed + (must(standing.room_now()) if venv.is_file() else []):
             print(f'{command}\t{does}\t{where}')
         return 0
-    report = Report(sections)   # with no row to say, the report is its now: alone
+    report = Report(sections)
     if venv.is_file():
         report.FAIL = standing.room_fail() or None
         report.now = facts.ordered(facts.merge(standing.room_now(), own, once=True)) or facts.phrase('none - nothing to do')

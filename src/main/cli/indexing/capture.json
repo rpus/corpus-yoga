@@ -2,6 +2,9 @@
   "help": "PAID - the model reads the conversation list, one numbered title per conversation, for semantic-concepts + chat-categories (needs ANTHROPIC_API_KEY); a capture whose tables validate is staged under its stamp, and corpus-yoga indexing promote holds it beside every earlier one - the latest held is the capture in use",
   "would": "would read the corpus - PAID",
   "modality": "MAY",
+  "source": {
+    "seen": "it reads the room's own corpus, and corpus-yoga indexing says what no capture covers"
+  },
   "args": [
     {
       "name": "--conversations",

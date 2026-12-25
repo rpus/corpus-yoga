@@ -2,6 +2,10 @@
   "help": "stage a manifest and its payload - the manifest moved from where the download left it, each file it lists downloaded by navigating Safari to its one-use export_url - the export page fetches a signed storage URL and Safari takes the download, unpacking it where it opens safe files - and deposited into the data-* directory sharing the manifest's star (manifest-<X>.json giving data-<X>/), the manifest within it as its record; refused if that directory is staged or held",
   "would": "would capture",
   "modality": "MAY",
+  "source": {
+    "record": "data/input/claude/chat/bulk-export/*/manifest.json",
+    "dated": "created_at"
+  },
   "args": [
     {
       "name": "--manifest",

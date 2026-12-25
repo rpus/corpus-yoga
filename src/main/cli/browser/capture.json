@@ -2,6 +2,9 @@
   "help": "capture browser-reachable chats via Safari into the room's stage, stage/data/input/ - corpus-yoga browser promote reaches data/input (a bare `corpus-yoga browser` audits capture-health)",
   "would": "would capture",
   "modality": "MAY",
+  "source": {
+    "seen": "corpus-yoga browser names each chat and artifact to capture, from the account as last fetched"
+  },
   "args": [
     {
       "name": "--provider",

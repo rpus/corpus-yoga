@@ -2,6 +2,9 @@
   "help": "copy this machine's own sessions of every served provider into the stage, stage/data/input/<provider>/code/machine-transport/<machine>, which corpus-yoga agent promote takes into the store",
   "would": "would capture",
   "modality": "MAY",
+  "source": {
+    "seen": "the live store is mounted, and corpus-yoga agent reads it"
+  },
   "args": [
     {
       "name": "--provider",

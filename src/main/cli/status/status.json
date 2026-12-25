@@ -48,7 +48,10 @@
     "unread - corpus-yoga {noun} did not answer within {bound} s",
     "unread - the venv is not minted",
     "absent - {binding} holds a name rsc/machine/machines.csv declares",
-    "no - the first commit refuses; git config user.name and user.email hold it"
+    "no - the first commit refuses; git config user.name and user.email hold it",
+    "{word} on {date}",
+    "never",
+    "{word} at a date its record does not hold - the next one is dated"
   ],
   "explanation": {
     "machine": {
@@ -79,6 +82,7 @@
       "Safari's Allow JavaScript from Apple Events": "capture needs it on; disabled, capture fails fast naming it - Safari's Settings, Advanced, Show features for web developers, then Settings, Developer; on some Safari versions it cannot be read without changing it, and the row says so",
       "indexing capture": "possible with ANTHROPIC_API_KEY set; only the paid concept and category capture needs it"
     },
+    "outside sources": "the sources whose changes this room cannot see, each by the command that reads it - fetched on the day this room last looked, recorded under fetch, which is this room's own; or captured on the day the contents of the newest deposit were taken, held or staged under data/input, which every room shares - for an export, the day claude.ai made it; always said, sent for by nothing, and judged neither old nor new",
     "now": "the room's standing, folded once from the standing each noun says under its own now key - every noun whose declaration says standing, each read once, together - what the room's state allows the reader to do now, by command, its verb and the things it acts on with how many; a noun that could not be read, or whose standing is a sentence other than none, stands under its command; corpus-yoga status says it last, and the launcher's reply after every act says the same fold (issues/949)"
   },
   "target": "src/main/cli/status/status.sh",
@@ -105,6 +109,7 @@
     "rsc/rpus/grammar",
     "src/gen/grammar",
     "rsc/provider",
-    "stage/data/input"
+    "stage/data/input",
+    "fetch"
   ]
 }
