@@ -532,7 +532,7 @@ def check_cache_clean(run) -> None:
     import tempfile
     layout = importlib.import_module('layout.layout')
     named = layout.commands()
-    untyped = [row.path for row in layout.rows() if row.segments[0] == 'cache' and len(row.segments) > 1
+    untyped = [row.path for row in layout.rows() if row.segments[0] == 'cache' and len(row.segments) > 1 and row.segments[1:] != ('<command>',)
                and not (len(row.segments) >= 3 and (row.segments[1:3] == ('<command>', '<verb>') or row.segments[2] in named.get(row.segments[1], set())))]
     run('cache: every row of rsc/layout.csv beneath cache/ stands at cache/<command>/<verb>/', not untyped,
         f'{", ".join(untyped)} stand(s) at no command and verb' if untyped else None, check='cache.levels_name_a_command_and_its_verb')
@@ -567,14 +567,44 @@ def check_cache_clean(run) -> None:
         check='cache.clean_keeps_what_the_layout_types')
 
 
+@check(tier='code', says=('layout.a_row_declares_the_path_it_names', 'layout.what_is_not_looked_into_ends_in_stars'),
+       on=['rsc/layout.csv', 'src/main/cli/layout'])
+def check_layout_row_names_its_path(run) -> None:
+    """A row of rsc/layout.csv declares the path it names, and what lies beneath it only where it
+    ends in ** (issues/1346): over planted rows, a directory's own row declares nothing in it, a **
+    row everything under it at any depth, a placeholder one segment, and adding a row changes the
+    standing of no path it does not name. In the committed table each directory reads as ** unless
+    some row names a path within it."""
+    import importlib
+    layout = importlib.import_module('layout.layout')
+
+    def standing(*paths: str) -> dict[str, bool]:
+        declared = [layout.Row(path, 'machine-local', '', '') for path in paths]
+        return {asked: layout.stands_declared(asked, declared, {'pipeline': {'run'}}) for asked in
+                ('plant', 'plant/output', 'plant/output/claude', 'plant/output/claude/chat/rerun', 'plant/output/markdown', 'plant/one', 'plant/one/two')}
+    cases = [(('plant/', 'plant/output/'), {'plant', 'plant/output'}),
+             (('plant/', 'plant/output/', 'plant/output/claude/'), {'plant', 'plant/output', 'plant/output/claude'}),
+             (('plant/', 'plant/output/**'), {'plant', 'plant/output', 'plant/output/claude', 'plant/output/claude/chat/rerun', 'plant/output/markdown'}),
+             (('plant/', 'plant/output/**', 'plant/output/claude/'), {'plant', 'plant/output', 'plant/output/claude', 'plant/output/claude/chat/rerun', 'plant/output/markdown'}),
+             (('plant/<what>/',), {'plant/output', 'plant/one'})]
+    wrong = [f'{" and ".join(paths)} declare(s) {sorted(got)}, where it is {sorted(want)}'
+             for paths, want in cases if (got := {path for path, stands in standing(*paths).items() if stands}) != want]
+    run('layout: a row declares the path it names, and what lies beneath only where it ends in **', not wrong,
+        '; '.join(wrong) or None, check='layout.a_row_declares_the_path_it_names')
+    paths = [row.path for row in layout.rows()]
+    unsaid = [path for path in paths if path.endswith('/') and not any(other != path and other.startswith(path) for other in paths)]
+    run('layout: each row of rsc/layout.csv whose directory no other row looks into ends in **', not unsaid,
+        f'{", ".join(unsaid)} end(s) in / and no row names what it holds' if unsaid else None, check='layout.what_is_not_looked_into_ends_in_stars')
+
+
 @check(tier='code', says=('layout.effects_stand_under_a_row', 'layout.gitignore_anchors_the_roots', 'layout.status_names_the_undeclared'),
        on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])
 def check_layout(run) -> None:
     """A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
     declaration writes, consumes or reads is named by a row of it, as the undeclared are found; .gitignore anchors exactly the
     machine-local roots it declares, in their order, one line each and nothing more; and in a scratch
-    checkout holding a declared directory, an undeclared one at the root and a cache/ directory no
-    command names, corpus-yoga layout names the two undeclared and not the declared."""
+    checkout holding a declared directory, an undeclared one at the root, a cache/ directory no
+    command names and one no verb does, corpus-yoga layout names the three undeclared and not the declared."""
     import importlib
     import shutil
     import tempfile
@@ -596,15 +626,18 @@ def check_layout(run) -> None:
         (room / 'data' / 'input').mkdir(parents=True)
         (room / 'cache' / 'pipeline').mkdir(parents=True)
         (room / 'cache' / 'no-such-command').mkdir()
+        (room / 'cache' / 'pipeline' / 'no-such-verb').mkdir()
+        (room / 'logs' / 'pipeline').mkdir(parents=True)
+        (room / 'data' / 'output' / 'claude').mkdir(parents=True)
         (room / 'stray').mkdir()
         environment = {name: value for name, value in os.environ.items() if not name.startswith('CORPUS_YOGA_') and not name.startswith('GIT_')}
         environment |= {'CORPUS_YOGA_ROOT': str(room), 'CORPUS_YOGA_VENV': sys.prefix}
         said = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'layout' / 'layout.py')],
                               capture_output=True, text=True, env=environment, timeout=120)
     undeclared = said.stdout.split('undeclared:', 1)[1] if 'undeclared:' in said.stdout else ''
-    names = [path for path in ('stray', 'cache/no-such-command') if f'{path}:' in undeclared]
-    wrong = [path for path in ('data', 'data/input', 'cache/pipeline', 'src', 'rsc') if f' {path}:' in undeclared]
-    ok = said.returncode == 0 and len(names) == 2 and not wrong
+    names = [path for path in ('stray', 'cache/no-such-command', 'cache/pipeline/no-such-verb') if f'{path}:' in undeclared]
+    wrong = [path for path in ('data', 'data/input', 'data/output/claude', 'cache/pipeline', 'logs/pipeline', 'src', 'rsc') if f' {path}:' in undeclared]
+    ok = said.returncode == 0 and len(names) == 3 and not wrong
     run('layout: the status names what stands undeclared - at the root, and where a directory\'s children are declared - and nothing declared',
-        ok, None if ok else (f'the status failed: {said.stderr.strip()[-200:]}' if said.returncode else f'it named {names} of the two undeclared, and {wrong} declared'),
+        ok, None if ok else (f'the status failed: {said.stderr.strip()[-200:]}' if said.returncode else f'it named {names} of the three undeclared, and {wrong} declared'),
         check='layout.status_names_the_undeclared')
