@@ -12,19 +12,29 @@
 # fetched at the pinned commit, so a change upstream makes to its generator reaches
 # this script through the pin alone.
 #
+# Every input it reads is pinned, and each is fetched once, into cache/mcp/reproduce/ (issues/1298):
+#   upstream/<commit>/     what the generator reads of upstream, at the commit provenance.csv pins
+#   image/<version>        the digest of the node image of the version upstream's .nvmrc names
+#   packages/<version>/<sha256>/   what npm ci of that node installs from the package-lock.json of that sha256
+# A run that finds all three sends nothing, so its verdict is a function of the pin and of the
+# committed schema.ts and schema.json. Each is made beside its address and moved there whole, so
+# that a fetch cut short leaves nothing a later run would read.
+#
 # Steps, in the order the code takes them:
 #   1. the pin: the lineage and upstream commit from the schema.json row of
 #      rsc/reference/mcp/provenance.csv, the repository from reference.json
-#   2. fetch upstream at that commit into a temporary directory - a shallow, sparse
-#      git checkout of what the check reads (package.json, package-lock.json,
-#      .nvmrc, tsconfig.json, scripts/generate-schemas.ts, schema/)
-#   3. copy the committed schema.ts over the clone's, so the generation runs on the
-#      repo's bytes
-#   4. docker run node at the version upstream's .nvmrc names: npm ci from upstream's
-#      lock file, then `npx tsx scripts/generate-schemas.ts` - upstream's generation
-#      as upstream runs it, which rewrites every lineage's schema.json in the clone
+#   2. each input above, fetched where the cache lacks it: a shallow, sparse git fetch;
+#      a docker pull; npm ci in a container of the image
+#   3. a working copy of upstream's files, the committed schema.ts over its own, so the
+#      generation runs on the repo's bytes
+#   4. docker run the image with no network, the packages mounted read-only:
+#      `tsx scripts/generate-schemas.ts` - upstream's generation as upstream runs it,
+#      which rewrites every lineage's schema.json in the copy
 #   5. diff the committed schema.json against the regenerated one: the diff, if any,
-#      then one verdict line; exit 0 when the bytes are identical, 1 otherwise
+#      then one verdict line
+#
+# Exit status: 0 when the bytes are identical, 1 when they are not, 75 when an input the cache
+# lacks could not be fetched, or was refused, so that nothing was compared.
 #
 # Reading the output: the generator prints one line per lineage in upstream's
 # schema/ directory (it generates them all); only the pinned lineage's file is
@@ -37,9 +47,9 @@
 #   corpus-yoga mcp reproduce            # the diff if any, then the verdict; exit 0 iff identical
 #   src/main/mcp/reproduce.sh            # the same, run directly
 #
-# Effects (declared in src/main/cli/mcp/reproduce.json): a git fetch from upstream
-# and a docker run (image pull, npm registry) - both sends; the temporary directory is removed on exit; nothing under the repo
-# is written. CORPUS_YOGA_NO_SEND=1 refuses the run before anything is fetched (src/main/send.sh).
+# Effects (declared in src/main/cli/mcp/reproduce.json): the three fetches, each a send, and what
+# they leave under cache/mcp/reproduce/; the working copy is removed on exit. CORPUS_YOGA_NO_SEND=1
+# refuses a fetch (src/main/send.sh), and a run whose inputs are held needs none.
 # Needs git, docker with its daemon running, and python3 (to read the provenance
 # rows).
 
@@ -57,8 +67,6 @@ source "$REPO_DIR/src/main/send.sh"
 
 PROJECT="$REPO_DIR/rsc/reference/mcp"
 
-send_cleared upstream || exit
-
 # The pin: the newest lineage's schema.json row of provenance.csv names the lineage and
 # the upstream commit; reference.json names the upstream repository.
 read -r LINEAGE PIN < <(python3 -c '
@@ -71,30 +79,85 @@ UPSTREAM="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["up
 
 echo "reproduce: $UPSTREAM @ $PIN, lineage $LINEAGE"
 
+HELD="$CACHE_ROOT/mcp/reproduce"
 WORK="$(scratch_dir mcp-reproduce)"
 trap 'rm -rf "$WORK"' EXIT
 # A git hook exports GIT_DIR, GIT_INDEX_FILE and their kin, which would aim every git
 # command below at the repository being committed rather than at the clone in $WORK.
 unset "${!GIT_@}"
 
+# not_run <what>: the act's effect where an input is neither held nor fetched - no comparison was made.
+# Called on the fetch's own status, which tells a refused fetch from a failed one.
+not_run() {
+  local status=$? why="could not be fetched"
+  [[ $status -ne 75 ]] || why="its fetch was refused"
+  effect "$(act mcp reproduce): NOT DONE - did not run; $1 is not held under cache/mcp/reproduce and $why"
+  exit 75
+}
+
+# keep <made> <address>: what a fetch made, renamed whole to its address in the cache. Where another
+# run placed the same input first, that one stands: mv would put this one inside it.
+keep() {
+  mkdir -p "${2%/*}"
+  python3 -c '
+import os, sys
+try:
+    os.rename(sys.argv[1], sys.argv[2])
+except OSError:
+    if not os.path.exists(sys.argv[2]):
+        raise
+' "$1" "$2"
+}
+
 # Upstream at the pinned commit: only what the check reads.
-git -C "$WORK" init -q
-git -C "$WORK" remote add origin "$UPSTREAM"
-git -C "$WORK" sparse-checkout set --no-cone \
-  '/package.json' '/package-lock.json' '/.nvmrc' '/tsconfig.json' '/scripts/generate-schemas.ts' '/schema/'
-(cd "$WORK" && send enact upstream "$PIN")
-git -C "$WORK" checkout -q FETCH_HEAD
+fetch_upstream() {
+  local clone="$WORK/upstream"
+  mkdir "$clone"
+  git -C "$clone" init -q
+  git -C "$clone" remote add origin "$UPSTREAM"
+  git -C "$clone" sparse-checkout set --no-cone \
+    '/package.json' '/package-lock.json' '/.nvmrc' '/tsconfig.json' '/scripts/generate-schemas.ts' '/schema/'
+  (cd "$clone" && send enact upstream "$PIN") || return
+  git -C "$clone" checkout -q FETCH_HEAD || return
+  rm -rf "$clone/.git"
+  keep "$clone" "$1"
+}
+
+# The image's digest, which names one image for ever where the version's tag may move.
+fetch_image() {
+  send labour image "node:$NODE" || return
+  docker image inspect --format '{{index .RepoDigests 0}}' "node:$NODE" > "$WORK/image" || return
+  keep "$WORK/image" "$1"
+}
+
+fetch_packages() {
+  mkdir "$WORK/packages"
+  cp "$READ/package.json" "$READ/package-lock.json" "$WORK/packages/"
+  send labour packages -v "$WORK/packages:/work" -w /work "$IMAGE" \
+    npm ci --ignore-scripts --no-audit --no-fund --loglevel=error --fetch-retries=1 --fetch-timeout=30000 || return
+  keep "$WORK/packages" "$1"
+}
+
+READ="$HELD/upstream/$PIN"
+[[ -d "$READ" ]] || fetch_upstream "$READ" || not_run "upstream at $PIN"
+NODE="$(tr -d 'v[:space:]' < "$READ/.nvmrc")"
+[[ -f "$HELD/image/$NODE" ]] || fetch_image "$HELD/image/$NODE" || not_run "the node:$NODE image"
+IMAGE="$(cat "$HELD/image/$NODE")"
+docker image inspect "$IMAGE" > /dev/null 2>&1 || send labour image "$IMAGE" || not_run "$IMAGE"
+PACKAGES="$HELD/packages/$NODE/$(shasum -a 256 "$READ/package-lock.json" | cut -d' ' -f1)"
+[[ -d "$PACKAGES" ]] || fetch_packages "$PACKAGES" || not_run "what upstream's package-lock.json locks"
 
 # The committed schema.ts stands in for upstream's, so the generation is over our bytes.
-cp "$PROJECT/$LINEAGE/schema.ts" "$WORK/schema/$LINEAGE/schema.ts"
-NODE="$(tr -d 'v[:space:]' < "$WORK/.nvmrc")"
+cp -R "$READ" "$WORK/run"
+mkdir "$WORK/run/node_modules"
+cp "$PROJECT/$LINEAGE/schema.ts" "$WORK/run/schema/$LINEAGE/schema.ts"
 
-echo "reproduce: docker run node:$NODE - npm ci, then npx tsx scripts/generate-schemas.ts"
-send labour generate -v "$WORK:/work" -w /work "node:$NODE" \
-  sh -c 'npm ci --ignore-scripts --no-audit --no-fund --loglevel=error && npx tsx scripts/generate-schemas.ts'
+echo "reproduce: docker run $IMAGE, no network - tsx scripts/generate-schemas.ts"
+labour docker run --rm --pull never --network none -v "$WORK/run:/work" -v "$PACKAGES/node_modules:/work/node_modules:ro" -w /work "$IMAGE" \
+  node_modules/.bin/tsx scripts/generate-schemas.ts
 
 COMMITTED="$PROJECT/$LINEAGE/schema.json"
-GENERATED="$WORK/schema/$LINEAGE/schema.json"
+GENERATED="$WORK/run/schema/$LINEAGE/schema.json"
 STATUS=0
 diff "$COMMITTED" "$GENERATED" || STATUS=1
 if [[ $STATUS -eq 0 ]]; then

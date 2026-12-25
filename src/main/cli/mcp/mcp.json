@@ -1,5 +1,5 @@
 {
-  "summary": "the house factoring of the MCP schema, generated from upstream's schema.ts alone, its schema.json the witness (bare says whether it is current and flattens to the witness)",
+  "summary": "the house factoring of the MCP schema, generated from upstream's schema.ts alone, its schema.json the witness (bare says whether it is current and flattens to the witness, and which node, image and packages reproduce the witness)",
   "standing": true,
   "phrase": [
     "{target} NOT derivable - {why}",
@@ -22,7 +22,12 @@
     "{minted} minted in place of {family} ({n} definitions) - write its {section} section in {changelog} (the commit gate holds schema.changelog_narrative)",
     "the derivations are current",
     "a derivation failed; the line above names it",
-    "{target} NOT derivable - {parser} is absent"
+    "{target} NOT derivable - {parser} is absent",
+    "{url} at {pin}",
+    "{tag}, by its digest {digest}",
+    "{version}, the version upstream's .nvmrc names at that commit - run in docker, never this machine's own",
+    "as upstream's package-lock.json locks them at that commit",
+    "not fetched yet - {reproduce} and {gate} fetch what is lacking"
   ],
   "target": "src/main/mcp/mcp.py",
   "calculus": "project L1 L6",
@@ -31,6 +36,7 @@
     "rsc/reference/mcp",
     "src/main/mcp/derivation.json",
     "fetch/reference",
-    "rsc/schema/mcp"
+    "rsc/schema/mcp",
+    "cache/mcp/reproduce"
   ]
 }

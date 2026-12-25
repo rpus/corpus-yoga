@@ -1,16 +1,19 @@
 """upstream.py - the dev gate's checks of what arrives from outside: grammars, references and the mcp schema."""
 import csv
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from gate import (
     planted_environment,
     REPO_ROOT,
     check,
+    did_not_run,
 )
 from latest import lineages
 import send
@@ -174,16 +177,24 @@ def check_mcp_factoring(run) -> None:
         run(f'mcp: {rel} parses through the house TypeScript grammar', detail is None, detail, check='mcp.lineages_parse')
 
 
+def loaded(name: str, path: Path) -> Any:
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 @check(tier='schema', says=('mcp.reproducible',), on=['rsc/reference/mcp', 'src/main/mcp'])
 def check_mcp_reproducible(run) -> None:
     """The mcp snapshot's schema.json is what upstream's own generator makes of the
-    committed schema.ts: src/main/mcp/reproduce.sh fetches upstream at the
-    pinned commit, runs its generator unchanged in a node container and diffs the
-    result against the committed file. Two sends (a git fetch, a docker run), so
-    CORPUS_YOGA_NO_SEND=1 skips it - and so does a machine whose docker daemon is not
-    reachable: the label is CONSTANT and the result passes when the run did not
-    happen, as check_reference's currency probes do, so the committed report is
-    byte-identical on a machine that cannot run it."""
+    committed schema.ts: src/main/mcp/reproduce.sh runs upstream's generator unchanged, at
+    the pinned commit, in a node container and diffs the result against the committed file.
+    Its inputs are pinned and no corpus, so it reads the checkout's own cache/mcp/reproduce, not
+    the gate's, and sends only for what that lacks. Where a fetch is refused or fails, or no
+    docker daemon answers, the comparison did not run: the label is CONSTANT and the result
+    passes, so the committed report is byte-identical on a machine that cannot run it, the
+    report says so, and nothing is remembered for a later run to replay (issues/1298)."""
     script = REPO_ROOT / 'src' / 'main' / 'mcp' / 'reproduce.sh'
     docker = shutil.which('docker')
     daemon = bool(docker) and subprocess.run([docker, 'info'], capture_output=True).returncode == 0
@@ -191,13 +202,93 @@ def check_mcp_reproducible(run) -> None:
     if daemon:
         # The script runs under the declaration whose sends it makes, and a refused send is a skip.
         env = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/mcp/reproduce.json')})
+        env.pop('CORPUS_YOGA_DEV_GATE', None)
         proc = subprocess.run([str(script)], capture_output=True, text=True, cwd=REPO_ROOT, env=env)
         ok = proc.returncode in (0, send.REFUSED_STATUS)
+        if proc.returncode == send.REFUSED_STATUS:
+            did_not_run('check_mcp_reproducible', next((l for l in reversed(proc.stdout.splitlines()) if l.strip()), 'its fetch was refused'))
         if not ok:
             lines = [l for l in (proc.stdout + proc.stderr).splitlines() if l.strip()]
             detail = '\n    '.join(lines[-12:])
+    else:
+        did_not_run('check_mcp_reproducible', 'no docker daemon answers')
     run("mcp: schema.json reproduces from schema.ts through upstream's generator", ok, detail,
         check='mcp.reproducible')
+
+
+@check(tier='schema', says=('mcp.reproduction_fetches_once', 'mcp.reproduction_says_it_did_not_run', 'mcp.reproduction_keeps_the_first_placed', 'mcp.status_says_what_reproduces'), on=['rsc/reference/mcp', 'src/main/mcp', 'src/main/send.sh', 'src/main/enact.sh'])
+def check_mcp_reproduction_inputs(run) -> None:
+    """The reproduction fetches each pinned input once, into cache/mcp/reproduce, and sends nothing
+    once it holds them; where it lacks one and cannot fetch it, it says it did not run and exits 75, as
+    a refused send does, and the next run fetches (issues/1298). Held with a planted git and docker
+    that record what they are asked, over a cache of the check's own: nothing is sent. The noun's
+    status says which node, image and packages the cache holds, and where it holds none says so."""
+    import tempfile
+    script = REPO_ROOT / 'src' / 'main' / 'mcp' / 'reproduce.sh'
+    planted = {'git': """#!/bin/bash
+[[ "$1" == -C ]] && { cd "$2"; shift 2; }
+case "$1" in
+  init) mkdir -p .git ;;
+  fetch) echo "git fetch" >> "$ASKED"; [[ -z "${OFFLINE:-}" ]] ;;
+  checkout) mkdir -p scripts "schema/$LINEAGE"; echo '{}' > package.json; echo '{"locked": 1}' > package-lock.json; echo v24.2.0 > .nvmrc ;;
+esac
+""", 'docker': """#!/bin/bash
+case "$1" in
+  info) exit 0 ;;
+  image) [[ "$*" == *RepoDigests* ]] && echo node@sha256:abc; exit 0 ;;
+  pull) echo "docker pull" >> "$ASKED" ;;
+  run)
+    for word in "$@"; do [[ "$word" == *:/work ]] && at="${word%:/work}"; done
+    if [[ "$*" == *"npm ci"* ]]; then echo "npm ci" >> "$ASKED"; mkdir -p "$at/node_modules/.bin"; [[ -z "${PLACED:-}" ]] || mkdir -p "$PLACED/node_modules/.bin"; fi
+    if [[ "$*" == *generate-schemas* ]]; then
+      [[ "$*" == *"--network none"* ]] || echo "a generation with a network" >> "$ASKED"
+      cp "$COMMITTED" "$at/schema/$LINEAGE/"
+    fi ;;
+esac
+"""}
+    lineage = max(p.name for p in (REPO_ROOT / 'rsc' / 'reference' / 'mcp').iterdir() if (p / 'schema.json').is_file())
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        (root / 'bin').mkdir()
+        for name, text in planted.items():
+            (root / 'bin' / name).write_text(text)
+            (root / 'bin' / name).chmod(0o755)
+
+        def reproduced(cache: str, offline: str = '', placed: str = '', refused: bool = False) -> tuple[int, list[str], str]:
+            asked = root / 'asked'
+            asked.write_text('')
+            env = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/mcp/reproduce.json'), 'CORPUS_YOGA_DEV_GATE': str(root / cache),
+                                         'ASKED': str(asked), 'LINEAGE': lineage, 'COMMITTED': str(REPO_ROOT / 'rsc' / 'reference' / 'mcp' / lineage / 'schema.json'), 'OFFLINE': offline, 'PLACED': placed, 'PATH': f'{root / "bin"}:{os.environ["PATH"]}'})
+            env.pop('CORPUS_YOGA_NO_SEND', None)
+            env.update({'CORPUS_YOGA_NO_SEND': '1'} if refused else {})
+            done = subprocess.run([str(script)], capture_output=True, text=True, cwd=REPO_ROOT, env=env, timeout=120)
+            return done.returncode, asked.read_text().splitlines(), done.stdout + done.stderr
+        first, warm = reproduced('held'), reproduced('held')
+        cut, after = reproduced('cut', offline='1'), reproduced('cut')
+        barred = reproduced('barred', refused=True)
+        # another run places the same packages, under the node and the lock file they are of, while this one fetches them
+        packages = root / 'raced/cache/mcp/reproduce/packages/24.2.0' / hashlib.sha256(b'{"locked": 1}\n').hexdigest()
+        raced = reproduced('raced', placed=str(packages))
+        beneath = sorted(p.relative_to(root / 'raced').as_posix() for p in (root / 'raced/cache/mcp/reproduce/packages').glob('*/*/*'))
+        read = getattr(loaded('mcp_noun', REPO_ROOT / 'src/main/mcp/mcp.py'), 'reproduction', None)
+        told, untold = (read(root / 'held/cache/mcp/reproduce'), read(root / 'none')) if read else (None, None)
+    fetches = ['git fetch', 'docker pull', 'npm ci']
+    once = first[:2] == (0, fetches) and warm[:2] == (0, [])
+    run('mcp: the reproduction fetches each pinned input once, and sends nothing once it holds them', once,
+        None if once else f'the first run exited {first[0]} asking {first[1]}, the second {warm[0]} asking {warm[1]}', check='mcp.reproduction_fetches_once')
+    said = (cut[0] == send.REFUSED_STATUS and 'did not run' in cut[2] and 'could not be fetched' in cut[2] and after[:2] == (0, fetches)
+            and barred[:2] == (send.REFUSED_STATUS, []) and 'its fetch was refused' in barred[2])
+    run('mcp: a reproduction that cannot fetch an input says it did not run, and whether the fetch failed or was refused, and the next fetches it', said,
+        None if said else f'with no network it exited {cut[0]} saying {cut[2].strip().splitlines()[-1:]}, and the run after exited {after[0]} asking {after[1]}; refused it exited {barred[0]} saying {barred[2].strip().splitlines()[-1:]}',
+        check='mcp.reproduction_says_it_did_not_run')
+    whole = raced[0] == 0 and beneath == [(packages / 'node_modules').relative_to(root / 'raced').as_posix()]
+    run('mcp: where two reproductions fetch one input at once, the first placed stands and nothing is left inside it', whole,
+        None if whole else f'it exited {raced[0]}, and packages holds {beneath}', check='mcp.reproduction_keeps_the_first_placed')
+    says = (told is not None and untold is not None and told.node.startswith('24.2.0, ') and told.image == 'node:24.2.0, by its digest node@sha256:abc' and 'not fetched' not in told.packages
+            and all('not fetched yet' in said for said in (untold.node, untold.image, untold.packages)))
+    run("mcp: its status says which node, image and packages the reproduction uses, or that none is fetched yet", says,
+        None if says else 'src/main/mcp/mcp.py has no reproduction(held)' if not read else f'held reads {told}; unfetched reads {untold}',
+        check='mcp.status_says_what_reproduces')
 
 
 @check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/reference', 'src/main/derivation.schema.json'], says=(
@@ -215,15 +306,8 @@ def check_upstream_chain(run) -> None:
     hash (issues/1299),
     and the mcp status judges upstream's schema.json as fetched against the committed version
     (issues/1054). The fixtures are synthetic: a project and a fetch record under a temporary root."""
-    import importlib.util
     import tempfile
     import jsonschema
-    def loaded(name: str, path: Path):
-        spec = importlib.util.spec_from_file_location(name, path)
-        assert spec is not None and spec.loader is not None
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module
     declared_at, schema_at = REPO_ROOT / 'src/main/mcp/derivation.json', REPO_ROOT / 'src/main/derivation.schema.json'
     why = None
     if not declared_at.is_file() or not schema_at.is_file():

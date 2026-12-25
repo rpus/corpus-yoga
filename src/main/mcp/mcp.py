@@ -29,6 +29,7 @@ Usage:
 """
 
 import difflib
+import hashlib
 import json
 import os
 import re
@@ -135,6 +136,38 @@ def as_fetched(have: dict, path: Path) -> str | facts.Finding:
 
 
 @dataclass
+class Reproduction:
+    """What corpus-yoga mcp reproduce runs upstream's generator with, each as it is held."""
+    upstream: str
+    node: str
+    image: str
+    packages: str
+
+
+REPRODUCE = tier.path('cache/mcp/reproduce')   # laid out by src/main/mcp/reproduce.sh, whose header states it
+
+
+def reproduction(held: Path) -> Reproduction:
+    """What the reproduction uses, read from what it holds under `held`: only upstream's own files say
+    which node and which packages, so until they are fetched neither is known here."""
+    unfetched = facts.phrase('not fetched yet - {reproduce} and {gate} fetch what is lacking', reproduce=spell.line('mcp', 'reproduce'), gate=spell.line('test', 'run'))
+    pin = factoring.provenance()['commit']
+    upstream = json.loads((factoring.SNAPSHOT_DIR / 'reference.json').read_text())['upstream']
+    said = Reproduction(facts.phrase('{url} at {pin}', url=upstream, pin=pin), unfetched, unfetched, unfetched)
+    files = held / 'upstream' / pin
+    if files.is_dir():
+        version = (files / '.nvmrc').read_text().strip().removeprefix('v')
+        said.node = facts.phrase("{version}, the version upstream's .nvmrc names at that commit - run in docker, never this machine's own", version=version)
+        image = held / 'image' / version
+        if image.is_file():
+            said.image = facts.phrase('{tag}, by its digest {digest}', tag=f'node:{version}', digest=image.read_text().strip())
+        packages = held / 'packages' / version / hashlib.sha256((files / 'package-lock.json').read_bytes()).hexdigest()
+        if packages.is_dir():
+            said.packages = facts.phrase("as upstream's package-lock.json locks them at that commit")
+    return said
+
+
+@dataclass
 class Status:
     ts_path: str
     ts: SchemaTs
@@ -142,12 +175,13 @@ class Status:
     overrides: dict[str, Ruling]
     uncarried: dict[str, Ruling]
     family_path: str
+    reproduction: Reproduction
     family: Family | facts.Finding | None = None
     mcp: str | None = None        # the verdict
 
     def facts(self) -> dict:
         return {self.ts_path: self.ts, 'additions': self.additions, 'overrides': self.overrides,
-                'uncarried': self.uncarried, self.family_path: self.family, 'mcp': self.mcp}
+                'uncarried': self.uncarried, self.family_path: self.family, 'reproduction': self.reproduction, 'mcp': self.mcp}
 
 
 @dataclass
@@ -203,7 +237,8 @@ def status() -> int:
         uncarried={union: Ruling(facts.phrase('no message carries it, since {ts} declares no {request} - stands unreachable', ts=ts, request=request),
                                  declared_in=factoring.UNREACHABLE.relative_to(REPO).as_posix())
                    for union, request in factoring.uncarried_results(shapes)},
-        family_path=rel.as_posix())
+        family_path=rel.as_posix(),
+        reproduction=reproduction(REPRODUCE))
     if not target.exists():
         out.family = facts.Finding(facts.phrase('{family} absent', family=rel), facts.Would(spell.line('mcp', 'derive'), {rel.name: 1}))
         out.mcp = facts.phrase('{family} absent', family=rel)

@@ -41,6 +41,7 @@ from pathlib import Path
 from gate import (
     write_check_logs,
     CHECKS,
+    DID_NOT_RUN,
     REPORT,
     REPORT_REL,
     REPO_ROOT,
@@ -274,7 +275,7 @@ def _run_once(allow_replay: bool) -> RunOnce:
         n = len(results) - before
         sections.extend([name] * n)
         tiers.extend([tier] * n)
-        if sh:
+        if sh and name not in DID_NOT_RUN:
             laws_delta = {k: v[laws_before.get(k, 0):] for k, v in cited_laws.items()
                           if len(v) > laws_before.get(k, 0)}
             fix_delta = []
