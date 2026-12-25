@@ -33,7 +33,7 @@ CONTRIBUTING.md,126,doc,src/main/cli/forge/forge.sh,Y,relocation halts on it (`S
 CONTRIBUTING.md,129,doc,src/test/dev/run.py,Y,"branches changing what a check *asserts* — lands in the source (`src/test/dev/run.py`,"
 CONTRIBUTING.md,130,doc,rsc/test,Y,"a schema file), where git makes you look at it, never inside `rsc/test/`. Since the"
 CONTRIBUTING.md,132,doc,rsc/test,Y,`rsc/test/` is syntactic; one outside it is real.
-README.md,37,doc,rsc/layout.csv,Y,"Where a checkout's files stand is declared once, in `rsc/layout.csv`: each directory, its tier,"
+README.md,37,doc,rsc/layout.csv,Y,"Where a checkout's files stand is declared once, in `rsc/layout.csv`: each directory, its tier -"
 README.md,58,doc,src/main/tier.py,Y,version the session's record rebuilds at `data/output/claude/code/rebuilt/<session>/<stem>-v<n><ext>`. The tiers are a d
 README.md,64,doc,src/main/rehearsal.py,Y,"`stage/rehearsal.json` (`src/main/rehearsal.py`, its shape"
 README.md,65,doc,src/main/rehearsal.schema.json,Y,"`src/main/rehearsal.schema.json`), which the next rehearsal replaces and every promote"
@@ -1121,11 +1121,11 @@ src/main/cli/grammar/grammar.json,22,path_str,rsc/rpus/grammar,Y,"""rsc/rpus/gra
 src/main/cli/indexing/capture.json,31,path_str,rsc/schema/indexing,Y,"""rsc/schema/indexing"","
 src/main/cli/indexing/capture.json,32,path_str,rsc/site/index.template.html,Y,"""rsc/site/index.template.html"""
 src/main/cli/indexing/indexing.json,25,path_str,src/main/indexing/indexing.py,Y,"""target"": ""src/main/indexing/indexing.py"","
-src/main/cli/layout/layout.json,19,path_str,src/main/cli/layout/layout.py,Y,"""target"": ""src/main/cli/layout/layout.py"","
-src/main/cli/layout/layout.json,23,path_str,rsc/layout.csv,Y,"""rsc/layout.csv"","
+src/main/cli/layout/layout.json,23,path_str,src/main/cli/layout/layout.py,Y,"""target"": ""src/main/cli/layout/layout.py"","
+src/main/cli/layout/layout.json,27,path_str,rsc/layout.csv,Y,"""rsc/layout.csv"","
 src/main/cli/layout/layout.py,2,comment,rsc/layout.csv,Y,"layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.csv declares them"
-src/main/cli/layout/layout.py,8,comment,rsc/layout.csv,Y,"rsc/layout.csv is the layout's one home: a row per directory (or file), its tier, what it holds and"
-src/main/cli/layout/layout.py,134,comment,rsc/layout.csv,Y,Whether a repo-relative path stands where rsc/layout.csv says: a row names it or a ** row lies
+src/main/cli/layout/layout.py,8,comment,rsc/layout.csv,Y,"rsc/layout.csv is the layout's one home: a row per directory (or file), its tier - who holds it: git,"
+src/main/cli/layout/layout.py,137,comment,rsc/layout.csv,Y,Whether a repo-relative path stands where rsc/layout.csv says: a row names it or a ** row lies
 src/main/cli/library/library.json,62,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
 src/main/cli/library/library.json,85,path_str,rsc/sandbox/sandbox.json,Y,"""rsc/sandbox/sandbox.json"","
 src/main/cli/library/library.json,86,path_str,rsc/naming/sandbox_upload_names.csv,Y,"""rsc/naming/sandbox_upload_names.csv"","
@@ -1772,7 +1772,8 @@ src/test/dev/check/tree.py,339,comment,src/main/spell.py,Y,src/main/spell.py - t
 src/test/dev/check/tree.py,435,comment,src/main/tier.py,Y,"src/main/tier.py and its shell twin are the one home, and no other script builds a"
 src/test/dev/check/tree.py,524,comment,rsc/layout.csv,Y,corpus-yoga cache offers to remove whatever stands where no row of rsc/layout.csv types it
 src/test/dev/check/tree.py,573,comment,rsc/layout.csv,Y,"A row of rsc/layout.csv declares the path it names, and what lies beneath it only where it"
-src/test/dev/check/tree.py,603,comment,rsc/layout.csv,Y,A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
+src/test/dev/check/tree.py,604,comment,rsc/layout.csv,Y,"Each row of rsc/layout.csv says who holds its path - git, every room or this room - and names"
+src/test/dev/check/tree.py,646,comment,rsc/layout.csv,Y,A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
 src/test/dev/check/tree.py,184,path_str,src/run_python_script.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
 src/test/dev/check/tree.py,184,path_str,src/import_roots.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
 src/test/dev/check/tree.py,184,path_str,src/main/tier.py,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
@@ -1787,8 +1788,10 @@ src/test/dev/check/tree.py,522,path_str,src/main/cli/cache,Y,"on=['rsc/layout.cs
 src/test/dev/check/tree.py,522,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
 src/test/dev/check/tree.py,571,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
 src/test/dev/check/tree.py,571,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,601,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
-src/test/dev/check/tree.py,601,path_str,src/test/dev/xref.py,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
+src/test/dev/check/tree.py,602,path_str,rsc/layout.csv,Y,"@check(tier='code', says=('layout.each_tier_says_who_holds_it', 'layout.status_says_what_is_on_this_disk'), on=['rsc/lay"
+src/test/dev/check/tree.py,602,path_str,src/main/cli/layout,Y,"@check(tier='code', says=('layout.each_tier_says_who_holds_it', 'layout.status_says_what_is_on_this_disk'), on=['rsc/lay"
+src/test/dev/check/tree.py,644,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
+src/test/dev/check/tree.py,644,path_str,src/test/dev/xref.py,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
 src/test/dev/check/tree.py,351,path_str,src/main/spell.py,Y,"'src/main/spell.py does not exist: every site types its command', law='G17', check='command.every_spelling_is_declared')"
 src/test/dev/check/tree.py,386,path_str,rsc/CALCULUS.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
 src/test/dev/check/tree.py,386,path_str,rsc/schema/WORKFLOW.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
@@ -2043,7 +2046,7 @@ src/test/dev/xref.py,10,comment,rsc/test/xref.csv,Y,"awk -F, '$5==""N""' rsc/tes
 src/test/dev/xref.py,40,path_str,rsc/test/run.log,Y,"SKIP_FILES = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
 src/test/dev/xref.py,40,path_str,rsc/test/xref.csv,Y,"SKIP_FILES = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
 src/test/dev/xref.py,641,comment,rsc/test/xref.csv,Y,owns the write to rsc/test/xref.csv there (issues/249's check/render/gate
-src/test/dev/xref.py,28,comment,rsc/layout.csv,Y,"# The machine-local roots to skip, as rsc/layout.csv declares them - the layout's one home,"
+src/test/dev/xref.py,28,comment,rsc/layout.csv,Y,"# The roots git does not hold, to skip, as rsc/layout.csv declares them - the layout's one home,"
 src/test/dev/xref.py,50,comment,src/requirements.txt,Y,"# The third-party half comes from the DECLARATION, src/requirements.txt. Its hand-written"
 src/test/dev/xref.py,363,comment,src/main/cli/pipeline/pipeline.sh,Y,# trailing /.. hops (src/main/cli/pipeline/pipeline.sh anchors REPO_ROOT at its parent)
 src/test/dev/xref.py,458,comment,rsc/schema/WORKFLOW.md,Y,"# A changelog is a record, its entries frozen by intent (rsc/schema/WORKFLOW.md) and its dated"

@@ -5,18 +5,20 @@ layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.c
     corpus-yoga layout                  # status: each declared directory - what it holds, how long it lasts,
                                         # which commands write and read it - and what stands undeclared
 
-rsc/layout.csv is the layout's one home: a row per directory (or file), its tier, what it holds and
+rsc/layout.csv is the layout's one home: a row per directory (or file), its tier - who holds it: git,
+every room, through the medium the row names, or this room alone (issues/1239) - what it holds and
 how long it lasts. A row declares the path it names; one ending in ** declares the directory and
 anything beneath it, at any depth, and is where the layout does not look (issues/1346). A segment written <command> stands for a command's name, <verb> for one of its
 verbs, and any other <name> for any one segment. Which commands write and read a directory is
 never declared there: it is read from the r, w and consumes rows of src/main/cli/*/*.json, each
-path given to the most specific row it stands under. The machine-local roots - the machine-local
-rows whose parent is no machine-local row - are what .gitignore anchors, and the status names
+path given to the most specific row it stands under. The roots git does not hold - the rows git
+does not hold whose parent is no such row - are what .gitignore anchors, and the status names
 whatever stands at the checkout's root, or within a directory a row names without **, that no
 row declares and git neither tracks nor ignores by an unanchored pattern.
 """
 import csv
 import fnmatch
+import os
 import json
 import subprocess
 import sys
@@ -35,7 +37,8 @@ EFFECTS = ('w', 'consumes', 'r')   # a verb's effect on a path, strongest first
 @dataclass(frozen=True)
 class Row:
     path: str      # as declared: a directory ends in /, or in /** where the row declares all beneath it; a file in neither
-    tier: str
+    tier: str      # who holds it: git, every room, or this room
+    medium: str    # what carries it between the rooms, where every room holds it
     holds: str
     lasts: str
 
@@ -56,7 +59,7 @@ class Row:
 
 def rows() -> list[Row]:
     with DECLARATION.open(newline='') as f:
-        return [Row(r['path'], r['tier'], r['holds'], r['lasts']) for r in csv.DictReader(f)]
+        return [Row(r['path'], r['tier'], r['medium'], r['holds'], r['lasts']) for r in csv.DictReader(f)]
 
 
 def commands() -> dict[str, set[str]]:
@@ -109,10 +112,10 @@ def effects() -> list[tuple[str, str, str]]:
 
 
 def roots(declared: list[Row] | None = None) -> list[str]:
-    """The machine-local roots: each machine-local row whose parent is no machine-local row - what
-    .gitignore anchors, written as it anchors them."""
+    """The roots git does not hold: each row git does not hold whose parent is no such row - what
+    .gitignore anchors, written as it anchors them. Git ignores its own directory unasked."""
     declared = rows() if declared is None else declared
-    local = {r.name for r in declared if r.tier == 'machine-local'}
+    local = {r.name for r in declared if r.tier != 'git' and r.name != '.git'}
     return sorted(p for p in local if not any(p.startswith(q + '/') for q in local))
 
 
@@ -163,6 +166,7 @@ class Directory:
     holds: str
     lasts: str
     found: str | None = None
+    on_this_disk: str | None = None
     writes: list[str] | None = None
     reads: list[str] | None = None
 
@@ -178,17 +182,55 @@ class Status:
 
 
 def _found(row: Row) -> str | None:
-    """What a machine-local row is in this checkout - a directory, a file, a link and where to, or absent."""
-    if row.tier != 'machine-local' or any(s.startswith('<') for s in row.segments):
+    """What a row git does not hold is in this checkout - a directory, a file, a link and where to, or absent."""
+    if row.tier == 'git' or any(s.startswith('<') for s in row.segments):
         return None
     path = REPO / row.name
     if path.is_symlink():
-        return facts.phrase('a link to {target}', target=path.readlink())
+        return facts.phrase('a link to {target}', target=str(path.readlink()).replace(str(Path.home()), '~', 1))
     if path.is_dir():
         return facts.phrase('a directory')
     if path.exists():
         return facts.phrase('a file')
     return facts.phrase('absent')
+
+
+DATALESS = 0x40000000   # macOS's SF_DATALESS: the name stands on the disk, its bytes with the medium alone
+
+
+def held_away(entry: os.DirEntry) -> bool:
+    """Whether the medium alone holds an entry's bytes. Asking downloads nothing."""
+    return bool(getattr(entry.stat(follow_symlinks=False), 'st_flags', 0) & DATALESS)
+
+
+def _on_this_disk(row: Row) -> str | None:
+    """For a directory every room holds, how much of it is on this machine's disk, and not with its
+    medium alone. A directory the medium alone holds is counted as one and never listed, since
+    listing it would download it."""
+    path = REPO / row.name
+    if not row.medium or not row.whole or not path.is_dir():
+        return None
+    if not hasattr(os.stat(path), 'st_flags'):
+        return facts.phrase('not read - this system does not say what {medium} holds alone', medium=row.medium)
+    here = away = 0
+    waiting = [path]
+    while waiting:
+        with os.scandir(waiting.pop()) as entries:
+            for entry in entries:
+                if held_away(entry):
+                    away += 1
+                elif entry.is_dir(follow_symlinks=False):
+                    waiting.append(Path(entry.path))
+                else:
+                    here += 1
+    if away:
+        return facts.phrase('{here} file(s), and {away} file(s) or folder(s) {medium} holds and this disk does not', here=here, away=away, medium=row.medium)
+    return facts.phrase('all {here} file(s)', here=here)
+
+
+def _held_by(row: Row) -> str:
+    """Who holds the row's path, as the status says it."""
+    return facts.phrase('{tier}, through {medium}', tier=row.tier, medium=row.medium) if row.medium else row.tier
 
 
 def status_facts() -> Status:
@@ -199,7 +241,7 @@ def status_facts() -> Status:
         row = row_of(path, declared, named)
         if row is not None:
             (reads if effect == 'r' else writes).setdefault(row.path, set()).add(f'corpus-yoga {act}')
-    directories = {r.path.removesuffix('/'): Directory(r.tier, r.holds, r.lasts, _found(r), sorted(writes.get(r.path, ())) or None,
+    directories = {r.path.removesuffix('/'): Directory(_held_by(r), r.holds, r.lasts, _found(r), _on_this_disk(r), sorted(writes.get(r.path, ())) or None,
                                      sorted(reads.get(r.path, ())) or None) for r in declared}
     stray = undeclared(declared, named)
     said = facts.phrase('{n} declared, {stray} undeclared', n=len(declared), stray=len(stray)) if stray else facts.phrase('{n} declared', n=len(declared))

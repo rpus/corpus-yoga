@@ -578,8 +578,10 @@ def check_layout_row_names_its_path(run) -> None:
     import importlib
     layout = importlib.import_module('layout.layout')
 
+    medium = {'medium': ''} if 'medium' in layout.Row.__dataclass_fields__ else {}
+
     def standing(*paths: str) -> dict[str, bool]:
-        declared = [layout.Row(path, 'machine-local', '', '') for path in paths]
+        declared = [layout.Row(**{'path': path, 'tier': 'this room', 'holds': '', 'lasts': '', **medium}) for path in paths]
         return {asked: layout.stands_declared(asked, declared, {'pipeline': {'run'}}) for asked in
                 ('plant', 'plant/output', 'plant/output/claude', 'plant/output/claude/chat/rerun', 'plant/output/markdown', 'plant/one', 'plant/one/two')}
     cases = [(('plant/', 'plant/output/'), {'plant', 'plant/output'}),
@@ -597,12 +599,53 @@ def check_layout_row_names_its_path(run) -> None:
         f'{", ".join(unsaid)} end(s) in / and no row names what it holds' if unsaid else None, check='layout.what_is_not_looked_into_ends_in_stars')
 
 
+@check(tier='code', says=('layout.each_tier_says_who_holds_it', 'layout.status_says_what_is_on_this_disk'), on=['rsc/layout.csv', 'src/main/cli/layout'])
+def check_layout_says_who_holds_each_root(run) -> None:
+    """Each row of rsc/layout.csv says who holds its path - git, every room or this room - and names
+    the medium where every room does and nowhere else (issues/1239); and over a planted shared
+    directory of three files and a folder, one file and the folder with the medium alone, the status
+    says how much is on this disk and lists nothing of the folder."""
+    import csv
+    import importlib
+    import tempfile
+    from unittest import mock
+    layout = importlib.import_module('layout.layout')
+    with (REPO_ROOT / 'rsc' / 'layout.csv').open(newline='') as table:
+        rows = list(csv.DictReader(table))
+    wrong = [f'{row["path"]} is held by {row["tier"]!r} through {row.get("medium")!r}' for row in rows
+             if row['tier'] not in ('git', 'every room', 'this room') or bool(row.get('medium')) != (row['tier'] == 'every room')]
+    shared = {row['path'].split('/')[0] for row in rows if row['tier'] == 'every room'}
+    ok = not wrong and shared == {'data'}
+    run('layout: each row says who holds its path, and by what medium where every room does', ok,
+        None if ok else '; '.join(wrong[:3]) or f'every room holds {sorted(shared)}, where it is data', check='layout.each_tier_says_who_holds_it')
+    said = listed = None
+    if hasattr(layout, 'held_away'):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            for name in ('one.json', 'two.json', 'away.json', 'folder-away/within'):
+                (root / 'data' / 'input' / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / 'data' / 'input' / name).write_text('{}')
+            asked: list[str] = []
+
+            def held_away(entry) -> bool:
+                asked.append(entry.name)
+                return 'away' in entry.name
+            with mock.patch.multiple(layout, REPO=root, held_away=held_away):
+                said = layout._on_this_disk(layout.Row('data/input/**', 'every room', 'a medium', '', ''))
+            listed = 'within' in asked
+    want = '2 file(s), and 2 file(s) or folder(s) a medium holds and this disk does not'
+    ok = (said == want or str(said).startswith('not read - ')) and not listed
+    run('layout: the status says how much of what every room holds is on this disk, listing nothing its medium holds alone', ok,
+        None if ok else f'it says {said!r}, where it is {want!r}' + (', having listed a folder the medium alone holds' if listed else ''),
+        check='layout.status_says_what_is_on_this_disk')
+
+
 @check(tier='code', says=('layout.effects_stand_under_a_row', 'layout.gitignore_anchors_the_roots', 'layout.status_names_the_undeclared'),
        on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])
 def check_layout(run) -> None:
     """A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
     declaration writes, consumes or reads is named by a row of it, as the undeclared are found; .gitignore anchors exactly the
-    machine-local roots it declares, in their order, one line each and nothing more; and in a scratch
+    roots it declares that git does not hold, in their order, one line each and nothing more; and in a scratch
     checkout holding a declared directory, an undeclared one at the root, a cache/ directory no
     command names and one no verb does, corpus-yoga layout names the three undeclared and not the declared."""
     import importlib
@@ -615,7 +658,7 @@ def check_layout(run) -> None:
         not stray, '; '.join(stray) or None, check='layout.effects_stand_under_a_row')
     anchored = [line.strip() for line in (REPO_ROOT / '.gitignore').read_text().splitlines() if line.strip().startswith('/')]
     want = [f'/{root}' for root in layout.roots(declared)]
-    run('layout: .gitignore anchors exactly the machine-local roots rsc/layout.csv declares, in their order',
+    run('layout: .gitignore anchors exactly the roots rsc/layout.csv declares that git does not hold, in their order',
         anchored == want, None if anchored == want else f'.gitignore anchors {anchored}, where {want}', check='layout.gitignore_anchors_the_roots')
     with tempfile.TemporaryDirectory() as scratch:
         room = Path(scratch).resolve()

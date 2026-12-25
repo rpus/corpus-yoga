@@ -25,7 +25,7 @@ REPO = Path(os.environ['CORPUS_YOGA_ROOT'])   # the repository root, which corpu
 
 REPO_ROOT = REPO
 
-# The machine-local roots to skip, as rsc/layout.csv declares them - the layout's one home,
+# The roots git does not hold, to skip, as rsc/layout.csv declares them - the layout's one home,
 # read through its noun rather than restated (issues/1169). The declaration is committed, so
 # this stays machine-invariant (L2) - unlike iterdir(); see the REF_EXTS note below.
 # __pycache__ stays explicit: a universal Python artifact, always skipped, not a root.
