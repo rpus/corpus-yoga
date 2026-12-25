@@ -250,6 +250,13 @@ def beneath(root: Path, asked: str) -> Path | None:
     return path if path.is_relative_to(root) and path.is_file() else None
 
 
+def names_this_machine(host: str | None, port: int) -> bool:
+    """Whether a request's Host is this server's own name. A page of another site can have its domain
+    point at 127.0.0.1, and the browser then lets it read what the server answers; its requests
+    still carry that domain."""
+    return (host or '').lower() in {f'{name}:{port}' for name in ('localhost', '127.0.0.1')}
+
+
 def make_server(markdown_dir: Path, port: int) -> HTTPServer:
     """The server, listening to this machine alone: what it serves is the room's own conversations."""
     return HTTPServer(('127.0.0.1', port), make_handler(markdown_dir))
@@ -261,6 +268,10 @@ def make_handler(markdown_dir: Path) -> type:
             print(format % args)
 
         def do_GET(self):
+            port = self.connection.getsockname()[1]
+            if not names_this_machine(self.headers.get('Host'), port):
+                self._send(403, 'text/plain', f'this server answers http://localhost:{port} alone'.encode())
+                return
             parsed = urlparse(self.path)
             path   = parsed.path.lstrip('/')
 

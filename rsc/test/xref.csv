@@ -1738,8 +1738,8 @@ src/test/dev/check/site.py,98,path_str,src/main/report.sh,Y,"@check(tier='code',
 src/test/dev/check/site.py,185,path_str,src/main/cli/server,Y,"@check(tier='code', on=['src/main/cli/server', 'src/main/facts.py', 'src/main/report.sh'], says=("
 src/test/dev/check/site.py,185,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli/server', 'src/main/facts.py', 'src/main/report.sh'], says=("
 src/test/dev/check/site.py,185,path_str,src/main/report.sh,Y,"@check(tier='code', on=['src/main/cli/server', 'src/main/facts.py', 'src/main/report.sh'], says=("
-src/test/dev/check/site.py,246,path_str,src/main/cli/server/status.py,Y,"@check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=("
-src/test/dev/check/site.py,246,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=("
+src/test/dev/check/site.py,259,path_str,src/main/cli/server/status.py,Y,"@check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=("
+src/test/dev/check/site.py,259,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=("
 src/test/dev/check/site.py,34,path_str,src/main/page_declaration.py,Y,"'src/main/page_declaration.py is absent: nothing declares what the page was rendered from', check='site.lag_is_read_from"
 src/test/dev/check/site.py,122,path_str,src/main/cli/site/sync.json,Y,environment = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/site/sync.json')})
 src/test/dev/check/surface.py,128,comment,rsc/CALCULUS.md,Y,calculus term a row cites is defined in rsc/CALCULUS.md (the vocabulary is

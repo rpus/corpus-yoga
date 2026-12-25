@@ -183,12 +183,13 @@ def check_site_reads_rpus_co(run) -> None:
 
 
 @check(tier='code', on=['src/main/cli/server', 'src/main/facts.py', 'src/main/report.sh'], says=(
-    'server.serves_this_machine_alone', 'server.serves_nothing_outside_the_checkout', 'server.start_is_done_once_it_serves'))
+    'server.answers_its_own_name_alone', 'server.serves_this_machine_alone', 'server.serves_nothing_outside_the_checkout', 'server.start_is_done_once_it_serves'))
 def check_server_reach(run) -> None:
-    """What the server serves is the room's own conversations: it listens to this
-    machine alone, an address that climbs out of the checkout finds nothing, and a start says it is
-    done only where the server serves. Asked of a server the check runs itself, on a port the
-    machine picks; the start is given a tree the server refuses, so that no daemon is left."""
+    """What the server serves is the room's own conversations: it listens to this machine alone,
+    refuses a request made to any name but its own, finds nothing at an address that climbs out of
+    the checkout, and a start says it is done only where the server serves. Asked of a server the
+    check runs itself, on a port the machine picks; the start is given a tree the server refuses, so
+    that no daemon is left."""
     import http.client
     import importlib.util
     import subprocess
@@ -218,9 +219,21 @@ def check_server_reach(run) -> None:
                 response = connection.getresponse()
                 answered[asked] = (response.status, b'outside the checkout' in response.read())
                 connection.close()
+            by_name = {}
+            for host in ('localhost:PORT', '127.0.0.1:PORT', 'LocalHost:PORT', 'attacker.example:PORT', 'localhost.attacker.example:PORT', 'localhost:1', 'localhost', ''):
+                connection = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=30)
+                connection.putrequest('GET', '/file/README.md', skip_host=True)
+                connection.putheader('Host', host.replace('PORT', str(server.server_port)))
+                connection.endheaders()
+                by_name[host] = connection.getresponse().status
+                connection.close()
         finally:
             server.shutdown()
             server.server_close()
+        want = {host: 200 if host in ('localhost:PORT', '127.0.0.1:PORT', 'LocalHost:PORT') else 403 for host in by_name}
+        wrong = {host: status for host, status in by_name.items() if status != want[host]}
+        run('server: it answers a request made to its own name and port, and refuses one made to any other', not wrong,
+            None if not wrong else f'it answered {wrong}', check='server.answers_its_own_name_alone')
         run('server: it listens to this machine alone', listens == '127.0.0.1', None if listens == '127.0.0.1' else f'it listens on {listens}',
             check='server.serves_this_machine_alone')
         climbed = [asked.split('/')[1] for asked, (status, held) in answered.items() if 'outside' in asked and (held or status != 404)]
