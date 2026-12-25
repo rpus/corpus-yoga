@@ -43,8 +43,9 @@ start() {
   mkdir -p "$(dirname "$LOG_FILE")"
   export PYTHONUNBUFFERED=1
   if [[ "$daemon" -eq 1 ]]; then
-    # the daemon's own words go to its log, never to the act's effect, which is said here
-    nohup env -u CORPUS_YOGA_EFFECT "${PY[@]}" "${pyargs[@]}" > "$LOG_FILE" 2>&1 &
+    # the daemon's own words go to its log, at no depth but the log's own, and never to the act's
+    # effect, which is said here
+    nohup env -u CORPUS_YOGA_EFFECT -u CORPUS_YOGA_NARRATION_DEPTH "${PY[@]}" "${pyargs[@]}" > "$LOG_FILE" 2>&1 &
     local daemon_pid=$! said
     # it serves once it has said where: until then it may be fetching a render lib, or have ended
     until grep '^Browse: ' "$LOG_FILE"; do

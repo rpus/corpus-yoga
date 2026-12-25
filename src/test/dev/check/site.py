@@ -193,6 +193,7 @@ def check_server_reach(run) -> None:
     import http.client
     import importlib.util
     import subprocess
+    import facts
     import tempfile
     import threading
     from http.server import HTTPServer
@@ -249,11 +250,13 @@ def check_server_reach(run) -> None:
         text = (SRC / 'main' / 'cli' / 'server' / 'server.sh').read_text()
         assert text.count(own) == 1, 'server.sh names its daemon once'
         verb.write_text(text.replace(own, f'"{daemon}"'))
-        started = subprocess.run(['bash', str(verb), 'start', '--daemon', '--markdown', scratch], capture_output=True, text=True, cwd=REPO_ROOT, timeout=120)
-    said = started.stdout.strip().splitlines()[-1:]
-    held = started.returncode != 0 and said[:1] != [] and said[0].startswith('server start: NOT DONE - ') and 'outside the checkout' in said[0]
+        # as the reader types it, and as a step of another verb, whose lines stand deeper
+        started = [subprocess.run(['bash', str(verb), 'start', '--daemon', '--markdown', scratch], capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
+                                  env={**os.environ, facts.DEPTH: depth}) for depth in ('0', '2')]
+        said = [(done.stdout.strip().splitlines() or [''])[-1].replace(scratch, '<the tree>').split('; ')[0] for done in started]
+    held = all(done.returncode != 0 for done in started) and all(line.startswith('server start: NOT DONE - <the tree> is outside the checkout') for line in said)
     run('server: a start whose server refuses the tree says that it is not done, and why', held,
-        None if held else f'it exited {started.returncode}, saying {said}', check='server.start_is_done_once_it_serves')
+        None if held else f'typed, and as a step of another verb, it exited {[done.returncode for done in started]}, saying {said}', check='server.start_is_done_once_it_serves')
 
 
 @check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=(
