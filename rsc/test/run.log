@@ -1,4 +1,4 @@
-run.py: code+schema 2538/2538
+run.py: code+schema 2539/2539
 
 
 check_reply_without_text: |
@@ -704,6 +704,7 @@ check_mcp_reproducible: |
 check_mcp_reproduction_inputs: |
   ✓ mcp.reproduction_fetches_once
   ✓ mcp.reproduction_says_it_did_not_run
+  ✓ mcp.status_says_what_reproduces
 
 check_upstream_chain: |
   ✓ mcp.derivation_declared
@@ -1542,7 +1543,7 @@ stages:
     tier: schema
     line: "701"
   check_mcp_reproduction_inputs:
-    passes: 2
+    passes: 3
     failures: 0
     tier: schema
     line: "704"
@@ -1550,25 +1551,25 @@ stages:
     passes: 3
     failures: 0
     tier: schema
-    line: "708"
+    line: "709"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "713"
+    line: "714"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "716"
+    line: "717"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "730"
+    line: "731"
 
-checks[code+schema]: 395 types, 2538/2538 invocations passing
+checks[code+schema]: 396 types, 2539/2539 invocations passing
 checks[code]: 334 types, 1394/1394 invocations passing
-checks[schema]: 61 types, 1144/1144 invocations passing
+checks[schema]: 62 types, 1145/1145 invocations passing
 
-dev gate: PASS - code+schema 2538/2538 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2539/2539 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate

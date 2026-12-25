@@ -40,8 +40,9 @@ optional member is a property absent from `required`, and the JSDoc comment beco
 generator over the committed `schema.ts`, in a container, at the pinned commit, and
 diffs the result against the committed `schema.json`; its header states each
 step, its effects and how to read the output. It commits nothing of
-upstream beyond the two schema files: everything else the check needs is fetched at
-the pin each run.
+upstream beyond the two schema files: everything else the check needs is fetched once
+at the pin and kept under `cache/mcp/reproduce/`, and `corpus-yoga mcp` says which
+node, image and packages those are.
 
 Demonstrated on home-room, 2026-09-07: the script printed no diff and
 "reproduced", exit 0 - the regenerated file was byte-identical to the committed

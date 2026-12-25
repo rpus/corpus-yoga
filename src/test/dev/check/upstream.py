@@ -1,11 +1,13 @@
 """upstream.py - the dev gate's checks of what arrives from outside: grammars, references and the mcp schema."""
 import csv
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from gate import (
     planted_environment,
@@ -175,6 +177,14 @@ def check_mcp_factoring(run) -> None:
         run(f'mcp: {rel} parses through the house TypeScript grammar', detail is None, detail, check='mcp.lineages_parse')
 
 
+def loaded(name: str, path: Path) -> Any:
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 @check(tier='schema', says=('mcp.reproducible',), on=['rsc/reference/mcp', 'src/main/mcp'])
 def check_mcp_reproducible(run) -> None:
     """The mcp snapshot's schema.json is what upstream's own generator makes of the
@@ -206,12 +216,13 @@ def check_mcp_reproducible(run) -> None:
         check='mcp.reproducible')
 
 
-@check(tier='schema', says=('mcp.reproduction_fetches_once', 'mcp.reproduction_says_it_did_not_run'), on=['rsc/reference/mcp', 'src/main/mcp', 'src/main/send.sh', 'src/main/enact.sh'])
+@check(tier='schema', says=('mcp.reproduction_fetches_once', 'mcp.reproduction_says_it_did_not_run', 'mcp.status_says_what_reproduces'), on=['rsc/reference/mcp', 'src/main/mcp', 'src/main/send.sh', 'src/main/enact.sh'])
 def check_mcp_reproduction_inputs(run) -> None:
     """The reproduction fetches each pinned input once, into cache/mcp/reproduce, and sends nothing
     once it holds them; where it lacks one and cannot fetch it, it says it did not run and exits 75, as
     a refused send does, and the next run fetches (issues/1298). Held with a planted git and docker
-    that record what they are asked, over a cache of the check's own: nothing is sent."""
+    that record what they are asked, over a cache of the check's own: nothing is sent. The noun's
+    status says which node, image and packages the cache holds, and where it holds none says so."""
     import tempfile
     script = REPO_ROOT / 'src' / 'main' / 'mcp' / 'reproduce.sh'
     planted = {'git': """#!/bin/bash
@@ -253,6 +264,8 @@ esac
             return done.returncode, asked.read_text().splitlines(), done.stdout + done.stderr
         first, warm = reproduced('held'), reproduced('held')
         cut, after = reproduced('cut', offline='1'), reproduced('cut')
+        read = getattr(loaded('mcp_noun', REPO_ROOT / 'src/main/mcp/mcp.py'), 'reproduction', None)
+        told, untold = (read(root / 'held/cache/mcp/reproduce'), read(root / 'none')) if read else (None, None)
     fetches = ['git fetch', 'docker pull', 'npm ci']
     once = first[:2] == (0, fetches) and warm[:2] == (0, [])
     run('mcp: the reproduction fetches each pinned input once, and sends nothing once it holds them', once,
@@ -261,6 +274,11 @@ esac
     run('mcp: a reproduction that cannot fetch an input says it did not run, and the next fetches it', said,
         None if said else f'with no network it exited {cut[0]} saying {cut[2].strip().splitlines()[-1:]}, and the run after exited {after[0]} asking {after[1]}',
         check='mcp.reproduction_says_it_did_not_run')
+    says = (told is not None and untold is not None and told.node.startswith('24.2.0, ') and told.image == 'node:24.2.0, by its digest node@sha256:abc' and 'not fetched' not in told.packages
+            and all('not fetched yet' in said for said in (untold.node, untold.image, untold.packages)))
+    run("mcp: its status says which node, image and packages the reproduction uses, or that none is fetched yet", says,
+        None if says else 'src/main/mcp/mcp.py has no reproduction(held)' if not read else f'held reads {told}; unfetched reads {untold}',
+        check='mcp.status_says_what_reproduces')
 
 
 @check(tier='schema', on=['rsc/reference', 'rsc/schema/mcp', 'src/main/mcp', 'src/main/reference', 'src/main/cli/reference', 'src/main/derivation.schema.json'], says=(
@@ -278,15 +296,8 @@ def check_upstream_chain(run) -> None:
     hash (issues/1299),
     and the mcp status judges upstream's schema.json as fetched against the committed version
     (issues/1054). The fixtures are synthetic: a project and a fetch record under a temporary root."""
-    import importlib.util
     import tempfile
     import jsonschema
-    def loaded(name: str, path: Path):
-        spec = importlib.util.spec_from_file_location(name, path)
-        assert spec is not None and spec.loader is not None
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module
     declared_at, schema_at = REPO_ROOT / 'src/main/mcp/derivation.json', REPO_ROOT / 'src/main/derivation.schema.json'
     why = None
     if not declared_at.is_file() or not schema_at.is_file():
