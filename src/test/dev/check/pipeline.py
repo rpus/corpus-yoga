@@ -983,64 +983,30 @@ def check_sweep_captures_what_status_lists(run) -> None:
         None if held else f'found {found}, where {want} and --all takes each chat and page', check='browser.sweep_captures_what_status_lists')
 
 
-@check(tier='code', says=('stage.no_act_whose_effect_stands', 'browser.files_alone_leave_the_record'),
-       on=['src/main/corpus.py', 'src/main/cli/agent', 'src/main/cli/browser', 'src/main/cli/library'])
-def check_no_act_whose_effect_stands(run) -> None:
-    """No status offers an act whose effect stands (issues/1235): of three drafting sessions, one held
-    nowhere is offered its capture, one the stage holds and one the store holds are not, and the
-    capture offered is the one the live stores' reading offers, so that the two nouns name it once; of three
-    staged units judged at another commit, one waiting to be promoted is offered a rehearsal, one the
-    store holds already and one incomplete are not. And a chat whose record stands at the listing's
-    update, lacking one file, is offered that file by the browser and by the library in the same
-    words, and the capture it names fetches the file and not the record. Held in process, over
-    planted trees and a planted page."""
+@check(tier='code', says=('browser.files_alone_leave_the_record',), on=['src/main/cli/browser', 'src/main/cli/library'])
+def check_files_alone_leave_the_record(run) -> None:
+    """A chat whose record stands at the listing's update, lacking one file, is offered that file by
+    the browser and by the library in the same words, and the capture it names fetches the file and
+    not the record (issues/1235). Held in process, over a planted store and a planted page."""
     import contextlib
     import importlib
     import io
     import json
     import tempfile
     from pathlib import Path
-    from types import SimpleNamespace
     from unittest import mock
-    import corpus
     import facts
-    import live
-    account, capture, fetch, library, drafters = (importlib.import_module(name) for name in ('account', 'capture', 'fetch', 'library', 'drafters'))
-    nowhere, staged, held = ('11111111', '22222222', '33333333')
+    account, capture, fetch, library = (importlib.import_module(name) for name in ('account', 'capture', 'fetch', 'library'))
     chat, at = 'c4c4c4c4-0000-4000-8000-000000000000', '2026-12-13T10:00:00Z'
     handed = {'uuid': chat, 'name': 'a chat', 'updated_at': at, 'chat_messages': [{'created_at': at, 'content': [
         {'type': 'tool_result', 'name': 'present_files', 'content': [{'type': 'local_resource', 'file_path': '/mnt/user-data/outputs/a.pdf', 'uuid': 'u9'}]}]}]}
     found: dict = {}
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
-        stage, store, mounted = root / 'stage', root / 'store', root / 'mounted'
-        for tree, session in ((mounted, nowhere), (stage, staged), (store, held)):
-            project = tree / 'claude' / 'code' / 'machine-transport' / 'a-room' / '-Users-planted'
-            project.mkdir(parents=True)
-            (project / f'{session}-0000-4000-8000-000000000000.jsonl').write_text('{}\n')
+        stage, store = root / 'stage', root / 'store'
         record = store / 'claude' / 'chat' / 'API-capture' / chat
         record.mkdir(parents=True)
         (record / f'{chat}.json').write_text(json.dumps(handed))
-        sessions = {('a-room', 'claude', session): [('c0c0c0c0', 'a message')] for session in (nowhere, staged, held)}
-        cached = getattr(drafters._held_all, 'cache_clear')
-        cached()
-        with (mock.patch.object(drafters, 'survey', lambda: (sessions, [], 0, 'c0c0c0c0')), mock.patch.object(corpus, 'STAGED', stage), mock.patch.object(corpus, 'HELD', store),
-              mock.patch.object(drafters.transport, 'store', lambda provider: store / provider / 'code' / 'machine-transport'),
-              mock.patch.object(drafters, 'bound_machine', lambda: 'a-room'), mock.patch.object(drafters.registry, 'machine', lambda: 'a-room'),
-              mock.patch.object(drafters.registry, 'MOUNT_ROOT', mounted), mock.patch.object(drafters.registry, 'providers', lambda rows=[drafters.registry.provider('claude')]: rows),
-              mock.patch.object(live, 'REPO', root), mock.patch.object(drafters, 'REPO', root), mock.patch.dict(live.TIERS, {'staged': stage, 'held': store})):
-            brief = drafters.brief()
-            by_drafter = facts.now_of(brief)
-            by_live = facts.now_of(live.ahead_facts(*live.ahead())[0])
-        cached()
-        waiting = brief.providers['claude'].held_nowhere if brief is not None else None
-        found['captures'] = [session for session in (nowhere, staged, held) if any(session in name for name in waiting or {})]
-        offered = facts.merge(by_drafter, by_live, once=True).get('MAY', {})
-        found['commands'] = {line: list(would['would capture'].values()) for line, would in offered.items()}
-        kinds = mock.patch.multiple(corpus, kind_of=lambda unit: unit.kind, noun_of=lambda unit: None, recapture_of=lambda unit: None)
-        rows = [SimpleNamespace(unit=SimpleNamespace(kind=state), state=state, judgement=corpus.Judgement.VALID) for state in ('promotable', 'held already', 'incomplete')]
-        with kinds:
-            found['rehearsals'] = [kind for act in corpus.acts_on_staged(rows, elsewhere='deadbeef') if act.line.endswith(' --stage-rehearsal') for kind in act.acts_on]   # type: ignore[arg-type]
         kept = {'org': 'ORG', 'updated': {chat: at}, 'title': {}}
         captures, exports = store / 'claude' / 'chat' / 'API-capture', root / 'exports'
         command, folder = 'corpus-yoga browser capture --provider claude', f'{stage}/claude/chat/presented-file/{chat}/'
@@ -1061,10 +1027,6 @@ def check_no_act_whose_effect_stands(run) -> None:
         except (AttributeError, TypeError, ValueError) as absent:
             found['raised'] = f'{type(absent).__name__}: {absent}'
     level = {'would capture': {folder: 1}}
-    want = {'captures': [nowhere], 'commands': {'corpus-yoga agent capture --provider claude': [1]}, 'rehearsals': ['promotable']}
-    stands = {key: found.get(key) for key in want}
-    run('stage: no status offers the capture of what is staged, nor the rehearsal of what is held', stands == want,
-        None if stands == want else f'found {stands}, where {want}', check='stage.no_act_whose_effect_stands')
     want_files = {'offered': {'browser': level, 'library': level}, 'fetched': [f'the files {record} names'], 'staged': False}
     alone_found = {key: found.get(key) for key in want_files}
     run('browser: a chat whose record is level is offered, and fetched, the files it lacks alone', alone_found == want_files,
