@@ -6,6 +6,36 @@ and git-ignored: each datum directory under `tmp/cache/` carries a `matrix.md` b
 
 ---
 
+## v39
+
+Claude Code runs its turns on a newer model. Home-room's session 98cb92e4, staged by
+`corpus-yoga agent capture` on 2026-12-26 under Claude Code 2.1.357 and 2.1.358, is refused at
+v38 by the rehearsal of 2026-12-26T203608Z at its record 28, an `api-request` of
+2026-12-24T18:13:54.348Z whose `params.model` is `claude-opus-5-6` (issues/1428). v38 admits
+that id as an advisor's and not as a turn's, since no turn then held it.
+
+Surveyed whole on home-room, 2026-12-26, over that rehearsal's conversion of the session - each
+of its 13,153 records validated on its own - v38 refuses 3,555 records, each for that id alone:
+the `message.model` of all 2,538 `assistant` records, and the `params.model` of 1,017
+`api-request` records. With the id admitted as a turn's, none is refused. v39 adds one value to
+one enum and narrows nothing, so every datum v38 admits, v39 admits.
+
+### Replaces
+
+v38
+
+#### Restricted
+
+None.
+
+#### Relaxed
+
+- `TurnModelId`: the enum admits `claude-opus-5-6`.
+
+#### Refactored
+
+None.
+
 ## v38
 
 A session names a model as its advisor that no turn has run on. Reading-room's session c47d8eb9,
