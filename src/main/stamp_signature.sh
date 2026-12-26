@@ -53,7 +53,7 @@ case "$source_type" in merge|squash) exit 0 ;; esac
 
 # the repository root, as git hands what it starts: the committing tree, a worktree's own where the
 # commit is made in one (issues/1173, issues/1216); and handed on to what this runs
-refuse() { echo "prepare-commit-msg: NOT DONE - $1; the commit is refused (issues/1216)" >&2; exit 1; }
+refuse() { echo "prepare-commit-msg: NOT DONE - $1; the commit is refused" >&2; exit 1; }
 repo="$(git rev-parse --show-toplevel)" || refuse "no git work tree holds this commit"
 export CORPUS_YOGA_ROOT="$repo"
 

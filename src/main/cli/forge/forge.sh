@@ -25,7 +25,7 @@ source "$REPO_DIR/src/main/enact.sh"
 # shellcheck source=src/main/cli/parse_argv.sh
 source "$REPO_DIR/src/main/cli/parse_argv.sh"
 # shellcheck source=src/main/provider.sh
-source "$REPO_DIR/src/main/provider.sh"   # provider_unsigned - why this room may post nothing (issues/1361)
+source "$REPO_DIR/src/main/provider.sh"   # provider_unsigned - why this room may post and commit nothing (issues/1361)
 # shellcheck source=src/main/report.sh
 source "$REPO_DIR/src/main/report.sh"   # effect - what an act reports after its lines (issues/876)
 
@@ -639,14 +639,15 @@ dispose_worktree() {  # <path>
 }
 
 # pr_open <verb> <pr>: the refusals the merge and the rebase share (issues/1147) - sends
-# cleared, the PR read, OPEN, and a checkout that holds its head with a dirty tree. The dirty
+# cleared, the PR read, OPEN, a checkout that holds its head with a dirty tree, and a room that binds
+# no machine, where the hook refuses each commit a relocation replays (issues/1361). The dirty
 # tree refuses HERE (issues/975), before any read but the one that named the head: the dirt is
 # usually a red gate's own findings in rsc/test/run.log, evidence left where the gate wrote it,
 # and the refusal costs the reader one git read rather than the forge's reads and the fetch.
 # Sets PR_BASE, PR_HEAD and PR_HERE, the branch this checkout holds; a refusal says its effect
 # and returns 1.
 pr_open() {  # <verb> <pr>
-  local verb="$1" pr="$2" state dirty
+  local verb="$1" pr="$2" state dirty unsigned
   send_cleared pr     || { effect "$(act forge "$verb"): NOT DONE - $(phrase "sends refused (CORPUS_YOGA_NO_SEND)")"; return 1; }
   read -r state PR_BASE PR_HEAD < <(cd "$REPO_DIR" && send query pr "$pr"        --json state,baseRefName,headRefName --jq '[.state,.baseRefName,.headRefName]|@tsv')     || { effect "$(act forge "$verb"): NOT DONE - $(phrase "the PR read failed; does {pr} name a PR?" pr="$pr")"; return 1; }
   [[ "$state" == OPEN ]]     || { effect "$(act forge "$verb"): NOT DONE - $(phrase "pull/{pr} is {state}; only an open PR is merged or rebased" pr="$pr" state="$state")"; return 1; }
@@ -655,6 +656,8 @@ pr_open() {  # <verb> <pr>
     dirty="$(git -C "$REPO_DIR" status --porcelain | sed 's/^...//' | paste -sd ' ' -)"
     [[ -z "$dirty" ]]       || { effect "$(act forge "$verb"): NOT DONE - $(phrase "this checkout holds {head} with a dirty tree - {paths}" head="$PR_HEAD" paths="$dirty")"; return 1; }
   fi
+  unsigned="$(provider_unsigned "$REPO_DIR")"     || { effect "$(act forge "$verb"): NOT DONE - $(phrase "the machine binding could not be read")"; return 1; }
+  [[ -z "$unsigned" ]]     || { effect "$(act forge "$verb"): NOT DONE - $unsigned"; return 1; }
 }
 
 # relocate <verb>: the relocation the merge and the rebase share (issues/1147), over PR_BASE,
@@ -808,9 +811,6 @@ merge_chain() {
   opening refuses
   export CORPUS_YOGA_NARRATION_DEPTH=$(( record_depth + 1 ))
   pr_open merge "$pr" || return 1
-  local unsigned
-  unsigned="$(provider_unsigned "$REPO_DIR")"     || { effect "$(act forge merge): NOT DONE - $(phrase "the machine binding could not be read")"; return 1; }
-  [[ -z "$unsigned" ]]     || { effect "$(act forge merge): NOT DONE - $unsigned"; return 1; }
   base="$PR_BASE" head="$PR_HEAD"
   body="$(cd "$REPO_DIR" && send quote pr "$pr" --json body --jq .body)"     || { effect "$(act forge merge): NOT DONE - $(phrase "the body read failed")"; return 1; }
   # The aimed set is read in the aim's one grammar (src/main/cli/forge/aim.py, issues/884): one

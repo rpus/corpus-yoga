@@ -902,13 +902,13 @@ def check_provider_registry(run) -> None:
 
 
 @check(tier='code', says=('provider.an_unbound_room_signs_no_commit', 'forge.an_unbound_room_posts_nothing'),
-       on=['src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py', 'src/main/cli/forge', 'rsc/provider'])
+       on=['src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py', 'src/main/cli/forge', 'rsc/provider', 'rsc/test/prepare-commit-msg-hook.sh'])
 def check_unbound_room_signs_nothing(run) -> None:
     """A Signature names a machine the room binds (issues/1361). In a scratch repository with no
     machine-name.txt, a commit is refused by the prepare-commit-msg hook, naming the remedy, and no
-    commit is made; and each forge verb that posts - raise and merge - ends NOT DONE with the same
-    remedy before anything is posted, a stub gh recording each call that reaches it: raise none, merge
-    the read of its PR alone."""
+    commit is made; and each forge verb that posts or commits - raise, merge and rebase - ends NOT DONE
+    with the same remedy before it does either, a stub gh recording each call that reaches it: raise
+    none, merge and rebase the one read of their PR."""
     import shutil
     import sys
     import tempfile
@@ -938,21 +938,22 @@ def check_unbound_room_signs_nothing(run) -> None:
         stands = subprocess.run(['git', '-C', str(room), 'log', '-1', '--format=%B'], capture_output=True, text=True, env=environment).stdout.strip()
         body = room / 'body.md'
         body.write_text(f'## currently\n\n### as is\n\n- a thing stands, as issue #{7} says.\n\n## but, in future\n\n- a thing should hold.\n')
-        ended = {}
+        ended, reached = {}, {}
         for verb, script, words in (('raise', 'src/main/cli/forge/raise.py', ['issue', '--title', 'a thing should hold', '--body', str(body)]),
-                                    ('merge', 'src/main/cli/forge/forge.sh', ['merge', '7'])):
+                                    ('merge', 'src/main/cli/forge/forge.sh', ['merge', '7']), ('rebase', 'src/main/cli/forge/forge.sh', ['rebase', '7'])):
+            called.write_text('')
             command = [str(room / 'src/run_python_script.sh'), str(room / script), *words] if script.endswith('.py') else ['bash', str(room / script), *words]
             done = subprocess.run(command, capture_output=True, text=True, cwd=room, timeout=60,
                                   env={**environment, tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')})
             ended[verb] = (done.returncode, next((line.strip() for line in (done.stdout + done.stderr).splitlines() if 'NOT DONE' in line), ''))
-        reached = called.read_text().splitlines() if called.is_file() else []
+            reached[verb] = called.read_text().splitlines()
     refused = made.returncode != 0 and not stands and remedy in made.stderr
     run('provider: a commit in a room that binds no machine is refused, the hook naming how to bind one', refused,
         None if refused else f'the commit {"reads " + repr(stands) if stands else "was refused saying " + repr(made.stderr.strip()[-200:])}',
         check='provider.an_unbound_room_signs_no_commit')
-    silent = all(code == 1 and remedy in said for code, said in ended.values()) and set(reached) <= {'pr view'}
-    run('forge: a verb that posts refuses in a room that binds no machine, before anything is posted', silent,
-        None if silent else f'the verbs ended {ended!r}; {len(reached)} call(s) reached the forge: {reached[:3]}', check='forge.an_unbound_room_posts_nothing')
+    silent = all(code == 1 and remedy in said for code, said in ended.values()) and reached == {'raise': [], 'merge': ['pr view'], 'rebase': ['pr view']}
+    run('forge: a verb that posts or commits refuses in a room that binds no machine, before it does either', silent,
+        None if silent else f'the verbs ended {ended!r}; the calls that reached the forge: {reached!r}', check='forge.an_unbound_room_posts_nothing')
 
 
 @check(tier='code', says=('provider.commit_carries_its_session', 'provider.underivable_signature_refuses_the_commit',
