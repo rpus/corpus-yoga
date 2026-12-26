@@ -2042,6 +2042,56 @@ def check_capture_says_a_refusal(run) -> None:
         None if kept else f'the download-refusal folder holds {recorded!r} at a-v1.svg.txt', check='browser.capture_records_a_refusal')
 
 
+@check(tier='code', says=('status.act_offered_once_while_owed',), on=['src/main/corpus.py', 'src/main/live.py', 'src/main/cli/agent'])
+def check_act_offered_once_while_owed(run) -> None:
+    """Status offers each act once, and only while it is owed: of three drafting sessions, the one no
+    tier holds is offered its capture, and the one the stage holds and the one the store holds are
+    not; the agent's status and the live stores' reading, which both name it, offer one command
+    over one label; and of three staged units judged at another commit, the promotable one is
+    offered a rehearsal, the one the store holds already and the incomplete one are not. Held in
+    process, over planted trees."""
+    import importlib
+    import tempfile
+    from pathlib import Path
+    from types import SimpleNamespace
+    from unittest import mock
+    import corpus
+    import facts
+    import live
+    drafters = importlib.import_module('drafters')
+    nowhere, staged, held = ('11111111', '22222222', '33333333')
+    found: dict = {}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch)
+        stage, store, mounted = root / 'stage', root / 'store', root / 'mounted'
+        for tree, session in ((mounted, nowhere), (stage, staged), (store, held)):
+            project = tree / 'claude' / 'code' / 'machine-transport' / 'a-room' / '-Users-planted'
+            project.mkdir(parents=True)
+            (project / f'{session}-0000-4000-8000-000000000000.jsonl').write_text('{}\n')
+        sessions = {('a-room', 'claude', session): [('c0c0c0c0', 'a message')] for session in (nowhere, staged, held)}
+        cached = getattr(drafters._held_all, 'cache_clear')
+        cached()
+        with (mock.patch.object(drafters, 'survey', lambda: (sessions, [], 0, 'c0c0c0c0')), mock.patch.object(corpus, 'STAGED', stage), mock.patch.object(corpus, 'HELD', store),
+              mock.patch.object(drafters.transport, 'store', lambda provider: store / provider / 'code' / 'machine-transport'),
+              mock.patch.object(drafters, 'bound_machine', lambda: 'a-room'), mock.patch.object(drafters.registry, 'machine', lambda: 'a-room'),
+              mock.patch.object(drafters.registry, 'MOUNT_ROOT', mounted), mock.patch.object(drafters.registry, 'providers', lambda rows=[drafters.registry.provider('claude')]: rows),
+              mock.patch.object(live, 'REPO', root), mock.patch.object(drafters, 'REPO', root), mock.patch.dict(live.TIERS, {'staged': stage, 'held': store})):
+            brief = drafters.brief()
+            by_drafter = facts.now_of(brief)
+            by_live = facts.now_of(live.ahead_facts(*live.ahead())[0])
+        cached()
+        waiting = brief.providers['claude'].held_nowhere if brief is not None else None
+        found['uncaptured'] = [session for session in (nowhere, staged, held) if any(session in name for name in waiting or {})]
+        offered = facts.merge(by_drafter, by_live, once=True).get('MAY', {})
+        found['captures'] = {line: list(would['would capture'].values()) for line, would in offered.items()}
+    rows = [SimpleNamespace(unit=SimpleNamespace(kind=state), state=state, judgement=corpus.Judgement.VALID) for state in ('promotable', 'held already', 'incomplete')]
+    with mock.patch.multiple(corpus, kind_of=lambda unit: unit.kind, noun_of=lambda unit: None, recapture_of=lambda unit: None):
+        found['rehearsals'] = [kind for act in corpus.acts_on_staged(rows, elsewhere='deadbeef') if act.line.endswith(' --stage-rehearsal') for kind in act.acts_on]   # type: ignore[arg-type]
+    want = {'uncaptured': [nowhere], 'captures': {'corpus-yoga agent capture --provider claude': [1]}, 'rehearsals': ['promotable']}
+    run('status: each act is offered once, and only while it is owed', found == want,
+        None if found == want else f'found {found}, where {want}', check='status.act_offered_once_while_owed')
+
+
 @check(tier='code', says=('capture.monotone_record',), on=['src', 'data/output/indexing'])
 def check_capture_monotone(run) -> None:
     """L4 where a browser capture BECOMES the record. Gemini has no API, so its DOM
