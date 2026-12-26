@@ -64,13 +64,13 @@ clone_position() {
   fi
 }
 
-# landing <clone> <tree>: the rows `land <file> <what changes>` - each new or changed file of the
-# tree against the branch rpus.co serves (deletions are not mirrored - the site repo curates its own
+# landing <clone> <tree>: the rows `land <file> <what changes>`, each file by its path from the
+# repository root - each new or changed file of the tree against the branch rpus.co serves (deletions are not mirrored - the site repo curates its own
 # removals), the corpus page in the page's own terms (src/main/compare_pages.py, issues/652),
 # since a line diff of two renders misstates it; and the clone's own uncommitted files, which
 # the copy commits with it.
 landing() {
-  local clone="$1" tree="$2" origin held f rel
+  local clone="$1" tree="$2" shown="${1#"$REPO_DIR"/}" origin held f rel
   [[ -d "$clone/.git" && -d "$tree" ]] || return 0
   origin="$(clone_served "$clone")"
   [[ -n "$origin" ]] || origin=HEAD
@@ -78,7 +78,7 @@ landing() {
   while IFS= read -r f; do
     rel="${f#"$tree"/}"
     if ! git -C "$clone" show "$origin:$rel" > "$held" 2>/dev/null; then
-      printf 'land\t%s\t%s\n' "$rel" "$(phrase "new on rpus.co")"
+      printf 'land\t%s\t%s\n' "$shown/$rel" "$(phrase "new on rpus.co")"
     elif ! cmp -s "$f" "$held"; then
       if [[ "$rel" == index.html ]]; then
         # one row per line of the comparison: each a fact of the page, which the status
@@ -90,18 +90,18 @@ landing() {
           # declares still changes, and says so
           [[ -n "$compared" ]] || compared="$(phrase "changed - outside every table the page declares")"
           while IFS= read -r line; do
-            [[ -n "$line" ]] && printf 'land\t%s\t%s\n' "$rel" "$line"
+            [[ -n "$line" ]] && printf 'land\t%s\t%s\n' "$shown/$rel" "$line"
           done <<< "$compared"
         else
-          printf 'land\t%s\t%s\n' "$rel" "$(phrase "changed - the comparison failed; its output above says where")"
+          printf 'land\t%s\t%s\n' "$shown/$rel" "$(phrase "changed - the comparison failed; its output above says where")"
         fi
       else
-        printf 'land\t%s\t%s\n' "$rel" "$(phrase "changed")"
+        printf 'land\t%s\t%s\n' "$shown/$rel" "$(phrase "changed")"
       fi
     fi
   done < <(find "$tree" -type f | sort)
   rm -f "$held"
-  [[ -n "$(git -C "$clone" status --porcelain)" ]] && printf 'land\t%s\t%s\n' . "$(phrase "uncommitted changes, committed with the copy")"
+  [[ -n "$(git -C "$clone" status --porcelain)" ]] && printf 'land\t%s\t%s\n' "$shown" "$(phrase "uncommitted changes, committed with the copy")"
   return 0
 }
 

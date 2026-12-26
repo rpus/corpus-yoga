@@ -661,11 +661,14 @@ def check_offer_counts_units_by_path(run) -> None:
         tree.mkdir()
         subprocess.run(['git', 'init', '-q', str(clone)], check=True, env=planted_environment())
         (clone / 'draft.html').write_text('uncommitted')
+        (tree / 'page.html').write_text('new')
         script = f'REPO_DIR={str(REPO_ROOT)!r}; for part in tier report send enact cli/site/landing; do source "$REPO_DIR/src/main/$part.sh"; done; landing "$@"'
         rows = subprocess.run(['bash', '-c', script, 'landing', str(clone), str(tree)], capture_output=True, text=True, env=planted_environment()).stdout
         status = subprocess.run([str(SRC / 'run_python_script.sh'), str(SRC / 'main' / 'cli' / 'site' / 'status.py')], input=rows, capture_output=True, text=True, cwd=REPO_ROOT, timeout=60).stdout
-    if 'ext/mnt/site: uncommitted changes, committed with the copy' not in status:
-        wrong.append(f"the site's own clone is labelled {rows!r}, where ext/mnt/site")
+    # corpus-yoga site sync lists the rows' names as they stand, and the status labels by them
+    named = [row.split('\t')[1] for row in rows.splitlines()]
+    if named != [f'{clone}/page.html', f'{clone}'] or not all(f'{name}: ' in status for name in named):
+        wrong.append(f"the site's landing names {named}, where the clone's path and each file's within it; the status said {status!r}")
     run('status: each offer counts input units by their path from the repository root, in the tier where they stand', not wrong,
         '; '.join(wrong) or None, check='facts.an_offer_counts_units_by_their_path')
 
