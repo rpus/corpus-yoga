@@ -935,10 +935,12 @@ def check_uncaptured_listed(run) -> None:
 @check(tier='code', says=('browser.sweep_captures_what_status_lists',), on=['src/main/cli/browser', 'src/main/held.py'])
 def check_sweep_captures_what_status_lists(run) -> None:
     """The bare sweep, `corpus-yoga browser capture --provider claude`, captures the chats and artifacts
-    bare `corpus-yoga browser` offers under that one command and nothing else, read of the account as
-    the sweep runs, and `--all` each the account holds, held level or not (issues/1269). Held over the
+    bare `corpus-yoga browser` offers under that one command, and every Doc, since the listing does not
+    say that a Doc was edited; it reads the account as it runs; and `--all` captures each the
+    account holds, held level or not (issues/1269). Held over the
     sweep's own choice, in process, its reading of the account planted: a chat new, one grown and one
-    held level; a page new and one held level; a Doc held, whose edits the listing does not say."""
+    held level; a page new and one held level; a Doc held."""
+    import functools
     import importlib
     import json
     import tempfile
@@ -955,7 +957,8 @@ def check_sweep_captures_what_status_lists(run) -> None:
         {'id': ids['held doc'], 'title': 'Doc', 'source': 'chat', 'type_title': 'Docs', 'updated_at': at}]}}
     found: dict = {}
     planted = mock.patch.multiple(fetch, claude=lambda: chats, claude_artifacts=lambda: artifacts)
-    with tempfile.TemporaryDirectory() as scratch, planted:
+    exporting = mock.patch.object(account, 'artifacts_against', functools.partial(account.artifacts_against, agent='claude'))   # as where the claude CLI is on PATH
+    with tempfile.TemporaryDirectory() as scratch, planted, exporting:
         stage, store = Path(scratch) / 'stage', Path(scratch) / 'store'
         for name, updated in (('grown', '2026-12-01T00:00:00Z'), ('level', at)):
             folder = store / 'claude' / 'chat' / 'API-capture' / ids[name]
@@ -970,15 +973,15 @@ def check_sweep_captures_what_status_lists(run) -> None:
             for said, every in (('sweep', False), ('all', True)):
                 _, wanted, taken = capture.swept('claude', every, (stage, store))
                 found[said] = sorted(name for name, uuid in ids.items() if uuid in {*wanted, *taken})
-            offers = facts.now_of([account.against('claude', chats, (stage, store), {}), account.artifacts_against(artifacts, (stage, store), agent=None)])
+            offers = facts.now_of([account.against('claude', chats, (stage, store), {}), account.artifacts_against(artifacts, (stage, store))])
             named = offers.get('MAY', {}).get('corpus-yoga browser capture --provider claude', {}).get('would capture', {})
             found['offered'] = sorted(name for name, uuid in ids.items() if any(uuid in key for key in named))
         except (AttributeError, TypeError, ValueError) as absent:
             found['raised'] = f'{type(absent).__name__}: {absent}'
-    want = {'sweep': ['grown', 'new', 'page'], 'offered': ['grown', 'new', 'page']}
-    held = all(found.get(key) == value for key, value in want.items()) and {'grown', 'level', 'level page', 'new', 'page'} <= set(found.get('all', ()))
-    run('browser: the bare sweep captures the chats and artifacts the status offers it over, and --all each the account holds', held,
-        None if held else f'found {found}, where {want} and --all takes each chat and page', check='browser.sweep_captures_what_status_lists')
+    want = {'sweep': ['grown', 'held doc', 'new', 'page'], 'offered': ['grown', 'new', 'page'], 'all': sorted(ids)}
+    held = found == want
+    run('browser: the bare sweep captures what the status offers it over and every Doc, and --all each the account holds', held,
+        None if held else f'found {found}, where {want}', check='browser.sweep_captures_what_status_lists')
 
 
 @check(tier='code', says=('browser.page_capture_keeps_no_token',), on=['src/main/cli/browser/claude'])

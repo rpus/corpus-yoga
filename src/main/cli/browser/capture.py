@@ -514,9 +514,9 @@ def artifacts_listed() -> dict[str, tuple[str, dict]]:
 def swept(provider: str, every: bool, held_in: tuple[Path, Path] | None = None) -> tuple[list[str], list[str], dict[str, tuple[str, dict]]]:
     """What a sweep of a provider captures, of what its account holds as the sweep reads it now, by the
     reading corpus-yoga browser fetch records: each chat listed; of those, each to capture; and
-    each artifact to capture. To capture is what bare corpus-yoga browser names as uncaptured
-    (issues/1269), or, with `every`, all of it, level or not - a change that leaves the listing's
-    update where it was, as a Doc's edit does, is on no list of what is uncaptured."""
+    each artifact to capture. To capture is what bare corpus-yoga browser names as uncaptured, and
+    every Doc, since a Doc's edit leaves the listing's update where it was (issues/1269); or, with
+    `every`, all of it, level or not."""
     import account
     import fetch
     kept = fetch.claude() if provider == 'claude' else {'listed': ids_from_safari(provider, PROVIDERS[provider]), 'ends': {}} if every else fetch.gemini()
@@ -527,9 +527,9 @@ def swept(provider: str, every: bool, held_in: tuple[Path, Path] | None = None) 
         return listed, wanted, {}
     answer = fetch.claude_artifacts()
     reading = account.artifacts_against(answer, held_in)
-    groups = (reading.chat.doc, reading.chat.invisible_doc, reading.code.page)
-    taken = {uuid for group in groups if isinstance(group, dict)
-             for uuid in ([uuid for uuid, artifact in group.items() if artifact.capture is None] if every else account.to_capture(group))}
+    groups = ((reading.chat.doc, True), (reading.chat.invisible_doc, True), (reading.code.page, every))
+    taken = {uuid for group, whole in groups if isinstance(group, dict)
+             for uuid in ([uuid for uuid, artifact in group.items() if artifact.capture is None] if whole else account.to_capture(group))}
     return listed, wanted, {item['id']: (CAPTURED[(item.get('source'), item.get('type_title'))], item) for item in answer['answer']['artifacts'] if item['id'] in taken}
 
 
