@@ -34,19 +34,11 @@ parse_args() {
       --collate)           collate="1";           shift   ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
       *)
-        echo "Unknown argument: $1"
-        echo "Usage: $0 --item <path> | --input <path> | --plan"
-        echo "Pass --help for more information."; exit 1 ;;
+        halt "$1 is no argument $0 takes: --item <path> | --input <path> | --plan; --help says more" ;;
     esac
   done
   if [[ "$plan" == "0" && -z "$capture" && -z "$captures" ]]; then
-    echo "Usage: $0 --item <path/to/one-capture>"
-    echo "       $0 --input <path/to/API-capture>"
-    echo
-    echo "Options:"
-    echo "  --plan   print the ordered step list; run nothing"
-    echo "Pass --help for more information."
-    exit 1
+    halt "$0 takes --item <path/to/one-capture> | --input <path/to/API-capture>; --help says more"
   fi
 }
 

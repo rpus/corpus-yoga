@@ -92,16 +92,11 @@ parse_args() {
       --api-capture) api_capture="$2"; shift 2 ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
       *)
-        echo "Unknown argument: $1"
-        echo "Usage: $0 --capture <path> | --api-capture <root>"
-        echo "Pass --help for more information."; exit 1 ;;
+        halt "$1 is no argument $0 takes: --capture <path> | --api-capture <root>; --help says more" ;;
     esac
   done
   if [[ -z "$capture_dir" && -z "$api_capture" ]]; then
-    echo "Usage: $0 --capture <path/to/uuid-directory>"
-    echo "       $0 --api-capture <path/to/API-capture-root>"
-    echo "Pass --help for more information."
-    exit 1
+    halt "$0 takes --capture <path/to/uuid-directory> | --api-capture <path/to/API-capture-root>; --help says more"
   fi
 }
 

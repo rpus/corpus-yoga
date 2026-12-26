@@ -189,5 +189,5 @@ case "${1:-}" in
   build)       shift; parse_argv site build "$@"; build ;;
   sync)        shift; parse_argv site sync "$@"; sync "$@" ;;
   -h|--help)   usage ;;
-  *)           echo "corpus-yoga site: unknown verb '${1}'" >&2; usage >&2; exit 2 ;;
+  *) halt "site has no verb $1 - corpus-yoga site --help says its verbs" ;;
 esac

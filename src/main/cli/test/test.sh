@@ -59,9 +59,9 @@ case "${1-}" in
                 if "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/test/dev/xref.py" "$@"; then
                   effect "$(act test xref): DONE - $(phrase "rsc/test/xref.csv rewritten; its summary line stands above")"
                 else
-                  effect "$(act test xref): NOT DONE - $(phrase "the cross-reference table was not rewritten; the lines above name why")"; exit 1
+                  refuse test xref "$(phrase "the cross-reference table was not rewritten; the lines above name why")"
                 fi ;;
   install-hook) shift; parse_argv test install-hook "$@"; install_hook "$@" ;;
   --help|-h)    awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-  *) echo "Usage: corpus-yoga test [run [--fix] [--fresh] | xref | install-hook]  (corpus-yoga test -h for details)" >&2; exit 1 ;;
+  *) halt "test has no verb $1 - corpus-yoga test --help says its verbs" ;;
 esac

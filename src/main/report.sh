@@ -86,3 +86,13 @@ refuse() {
   effect "$(act "$1" "$2"): NOT DONE - $3" || echo "$3" >&2
   exit 1
 }
+
+# halt <why>: a step or a library that cannot go on, or a word that is no verb - what names no act
+# of its own: the reason on stderr, handed up for the act the launcher dispatched, and the exit 1
+# - facts.halt's shell twin.
+halt() {
+  echo "$1" >&2
+  [[ -z "${CORPUS_YOGA_ACT:-}" ]] || "${REPO_DIR:-$REPO_ROOT}/src/run_python_script.sh" -c 'import sys; import facts
+facts.hand_up(sys.argv[1])' "$1" || true
+  exit 1
+}

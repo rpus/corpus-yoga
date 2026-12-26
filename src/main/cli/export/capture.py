@@ -173,7 +173,7 @@ def main(argv: list[str]) -> int:
         if arg == '--manifest' and argv:
             manifest_arg = Path(argv.pop(0))
         else:
-            sys.exit(f'usage: {Path(__file__).resolve().relative_to(tier.REPO)} --manifest <file>')
+            facts.refuse(facts.act('export', 'capture'), f'{arg} is not taken; it takes --manifest <file>')
     if manifest_arg is None:
         facts.report(None, facts.act('export', 'capture') + ': NOT DONE - ' + facts.phrase('--manifest <file> is required, the manifest where the download left it; corpus-yoga export lists what is held and staged'))
         return 1

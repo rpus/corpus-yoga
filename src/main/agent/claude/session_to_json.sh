@@ -8,15 +8,15 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every run it starts}"
+# shellcheck source=src/main/report.sh
+source "$REPO_DIR/src/main/report.sh"   # halt - why this stopped, for the act that runs it
 
 parse_args() {
   if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
     awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0
   fi
   if [[ $# -ne 2 ]]; then
-    echo "Usage: $0 <input.jsonl> <output.json>"
-    echo "Pass --help for more information."
-    exit 1
+    halt "$0 takes <input.jsonl> <output.json>; --help says more"
   fi
 }
 

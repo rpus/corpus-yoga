@@ -1434,9 +1434,10 @@ def check_reply(run) -> None:
 def check_refusals_hand_their_reason_up(run) -> None:
     """An act's refusal says why in its effect line (issues/1365): each refusal of `agent capture`,
     `agent pull` and a noun's `promote`, and `export capture` where Safari runs no JavaScript, hands its reason up as `<act>: NOT DONE - <why>` and exits 1,
-    so that the launcher's reply never says the verb handed up no effect line; and no source under
-    src/main exits on a string that opens with `error:`, nor a shell act on a line it echoes or on a
-    refused send alone, which hand nothing up. The mounts and the sessions are planted, so that
+    so that the launcher's reply never says the verb handed up no effect line. A step or a library
+    names no act, and hands its reason up for the act that runs. No exit under src/main is given a
+    string, whatever it says, and no script exits with a number but through refuse or halt, or
+    straight after its act's own effect line. The mounts and the sessions are planted, so that
     every room probes the same refusals; a shell act is run with every send refused."""
     import ast
     import contextlib
@@ -1453,7 +1454,7 @@ def check_refusals_hand_their_reason_up(run) -> None:
     assert spec is not None and spec.loader is not None
     export = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(export)
-    safari = importlib.import_module('safari')
+    safari, machine = importlib.import_module('safari'), importlib.import_module('machine')
     twin = [SimpleNamespace(project='one', id='aaaa0000'), SimpleNamespace(project='two', id='aaaa1111')]
     row = {'provider': 'claude'}
     with tempfile.TemporaryDirectory() as scratch:
@@ -1501,6 +1502,7 @@ def check_refusals_hand_their_reason_up(run) -> None:
             ('agent pull', claude, {}, lambda: claude.pick_session(twice, 'aaaa')),
             ('export capture', export, exporting(blocked), lambda: sys.exit(export.main(['--manifest', str(manifest)]))),
             ('export capture', export, exporting(unanswered), lambda: sys.exit(export.main(['--manifest', str(manifest)]))),
+            ('agent capture', machine, {'BINDING': REPO_ROOT / 'no-such-binding'}, machine.bound_machine),
             ('browser promote', corpus, {}, lambda: corpus.extent('browser', None, False, 'aaaa')),
             ('browser promote', corpus, {}, lambda: corpus.extent('browser', 'no-such', False, None)),
             ('browser promote', corpus, {}, lambda: corpus.extent('browser', None, False, None)),
@@ -1516,7 +1518,7 @@ def check_refusals_hand_their_reason_up(run) -> None:
             try:
                 for name, value in planted.items():
                     setattr(module, name, value)
-                with contextlib.redirect_stdout(io.StringIO()):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                     refuse()
             except SystemExit as left:
                 code = left.code
@@ -1541,7 +1543,8 @@ def check_refusals_hand_their_reason_up(run) -> None:
              ('pipeline run', 'src/main/cli/pipeline/pipeline.sh', ['run', 'no-such'], 'no pipeline no-such'),
              ('pipeline render', 'src/main/cli/pipeline/pipeline.sh', ['render', 'no-such'], 'no pipeline no-such'),
              ('indexing capture', 'src/main/indexing/capture.sh', [], SEND_SWITCH),
-             ('forge push', 'src/main/cli/forge/forge.sh', ['push'], SEND_SWITCH)]
+             ('forge push', 'src/main/cli/forge/forge.sh', ['push'], SEND_SWITCH),
+             ('pipeline run', 'src/main/export/run.sh', ['--no-such'], '--no-such')]
     with tempfile.TemporaryDirectory() as scratch:
         def refused(at: int) -> str | None:
             act, script, words, reason = asked[at]
@@ -1559,21 +1562,25 @@ def check_refusals_hand_their_reason_up(run) -> None:
     run('reply: each refusal of a shell act hands its reason up as the effect line', not mute,
         None if not mute else f'{len(mute)} of {len(asked)} hand up no reason: {"; ".join(mute)}', check='reply.a_shell_refusal_hands_its_reason_up')
 
-    def opens_on_error(node: ast.AST) -> bool:
-        while isinstance(node, ast.BinOp):
-            node = node.left
-        if isinstance(node, ast.JoinedStr) and node.values:
-            node = node.values[0]
-        return isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith('error:')
+    def is_text(node: ast.expr) -> bool:
+        if isinstance(node, ast.BinOp):
+            return is_text(node.left) or is_text(node.right)
+        if isinstance(node, ast.Call):
+            return ast.unparse(node.func).rpartition('.')[2] in ('phrase', 'join', 'format', 'str')
+        return isinstance(node, ast.JoinedStr) or isinstance(node, ast.Constant) and isinstance(node.value, str)
     around = [f'{path.relative_to(REPO_ROOT)}:{node.lineno}' for path in sorted((SRC / 'main').rglob('*.py'))
               for node in ast.walk(ast.parse(path.read_text()))
-              if isinstance(node, ast.Call) and node.args and opens_on_error(node.args[0])
+              if isinstance(node, ast.Call) and node.args and is_text(node.args[0])
               and ast.unparse(node.func) in ('sys.exit', 'SystemExit')]
-    shell = re.compile(r'echo "(?:error: |corpus-yoga [a-z]+ [a-z-]+(?: --[a-z]+)?: )[^\n]*\n?[^\n]*\bexit\b|send_cleared [a-z]+ *\|\| *(?:exit|return) 1\b')
+    # what is no exit of the script's own: a perl program it quotes, and the bodies of the two that exit for it
+    apart = re.compile(r"perl -e '[^']*'|^(?:refuse|halt)\(\) \{(?:[^\n]*\}$|.*?^\})", re.M | re.S)
+    numbered = re.compile(r'\bexit [1-9]')
     for path in sorted((SRC / 'main').rglob('*.sh')):
-        text = path.read_text()
-        around += [f'{path.relative_to(REPO_ROOT)}:{text.count(chr(10), 0, match.start()) + 1}' for match in shell.finditer(text)]
-    run('reply: no act under src/main refuses on an error string or a refused send alone, which hand no effect line up', not around,
+        text = apart.sub(lambda match: '\n' * match.group().count('\n'), path.read_text())
+        code = ['' if line.lstrip().startswith('#') else line.split(' # ')[0] for line in text.splitlines()]
+        around += [f'{path.relative_to(REPO_ROOT)}:{at + 1}' for at, line in enumerate(code)
+                   if numbered.search(line) and 'effect "' not in line and 'effect "' not in code[at - 1]]
+    run('reply: no exit under src/main is given a string, or a number by a script but after its effect line - refuse and halt hand the reason up', not around,
         None if not around else f'{len(around)} exit(s): {", ".join(around)}', check='reply.no_act_refuses_around_the_effect_line')
 
 

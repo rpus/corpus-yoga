@@ -29,6 +29,7 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+from facts import halt
 
 REVISION = re.compile(r'-v\d+$')
 
@@ -59,7 +60,7 @@ def line(name: str, extensions: set[str], count: int) -> str:
 
 def main() -> None:
     if len(sys.argv) != 3:
-        sys.exit(f'Usage: {sys.argv[0]} <data/output/claude/chat> <data-chats.json>')
+        halt(f'{sys.argv[0]} takes <data/output/claude/chat> <data-chats.json>')
 
     output = Path(sys.argv[1])
     chats = json.loads(Path(sys.argv[2]).read_text())

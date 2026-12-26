@@ -21,6 +21,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every run it starts}"
+# shellcheck source=src/main/report.sh
+source "$REPO_DIR/src/main/report.sh"   # halt - why this stopped, for the act that runs it
 # shellcheck source=src/main/tier.sh
 source "$REPO_DIR/src/main/tier.sh"
 
@@ -35,10 +37,10 @@ main() {
   case "${1-}" in
     --provider) provider="$2"; shift 2 ;;
     --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-    *) echo "Usage: $0 [--progress <path>] --provider claude|gemini [--id <id>]" >&2; exit 1 ;;
+    *) halt "$0 takes [--progress <path>] --provider claude|gemini [--id <id>]" ;;
   esac
   if [[ "$provider" != "claude" && "$provider" != "gemini" ]]; then
-    echo "Usage: $0 [--progress <path>] --provider claude|gemini [--id <id>]" >&2; exit 1
+    halt "$0 takes [--progress <path>] --provider claude|gemini [--id <id>]"
   fi
   echo "src/main/cli/browser/$(basename "$0") ($provider)"
   local log rc=0

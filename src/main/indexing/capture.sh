@@ -204,10 +204,9 @@ validate_capture() {
   verdict="$("$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validate.py" "$file" "$schema")"
   [[ "$verdict" == 'Valid!' ]] || {
     printf '%s\n' "$verdict" >&2
-    effect "$(act indexing capture): NOT DONE - $(phrase "the reading fails {family} {version} at {fault}; kept in {stage}, not staged" \
+    refuse indexing capture "$(phrase "the reading fails {family} {version} at {fault}; kept in {stage}, not staged" \
       family="$family" version="$(basename "$schema" .json)" \
       fault="$("$REPO_DIR/src/run_python_script.sh" "$REPLY_SHAPE_SCRIPT" fault "$file" "$schema")" stage="cache/indexing/capture")"
-    exit 1
   }
 }
 
@@ -298,7 +297,7 @@ capture_dashboard() {
   echo "capturing the index tables from ${conv#"$REPO_DIR/"}${only:+ (--only $only)} → cache/indexing/capture (staged on success)"
   if [[ "$want_concepts" == 1 ]]; then
     capture_concepts_to "$chats" "$stage/inferred-semantic-concepts.json" \
-      || { effect "$(act indexing capture): NOT DONE - $(phrase "the {table} reading is not written; the line above says why, and nothing is staged" table=semantic-concepts)"; exit 1; }
+      || refuse indexing capture "$(phrase "the {table} reading is not written; the line above says why, and nothing is staged" table=semantic-concepts)"
     validate_capture "$stage/inferred-semantic-concepts.json" semanticConcepts
     echo "  ✓ inferred-semantic-concepts.json ($(jq '.rows | length' "$stage/inferred-semantic-concepts.json") concepts)"
     # What the call bought, judged now (issues/644): the index's own scan says which concepts
@@ -308,7 +307,7 @@ capture_dashboard() {
   fi
   if [[ "$want_categories" == 1 ]]; then
     capture_chat_categories "$conv" "$chats" "$categories" "$stage/inferred-chat-categories.json" \
-      || { effect "$(act indexing capture): NOT DONE - $(phrase "the {table} reading is not written; the line above says why, and nothing is staged" table=chat-categories)"; exit 1; }
+      || refuse indexing capture "$(phrase "the {table} reading is not written; the line above says why, and nothing is staged" table=chat-categories)"
     validate_capture "$stage/inferred-chat-categories.json" chatCategories
     # Every assigned category MUST be an authored palette name, else present.sh's hue
     # lookup misses and those chats render uncoloured — the join's real dependency, which

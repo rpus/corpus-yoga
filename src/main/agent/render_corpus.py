@@ -26,6 +26,7 @@ import sys
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import corpus
+from facts import halt
 from markdown_projection import FACTS, RENDERED, REPO, assign_name, deposit, disagreement
 
 REPO_ROOT = tier.REPO
@@ -55,8 +56,8 @@ def render_provider(provider: str, cache: Path, out: Path) -> int:
                   if not ((f.parent / FACTS).is_file() and (f.parent / RENDERED).is_file())]
     if unrendered:
         # depositing without a session's rendering would prune its file
-        sys.exit(f"no rendering at the cache address of {len(unrendered)} {provider} session(s) - {', '.join(unrendered)}; "
-                 f"corpus-yoga pipeline run renders each")
+        halt(f"no rendering at the cache address of {len(unrendered)} {provider} session(s) - {', '.join(unrendered)}; "
+             f"corpus-yoga pipeline run renders each")
     held: dict = {}
     for f in sorted(cache.glob(f'*/*/*/{FACTS}')):
         c = json.loads(f.read_text())

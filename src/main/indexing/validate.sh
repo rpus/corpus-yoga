@@ -51,15 +51,11 @@ parse_args() {
       --capture) capture="$2"; shift 2 ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
       *)
-        echo "Unknown argument: $1"
-        echo "Usage: $0 --capture <path>"
-        echo "Pass --help for more information."; exit 1 ;;
+        halt "$1 is no argument $0 takes: --capture <path>; --help says more" ;;
     esac
   done
   if [[ -z "$capture" ]]; then
-    echo "Usage: $0 --capture <path/to/capture-directory>"
-    echo "Pass --help for more information."
-    exit 1
+    halt "$0 takes --capture <path/to/capture-directory>; --help says more"
   fi
 }
 

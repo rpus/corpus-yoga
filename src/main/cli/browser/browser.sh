@@ -42,7 +42,7 @@ main() {
     fetch) shift; parse_argv browser fetch "$@"; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/browser/fetch.py" "$@" ;;
     rebuild) shift; parse_argv browser rebuild "$@"; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/library/rebuild.py" "$@" ;;
     --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-    *) echo "Usage: corpus-yoga browser capture (--provider claude|gemini | --all) [--mechanism API|DOM] [--id <id>]  (corpus-yoga browser -h for details)" >&2; exit 1 ;;
+    *) halt "browser has no verb $1 - corpus-yoga browser --help says its verbs" ;;
   esac
   local provider="" mechanism="" id="" artifact="" all=""
   while [[ $# -gt 0 ]]; do

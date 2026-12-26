@@ -39,6 +39,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from facts import halt
 from markdown_projection import is_empty, ordered, load_convs, corpus_index
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
 
@@ -53,8 +54,8 @@ def _order(conversations, legacy):
     p = Path(conversations)
     if p.is_dir() and (any(p.glob('*.md')) or any(p.glob('*/conversations/*.md'))):
         if legacy:
-            sys.exit('rekey_chats: --legacy-ordinals needs a batch source '
-                     '(conversations.json or json/), not a markdown corpus dir')
+            halt('rekey_chats: --legacy-ordinals needs a batch source '
+                 '(conversations.json or json/), not a markdown corpus dir')
         return [(n, u) for n, _stem, _title, u in corpus_index(p)]
     convs = load_convs(conversations)
     if legacy:
@@ -93,7 +94,7 @@ def main():
         else {u: n for n, u in order})
     ci = {c: i for i, c in enumerate(table['columns'])}
     if old_col not in ci:
-        sys.exit(f"rekey_chats: no '{old_col}' column in {table['columns']}")
+        halt(f"rekey_chats: no '{old_col}' column in {table['columns']}")
 
     kept, dropped = [], []
     for row in table['rows']:

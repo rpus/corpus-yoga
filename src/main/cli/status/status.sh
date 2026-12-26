@@ -43,7 +43,7 @@ parse_args() {
       satisfy)    SATISFY=1; shift ;;
       --show-all) SHOW_ALL=1; shift ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-      *) echo "status: NOT DONE - $(phrase "{word} is no word it takes; the words are --show-all, or satisfy" word="$1")" >&2; exit 2 ;;
+      *) halt "$(phrase "{word} is no word it takes; the words are --show-all, or satisfy" word="$1")" ;;
     esac
   done
 }
@@ -79,7 +79,7 @@ _row() {
   _rows+=("$row")
 }
 ok()     { if (( SHOW_ALL )); then _row ok "$1" "$2"; fi; }
-info()   { [[ $# -eq 2 ]] || { echo "status: info takes a subject and what stands - a row with a command is a todo or a bad" >&2; exit 2; }; _row note "$1" "$2"; }
+info()   { [[ $# -eq 2 ]] || halt "status: info takes a subject and what stands - a row with a command is a todo or a bad"; _row note "$1" "$2"; }
 # todo is a row the reader acts on, and only it and `bad` carry commands; a command is the
 # report's data, so `satisfy` reads what to run from the report itself (issues/777), not from a tag.
 todo()   { _row todo "$@"; }
@@ -444,12 +444,13 @@ satisfy() {
       # Installing IS the work here: refuse loudly rather than half-fix the machine (issues/29).
       send_cleared requirements || refuse status satisfy "$(send_refusal requirements)"
       [[ -x "$CORPUS_YOGA_VENV/bin/python" ]] || python3 -m venv "$CORPUS_YOGA_VENV"
-      send labour pip-upgrade || exit 1
-      send labour requirements "$REPO_ROOT/src/requirements.txt" || exit 1
+      send labour pip-upgrade || refuse status satisfy "$(send_runs pip-upgrade) failed; the lines above say why"
+      send labour requirements "$REPO_ROOT/src/requirements.txt" || refuse status satisfy "$(send_runs requirements) failed; the lines above say why"
       echo "  venv: $(phrase "{version}, src/requirements.txt installed" version="$("$CORPUS_YOGA_VENV/bin/python" --version 2>&1)")"
     elif [[ "$a" == "brew install "* ]]; then
+      send_cleared brew || refuse status satisfy "$(send_refusal brew)"
       # shellcheck disable=SC2086   # the formula and its flags, as the row names them
-      send labour brew ${a#brew install } || exit 1
+      send labour brew ${a#brew install } || refuse status satisfy "$a failed; the lines above say why"
     elif [[ "$a" == *corpus-yoga* ]]; then
       # a declared invocation is `corpus-yoga <command> ...`, bare words: run this tree's
       # shellcheck disable=SC2086

@@ -126,7 +126,7 @@ def count(name: str, value: Captured) -> int:
 
 def main(argv: list[str]) -> int:
     if len(argv) != 1:
-        sys.exit(f'usage: {Path(__file__).resolve().relative_to(tier.REPO)} <stamp>')
+        facts.refuse(facts.act('forge', 'capture'), 'it takes the one stamp its deposit is named by')
     stamp = argv[0]
     os.chdir(REPO)  # gh resolves {owner}/{repo} from the checkout's remote
     try:

@@ -24,7 +24,7 @@ import os
 from pathlib import Path
 
 if not os.environ.get('CORPUS_YOGA_ROOT'):
-    raise SystemExit('CORPUS_YOGA_ROOT is unset - the repository root, which corpus-yoga hands every run it starts (issues/1173)')
+    raise RuntimeError('CORPUS_YOGA_ROOT is unset - the repository root, which corpus-yoga hands every run it starts (issues/1173)')
 REPO = Path(os.environ['CORPUS_YOGA_ROOT'])   # found once, by the launcher at the root, and handed to everything it starts
 
 DEV_GATE = Path(os.environ['CORPUS_YOGA_DEV_GATE']) if os.environ.get('CORPUS_YOGA_DEV_GATE') else None   # the dev gate's own data, while it runs

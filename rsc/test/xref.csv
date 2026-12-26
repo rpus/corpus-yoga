@@ -877,12 +877,14 @@ src/main/agent/claude/list_sessions.sh,6,comment,src/main/agent/claude/list_sess
 src/main/agent/claude/project_conversation.py,22,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/agent/claude/project_conversation.py         <session-dir>    # reads <session-dir>/se
 src/main/agent/claude/project_conversation.py,22,comment,src/main/agent/claude/project_conversation.py,Y,src/run_python_script.sh src/main/agent/claude/project_conversation.py         <session-dir>    # reads <session-dir>/se
 src/main/agent/claude/session_to_json.sh,5,comment,src/main/agent/claude/session_to_json.sh,Y,#   src/main/agent/claude/session_to_json.sh <input.jsonl> <output.json>
+src/main/agent/claude/session_to_json.sh,11,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
 src/main/agent/claude/session_to_json.sh,28,call,src/main/agent/claude/jsonl_to_json.py,Y,"""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/jsonl_to_json.py"" ""$jsonl"" ""$json_out"""
 src/main/agent/gemini/list_sessions.sh,12,comment,src/main/agent/gemini/list_sessions.sh,Y,#   src/main/agent/gemini/list_sessions.sh <store>/<machine>/<project>
 src/main/agent/gemini/project_conversation.py,19,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/agent/gemini/project_conversation.py         <session-dir>    # reads <session-dir>/se
 src/main/agent/gemini/project_conversation.py,19,comment,src/main/agent/gemini/project_conversation.py,Y,src/run_python_script.sh src/main/agent/gemini/project_conversation.py         <session-dir>    # reads <session-dir>/se
 src/main/agent/gemini/session_to_json.sh,7,comment,src/main/agent/gemini/session_to_json.sh,Y,#   src/main/agent/gemini/session_to_json.sh <session-dir> <output.json>
-src/main/agent/gemini/session_to_json.sh,17,call,src/main/agent/gemini/transcript_to_json.py,Y,"""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/transcript_to_json.py"" ""$1"" ""$2"""
+src/main/agent/gemini/session_to_json.sh,11,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
+src/main/agent/gemini/session_to_json.sh,18,call,src/main/agent/gemini/transcript_to_json.py,Y,"""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/transcript_to_json.py"" ""$1"" ""$2"""
 src/main/agent/gemini/transcript_to_json.py,10,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/agent/gemini/transcript_to_json.py         <session-dir> <output.json>
 src/main/agent/gemini/transcript_to_json.py,10,comment,src/main/agent/gemini/transcript_to_json.py,Y,src/run_python_script.sh src/main/agent/gemini/transcript_to_json.py         <session-dir> <output.json>
 src/main/agent/render.py,6,comment,src/main/agent/render_corpus.py,Y,(src/main/agent/render_corpus.py).
@@ -899,33 +901,33 @@ src/main/agent/run.sh,16,comment,src/main/agent/run.sh,Y,#   src/main/agent/run.
 src/main/agent/run.sh,20,comment,src/main/steps.sh,Y,# src/main/steps.sh).
 src/main/agent/run.sh,26,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/agent/run.sh,29,comment,src/main/steps.sh,Y,# shellcheck source=src/main/steps.sh
-src/main/agent/run.sh,82,path_str,src/main/agent/pipeline.json,Y,"cache_of ""$(resolve_input ""$(tier_path ""$(jq -r .input ""$SCRIPT_DIR/pipeline.json"")"")"" ""$SCRIPT_DIR/pipeline.json"" ""$1"")"
-src/main/agent/run.sh,92,call,src/main/agent,Y,"held=""$(""$SCRIPT_DIR/$provider/list_sessions.sh"" ""$project_dir"" 2>/dev/null | while IFS= read -r source; do basename ""${"
-src/main/agent/run.sh,93,path_str,src/main/agent,Y,"for existing in ""$(store_cache ""$provider"")/$machine/$name""/*/; do"
-src/main/agent/run.sh,105,path_str,src/main/agent,Y,"for machine_dir in ""$(store_cache ""$provider"")""/*/; do"
-src/main/agent/run.sh,133,path_str,src/main/agent,Y,"local out_dir; out_dir=""$(store_cache ""$provider"")/$machine/$project_name/$session"""
-src/main/agent/run.sh,138,call,src/main/agent/render.py,Y,"map step render               ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/render.py"" ""$out_dir"""
-src/main/agent/run.sh,151,path_str,src/main/agent,Y,"machine=""$(basename ""$(dirname ""$project_dir"")"")"""
-src/main/agent/run.sh,152,path_str,src/main/agent,Y,"name=""$(basename ""$project_dir"")"""
-src/main/agent/run.sh,155,call,src/main/agent,Y,"run_one ""$source"" ""$machine"" ""$name"" ""$provider"""
-src/main/agent/run.sh,179,call,src/main/agent/validate.sh,Y,"session) map step validate ""$SCRIPT_DIR/validate.sh"" --provider ""$provider"" --session ""$dir"" ;;"
-src/main/agent/run.sh,179,call,src/main/agent,Y,"session) map step validate ""$SCRIPT_DIR/validate.sh"" --provider ""$provider"" --session ""$dir"" ;;"
-src/main/agent/run.sh,187,call,src/main/agent/render_corpus.py,Y,"reduce step render_corpus ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/render_corpus.py"""
-src/main/agent/run.sh,207,path_str,src/main/agent,Y,"provider=""$(provider_of ""$project_dir"")"""
-src/main/agent/run.sh,214,call,src/main/agent,Y,"done < <(""$SCRIPT_DIR/$provider/list_sessions.sh"" ""$project_dir"")"
-src/main/agent/run.sh,228,path_str,src/main/agent,Y,"machine=""$(basename ""$(dirname ""$project_dir"")"")"""
-src/main/agent/run.sh,229,path_str,src/main/agent,Y,"name=""$(basename ""$project_dir"")"""
-src/main/agent/run.sh,232,path_str,src/main/agent,Y,"out_dir=""$(store_cache ""$provider"")/$machine/$name/$session"""
-src/main/agent/run.sh,235,call,src/main/agent/validate.sh,Y,"done < <(""$SCRIPT_DIR/validate.sh"" --enumerate --provider ""$provider"" --session ""$out_dir"")"
-src/main/agent/run.sh,235,call,src/main/agent,Y,"done < <(""$SCRIPT_DIR/validate.sh"" --enumerate --provider ""$provider"" --session ""$out_dir"")"
-src/main/agent/run.sh,236,path_str,src/main/agent,Y,"rollups+=(""$(printf 'session\t%s\t%s' ""$provider"" ""$out_dir"")"")"
-src/main/agent/run.sh,260,call,src/main/agent,Y,"for mechanism in ""$SCRIPT_DIR""/*/list_sessions.sh; do"
-src/main/agent/run.sh,263,path_str,src/main/agent,Y,"run_one '<session>' '<machine>' '<project>' ""$provider"""
-src/main/agent/run.sh,279,path_str,src/main/agent,Y,"run_store ""$project_dir"""
-src/main/agent/run.sh,288,path_str,src/main/agent,Y,"[[ ""$(provider_of ""$store"")"" == ""$provider"" ]] || continue"
-src/main/agent/run.sh,295,path_str,src/main/agent,Y,"[[ ""$collate"" == ""0"" ]] || machine_housekeeping ""$store_root"" ""$provider"""
-src/main/agent/run.sh,299,path_str,src/main/agent,Y,"[[ -d ""$project_dir"" ]] || continue"
-src/main/agent/run.sh,307,path_str,src/main/agent,Y,"project_housekeeping ""$project_dir"" ""$(basename ""$(dirname ""$project_dir"")"")"" ""$(basename ""$project_dir"")"" ""$(provider_o"
+src/main/agent/run.sh,74,path_str,src/main/agent/pipeline.json,Y,"cache_of ""$(resolve_input ""$(tier_path ""$(jq -r .input ""$SCRIPT_DIR/pipeline.json"")"")"" ""$SCRIPT_DIR/pipeline.json"" ""$1"")"
+src/main/agent/run.sh,84,call,src/main/agent,Y,"held=""$(""$SCRIPT_DIR/$provider/list_sessions.sh"" ""$project_dir"" 2>/dev/null | while IFS= read -r source; do basename ""${"
+src/main/agent/run.sh,85,path_str,src/main/agent,Y,"for existing in ""$(store_cache ""$provider"")/$machine/$name""/*/; do"
+src/main/agent/run.sh,97,path_str,src/main/agent,Y,"for machine_dir in ""$(store_cache ""$provider"")""/*/; do"
+src/main/agent/run.sh,125,path_str,src/main/agent,Y,"local out_dir; out_dir=""$(store_cache ""$provider"")/$machine/$project_name/$session"""
+src/main/agent/run.sh,130,call,src/main/agent/render.py,Y,"map step render               ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/render.py"" ""$out_dir"""
+src/main/agent/run.sh,143,path_str,src/main/agent,Y,"machine=""$(basename ""$(dirname ""$project_dir"")"")"""
+src/main/agent/run.sh,144,path_str,src/main/agent,Y,"name=""$(basename ""$project_dir"")"""
+src/main/agent/run.sh,147,call,src/main/agent,Y,"run_one ""$source"" ""$machine"" ""$name"" ""$provider"""
+src/main/agent/run.sh,171,call,src/main/agent/validate.sh,Y,"session) map step validate ""$SCRIPT_DIR/validate.sh"" --provider ""$provider"" --session ""$dir"" ;;"
+src/main/agent/run.sh,171,call,src/main/agent,Y,"session) map step validate ""$SCRIPT_DIR/validate.sh"" --provider ""$provider"" --session ""$dir"" ;;"
+src/main/agent/run.sh,179,call,src/main/agent/render_corpus.py,Y,"reduce step render_corpus ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/render_corpus.py"""
+src/main/agent/run.sh,199,path_str,src/main/agent,Y,"provider=""$(provider_of ""$project_dir"")"""
+src/main/agent/run.sh,206,call,src/main/agent,Y,"done < <(""$SCRIPT_DIR/$provider/list_sessions.sh"" ""$project_dir"")"
+src/main/agent/run.sh,220,path_str,src/main/agent,Y,"machine=""$(basename ""$(dirname ""$project_dir"")"")"""
+src/main/agent/run.sh,221,path_str,src/main/agent,Y,"name=""$(basename ""$project_dir"")"""
+src/main/agent/run.sh,224,path_str,src/main/agent,Y,"out_dir=""$(store_cache ""$provider"")/$machine/$name/$session"""
+src/main/agent/run.sh,227,call,src/main/agent/validate.sh,Y,"done < <(""$SCRIPT_DIR/validate.sh"" --enumerate --provider ""$provider"" --session ""$out_dir"")"
+src/main/agent/run.sh,227,call,src/main/agent,Y,"done < <(""$SCRIPT_DIR/validate.sh"" --enumerate --provider ""$provider"" --session ""$out_dir"")"
+src/main/agent/run.sh,228,path_str,src/main/agent,Y,"rollups+=(""$(printf 'session\t%s\t%s' ""$provider"" ""$out_dir"")"")"
+src/main/agent/run.sh,252,call,src/main/agent,Y,"for mechanism in ""$SCRIPT_DIR""/*/list_sessions.sh; do"
+src/main/agent/run.sh,255,path_str,src/main/agent,Y,"run_one '<session>' '<machine>' '<project>' ""$provider"""
+src/main/agent/run.sh,271,path_str,src/main/agent,Y,"run_store ""$project_dir"""
+src/main/agent/run.sh,280,path_str,src/main/agent,Y,"[[ ""$(provider_of ""$store"")"" == ""$provider"" ]] || continue"
+src/main/agent/run.sh,287,path_str,src/main/agent,Y,"[[ ""$collate"" == ""0"" ]] || machine_housekeeping ""$store_root"" ""$provider"""
+src/main/agent/run.sh,291,path_str,src/main/agent,Y,"[[ -d ""$project_dir"" ]] || continue"
+src/main/agent/run.sh,299,path_str,src/main/agent,Y,"project_housekeeping ""$project_dir"" ""$(basename ""$(dirname ""$project_dir"")"")"" ""$(basename ""$project_dir"")"" ""$(provider_o"
 src/main/agent/validate.sh,5,comment,src/main/agent/validate.sh,Y,#   src/main/agent/validate.sh --provider <p> --session <path/to/session-dir>
 src/main/agent/validate.sh,6,comment,src/main/agent/validate.sh,Y,#   src/main/agent/validate.sh --enumerate --provider <p> --session <dir>
 src/main/agent/validate.sh,21,comment,src/main/steps.sh,Y,# shellcheck source=src/main/steps.sh
@@ -974,40 +976,40 @@ src/main/browser/run.sh,19,comment,src/main/steps.sh,Y,# prints exactly the list
 src/main/browser/run.sh,25,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/browser/run.sh,28,comment,src/main/steps.sh,Y,# shellcheck source=src/main/steps.sh
 src/main/browser/run.sh,36,path_str,src/main/browser/pipeline.json,Y,"input_root=""$(tier_path ""$(jq -r .input ""$SCRIPT_DIR/pipeline.json"")"")"""
-src/main/browser/run.sh,56,call,src/main/browser/claude/validate.sh,Y,"map step validate ""$SCRIPT_DIR/claude/validate.sh"" --capture ""$input_dir"""
-src/main/browser/run.sh,57,call,src/main/browser/claude/render.py,Y,"map step render ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/claude/render.py"" --capture ""$input_dir"""
-src/main/browser/run.sh,62,call,src/main/browser/claude/validate_artifact.sh,Y,"map step validate_doc ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit version --version ""${1%/}"""
-src/main/browser/run.sh,66,call,src/main/browser/claude/validate_artifact.sh,Y,"map step validate_page ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit live --version ""${1%/}"""
-src/main/browser/run.sh,71,path_str,src/main/browser/pipeline.json,Y,"jq -r '.provider.claude[] | select(.input_glob == ""*/*"") | .unit' ""$SCRIPT_DIR/pipeline.json"""
-src/main/browser/run.sh,75,path_str,src/main/browser/pipeline.json,Y,"tier_path ""$(store_input ""$SCRIPT_DIR/pipeline.json"" claude ""$1"")"""
-src/main/browser/run.sh,86,call,src/main/browser/claude/validate_artifact.sh,Y,"map step_if ""$has"" ""where claude's $unit files stand"" ""validate_${unit//-/_}"" ""$SCRIPT_DIR/claude/validate_artifact.sh"" "
-src/main/browser/run.sh,97,call,src/main/browser/claude/place_artifact.py,Y,"reduce step ""place_${unit//-/_}"" ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/claude/place_artifact.py"" --unit ""$un"
-src/main/browser/run.sh,117,call,src/main/browser/claude/validate.sh,Y,"map step_if ""$has_api"" ""where claude's API captures stand"" validate ""$SCRIPT_DIR/claude/validate.sh"" --api-capture ""$roo"
-src/main/browser/run.sh,119,call,src/main/browser/gemini/validate.sh,Y,"map step_if ""$has_dom"" ""where gemini's DOM captures stand"" validate_gemini ""$SCRIPT_DIR/gemini/validate.sh"" --dom-captur"
-src/main/browser/run.sh,121,call,src/main/browser/claude/validate_artifact.sh,Y,"map step_if ""$has_doc"" ""where claude's Doc versions stand"" validate_doc ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit"
-src/main/browser/run.sh,123,call,src/main/browser/claude/validate_artifact.sh,Y,"map step_if ""$has_page"" ""where claude's page versions stand"" validate_page ""$SCRIPT_DIR/claude/validate_artifact.sh"" --u"
-src/main/browser/run.sh,128,call,src/main/browser/claude/render.py,Y,"""$SCRIPT_DIR/claude/render.py"" --api-capture ""$root"""
-src/main/browser/run.sh,130,call,src/main/browser/gemini/render.py,Y,"""$SCRIPT_DIR/gemini/render.py"" --dom-capture ""$dom_root"""
-src/main/browser/run.sh,146,call,src/main/browser/gemini/project_markdown.py,Y,"""$SCRIPT_DIR/gemini/project_markdown.py"" --dom-capture ""$dom_root"""
-src/main/browser/run.sh,150,call,src/main/browser/claude/place_artifact.py,Y,"""$SCRIPT_DIR/claude/place_artifact.py"" --unit version --input ""$doc_root"""
-src/main/browser/run.sh,153,call,src/main/browser/claude/place_artifact.py,Y,"""$SCRIPT_DIR/claude/place_artifact.py"" --unit live --input ""$page_root"""
-src/main/browser/run.sh,160,call,src/main/browser/audit.py,Y,"reduce step_ok audit     ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/audit.py"""
-src/main/browser/run.sh,180,path_str,src/main/browser/pipeline.json,Y,"doc_root=""$(tier_path ""$(store_input ""$SCRIPT_DIR/pipeline.json"" claude version)"")"""
-src/main/browser/run.sh,181,path_str,src/main/browser/pipeline.json,Y,"page_root=""$(tier_path ""$(store_input ""$SCRIPT_DIR/pipeline.json"" claude live)"")"""
-src/main/browser/run.sh,182,path_str,src/main/browser,Y,"if [[ -n ""$capture_dir"" ]]; then"
-src/main/browser/run.sh,183,path_str,src/main/browser,Y,"if [[ -f ""$capture_dir"" ]]; then"
-src/main/browser/run.sh,184,path_str,src/main/browser,Y,"capture_dir=""$(cd ""$(dirname ""$capture_dir"")"" && pwd)/$(basename ""$capture_dir"")"""
-src/main/browser/run.sh,186,path_str,src/main/browser,Y,"capture_dir=""$(cd ""$capture_dir"" && pwd)"""
-src/main/browser/run.sh,188,path_str,src/main/browser,Y,"if [[ -d ""$doc_root"" && ""$capture_dir"" == ""$(cd ""$doc_root"" && pwd)""/* ]]; then"
-src/main/browser/run.sh,189,path_str,src/main/browser,Y,"run_one_doc ""$capture_dir"""
-src/main/browser/run.sh,190,path_str,src/main/browser,Y,"elif [[ -d ""$page_root"" && ""$capture_dir"" == ""$(cd ""$page_root"" && pwd)""/* ]]; then"
-src/main/browser/run.sh,191,path_str,src/main/browser,Y,"run_one_page ""$capture_dir"""
-src/main/browser/run.sh,196,path_str,src/main/browser,Y,"if [[ -d ""$root"" && ""$capture_dir"" == ""$(cd ""$root"" && pwd)""/* ]]; then"
-src/main/browser/run.sh,197,call,src/main/browser/claude/validate_artifact.sh,Y,"map step ""validate_${unit//-/_}"" ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit ""$unit"" --version ""$capture_dir"""
-src/main/browser/run.sh,197,call,src/main/browser,Y,"map step ""validate_${unit//-/_}"" ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit ""$unit"" --version ""$capture_dir"""
-src/main/browser/run.sh,201,path_str,src/main/browser,Y,"run_one ""$capture_dir"""
-src/main/browser/run.sh,206,path_str,src/main/browser/pipeline.json,Y,"api_root=""$(resolve_input ""$input_root"" ""$SCRIPT_DIR/pipeline.json"" claude)"""
-src/main/browser/run.sh,207,path_str,src/main/browser/pipeline.json,Y,"dom_root=""$(resolve_input ""$input_root"" ""$SCRIPT_DIR/pipeline.json"" gemini)"""
+src/main/browser/run.sh,54,call,src/main/browser/claude/validate.sh,Y,"map step validate ""$SCRIPT_DIR/claude/validate.sh"" --capture ""$input_dir"""
+src/main/browser/run.sh,55,call,src/main/browser/claude/render.py,Y,"map step render ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/claude/render.py"" --capture ""$input_dir"""
+src/main/browser/run.sh,60,call,src/main/browser/claude/validate_artifact.sh,Y,"map step validate_doc ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit version --version ""${1%/}"""
+src/main/browser/run.sh,64,call,src/main/browser/claude/validate_artifact.sh,Y,"map step validate_page ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit live --version ""${1%/}"""
+src/main/browser/run.sh,69,path_str,src/main/browser/pipeline.json,Y,"jq -r '.provider.claude[] | select(.input_glob == ""*/*"") | .unit' ""$SCRIPT_DIR/pipeline.json"""
+src/main/browser/run.sh,73,path_str,src/main/browser/pipeline.json,Y,"tier_path ""$(store_input ""$SCRIPT_DIR/pipeline.json"" claude ""$1"")"""
+src/main/browser/run.sh,84,call,src/main/browser/claude/validate_artifact.sh,Y,"map step_if ""$has"" ""where claude's $unit files stand"" ""validate_${unit//-/_}"" ""$SCRIPT_DIR/claude/validate_artifact.sh"" "
+src/main/browser/run.sh,95,call,src/main/browser/claude/place_artifact.py,Y,"reduce step ""place_${unit//-/_}"" ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/claude/place_artifact.py"" --unit ""$un"
+src/main/browser/run.sh,115,call,src/main/browser/claude/validate.sh,Y,"map step_if ""$has_api"" ""where claude's API captures stand"" validate ""$SCRIPT_DIR/claude/validate.sh"" --api-capture ""$roo"
+src/main/browser/run.sh,117,call,src/main/browser/gemini/validate.sh,Y,"map step_if ""$has_dom"" ""where gemini's DOM captures stand"" validate_gemini ""$SCRIPT_DIR/gemini/validate.sh"" --dom-captur"
+src/main/browser/run.sh,119,call,src/main/browser/claude/validate_artifact.sh,Y,"map step_if ""$has_doc"" ""where claude's Doc versions stand"" validate_doc ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit"
+src/main/browser/run.sh,121,call,src/main/browser/claude/validate_artifact.sh,Y,"map step_if ""$has_page"" ""where claude's page versions stand"" validate_page ""$SCRIPT_DIR/claude/validate_artifact.sh"" --u"
+src/main/browser/run.sh,126,call,src/main/browser/claude/render.py,Y,"""$SCRIPT_DIR/claude/render.py"" --api-capture ""$root"""
+src/main/browser/run.sh,128,call,src/main/browser/gemini/render.py,Y,"""$SCRIPT_DIR/gemini/render.py"" --dom-capture ""$dom_root"""
+src/main/browser/run.sh,144,call,src/main/browser/gemini/project_markdown.py,Y,"""$SCRIPT_DIR/gemini/project_markdown.py"" --dom-capture ""$dom_root"""
+src/main/browser/run.sh,148,call,src/main/browser/claude/place_artifact.py,Y,"""$SCRIPT_DIR/claude/place_artifact.py"" --unit version --input ""$doc_root"""
+src/main/browser/run.sh,151,call,src/main/browser/claude/place_artifact.py,Y,"""$SCRIPT_DIR/claude/place_artifact.py"" --unit live --input ""$page_root"""
+src/main/browser/run.sh,158,call,src/main/browser/audit.py,Y,"reduce step_ok audit     ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/audit.py"""
+src/main/browser/run.sh,178,path_str,src/main/browser/pipeline.json,Y,"doc_root=""$(tier_path ""$(store_input ""$SCRIPT_DIR/pipeline.json"" claude version)"")"""
+src/main/browser/run.sh,179,path_str,src/main/browser/pipeline.json,Y,"page_root=""$(tier_path ""$(store_input ""$SCRIPT_DIR/pipeline.json"" claude live)"")"""
+src/main/browser/run.sh,180,path_str,src/main/browser,Y,"if [[ -n ""$capture_dir"" ]]; then"
+src/main/browser/run.sh,181,path_str,src/main/browser,Y,"if [[ -f ""$capture_dir"" ]]; then"
+src/main/browser/run.sh,182,path_str,src/main/browser,Y,"capture_dir=""$(cd ""$(dirname ""$capture_dir"")"" && pwd)/$(basename ""$capture_dir"")"""
+src/main/browser/run.sh,184,path_str,src/main/browser,Y,"capture_dir=""$(cd ""$capture_dir"" && pwd)"""
+src/main/browser/run.sh,186,path_str,src/main/browser,Y,"if [[ -d ""$doc_root"" && ""$capture_dir"" == ""$(cd ""$doc_root"" && pwd)""/* ]]; then"
+src/main/browser/run.sh,187,path_str,src/main/browser,Y,"run_one_doc ""$capture_dir"""
+src/main/browser/run.sh,188,path_str,src/main/browser,Y,"elif [[ -d ""$page_root"" && ""$capture_dir"" == ""$(cd ""$page_root"" && pwd)""/* ]]; then"
+src/main/browser/run.sh,189,path_str,src/main/browser,Y,"run_one_page ""$capture_dir"""
+src/main/browser/run.sh,194,path_str,src/main/browser,Y,"if [[ -d ""$root"" && ""$capture_dir"" == ""$(cd ""$root"" && pwd)""/* ]]; then"
+src/main/browser/run.sh,195,call,src/main/browser/claude/validate_artifact.sh,Y,"map step ""validate_${unit//-/_}"" ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit ""$unit"" --version ""$capture_dir"""
+src/main/browser/run.sh,195,call,src/main/browser,Y,"map step ""validate_${unit//-/_}"" ""$SCRIPT_DIR/claude/validate_artifact.sh"" --unit ""$unit"" --version ""$capture_dir"""
+src/main/browser/run.sh,199,path_str,src/main/browser,Y,"run_one ""$capture_dir"""
+src/main/browser/run.sh,204,path_str,src/main/browser/pipeline.json,Y,"api_root=""$(resolve_input ""$input_root"" ""$SCRIPT_DIR/pipeline.json"" claude)"""
+src/main/browser/run.sh,205,path_str,src/main/browser/pipeline.json,Y,"dom_root=""$(resolve_input ""$input_root"" ""$SCRIPT_DIR/pipeline.json"" gemini)"""
 src/main/cli/README.md,3,doc,src/main/cli/cli.py,Y,This directory IS the terminal surface (machinery: `src/main/cli/cli.py`; launcher: the root
 src/main/cli/README.md,7,doc,src/main/cli/browser,Y,"`ls src/main/cli/browser/` is its verb list, and what a verb accepts is"
 src/main/cli/README.md,8,doc,src/main/cli/browser/capture.json,Y,"`cat src/main/cli/browser/capture.json` — no parser, no column headers, no join."
@@ -1052,8 +1054,9 @@ src/main/cli/browser/capture.sh,15,comment,src/main/cli/browser/capture.sh,Y,#  
 src/main/cli/browser/capture.sh,16,comment,src/main/cli/browser/capture.sh,Y,#   src/main/cli/browser/capture.sh --provider claude --id <uuid>
 src/main/cli/browser/capture.sh,17,comment,src/main/cli/browser/capture.sh,Y,#   src/main/cli/browser/capture.sh --provider gemini
 src/main/cli/browser/capture.sh,18,comment,src/main/cli/browser/capture.sh,Y,#   src/main/cli/browser/capture.sh --provider gemini --id <id>
-src/main/cli/browser/capture.sh,24,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
-src/main/cli/browser/capture.sh,56,call,src/main/cli/browser/capture.py,Y,"caffeinate -dim ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/capture.py"" \"
+src/main/cli/browser/capture.sh,24,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
+src/main/cli/browser/capture.sh,26,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
+src/main/cli/browser/capture.sh,58,call,src/main/cli/browser/capture.py,Y,"caffeinate -dim ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/capture.py"" \"
 src/main/cli/browser/rebuild.json,13,path_str,rsc/sandbox,Y,"""rsc/sandbox"","
 src/main/cli/browser/rebuild.json,14,path_str,rsc/naming/sandbox_upload_names.csv,Y,"""rsc/naming/sandbox_upload_names.csv"""
 src/main/cli/calculus/calculus.json,4,path_str,rsc/CALCULUS.md,Y,"""target"": ""rsc/CALCULUS.md"","
@@ -1150,7 +1153,8 @@ src/main/cli/migration/apply.json,7,path_str,rsc/migration,Y,"""rsc/migration"",
 src/main/cli/migration/migration.json,17,path_str,src/main/cli/migration/migration.py,Y,"""target"": ""src/main/cli/migration/migration.py"","
 src/main/cli/migration/migration.json,21,path_str,rsc/migration,Y,"""rsc/migration"","
 src/main/cli/migration/migration.py,4,comment,rsc/migration/step.sh,Y,"rsc/migration/step.sh, and this noun says them and takes them."
-src/main/cli/parse_argv.sh,23,comment,src/import_roots.sh,Y,# shellcheck source=src/import_roots.sh
+src/main/cli/parse_argv.sh,10,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
+src/main/cli/parse_argv.sh,25,comment,src/import_roots.sh,Y,# shellcheck source=src/import_roots.sh
 src/main/cli/pipeline/audit.json,14,path_str,rsc/schema,Y,"""rsc/schema"""
 src/main/cli/pipeline/pipeline.json,35,path_str,src/main/cli/pipeline/pipeline.sh,Y,"""target"": ""src/main/cli/pipeline/pipeline.sh"","
 src/main/cli/pipeline/pipeline.sh,2,comment,src/main/cli/pipeline/pipeline.sh,Y,"# src/main/cli/pipeline/pipeline.sh (corpus-yoga pipeline) — the pipelines, and the run over data/input/ that never"
@@ -1300,12 +1304,13 @@ src/main/export/memories.py,57,comment,rsc/naming/memory_deposit_vintages.csv,Y,
 src/main/export/present.sh,4,comment,src/main/present_corpus.py,Y,# The corpus page is src/main/present_corpus.py's (corpus-yoga site build).
 src/main/export/present.sh,6,comment,src/main/export/present.sh,Y,#   src/main/export/present.sh --export data/input/claude/chat/bulk-export/data-2026-04-07-07-52-05-batch-0000
 src/main/export/present.sh,7,comment,src/main/export/present.sh,Y,#   src/main/export/present.sh --exports data/input/claude/chat/bulk-export
-src/main/export/present.sh,13,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
-src/main/export/present.sh,18,path_str,src/main/export/timeline.py,Y,"TIMELINE_SCRIPT=""$SCRIPT_DIR/timeline.py"""
-src/main/export/present.sh,19,path_str,src/main/export/files_from_output.py,Y,"FILES_FROM_OUTPUT_SCRIPT=""$SCRIPT_DIR/files_from_output.py"""
-src/main/export/present.sh,28,call,src/main/export/timeline.py,Y,"timeline() { ""$REPO_DIR/src/run_python_script.sh"" ""$TIMELINE_SCRIPT"" ""$1"" --table ""$2""; }"
-src/main/export/present.sh,34,call,src/main/export/files_from_output.py,Y,"""$REPO_DIR/src/run_python_script.sh"" ""$FILES_FROM_OUTPUT_SCRIPT"" ""$CHAT_OUTPUT_DIR"" ""$1"""
-src/main/export/present.sh,74,call,src/main/export/update_title.py,Y,"""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/update_title.py"" ""$1"" ""$2"""
+src/main/export/present.sh,13,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
+src/main/export/present.sh,15,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
+src/main/export/present.sh,20,path_str,src/main/export/timeline.py,Y,"TIMELINE_SCRIPT=""$SCRIPT_DIR/timeline.py"""
+src/main/export/present.sh,21,path_str,src/main/export/files_from_output.py,Y,"FILES_FROM_OUTPUT_SCRIPT=""$SCRIPT_DIR/files_from_output.py"""
+src/main/export/present.sh,30,call,src/main/export/timeline.py,Y,"timeline() { ""$REPO_DIR/src/run_python_script.sh"" ""$TIMELINE_SCRIPT"" ""$1"" --table ""$2""; }"
+src/main/export/present.sh,36,call,src/main/export/files_from_output.py,Y,"""$REPO_DIR/src/run_python_script.sh"" ""$FILES_FROM_OUTPUT_SCRIPT"" ""$CHAT_OUTPUT_DIR"" ""$1"""
+src/main/export/present.sh,76,call,src/main/export/update_title.py,Y,"""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/update_title.py"" ""$1"" ""$2"""
 src/main/export/render.py,7,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/export/render.py --bulk-export data/input/claude/chat/bulk-export/<batch>
 src/main/export/render.py,7,comment,src/main/export/render.py,Y,src/run_python_script.sh src/main/export/render.py --bulk-export data/input/claude/chat/bulk-export/<batch>
 src/main/export/run.sh,5,comment,src/main/export/run.sh,Y,#   src/main/export/run.sh --item  data/input/claude/chat/bulk-export/data-<...>
@@ -1315,14 +1320,14 @@ src/main/export/run.sh,8,comment,src/main/export/run.sh,Y,#   src/main/export/ru
 src/main/export/run.sh,12,comment,src/main/steps.sh,Y,# --plan prints exactly the lists that execute (see src/main/steps.sh).
 src/main/export/run.sh,18,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/export/run.sh,21,comment,src/main/steps.sh,Y,# shellcheck source=src/main/steps.sh
-src/main/export/run.sh,64,call,src/main/export/validate.sh,Y,"map step validate           ""$SCRIPT_DIR/validate.sh"" --export ""$batch"""
-src/main/export/run.sh,69,call,src/main/export/archive_components.py,Y,"""$SCRIPT_DIR/archive_components.py"" --export ""$batch"""
-src/main/export/run.sh,73,call,src/main/export/atomise_bulk.py,Y,"""$SCRIPT_DIR/atomise_bulk.py"" --bulk-export ""$batch"""
-src/main/export/run.sh,77,call,src/main/export/render.py,Y,"""$SCRIPT_DIR/render.py"" --bulk-export ""$batch"""
-src/main/export/run.sh,100,call,src/main/export/present.sh,Y,"reduce step present            ""$SCRIPT_DIR/present.sh"" --export ""$batch"""
-src/main/export/run.sh,128,call,src/main/export/memories.py,Y,"""$SCRIPT_DIR/memories.py"" deposit"
-src/main/export/run.sh,136,call,src/main/export/summaries.py,Y,"""$SCRIPT_DIR/summaries.py"" deposit"
-src/main/export/run.sh,145,call,src/main/export/compare_captures.py,Y,"""$SCRIPT_DIR/compare_captures.py"" --api-capture ""$API_CAPTURE"""
+src/main/export/run.sh,56,call,src/main/export/validate.sh,Y,"map step validate           ""$SCRIPT_DIR/validate.sh"" --export ""$batch"""
+src/main/export/run.sh,61,call,src/main/export/archive_components.py,Y,"""$SCRIPT_DIR/archive_components.py"" --export ""$batch"""
+src/main/export/run.sh,65,call,src/main/export/atomise_bulk.py,Y,"""$SCRIPT_DIR/atomise_bulk.py"" --bulk-export ""$batch"""
+src/main/export/run.sh,69,call,src/main/export/render.py,Y,"""$SCRIPT_DIR/render.py"" --bulk-export ""$batch"""
+src/main/export/run.sh,92,call,src/main/export/present.sh,Y,"reduce step present            ""$SCRIPT_DIR/present.sh"" --export ""$batch"""
+src/main/export/run.sh,120,call,src/main/export/memories.py,Y,"""$SCRIPT_DIR/memories.py"" deposit"
+src/main/export/run.sh,128,call,src/main/export/summaries.py,Y,"""$SCRIPT_DIR/summaries.py"" deposit"
+src/main/export/run.sh,137,call,src/main/export/compare_captures.py,Y,"""$SCRIPT_DIR/compare_captures.py"" --api-capture ""$API_CAPTURE"""
 src/main/export/summaries.py,34,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/export/summaries.py [deposit] \
 src/main/export/summaries.py,34,comment,src/main/export/summaries.py,Y,src/run_python_script.sh src/main/export/summaries.py [deposit] \
 src/main/export/timeline.py,13,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/export/timeline.py <conversations.json> --table chats
@@ -1354,8 +1359,8 @@ src/main/indexing/run.sh,8,comment,src/main/indexing/run.sh,Y,#   src/main/index
 src/main/indexing/run.sh,12,comment,src/main/steps.sh,Y,# --plan prints exactly the lists that execute (see src/main/steps.sh).
 src/main/indexing/run.sh,18,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/indexing/run.sh,21,comment,src/main/steps.sh,Y,# shellcheck source=src/main/steps.sh
-src/main/indexing/run.sh,55,call,src/main/indexing/validate.sh,Y,"map step validate ""$SCRIPT_DIR/validate.sh"" --capture ""$capture"""
-src/main/indexing/run.sh,69,call,src/main/indexing/place_capture.py,Y,"reduce step place ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/place_capture.py"""
+src/main/indexing/run.sh,47,call,src/main/indexing/validate.sh,Y,"map step validate ""$SCRIPT_DIR/validate.sh"" --capture ""$capture"""
+src/main/indexing/run.sh,61,call,src/main/indexing/place_capture.py,Y,"reduce step place ""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/place_capture.py"""
 src/main/indexing/validate.sh,6,comment,src/main/indexing/validate.sh,Y,#   src/main/indexing/validate.sh --capture <path/to/capture-directory>
 src/main/indexing/validate.sh,12,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/indexing/validate.sh,16,comment,src/main/steps.sh,Y,# shellcheck source=src/main/steps.sh
@@ -1401,8 +1406,8 @@ src/main/project_markdown.py,19,comment,src/run_python_script.sh,Y,src/run_pytho
 src/main/project_markdown.py,19,comment,src/main/project_markdown.py,Y,src/run_python_script.sh src/main/project_markdown.py     --api-capture data/input/claude/chat/API-capture              
 src/main/project_markdown.py,20,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/project_markdown.py     --bulk-export data/input/claude/chat/bulk-export/<batch>      
 src/main/project_markdown.py,20,comment,src/main/project_markdown.py,Y,src/run_python_script.sh src/main/project_markdown.py     --bulk-export data/input/claude/chat/bulk-export/<batch>      
-src/main/project_markdown.py,95,comment,src/main/browser/claude/render.py,Y,"(src/main/browser/claude/render.py); the collate stops, naming them, where any is"
-src/main/project_markdown.py,163,comment,src/main/export/render.py,Y,# its piece's name (src/main/export/render.py). Provenance cross-checks the other
+src/main/project_markdown.py,96,comment,src/main/browser/claude/render.py,Y,"(src/main/browser/claude/render.py); the collate stops, naming them, where any is"
+src/main/project_markdown.py,164,comment,src/main/export/render.py,Y,# its piece's name (src/main/export/render.py). Provenance cross-checks the other
 src/main/provider.py,2,comment,rsc/provider/providers.csv,Y,"provider.py - the provider registry (rsc/provider/providers.csv). A LIBRARY, not a"
 src/main/provider.py,11,comment,rsc/provider/README.md,Y,"rsc/provider/README.md states the registry's one rule. STDLIB-ONLY,"
 src/main/provider.py,14,comment,src/run_python_script.sh,Y,"through src/run_python_script.sh, the venv's python (issues/478), so the csv grammar is"
@@ -1442,7 +1447,8 @@ src/main/stamp_signature.sh,67,comment,src/main/provider.sh,Y,# shellcheck sourc
 src/main/standing.py,5,comment,src/main/cli/status/report.py,Y,"corpus-yoga status says as its now: (src/main/cli/status/report.py), which the launcher's"
 src/main/standing.py,6,comment,src/main/reply.py,Y,"reply says after every act (src/main/reply.py, issues/1016). No noun's status runs another,"
 src/main/steps.sh,30,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
-src/main/steps.sh,34,comment,src/main/send.sh,Y,# shellcheck source=src/main/send.sh
+src/main/steps.sh,34,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
+src/main/steps.sh,36,comment,src/main/send.sh,Y,# shellcheck source=src/main/send.sh
 src/main/tier.py,18,comment,src/main/rehearsal.py,Y,"judged (src/main/rehearsal.py, issues/815). STAGE_CACHE is the stage's cache whatever tiers are"
 src/main/tier.py,20,comment,src/main/tier.sh,Y,src/main/tier.sh is the shell twin. The dev gate holds that no other script under
 src/main/tier.py,82,comment,src/main/tier.sh,Y,"itself, a session's .jsonl dropped - src/main/tier.sh's cache_of derives the same."
@@ -1729,8 +1735,8 @@ src/test/dev/check/site.py,34,path_str,src/main/page_declaration.py,Y,"'src/main
 src/test/dev/check/site.py,122,path_str,src/main/cli/site/sync.json,Y,environment = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/site/sync.json')})
 src/test/dev/check/surface.py,128,comment,rsc/CALCULUS.md,Y,calculus term a row cites is defined in rsc/CALCULUS.md (the vocabulary is
 src/test/dev/check/surface.py,134,comment,src/main/cli/pipeline/pipeline.sh,Y,a declared `step` marks is invoked BY COMMAND AND VERB in the src/main/cli/pipeline/pipeline.sh run --plan
-src/test/dev/check/surface.py,1829,comment,src/main/cli/README.md,Y,The CLI's grammar (the law list in src/main/cli/README.md) and the checks that enforce
-src/test/dev/check/surface.py,1848,comment,rsc/CALCULUS.md,Y,"surface. The parent must exist in rsc/CALCULUS.md (calculus_terms is the authority),"
+src/test/dev/check/surface.py,1836,comment,src/main/cli/README.md,Y,The CLI's grammar (the law list in src/main/cli/README.md) and the checks that enforce
+src/test/dev/check/surface.py,1855,comment,rsc/CALCULUS.md,Y,"surface. The parent must exist in rsc/CALCULUS.md (calculus_terms is the authority),"
 src/test/dev/check/surface.py,90,path_str,rsc/CALCULUS.md,Y,"@check(tier='code', on=['src', 'rsc/CALCULUS.md', 'corpus-yoga.code-workspace'], says=("
 src/test/dev/check/surface.py,930,path_str,src/declared_parser.py,Y,"@check(tier='code', says=('cli.exclusive_class_parses',), on=['src/main/cli', 'src/declared_parser.py'])"
 src/test/dev/check/surface.py,1158,path_str,src/main/facts.py,Y,"'src/main/facts.py has no Would and no now_of: each noun composes its now: beside its body', check='status.now_is_gather"
@@ -1742,28 +1748,29 @@ src/test/dev/check/surface.py,1192,path_str,src/main/facts.py,Y,"on=['src/main/t
 src/test/dev/check/surface.py,1192,path_str,src/test/dev/run.py,Y,"on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/cli/cli.py', 'src/main/facts.py', 'src/test/dev/run.py'])"
 src/test/dev/check/surface.py,1315,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/test'], says=("
 src/test/dev/check/surface.py,1315,path_str,src/test,Y,"@check(tier='code', on=['src/main', 'src/test'], says=("
-src/test/dev/check/surface.py,1513,path_str,src/main/cli/browser/browser.sh,Y,"asked = [('browser capture', 'src/main/cli/browser/browser.sh', ['capture', '--provider', 'gemini', '--mechanism', 'API'"
-src/test/dev/check/surface.py,1514,path_str,src/main/cli/browser/browser.sh,Y,"('browser capture', 'src/main/cli/browser/browser.sh', ['capture', '--provider', 'no-such'], 'no-such'),"
-src/test/dev/check/surface.py,1515,path_str,src/main/cli/pipeline/pipeline.sh,Y,"('pipeline run', 'src/main/cli/pipeline/pipeline.sh', ['run', 'no-such'], 'no pipeline no-such'),"
-src/test/dev/check/surface.py,1516,path_str,src/main/cli/pipeline/pipeline.sh,Y,"('pipeline render', 'src/main/cli/pipeline/pipeline.sh', ['render', 'no-such'], 'no pipeline no-such'),"
-src/test/dev/check/surface.py,1517,path_str,src/main/indexing/capture.sh,Y,"('indexing capture', 'src/main/indexing/capture.sh', [], SEND_SWITCH),"
-src/test/dev/check/surface.py,1518,path_str,src/main/cli/forge/forge.sh,Y,"('forge push', 'src/main/cli/forge/forge.sh', ['push'], SEND_SWITCH)]"
+src/test/dev/check/surface.py,1515,path_str,src/main/cli/browser/browser.sh,Y,"asked = [('browser capture', 'src/main/cli/browser/browser.sh', ['capture', '--provider', 'gemini', '--mechanism', 'API'"
+src/test/dev/check/surface.py,1516,path_str,src/main/cli/browser/browser.sh,Y,"('browser capture', 'src/main/cli/browser/browser.sh', ['capture', '--provider', 'no-such'], 'no-such'),"
+src/test/dev/check/surface.py,1517,path_str,src/main/cli/pipeline/pipeline.sh,Y,"('pipeline run', 'src/main/cli/pipeline/pipeline.sh', ['run', 'no-such'], 'no pipeline no-such'),"
+src/test/dev/check/surface.py,1518,path_str,src/main/cli/pipeline/pipeline.sh,Y,"('pipeline render', 'src/main/cli/pipeline/pipeline.sh', ['render', 'no-such'], 'no pipeline no-such'),"
+src/test/dev/check/surface.py,1519,path_str,src/main/indexing/capture.sh,Y,"('indexing capture', 'src/main/indexing/capture.sh', [], SEND_SWITCH),"
+src/test/dev/check/surface.py,1520,path_str,src/main/cli/forge/forge.sh,Y,"('forge push', 'src/main/cli/forge/forge.sh', ['push'], SEND_SWITCH),"
+src/test/dev/check/surface.py,1521,path_str,src/main/export/run.sh,Y,"('pipeline run', 'src/main/export/run.sh', ['--no-such'], '--no-such')]"
 src/test/dev/check/surface.py,1407,path_str,src/main,Y,"@check(tier='code', on=['src/main'], says=('reply.a_refusal_hands_its_reason_up', 'reply.a_shell_refusal_hands_its_reaso"
-src/test/dev/check/surface.py,1554,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=("
-src/test/dev/check/surface.py,1554,path_str,src/run_python_script.sh,Y,"@check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=("
-src/test/dev/check/surface.py,1683,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'corpus-yoga'], says=("
+src/test/dev/check/surface.py,1561,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=("
+src/test/dev/check/surface.py,1561,path_str,src/run_python_script.sh,Y,"@check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=("
+src/test/dev/check/surface.py,1690,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'corpus-yoga'], says=("
 src/test/dev/check/surface.py,491,path_str,src/main/send.sh,Y,"None if agrees else f'src/main/send.sh SEND_REFUSED and src/main/send.py REFUSED_STATUS differ',"
 src/test/dev/check/surface.py,498,path_str,src/main/cli/forge/merge.json,Y,"handed = {**os.environ, tier_module.DECLARATION: send_module.dispatched('src/main/cli/forge/merge.json'), 'REPO_DIR': ba"
 src/test/dev/check/surface.py,1226,path_str,src/test/dev/gate.py,Y,"None if ok else ('src/test/dev/gate.py writes no check log' if write is None else f'the log read {said!r}'),"
-src/test/dev/check/surface.py,1582,path_str,src/main/cli/completions/_corpus-yoga,Y,"run(offers, False, 'src/main/cli/completions/_corpus-yoga is no file: what zsh loads is a copy of the commands, '"
-src/test/dev/check/surface.py,1585,path_str,src/main/cli/completions/_corpus-yoga,Y,"'src/main/cli/completions/_corpus-yoga is no file', check='completions.says_why_it_offers_nothing')"
-src/test/dev/check/surface.py,1586,path_str,src/main/cli/completions/_corpus-yoga,Y,"run('completions: a terminal that has pressed tab follows a change to what tab does', False, 'src/main/cli/completions/_"
-src/test/dev/check/surface.py,1795,path_str,rsc/migration/1052.sh,Y,"('a slash within a key is ~1 in its pointer', slashed[0].get('key') == 'rsc/migration/1052.sh' and slashed[0].get('at') "
+src/test/dev/check/surface.py,1589,path_str,src/main/cli/completions/_corpus-yoga,Y,"run(offers, False, 'src/main/cli/completions/_corpus-yoga is no file: what zsh loads is a copy of the commands, '"
+src/test/dev/check/surface.py,1592,path_str,src/main/cli/completions/_corpus-yoga,Y,"'src/main/cli/completions/_corpus-yoga is no file', check='completions.says_why_it_offers_nothing')"
+src/test/dev/check/surface.py,1593,path_str,src/main/cli/completions/_corpus-yoga,Y,"run('completions: a terminal that has pressed tab follows a change to what tab does', False, 'src/main/cli/completions/_"
+src/test/dev/check/surface.py,1802,path_str,rsc/migration/1052.sh,Y,"('a slash within a key is ~1 in its pointer', slashed[0].get('key') == 'rsc/migration/1052.sh' and slashed[0].get('at') "
 src/test/dev/check/surface.py,1105,path_str,src/test,Y,if (tgt and not tgt.startswith('src/test/')
 src/test/dev/check/surface.py,317,comment,rsc/test/pre-commit-hook.sh,Y,"# src/ AND rsc/: rsc/test/pre-commit-hook.sh is shell that gets installed and run, and"
 src/test/dev/check/surface.py,397,comment,src/main/send.py,Y,"# A send is refusable through one switch, and src/main/send.py is the only place that"
-src/test/dev/check/surface.py,1863,comment,rsc/CALCULUS.md,Y,"# from the grammar or a corpus law from rsc/CALCULUS.md, and a citation is stated if"
-src/test/dev/check/surface.py,1922,comment,rsc/CALCULUS.md,Y,"# G3 IS L5 applied to the surface, so rsc/CALCULUS.md stays the authority for the"
+src/test/dev/check/surface.py,1870,comment,rsc/CALCULUS.md,Y,"# from the grammar or a corpus law from rsc/CALCULUS.md, and a citation is stated if"
+src/test/dev/check/surface.py,1929,comment,rsc/CALCULUS.md,Y,"# G3 IS L5 applied to the surface, so rsc/CALCULUS.md stays the authority for the"
 src/test/dev/check/tree.py,55,comment,src/main/pipeline.schema.json,Y,"is a pipeline, its declaration valid against src/main/pipeline.schema.json, and"
 src/test/dev/check/tree.py,128,comment,src/run_python_script.sh,Y,"Python's import roots are pyrightconfig.json's, which src/run_python_script.sh sets for every"
 src/test/dev/check/tree.py,223,comment,rsc/machine/machines.csv,Y,"rsc/machine/machines.csv are vocabulary, not machine facts (the one exemption)."

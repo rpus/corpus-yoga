@@ -11,6 +11,7 @@ import json
 import sys
 from pathlib import Path
 import tier
+from facts import halt
 from markdown_projection import FACTS, RENDERINGS, facts, md_validator, project, render_body, write_if_changed
 
 
@@ -22,7 +23,7 @@ def main() -> int:
     cache = tier.cache_of(Path(args.bulk_export))
     pieces = sorted((cache / 'json').glob('*.json'))
     if not pieces:
-        sys.exit(f"no atomised json/ at {cache / 'json'}; atomise_bulk.py --bulk-export {args.bulk_export} writes it")
+        halt(f"no atomised json/ at {cache / 'json'}; atomise_bulk.py --bulk-export {args.bulk_export} writes it")
     valid = md_validator()
     record, written, removed = {}, 0, 0
     for piece in pieces:

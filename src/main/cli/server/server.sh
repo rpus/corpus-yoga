@@ -79,5 +79,5 @@ case "${1:-}" in
   stop)           shift; parse_argv server stop "$@"; stop ;;
   ensure-assets)  shift; parse_argv server ensure-assets "$@"; "${PY[@]}" --ensure-assets ;;
   build)          shift; parse_argv server build "$@"; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/server/book_index.py" ;;
-  *) echo "server: unknown verb '${1}' — expected build, start, stop, ensure-assets (bare: status)" >&2; help; exit 1 ;;
+  *) halt "server has no verb $1 - corpus-yoga server --help says its verbs" ;;
 esac

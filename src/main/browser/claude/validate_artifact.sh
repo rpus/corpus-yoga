@@ -85,16 +85,11 @@ parse_args() {
       --input)   input_root="$2"; shift 2 ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
       *)
-        echo "Unknown argument: $1"
-        echo "Usage: $0 --unit <unit> (--version <path> | --input <root>)"
-        echo "Pass --help for more information."; exit 1 ;;
+        halt "$1 is no argument $0 takes: --unit <unit> (--version <path> | --input <root>); --help says more" ;;
     esac
   done
   if [[ -z "$unit" || ( -z "$version_dir" && -z "$input_root" ) ]]; then
-    echo "Usage: $0 --unit <unit> --version <path/to/uuid/version-directory>"
-    echo "       $0 --unit <unit> --input <path/to/store-root>"
-    echo "Pass --help for more information."
-    exit 1
+    halt "$0 takes --unit <unit> --version <path/to/uuid/version-directory> | --unit <unit> --input <path/to/store-root>; --help says more"
   fi
 }
 
@@ -106,8 +101,7 @@ main() {
   while IFS= read -r family; do families+=("$family"); done \
     < <(jq -r --arg u "$unit" '.provider.claude[] | select(.unit == $u) | .families[]' "$SCRIPT_DIR/../pipeline.json")
   if [[ ${#families[@]} -eq 0 ]]; then
-    echo "FAIL: src/main/browser/pipeline.json declares no store of claude's whose unit is $unit" >&2
-    exit 1
+    halt "FAIL: src/main/browser/pipeline.json declares no store of claude's whose unit is $unit"
   fi
   if [[ -f "$version_dir" ]]; then
     validate_version "$(cd "$(dirname "$version_dir")" && pwd)/$(basename "$version_dir")"

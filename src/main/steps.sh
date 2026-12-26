@@ -31,6 +31,8 @@
 source "${BASH_SOURCE[0]%/*}/tier.sh"   # scratch_dir, for the dispatcher (issues/906)
 
 STEPS_REPO="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every run it starts}"
+# shellcheck source=src/main/report.sh
+source "$STEPS_REPO/src/main/report.sh"   # halt - why a step stopped, for the act that runs it
 # shellcheck source=src/main/send.sh
 source "$STEPS_REPO/src/main/send.sh"   # send_dispatched - the declaration a step is handed
 

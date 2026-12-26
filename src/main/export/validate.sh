@@ -96,15 +96,11 @@ parse_args() {
       --export) chat_export="$2"; shift 2 ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
       *)
-        echo "Unknown argument: $1"
-        echo "Usage: $0 --export <path>"
-        echo "Pass --help for more information."; exit 1 ;;
+        halt "$1 is no argument $0 takes: --export <path>; --help says more" ;;
     esac
   done
   if [[ -z "$chat_export" ]]; then
-    echo "Usage: $0 --export <path/to/data-directory>"
-    echo "Pass --help for more information."
-    exit 1
+    halt "$0 takes --export <path/to/data-directory>; --help says more"
   fi
 }
 
