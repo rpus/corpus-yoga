@@ -2,6 +2,9 @@
   "help": "stage the memory state and each summary reading that an export held or staged records and no deposit holds, for corpus-yoga export promote to take into the store, where each outlives its export; corpus-yoga export capture does the same for what it fetches",
   "would": "would deposit",
   "modality": "MAY",
+  "source": {
+    "seen": "it reads the room's own exports, held and staged, and corpus-yoga memories counts those whose memory state no deposit holds"
+  },
   "args": [],
   "r": [
     "data/input/claude/chat/bulk-export",

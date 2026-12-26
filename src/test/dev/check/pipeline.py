@@ -615,16 +615,18 @@ def check_export_run_renders(run) -> None:
 
 
 @check(tier='code', on=['src/main/export', 'src/main/cli/memories', 'src/main/cli/summaries', 'src/main/corpus.py', 'src/main/pipeline.schema.json', 'rsc/migration'],
-       says=('deposit.staged_as_an_input', 'deposit.output_is_remade_from_input', 'deposit.migrated_into_its_store'))
+       says=('deposit.offered_over_its_exports', 'deposit.staged_as_an_input', 'deposit.output_is_remade_from_input', 'deposit.migrated_into_its_store'))
 def check_deposits_are_inputs(run) -> None:
     """What an export alone records reaches data/input as every input does, and data/output is remade
     from it (issues/1350). In a scratch copy of the checkout holding one export with a memory state and a
-    summary: the deposits write to the stage and nothing under data/output; once they stand in the
+    summary: bare corpus-yoga memories offers the deposit, counting the export by its path as the other
+    offers do; the deposits write to the stage and nothing under data/output; once they stand in the
     store and the export is gone, data/output deleted and rendered again holds the same files, the
     state and the reading among them; a reading data/output holds and the store does not is left and
     refused. And rsc/migration/1350.sh, over a room whose deposits stand under data/output, puts each
     in its store, a second run finding nothing to do."""
     import json
+    import re
     import shutil
     import tempfile
     uuid, stamp, batch = 'cccccccc-0000-4000-8000-000000000000', '2026-02-03T000000Z', 'data-2026-02-03-00-00-00-batch-0000'
@@ -657,6 +659,12 @@ def check_deposits_are_inputs(run) -> None:
 
         def rendering() -> list[int]:
             return [act('memories', 'render'), act('summaries', 'render')]
+
+        offer = re.compile(r'corpus-yoga export deposit.*data/input/claude/chat/bulk-export/data-\*/: 1\b', re.S)
+        said = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(script_of('memories'))],
+                              cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120).stdout
+        run('deposit: bare corpus-yoga memories offers the deposit an export is owed, counting the export by its path', offer.search(said) is not None,
+            None if offer.search(said) else f'it says {" ".join(said.split())!r}', check='deposit.offered_over_its_exports')
 
         project()
         before = files(output)

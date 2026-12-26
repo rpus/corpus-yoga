@@ -145,17 +145,18 @@ class Status:
     memories: Memories
 
 
-def undeposited(exports: list[Path], held: Path, staged: Path) -> int:
-    """How many exports hold a memory state that no deposit, held or staged, does."""
+def undeposited(exports: list[Path], held: Path, staged: Path) -> Counter[str]:
+    """How many exports hold a memory state that no deposit, held or staged, does, by the path the
+    exports of each tier are counted under (issues/1326)."""
     kept = {f.read_text() for store in (held, staged) for f in store.glob(f'*{SUFFIX}')}
-    return sum(1 for export in exports for _folder, text in states_of(export) if text not in kept)
+    return Counter(f'{_shown(export.parent)}/data-*/' for export in exports for _folder, text in states_of(export) if text not in kept)
 
 
 def status(exports: list[Path], held: Path, staged: Path) -> int:
     """The bare-noun default: show current state, write nothing."""
     owed = undeposited(exports, held, staged)
     facts.say_standing(Status(Memories(len(list(held.glob(f'*{SUFFIX}'))), _shown(held), len(list(staged.glob(f'*{SUFFIX}'))),
-                                       facts.Would(spell.line('export', 'deposit'), {'export with a memory state no deposit holds': owed}) if owed else None)))
+                                       facts.Would(spell.line('export', 'deposit'), dict(owed)) if owed else None)))
     return 0
 
 
