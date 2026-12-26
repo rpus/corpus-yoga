@@ -11,6 +11,7 @@ import json
 import re
 import sys
 from pathlib import Path
+import conflict_copy
 import tier
 from markdown_projection import FACTS, MD033_PRAGMA, RENDERINGS, counted, md_validator, project_scrape, write_if_changed
 
@@ -33,7 +34,7 @@ def render_scrape(unit: Path, valid) -> bool:
     cache address; whether anything changed."""
     cache = tier.cache_of(unit)
     record, changed = {}, False
-    for f in sorted(unit.glob('*.md')):
+    for f in conflict_copy.own(unit.glob('*.md')):
         text = f.read_text()
         record[f.name] = {'problems': [] if valid.is_valid(project_scrape(text)) else ['fails markdownConversation']}
         changed |= write_if_changed(cache / RENDERINGS / f.name, anchored(text))

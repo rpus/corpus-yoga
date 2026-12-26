@@ -21,6 +21,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
+import conflict_copy
 import facts  # the one printer of a status's facts (issues/753)
 import spell
 from markdown_projection import turn_seq, conv_id  # the format authority owns the parsers
@@ -69,7 +70,7 @@ def audit_gemini(captures_dir: Path, projection_dir: Path | None = None) -> tupl
     findings: dict[str, facts.Finding] = {}
     placeholder_convs = 0
     for d in sorted(captures_dir.iterdir()):
-        mds = sorted(d.glob('*.md')) if d.is_dir() else []
+        mds = conflict_copy.own(d.glob('*.md')) if d.is_dir() else []
         if not mds:
             continue
         s = mds[0].read_text()
@@ -88,7 +89,7 @@ def audit_gemini(captures_dir: Path, projection_dir: Path | None = None) -> tupl
     # The capture is a copy plus turn anchors, so they must agree turn for turn.
     if projected_text:
         for d in sorted(captures_dir.iterdir()):
-            mds = sorted(d.glob('*.md')) if d.is_dir() else []
+            mds = conflict_copy.own(d.glob('*.md')) if d.is_dir() else []
             if not mds:
                 continue
             text = mds[0].read_text()
@@ -111,7 +112,7 @@ def audit_gemini(captures_dir: Path, projection_dir: Path | None = None) -> tupl
                                    first=first + 1, n=len(cap)))
                 suspects.append((cid, projected[cid]))
         unprojected = sorted(set(projected_text) -
-                             {conv_id(sorted(d.glob('*.md'))[0].read_text()) or d.name
+                             {conv_id(conflict_copy.own(d.glob('*.md'))[0].read_text()) or d.name
                               for d in captures_dir.iterdir()
                               if d.is_dir() and list(d.glob('*.md'))})
         for cid in unprojected:

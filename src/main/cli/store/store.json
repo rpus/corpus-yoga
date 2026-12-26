@@ -33,7 +33,7 @@
     "identical to {holder}",
     "contained by {holder}",
     "superseded by {holder}",
-    "its measure does not read it, and no capture wrote it",
+    "no capture wrote it",
     "{name} {n} ({missing} not in the other)",
     "{name} {n}",
     "{name} none beyond the deposits"
@@ -47,6 +47,7 @@
     "ext/mnt/claude/code/machine-transport",
     "ext/mnt/gemini/code/machine-transport",
     "rsc/provider/providers.csv",
+    "rsc/naming/conflict_copy_names.csv",
     "rsc/naming/export_archive_members.csv",
     "rsc/cache_io.csv"
   ],
