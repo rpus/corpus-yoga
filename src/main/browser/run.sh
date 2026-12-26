@@ -44,9 +44,7 @@ parse_args() {
       --collate)          collate="1"; shift ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
       *)
-        echo "Unknown argument: $1"
-        echo "Usage: $0 [--input <path>] [--collate] | --item <path> | --plan"
-        echo "Pass --help for more information."; exit 1 ;;
+        halt "$1 is no argument $0 takes: [--input <path>] [--collate] | --item <path> | --plan; --help says more" ;;
     esac
   done
 }

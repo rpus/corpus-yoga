@@ -16,6 +16,7 @@ reads back, and why a stored reading fails its family (issues/1161).
 import json
 import sys
 from pathlib import Path
+from facts import halt
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
 
 REPO = tier.REPO
@@ -26,7 +27,7 @@ KEPT = ('type', 'enum', 'const', 'description')   # what structured outputs acce
 def latest(family: str) -> Path:
     versions = sorted((REPO / 'rsc' / 'schema' / 'indexing' / family).glob('v*.json'), key=lambda p: int(p.stem[1:]))
     if not versions:
-        sys.exit(f'reply_shape: no version of the indexing family {family}')
+        halt(f'reply_shape: no version of the indexing family {family}')
     return versions[-1]
 
 
@@ -42,7 +43,7 @@ def row_items(schema: dict) -> list:
         rows = definition.get('properties', {}).get('rows')
         if rows and 'columns' in definition.get('properties', {}):
             return resolve(rows['items'], schema)['items']
-    sys.exit('reply_shape: the family defines no table of columns and rows')
+    halt('reply_shape: the family defines no table of columns and rows')
 
 
 def shape(family: str, columns: list[str], given: dict[str, dict]) -> dict:

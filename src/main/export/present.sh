@@ -10,6 +10,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every run it starts}"
+# shellcheck source=src/main/report.sh
+source "$REPO_DIR/src/main/report.sh"   # halt - why this stopped, for the act that runs it
 # shellcheck source=src/main/tier.sh
 source "$REPO_DIR/src/main/tier.sh"
 TEMPLATE="$REPO_DIR/rsc/site/index.template.html"
@@ -201,16 +203,11 @@ parse_args() {
       --exports) chat_exports="$2"; shift 2 ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
       *)
-        echo "Unknown argument: $1"
-        echo "Usage: $0 --export <path> | --exports <path>"
-        echo "Pass --help for more information."; exit 1 ;;
+        halt "$1 is no argument $0 takes: --export <path> | --exports <path>; --help says more" ;;
     esac
   done
   if [[ -z "$chat_export" && -z "$chat_exports" ]]; then
-    echo "Usage: $0 --export <path/to/data-directory>"
-    echo "       $0 --exports <path/to/chat-exports>"
-    echo "Pass --help for more information."
-    exit 1
+    halt "$0 takes --export <path/to/data-directory> | --exports <path/to/chat-exports>; --help says more"
   fi
 }
 

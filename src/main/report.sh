@@ -78,3 +78,20 @@ effect() {
   "${REPO_DIR:-$REPO_ROOT}/src/run_python_script.sh" -c 'import sys; import facts
 facts.report(None, sys.argv[1])' "$1"
 }
+
+# refuse <noun> <verb> <why>: an act refused before it does anything, its reason said in its
+# effect line and the exit 1 - facts.refuse's shell twin (issues/1365). Where no venv can say the
+# effect line, the reason is said on stderr.
+refuse() {
+  effect "$(act "$1" "$2"): NOT DONE - $3" || echo "$3" >&2
+  exit 1
+}
+
+# halt <why>: a step or a library that cannot go on, and names no act of its own: the reason
+# on stderr, handed up for the act the launcher dispatched, and the exit 1 - facts.halt's shell twin.
+halt() {
+  echo "$1" >&2
+  [[ -z "${CORPUS_YOGA_ACT:-}" ]] || "${REPO_DIR:-$REPO_ROOT}/src/run_python_script.sh" -c 'import sys; import facts
+facts.hand_up(sys.argv[1])' "$1" || true
+  exit 1
+}

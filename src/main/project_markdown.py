@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import corpus
+from facts import halt
 from markdown_projection import (FACTS, RENDERED, RENDERINGS, ordered, find_api_json, compose,
                                  deposit, disagreement, conv_id)
 from vintage import export_time  # the one export-ordering authority
@@ -102,8 +103,8 @@ def _rendered(captures):
         elif find_api_json(d) is not None:
             missing.append(d.name)
     if missing:
-        sys.exit(f"no rendering at the cache address of {len(missing)} capture(s) - {', '.join(missing)}; "
-                 f"corpus-yoga pipeline run renders each")
+        halt(f"no rendering at the cache address of {len(missing)} capture(s) - {', '.join(missing)}; "
+             f"corpus-yoga pipeline run renders each")
     return held
 
 
@@ -165,7 +166,7 @@ def main():
         batch = Path(args.bulk_export)
         cache = tier.cache_of(batch)
         if not (cache / FACTS).is_file():
-            sys.exit(f"no rendering at the cache address of {batch.name}; corpus-yoga pipeline run renders it")
+            halt(f"no rendering at the cache address of {batch.name}; corpus-yoga pipeline run renders it")
         record = json.loads((cache / FACTS).read_text())
         captures = tier.DATA / 'input' / 'claude' / 'chat' / 'API-capture'
         cap_apis = ([api for d in sorted(p for p in captures.iterdir() if p.is_dir())

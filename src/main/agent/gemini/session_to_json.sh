@@ -8,10 +8,11 @@
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every run it starts}"
+# shellcheck source=src/main/report.sh
+source "$REPO_DIR/src/main/report.sh"   # halt - why this stopped, for the act that runs it
 
 if [[ $# -ne 2 ]]; then
-  echo "Usage: $0 <session-dir> <output.json>"
-  exit 1
+  halt "$0 takes <session-dir> <output.json>"
 fi
 echo "${SCRIPT_DIR#"$REPO_DIR/"}/$(basename "$0")"
 "$REPO_DIR/src/run_python_script.sh" "$SCRIPT_DIR/transcript_to_json.py" "$1" "$2"

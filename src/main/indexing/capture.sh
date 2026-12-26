@@ -204,10 +204,9 @@ validate_capture() {
   verdict="$("$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/validate.py" "$file" "$schema")"
   [[ "$verdict" == 'Valid!' ]] || {
     printf '%s\n' "$verdict" >&2
-    effect "$(act indexing capture): NOT DONE - $(phrase "the reading fails {family} {version} at {fault}; kept in {stage}, not staged" \
+    refuse indexing capture "$(phrase "the reading fails {family} {version} at {fault}; kept in {stage}, not staged" \
       family="$family" version="$(basename "$schema" .json)" \
       fault="$("$REPO_DIR/src/run_python_script.sh" "$REPLY_SHAPE_SCRIPT" fault "$file" "$schema")" stage="cache/indexing/capture")"
-    exit 1
   }
 }
 
@@ -298,7 +297,7 @@ capture_dashboard() {
   echo "capturing the index tables from ${conv#"$REPO_DIR/"}${only:+ (--only $only)} → cache/indexing/capture (staged on success)"
   if [[ "$want_concepts" == 1 ]]; then
     capture_concepts_to "$chats" "$stage/inferred-semantic-concepts.json" \
-      || { effect "$(act indexing capture): NOT DONE - $(phrase "the {table} reading is not written; the line above says why, and nothing is staged" table=semantic-concepts)"; exit 1; }
+      || refuse indexing capture "$(phrase "the {table} reading is not written; the line above says why, and nothing is staged" table=semantic-concepts)"
     validate_capture "$stage/inferred-semantic-concepts.json" semanticConcepts
     echo "  ✓ inferred-semantic-concepts.json ($(jq '.rows | length' "$stage/inferred-semantic-concepts.json") concepts)"
     # What the call bought, judged now (issues/644): the index's own scan says which concepts
@@ -308,7 +307,7 @@ capture_dashboard() {
   fi
   if [[ "$want_categories" == 1 ]]; then
     capture_chat_categories "$conv" "$chats" "$categories" "$stage/inferred-chat-categories.json" \
-      || { effect "$(act indexing capture): NOT DONE - $(phrase "the {table} reading is not written; the line above says why, and nothing is staged" table=chat-categories)"; exit 1; }
+      || refuse indexing capture "$(phrase "the {table} reading is not written; the line above says why, and nothing is staged" table=chat-categories)"
     validate_capture "$stage/inferred-chat-categories.json" chatCategories
     # Every assigned category MUST be an authored palette name, else present.sh's hue
     # lookup misses and those chats render uncoloured — the join's real dependency, which
@@ -318,7 +317,7 @@ capture_dashboard() {
       ($pal | split(", ")) as $ok
       | [.rows[][1]] | unique | map(select(. as $c | ($ok | index($c)) == null)) | join(", ")
     ' "$stage/inferred-chat-categories.json")"
-    [[ -z "$off" ]] || { echo "corpus-yoga indexing capture: chat-categories assigns off-palette categories ($off) — not staged. Palette: $categories" >&2; exit 1; }
+    [[ -z "$off" ]] || refuse indexing capture "chat-categories assigns off-palette categories ($off); not staged. The palette is $categories"
     # The TRAILING extent (G19): the same exact join taken of the staged file, so it can be
     # compared with the leading one. A row count cannot do this job — it counted 125 while
     # the corpus held 137 and printed a ✓ beside it.
@@ -378,17 +377,17 @@ capture() {
     case "$1" in
       --conversations) conversations="$2"; shift 2 ;;
       --only)          only="$2";          shift 2 ;;
-      *) echo "corpus-yoga indexing capture: unknown argument: $1" >&2; exit 1 ;;
+      *) refuse indexing capture "unknown argument $1" ;;
     esac
   done
   case "$only" in
     ''|semantic-concepts|chat-categories) ;;
-    *) echo "corpus-yoga indexing capture --only: expected 'semantic-concepts' or 'chat-categories', got '$only'" >&2; exit 1 ;;
+    *) refuse indexing capture "--only takes semantic-concepts or chat-categories (got: $only)" ;;
   esac
   # The PAID send is the work, so refusal is loud and OUTRANKS the key check (a refused
   # machine's missing key is irrelevant).
-  send_cleared messages || exit 1
-  [[ -n "${ANTHROPIC_API_KEY:-}" ]] || { echo "error: ANTHROPIC_API_KEY is not set" >&2; exit 1; }
+  send_cleared messages || refuse indexing capture "$(send_refusal messages)"
+  [[ -n "${ANTHROPIC_API_KEY:-}" ]] || refuse indexing capture "ANTHROPIC_API_KEY is not set"
   # The one command that spends money: a paid call is not reproducible for free, so its
   # record is the evidence. The record is the launcher's tee of the whole verb (issues/708),
   # logs/indexing/capture/<stamp>.log, header included - nothing is written here.

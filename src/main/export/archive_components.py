@@ -28,6 +28,7 @@ import sys
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import corpus
+from facts import halt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 CACHE_DIR = corpus.store_cache('export')
@@ -63,7 +64,7 @@ def main():
 
     export_dir = Path(args.chat_export).resolve()
     if not export_dir.is_dir():
-        sys.exit(f'not a directory: {export_dir}')
+        halt(f'not a directory: {export_dir}')
     out_dir = Path(args.out_dir) if args.out_dir else CACHE_DIR / export_dir.name
     out_dir.mkdir(parents=True, exist_ok=True)
     archive(export_dir, out_dir)

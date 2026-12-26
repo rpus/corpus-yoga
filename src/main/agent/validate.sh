@@ -33,15 +33,11 @@ parse_args() {
       --session) session_dir="$2"; shift 2 ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
       *)
-        echo "Unknown argument: $1"
-        echo "Usage: $0 --provider <provider> --session <path>"
-        echo "Pass --help for more information."; exit 1 ;;
+        halt "$1 is no argument $0 takes: --provider <provider> --session <path>; --help says more" ;;
     esac
   done
   if [[ -z "$provider" || -z "$session_dir" ]]; then
-    echo "Usage: $0 --provider <provider> --session <path/to/session-directory>"
-    echo "Pass --help for more information."
-    exit 1
+    halt "$0 takes --provider <provider> --session <path/to/session-directory>; --help says more"
   fi
 }
 

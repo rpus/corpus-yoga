@@ -10,10 +10,10 @@ and no pull writes it (issues/1090). pull is this adapter's alone: it writes int
 the harness-owned projects root.
 """
 import json
-import sys
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
+from facts import act, refuse
 from transport import LIVE, STAGED, HELD, Log, Relation, Session, current_key, fact, held_by_peer, keys_of, may_replace, outcome, place_log, place_tree, relate, strings
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
 
@@ -119,10 +119,10 @@ def pick_session(root: Path, uuid8: str) -> Path:
     matches = [s for p in sorted(d for d in root.glob('-Users-*') if d.is_dir())
                for s in sorted(p.glob('*.jsonl')) if s.stem.startswith(uuid8)]
     if not matches:
-        sys.exit(f'error: no session matching {uuid8!r} in {root}')
+        refuse(act('agent', 'pull'), f'no session matching {uuid8!r} in {root}')
     if len(matches) > 1:
-        sys.exit(f'error: {uuid8!r} is ambiguous here — matches: '
-                 + ', '.join(f'{s.parent.name}/{s.stem}' for s in matches))
+        refuse(act('agent', 'pull'), f'{uuid8!r} is ambiguous here - it matches '
+               + ', '.join(f'{s.parent.name}/{s.stem}' for s in matches))
     return matches[0]
 
 

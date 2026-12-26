@@ -36,7 +36,7 @@ import shutil
 import sys
 from dataclasses import dataclass, field, fields, is_dataclass
 from pathlib import PurePath
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 import tier  # the launcher's names, one home
 
@@ -614,3 +614,25 @@ def report(outcomes, effect: str) -> None:
     if said:
         pad = ' ' * (depth() * STEP)
         print('\n'.join(pad + line for line in said), flush=True)
+
+
+def refuse(refused: str, why: str) -> NoReturn:
+    """An act refused before it does anything (issues/1365): the reason said in its effect line,
+    `<noun> <verb>: NOT DONE - <why>`, handed up as any effect is, and the exit 1. The act is
+    named as `act` names it."""
+    report(None, f'{refused}: NOT DONE - {why}')
+    raise SystemExit(1)
+
+
+def hand_up(why: str) -> None:
+    """The reason a step or a library stopped, handed up as the effect of the act the launcher
+    dispatched, where it dispatched one; the act's own effect, reported after, replaces it."""
+    handed_up(f'{os.environ.get(ACT, "")}: NOT DONE - {why}')
+
+
+def halt(why: str) -> NoReturn:
+    """A step or a library that cannot go on, and names no act of its own (issues/1365): the
+    reason on stderr, for whoever ran it, handed up for the act that runs, and the exit 1."""
+    print(why, file=sys.stderr, flush=True)
+    hand_up(why)
+    raise SystemExit(1)

@@ -42,19 +42,11 @@ parse_args() {
       --collate)       collate="1";        shift   ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
       *)
-        echo "Unknown argument: $1"
-        echo "Usage: $0 --item <path> | --input <path> | --plan"
-        echo "Pass --help for more information."; exit 1 ;;
+        halt "$1 is no argument $0 takes: --item <path> | --input <path> | --plan; --help says more" ;;
     esac
   done
   if [[ "$plan" == "0" && -z "$code_project" && -z "$code_projects" ]]; then
-    echo "Usage: $0 --item <path/to/machine/project-directory>"
-    echo "       $0 --input <path/to/store-root>"
-    echo
-    echo "  project-directory: a machine's project under the store, e.g.:"
-    echo "    data/input/<provider>/code/machine-transport/<machine>/\$(pwd | tr '/' '-')"
-    echo "Pass --help for more information."
-    exit 1
+    halt "$0 takes --item <path/to/machine/project-directory> | --input <path/to/store-root>; --help says more"
   fi
 }
 

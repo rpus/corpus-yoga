@@ -33,8 +33,8 @@ each machine its own list. A machine is an IDENTITY, not a configuration variant
 STDLIB-ONLY, like cli.py: importable on a fresh clone before the venv exists.
 """
 import csv
-import sys
 from pathlib import Path
+from facts import halt
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
 
 REPO = tier.REPO
@@ -55,13 +55,10 @@ def bound_machine() -> str:
     if not BINDING.exists():
         # A constant placeholder, deliberately never a real machine's name: an
         # example a new machine could paste verbatim would mint an identity collision.
-        sys.exit(f'unbound machine — name it in the one-line {rel} binding:\n'
-                 f'    echo <unique-machine-name> > {rel}\n'
-                 f'machines declared in {REGISTRY.relative_to(REPO)}: '
-                 f'{", ".join(declared) or "(none)"}')
+        halt(f'unbound machine - name it in the one-line {rel} binding, echo <unique-machine-name> > {rel}; '
+             f'machines declared in {REGISTRY.relative_to(REPO)}: {", ".join(declared) or "(none)"}')
     name = BINDING.read_text().strip()
     if name not in declared:
-        sys.exit(f"bound to '{name}' but the registry does not declare it — add it to "
-                 f'{REGISTRY.relative_to(REPO)}, or fix the {rel} binding; '
-                 f'declared: {", ".join(declared) or "(none)"}')
+        halt(f"bound to '{name}' but the registry does not declare it - add it to {REGISTRY.relative_to(REPO)}, "
+             f'or fix the {rel} binding; declared: {", ".join(declared) or "(none)"}')
     return name

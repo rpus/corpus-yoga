@@ -32,7 +32,7 @@ import tier  # the tiers, one home (issues/702)
 import corpus
 import facts
 import send  # the one-use navigation is checked before anything is staged (issues/1022)
-from safari import (DOWNLOADS, PAGE_LOAD_WAIT, safari_close_work_tab, safari_eval_js,
+from safari import (DOWNLOADS, PAGE_LOAD_WAIT, JavaScriptBlocked, safari_close_work_tab, safari_eval_js,
                     safari_navigate, safari_open_work_tab)
 
 REPO = tier.REPO
@@ -173,7 +173,7 @@ def main(argv: list[str]) -> int:
         if arg == '--manifest' and argv:
             manifest_arg = Path(argv.pop(0))
         else:
-            sys.exit(f'usage: {Path(__file__).resolve().relative_to(tier.REPO)} --manifest <file>')
+            facts.refuse(facts.act('export', 'capture'), f'{arg} is not taken; it takes --manifest <file>')
     if manifest_arg is None:
         facts.report(None, facts.act('export', 'capture') + ': NOT DONE - ' + facts.phrase('--manifest <file> is required, the manifest where the download left it; corpus-yoga export lists what is held and staged'))
         return 1
@@ -199,10 +199,10 @@ def main(argv: list[str]) -> int:
     if files:
         try:
             send.cleared('export-url')
-        except send.SendRefused as refused:
+            logged_out, prev_tab = front_session()
+        except (send.SendRefused, JavaScriptBlocked) as refused:
             facts.report(None, facts.act('export', 'capture') + ': NOT DONE - ' + facts.phrase('{refused}; nothing staged, no URL spent', refused=refused))
             return 1
-        logged_out, prev_tab = front_session()
         if logged_out:
             facts.report(None, facts.act('export', 'capture') + ': NOT DONE - ' + facts.phrase('Safari is logged out of claude.ai (landed on {landed}); log in and re-run; nothing staged, no URL spent',
                                                                  landed=logged_out))

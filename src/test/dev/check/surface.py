@@ -1430,6 +1430,175 @@ def check_reply(run) -> None:
         None if named else f'the reply said {bounded!r}', check='reply.names_each_noun_unread')
 
 
+@check(tier='code', on=['src/main'], says=('reply.a_refusal_hands_its_reason_up', 'reply.a_shell_refusal_hands_its_reason_up', 'reply.a_word_that_is_no_verb_is_refused_by_name',
+                                             'reply.no_act_refuses_around_the_effect_line'))
+def check_refusals_hand_their_reason_up(run) -> None:
+    """An act's refusal says why in its effect line (issues/1365): each refusal of `agent capture`,
+    `agent pull` and a noun's `promote`, and `export capture` where Safari runs no JavaScript, hands its reason up as `<act>: NOT DONE - <why>` and exits 1,
+    so that the launcher's reply never says the verb handed up no effect line. A step or a library
+    names no act, and hands its reason up for the act that runs. No exit under src/main is given a
+    string, whatever it says, and no script exits with a number but through refuse or halt, or
+    straight after its act's own effect line. The mounts and the sessions are planted, so that
+    every room probes the same refusals; a shell act is run with every send refused."""
+    import ast
+    import contextlib
+    import importlib.util
+    import io
+    import tempfile
+    from collections.abc import Callable
+    from types import SimpleNamespace
+    facts, corpus = importlib.import_module('facts'), importlib.import_module('corpus')
+    agent, transport = importlib.import_module('agent'), importlib.import_module('transport')
+    claude, gemini = transport.adapter('claude'), transport.adapter('gemini')
+    assert claude is not None and gemini is not None, 'transport serves no claude or no gemini adapter'
+    spec = importlib.util.spec_from_file_location('export_capture', SRC / 'main' / 'cli' / 'export' / 'capture.py')
+    assert spec is not None and spec.loader is not None
+    export = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(export)
+    safari, machine = importlib.import_module('safari'), importlib.import_module('machine')
+    twin = [SimpleNamespace(project='one', id='aaaa0000'), SimpleNamespace(project='two', id='aaaa1111')]
+    row = {'provider': 'claude'}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        mounted, twice, empty = root / 'mounted', root / 'twice', root / 'empty'
+        for made in (mounted, empty, *(twice / f'-Users-{name}' for name in ('one', 'two'))):
+            made.mkdir(parents=True)
+        for session, name in (('aaaa0000', 'one'), ('aaaa1111', 'two')):
+            (twice / f'-Users-{name}' / f'{session}.jsonl').write_text('')
+        def serving(place: Path, sessions: list) -> dict:
+            adapter = SimpleNamespace(live_sessions=lambda _mount: sessions)
+            return {'served': lambda: [(row, place, adapter)], 'REPO': root}
+        found = {'_summaries': lambda _mount: {}}
+        manifest = root / 'manifest-planted.json'
+        manifest.write_text(json.dumps({'version': 1, 'data_files': [{'export_url': 'https://planted.invalid', 'filename': 'planted.zip', 'category': 'chat'}]}))
+
+        def blocked(*_args: object, **_options: object) -> SimpleNamespace:
+            return SimpleNamespace(returncode=1, stdout='', stderr='planted refusal')
+
+        def unanswered(*_args: object, **_options: object) -> None:
+            raise subprocess.TimeoutExpired('osascript', 1)
+
+        def exporting(answer: Callable) -> dict:
+            asking = SimpleNamespace(process=answer, cleared=lambda _name: {}, SendRefused=export.send.SendRefused)
+
+            def open_work_tab() -> None:
+                kept_send = getattr(safari, 'send')
+                setattr(safari, 'send', asking)
+                try:
+                    safari.safari_assert_js_allowed()
+                finally:
+                    setattr(safari, 'send', kept_send)
+            return {'HELD': root / 'held', 'STAGED': root / 'staged', 'send': asking, 'safari_open_work_tab': open_work_tab}
+        probes = [
+            ('agent capture', agent, serving(mounted, []), lambda: agent.capture(None, 'no-such')),
+            ('agent capture', agent, serving(mounted, []), lambda: agent.capture('aaaa', None)),
+            ('agent capture', agent, serving(root / 'absent', []), lambda: agent.capture(None, None)),
+            ('agent capture', agent, serving(mounted, []), lambda: agent.capture('aaaa', 'claude')),
+            ('agent capture', agent, serving(mounted, twin), lambda: agent.capture('aaaa', 'claude')),
+            ('agent capture', gemini, {**found, 'live_sessions': lambda _mount: []}, lambda: gemini.capture(empty, empty, empty, 'aaaa')),
+            ('agent capture', gemini, {**found, 'live_sessions': lambda _mount: twin}, lambda: gemini.capture(empty, empty, empty, 'aaaa')),
+            ('agent pull', agent, {}, lambda: agent.peer_bundle('no-such-peer')),
+            ('agent pull', agent, {'REPO': root, 'registry': SimpleNamespace(provider=lambda _name: row, mount=lambda _row: root / 'absent')}, agent._claude),
+            ('agent pull', claude, {}, lambda: claude.pick_session(empty, 'aaaa')),
+            ('agent pull', claude, {}, lambda: claude.pick_session(twice, 'aaaa')),
+            ('export capture', export, exporting(blocked), lambda: sys.exit(export.main(['--manifest', str(manifest)]))),
+            ('export capture', export, exporting(unanswered), lambda: sys.exit(export.main(['--manifest', str(manifest)]))),
+            ('agent capture', machine, {'BINDING': REPO_ROOT / 'no-such-binding'}, machine.bound_machine),
+            ('browser promote', corpus, {}, lambda: corpus.extent('browser', None, False, 'aaaa')),
+            ('browser promote', corpus, {}, lambda: corpus.extent('browser', 'no-such', False, None)),
+            ('browser promote', corpus, {}, lambda: corpus.extent('browser', None, False, None)),
+            ('browser promote', corpus, {'units': lambda _root: []}, lambda: corpus.extent('browser', 'claude', False, 'aaaa')),
+        ]
+        silent = []
+        for at, (act, module, planted, refuse) in enumerate(probes, 1):
+            handed = root / f'{at}.effect'
+            kept = {name: getattr(module, name) for name in planted}
+            kept_environ = dict(os.environ)
+            os.environ.update({facts.ACT: act, facts.EFFECT: str(handed)})
+            code: object = 'no exit'
+            try:
+                for name, value in planted.items():
+                    setattr(module, name, value)
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    refuse()
+            except SystemExit as left:
+                code = left.code
+            except Exception as uncaught:
+                code = f'on an uncaught {type(uncaught).__name__}'
+            finally:
+                for name, value in kept.items():
+                    setattr(module, name, value)
+                os.environ.clear()
+                os.environ.update(kept_environ)
+            read = facts.load(handed.read_text()) if handed.is_file() else {}
+            effect = str(read.get('effect', '')) if isinstance(read, dict) else ''
+            if code != 1 or not effect.startswith(f'{act}: NOT DONE - ') or len(effect) < len(act) + 20:
+                silent.append(f'{act} (probe {at}) exits {code!r}, handing up {effect!r}')
+        if not manifest.is_file() or (root / 'staged').exists():
+            silent.append('export capture staged its manifest where Safari ran no JavaScript')
+    run('reply: each refusal of agent capture, agent pull, export capture and promote hands its reason up as the effect line', not silent,
+        None if not silent else f'{len(silent)} of {len(probes)} hand up no reason: {"; ".join(silent[:3])}', check='reply.a_refusal_hands_its_reason_up')
+
+    asked = [('browser capture', 'src/main/cli/browser/browser.sh', ['capture', '--provider', 'gemini', '--mechanism', 'API'], 'selects nothing to capture'),
+             ('browser capture', 'src/main/cli/browser/browser.sh', ['capture', '--provider', 'no-such'], 'no-such'),
+             ('pipeline run', 'src/main/cli/pipeline/pipeline.sh', ['run', 'no-such'], 'no pipeline no-such'),
+             ('pipeline render', 'src/main/cli/pipeline/pipeline.sh', ['render', 'no-such'], 'no pipeline no-such'),
+             ('indexing capture', 'src/main/indexing/capture.sh', [], SEND_SWITCH),
+             ('forge push', 'src/main/cli/forge/forge.sh', ['push'], SEND_SWITCH),
+             ('pipeline run', 'src/main/export/run.sh', ['--no-such'], '--no-such')]
+    with tempfile.TemporaryDirectory() as scratch:
+        def refused(at: int) -> str | None:
+            act, script, words, reason = asked[at]
+            handed = Path(scratch) / f'{at}.effect'
+            declaration = f'src/main/cli/{act.replace(" ", "/")}.json'
+            done = subprocess.run([str(REPO_ROOT / script), *words], capture_output=True, text=True, cwd=REPO_ROOT, timeout=60,
+                                  env={**{k: v for k, v in os.environ.items() if k != 'ANTHROPIC_API_KEY'}, SEND_SWITCH: '1', facts.ACT: act,
+                                       facts.EFFECT: str(handed), tier_module.DECLARATION: send_module.dispatched(declaration)})
+            read = facts.load(handed.read_text()) if handed.is_file() else {}
+            effect = str(read.get('effect', '')) if isinstance(read, dict) else ''
+            if done.returncode == 1 and effect.startswith(f'{act}: NOT DONE - ') and reason in effect:
+                return None
+            return f'{act} {" ".join(words[1:])} exits {done.returncode}, handing up {effect!r}'
+        mute = [said for said in map(refused, range(len(asked))) if said]
+    run('reply: each refusal of a shell act hands its reason up as the effect line', not mute,
+        None if not mute else f'{len(mute)} of {len(asked)} hand up no reason: {"; ".join(mute)}', check='reply.a_shell_refusal_hands_its_reason_up')
+
+    # a word that is no verb names no act: the command itself says NOT DONE, last, as its parser does
+    unsaid = []
+    for command in (c['command'] for c in cli.commands() if not c['target'].endswith('.md')):
+        done = subprocess.run([str(REPO_ROOT / 'corpus-yoga'), command, 'no-such'], capture_output=True, text=True, cwd=REPO_ROOT, timeout=60,
+                              stdin=subprocess.DEVNULL, env={**{k: v for k, v in os.environ.items() if k not in (facts.ACT, facts.EFFECT)}, SEND_SWITCH: '1'})
+        last = ((done.stdout + done.stderr).strip().splitlines() or [''])[-1].strip()
+        if done.returncode != 2 or not last.startswith(f'{command}: NOT DONE - ') or 'no-such' not in last:
+            unsaid.append(f'{command} exits {done.returncode} on {last!r}')
+    run('reply: a word that is no verb is refused by its command, NOT DONE its last line', not unsaid,
+        None if not unsaid else f'{len(unsaid)}: {"; ".join(unsaid)}', check='reply.a_word_that_is_no_verb_is_refused_by_name')
+
+    def is_text(node: ast.expr) -> bool:
+        if isinstance(node, ast.BinOp):
+            return is_text(node.left) or is_text(node.right)
+        if isinstance(node, ast.Call):
+            return ast.unparse(node.func).rpartition('.')[2] in ('phrase', 'join', 'format', 'str')
+        return isinstance(node, ast.JoinedStr) or isinstance(node, ast.Constant) and isinstance(node.value, str)
+    around = [f'{path.relative_to(REPO_ROOT)}:{node.lineno}' for path in sorted((SRC / 'main').rglob('*.py'))
+              for node in ast.walk(ast.parse(path.read_text()))
+              if isinstance(node, ast.Call) and node.args and is_text(node.args[0])
+              and ast.unparse(node.func) in ('sys.exit', 'SystemExit')]
+    # what is no exit of the script's own: a perl program it quotes, and the body of a function that
+    # exits for it, by the file that holds it - report.sh's two, and the commit hook's, which runs no act
+    exits_for = {'report.sh': 'refuse|halt', 'stamp_signature.sh': 'refuse'}
+    numbered = re.compile(r'\bexit [1-9]')
+    for path in sorted((SRC / 'main').rglob('*.sh')):
+        held = exits_for.get(str(path.relative_to(SRC / 'main')))
+        apart = re.compile(r"perl -e '[^']*'" + (rf'|^(?:{held})\(\) \{{(?:[^\n]*\}}$|.*?^\}})' if held else ''), re.M | re.S)
+        text = apart.sub(lambda match: '\n' * match.group().count('\n'), path.read_text())
+        code = ['' if line.lstrip().startswith('#') else line.split(' # ')[0] for line in text.splitlines()]
+        around += [f'{path.relative_to(REPO_ROOT)}:{at + 1}' for at, line in enumerate(code)
+                   if numbered.search(line) and 'effect "' not in line and 'effect "' not in code[at - 1]]
+    run('reply: no exit under src/main is given a string, or a number by a script but after its effect line - refuse and halt hand the reason up', not around,
+        None if not around else f'{len(around)} exit(s): {", ".join(around)}', check='reply.no_act_refuses_around_the_effect_line')
+
+
 @check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=(
     'completions.follows_its_own_change',
     'completions.offers_the_commands_as_they_are',

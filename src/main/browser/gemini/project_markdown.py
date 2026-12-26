@@ -24,6 +24,7 @@ import json
 import sys
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
+from facts import halt
 from markdown_projection import FACTS, RENDERINGS, deposit, disagreement, turn_extent, conv_id
 
 REPO_ROOT = tier.REPO
@@ -63,8 +64,8 @@ def main():
     unrendered = [d.name for d in dirs if any(d.glob('*.md')) and not (tier.cache_of(d) / FACTS).is_file()]
     if unrendered:
         # depositing without a scrape's rendering would prune its conversation's file
-        sys.exit(f"no rendering at the cache address of {len(unrendered)} scrape(s) - {', '.join(unrendered)}; "
-                 f"corpus-yoga pipeline run renders each")
+        halt(f"no rendering at the cache address of {len(unrendered)} scrape(s) - {', '.join(unrendered)}; "
+             f"corpus-yoga pipeline run renders each")
     for d in dirs:
         cache = tier.cache_of(d)
         record = json.loads((cache / FACTS).read_text()) if (cache / FACTS).is_file() else {}

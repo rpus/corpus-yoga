@@ -33,6 +33,7 @@ import json
 import sys
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
+from facts import halt
 from markdown_projection import project, find_api_json, render, turn_seq
 
 REPO_ROOT = tier.REPO
@@ -64,8 +65,8 @@ def bulk_by_uuid(batch_dir):
     the array (cache/pipeline/run/claude/chat/bulk-export/<batch>/json/) -- the 24 MB array itself is never re-read here."""
     json_dir = tier.cache_of(batch_dir) / 'json'
     if not json_dir.is_dir():
-        sys.exit(f"no atomised json/ at {json_dir}; "
-                 f"run project_markdown.py --bulk-export {batch_dir} first")
+        halt(f"no atomised json/ at {json_dir}; "
+             f"run project_markdown.py --bulk-export {batch_dir} first")
     out, names, summaries = {}, {}, {}
     for f in sorted(json_dir.glob('*.json')):
         c = json.loads(f.read_text())

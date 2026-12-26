@@ -39,19 +39,11 @@ parse_args() {
       --collate)           collate="1";           shift   ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
       *)
-        echo "Unknown argument: $1"
-        echo "Usage: $0 --item <path> | --input <path> | --plan"
-        echo "Pass --help for more information."; exit 1 ;;
+        halt "$1 is no argument $0 takes: --item <path> | --input <path> | --plan; --help says more" ;;
     esac
   done
   if [[ "$plan" == "0" && -z "$chat_export" && -z "$chat_exports" ]]; then
-    echo "Usage: $0 --item <path/to/single-export>"
-    echo "       $0 --input <path/to/bulk-export>"
-    echo
-    echo "Options:"
-    echo "  --plan   print the ordered step list; run nothing"
-    echo "Pass --help for more information."
-    exit 1
+    halt "$0 takes --item <path/to/single-export> | --input <path/to/bulk-export>; --help says more"
   fi
 }
 

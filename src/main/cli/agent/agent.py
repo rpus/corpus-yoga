@@ -162,8 +162,8 @@ def peer_bundle(name: str) -> Path:
     machine = store / name
     if not machine.is_dir():
         machines = sorted(d.name for d in store.iterdir() if d.is_dir()) if store.is_dir() else []
-        sys.exit('error: ' + facts.phrase('no {store}/{name}/ - machines present {machines}; a directory source is path-shaped, ./{name}',
-                                            store=store.relative_to(REPO), name=name, machines=', '.join(machines) or '(none)'))
+        facts.refuse(facts.act('agent', 'pull'), facts.phrase('no {store}/{name}/ - machines present {machines}; a directory source is path-shaped, ./{name}',
+                                                              store=store.relative_to(REPO), name=name, machines=', '.join(machines) or '(none)'))
     return machine
 
 
@@ -356,24 +356,24 @@ def capture(uuid8: str | None, provider: str | None) -> int:
     now:, then the one verdict."""
     names = [row['provider'] for row, _, _ in served()]
     if provider is not None and provider not in names:
-        sys.exit('error: ' + facts.phrase('{provider} is not a provider the agent verb serves - served {names}', provider=repr(provider), names=', '.join(names)))
+        facts.refuse(facts.act('agent', 'capture'), facts.phrase('{provider} is not a provider the agent verb serves - served {names}', provider=repr(provider), names=', '.join(names)))
     if uuid8 is not None and provider is None:
-        sys.exit('error: ' + facts.phrase('--id names a session within a provider - say which with --provider'))
+        facts.refuse(facts.act('agent', 'capture'), facts.phrase('--id names a session within a provider - say which with --provider'))
     targets = [(row, mount_path, adapter) for row, mount_path, adapter in served()
                if mount_path.is_dir() and (provider is None or row['provider'] == provider)]
     if not targets:
-        sys.exit('error: ' + facts.phrase('no live store mounted - corpus-yoga agent mount creates the symlinks'))
+        facts.refuse(facts.act('agent', 'capture'), facts.phrase('no live store mounted - corpus-yoga agent mount creates the symlinks'))
     if uuid8 is not None:
         row, mount_path, adapter = targets[0]
         matches = [s for s in adapter.live_sessions(mount_path) if s.id.startswith(uuid8)]
         if not matches:
-            sys.exit('error: ' + facts.phrase('no {provider} session matching {uuid8} in {mount}', provider=provider, uuid8=repr(uuid8), mount=mount_path.relative_to(REPO)))
+            facts.refuse(facts.act('agent', 'capture'), facts.phrase('no {provider} session matching {uuid8} in {mount}', provider=provider, uuid8=repr(uuid8), mount=mount_path.relative_to(REPO)))
         if len(matches) > 1:
             # one session can sit under two projects (the fork a repository rename leaves),
             # so more of the uuid resolves nothing: name each record with its project, and
             # the act that takes them all - --id names one session
-            sys.exit('error: ' + facts.phrase("{uuid8} names {n} records - {records} - --id names one session; to capture every record, take the provider's totality, --provider {provider}",
-                                                uuid8=repr(uuid8), n=len(matches), records=', '.join(f'{s.project}/{s.id}' for s in matches), provider=row['provider']))
+            facts.refuse(facts.act('agent', 'capture'), facts.phrase("{uuid8} names {n} records - {records} - --id names one session; to capture every record, take the provider's totality, --provider {provider}",
+                                                                     uuid8=repr(uuid8), n=len(matches), records=', '.join(f'{s.project}/{s.id}' for s in matches), provider=row['provider']))
     out: dict[str, object] = {}
     logs: list[transport.Log] = []
     for row, mount_path, adapter in targets:
@@ -396,7 +396,7 @@ def _claude() -> tuple[Path, ModuleType]:
     mount_path, adapter = registry.mount(row), transport.adapter('claude')
     assert mount_path is not None and adapter is not None
     if not mount_path.is_dir():
-        sys.exit('error: ' + facts.phrase('{mount} missing - corpus-yoga agent mount creates the symlink', mount=mount_path.relative_to(REPO)))
+        facts.refuse(facts.act('agent', 'pull'), facts.phrase('{mount} missing - corpus-yoga agent mount creates the symlink', mount=mount_path.relative_to(REPO)))
     return mount_path, adapter
 
 

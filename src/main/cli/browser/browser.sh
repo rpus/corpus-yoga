@@ -42,7 +42,7 @@ main() {
     fetch) shift; parse_argv browser fetch "$@"; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/browser/fetch.py" "$@" ;;
     rebuild) shift; parse_argv browser rebuild "$@"; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/library/rebuild.py" "$@" ;;
     --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-    *) echo "Usage: corpus-yoga browser capture (--provider claude|gemini | --all) [--mechanism API|DOM] [--id <id>]  (corpus-yoga browser -h for details)" >&2; exit 1 ;;
+    *) parse_argv browser "$1" ;;
   esac
   local provider="" mechanism="" id="" artifact="" all=""
   while [[ $# -gt 0 ]]; do
@@ -51,44 +51,41 @@ main() {
       --provider)
         case "${2-}" in
           claude|gemini) provider="$2"; shift 2 ;;
-          *) echo "error: --provider takes claude | gemini (got: ${2-})" >&2; exit 1 ;;
+          *) refuse browser capture "--provider takes claude | gemini (got: ${2-})" ;;
         esac ;;
       --mechanism)
         case "${2-}" in
           API|DOM) mechanism="$2"; shift 2 ;;
-          *) echo "error: --mechanism takes API | DOM (got: ${2-})" >&2; exit 1 ;;
+          *) refuse browser capture "--mechanism takes API | DOM (got: ${2-})" ;;
         esac ;;
       --id)
         case "${2-}" in
-          ''|--*) echo "error: --id takes a conversation id (got: ${2-})" >&2; exit 1 ;;
+          ''|--*) refuse browser capture "--id takes a conversation id (got: ${2-})" ;;
           *) id="$2"; shift 2 ;;
         esac ;;
       --artifact)
         case "${2-}" in
-          ''|--*) echo "error: --artifact takes the id of what Claude Code published, or of a Doc (got: ${2-})" >&2; exit 1 ;;
+          ''|--*) refuse browser capture "--artifact takes the id of what Claude Code published, or of a Doc (got: ${2-})" ;;
           *) artifact="$2"; shift 2 ;;
         esac ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-      *) echo "Unknown argument: $1"; echo "Usage: corpus-yoga browser capture (--provider claude|gemini | --all) [--mechanism API|DOM] [--id <id>]"; echo "Pass corpus-yoga browser -h for more information."; exit 1 ;;
+      *) refuse browser capture "unknown argument $1" ;;
     esac
   done
   # The extent is named, never inferred (issues/641): --all, or one provider, or one of its
   # conversations - the same three words corpus-yoga browser promote takes.
   if [[ -z "$provider" && -z "$all" ]]; then
-    echo "error: corpus-yoga browser capture names its extent: --all, --provider claude|gemini, or --provider claude|gemini --id <id>" >&2
-    exit 1
+    refuse browser capture "corpus-yoga browser capture names its extent: --all, --provider claude|gemini, or --provider claude|gemini --id <id>"
   fi
 
   # An id belongs to exactly one provider, and its SHAPE cannot say which: a claude chat
   # uuid and a code-session uuid are both 36 chars. So --id is meaningless without
   # --provider, and asking is better than guessing wrong and capturing into the wrong tree.
   if [[ -n "$id" && -z "$provider" ]]; then
-    echo "error: --id names one conversation, and an id's shape does not say whose — pass --provider claude|gemini with it" >&2
-    exit 1
+    refuse browser capture "--id names one conversation, and an id's shape does not say whose - pass --provider claude|gemini with it"
   fi
   if [[ -n "$artifact" && ( "$provider" != "claude" || -n "$id" ) ]]; then
-    echo "error: --artifact names an artifact of the claude.ai listing - pass --provider claude with it, and no --id" >&2
-    exit 1
+    refuse browser capture "--artifact names an artifact of the claude.ai listing - pass --provider claude with it, and no --id"
   fi
 
   echo "${SCRIPT_DIR#"$REPO_DIR/"}/$(basename "$0")"
@@ -100,9 +97,7 @@ main() {
   scope="$("$REPO_DIR/src/run_python_script.sh" "$SCRIPT_DIR/capture.py" --scope \
     ${provider:+--provider "$provider"} ${mechanism:+--mechanism "$mechanism"})"
   if [[ -z "$scope" ]]; then
-    echo "error: --provider $provider --mechanism $mechanism selects nothing to capture; what exists:" >&2
-    "$REPO_DIR/src/run_python_script.sh" "$SCRIPT_DIR/capture.py" --scope >&2
-    exit 1
+    refuse browser capture "--provider $provider --mechanism $mechanism selects nothing to capture; what exists is $("$REPO_DIR/src/run_python_script.sh" "$SCRIPT_DIR/capture.py" --scope | paste -sd, - | sed 's/,/, /g')"
   fi
 
   # No audit preamble (issues/418): the capture-health audit is bare `corpus-yoga browser`'s

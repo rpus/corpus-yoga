@@ -7,6 +7,8 @@
 # its verdict and parses nothing itself.
 
 PARSE_ARGV_REPO="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every run it starts}"
+# shellcheck source=src/main/report.sh
+source "$PARSE_ARGV_REPO/src/main/report.sh"   # halt - why a command stopped before its verb
 
 parse_argv() {
   local out rc=0 python
@@ -16,7 +18,7 @@ parse_argv() {
   # interpreter fails the byte comparison. Absent the venv, refuse as
   # run_python_script.sh does, naming the mint.
   python="${CORPUS_YOGA_VENV:-$HOME/venvs/general}/bin/python"
-  [[ -x "$python" ]] || { echo "parse_argv: NOT DONE - venv not found at ${CORPUS_YOGA_VENV:-$HOME/venvs/general}; mint it: ./corpus-yoga status satisfy" >&2; exit 1; }
+  [[ -x "$python" ]] || halt "venv not found at ${CORPUS_YOGA_VENV:-$HOME/venvs/general} - ./corpus-yoga status satisfy mints it"
   # `|| rc=$?` keeps a caller's set -e from killing the script at the substitution
   # itself. A refusal (rc 2) needs no relay: argparse wrote it to stderr, which
   # $(...) does not capture.
