@@ -222,6 +222,20 @@ def _files_under(root: Path, path: Path) -> list[Path]:
     return [f.relative_to(root) for f in sorted(path.rglob('*')) if f.is_file() and f.name != '.DS_Store']
 
 
+def _conflict_copies(root: Path, unit: Unit) -> dict[Path, Path]:
+    """Each file under the unit's path that is iCloud's copy of another by its name
+    (src/main/conflict_copy.py), with the one it copies, relative to root. A published page keeps
+    its files at the page's own names, so one its openResponse.json lists is the page's, however it
+    is named; where that record cannot be read, no name tells."""
+    path, listed = root / unit.path, set[Path]()
+    if 'claude/openResponse' in unit.families:
+        try:
+            listed = {(path / file['path']).relative_to(root) for file in json.loads((path / 'openResponse.json').read_text())['files']}
+        except (OSError, ValueError, KeyError, TypeError):
+            return {}
+    return {copy: of for copy, of in conflict_copy.copies(_files_under(root, path)).items() if copy not in listed}
+
+
 def _deposit_missing(manifest: Path, payload: Path) -> list[str]:
     """A bulk export's completeness, on sight (issues/721): the manifest lists the archives its
     capture was to fetch, rsc/naming/export_archive_members.csv what each one's deposit
@@ -327,8 +341,9 @@ def _tree_of(root: Path, unit: Unit):
     path = root / unit.path
     if not path.exists():
         return None
+    copied = _conflict_copies(root, unit)
     return {f.relative_to(path).as_posix() if path.is_dir() else f.name: _digest((root / f if not f.is_absolute() else f).read_bytes())
-            for f in [root / rel for rel in conflict_copy.own(_files_under(root, path))]}
+            for f in [root / rel for rel in _files_under(root, path) if rel not in copied]}
 
 
 def _leq_prefix(a, b) -> bool:
@@ -1003,9 +1018,8 @@ def surplus(root: Path) -> list[tuple[Unit, Path]]:
         reads = datum_files(unit)
         if not (root / unit.path).is_dir():
             continue
-        files = _files_under(root, root / unit.path)
-        copied = conflict_copy.copies(files)
-        for rel in files:
+        copied = _conflict_copies(root, unit)
+        for rel in _files_under(root, root / unit.path):
             if rel in copied or (reads is not None and rel.relative_to(unit.path).as_posix() not in reads):
                 out.append((unit, rel))
     return out
@@ -1014,7 +1028,7 @@ def surplus(root: Path) -> list[tuple[Unit, Path]]:
 def beside(unit: Unit, rel: Path) -> str:
     """The file of the unit a surplus one stands beside: the one it is iCloud's copy of, else the one
     the unit's measure reads."""
-    of = conflict_copy.copies(_files_under(HELD, HELD / unit.path)).get(rel)
+    of = _conflict_copies(HELD, unit).get(rel)
     return of.name if of is not None else f'{unit.path.name}.json'
 
 

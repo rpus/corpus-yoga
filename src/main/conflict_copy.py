@@ -3,7 +3,8 @@ conflict_copy.py - the copy iCloud Drive makes beside a file it replaced, told b
 (issues/1320): `<stem> <n><ext>` beside `<stem><ext>`, the grammar rsc/naming/conflict_copy_names.csv
 holds. No capture wrote one, so a reader of a unit's folder takes the folder's files through `own`,
 and corpus-yoga store names each copy as surplus. A file so named with no original beside it is no
-copy: a title may end in a number.
+copy. The name alone tells only where the capture chose the unit's names, none of which holds a space
+before a number; a unit whose files keep names of their own is told by its record (src/main/corpus.py).
 
     conflict_copy.py <directory> <glob>     # the directory's own files the glob matches, one per line
 """
