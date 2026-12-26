@@ -86,7 +86,7 @@ parse_args() {
     case "$1" in
       --plan) plan="1";                                               shift ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-      -*) echo "error: $(phrase "{word} is no argument it takes - corpus-yoga pipeline run [<pipeline>] [--plan]; --help says more" word="$1")" >&2; exit 1 ;;
+      -*) refuse pipeline "$verb" "$(phrase "{word} is no argument it takes - corpus-yoga pipeline run [<pipeline>] [--plan]; --help says more" word="$1")" ;;
       # A POSITIONAL names the pipeline. One way to say one thing:
       # the noun-verb-object the surface already reads as, validated against the pipelines
       # that exist rather than against a list someone maintains.
@@ -96,7 +96,7 @@ parse_args() {
         # whole input root, which is the only other thing a run can be about.
         if [[ -n "$only" ]]; then
           if [[ -n "$item" ]]; then
-            echo "error: $(phrase "one item at a time (already have {item}, then {next})" item="$item" next="$1")" >&2; exit 1
+            refuse pipeline "$verb" "$(phrase "one item at a time (already have {item}, then {next})" item="$item" next="$1")"
           fi
           item="$1"; shift; continue
         fi
@@ -105,7 +105,7 @@ parse_args() {
         local known="" candidate
         for candidate in $(pipelines); do [[ "$candidate" == "$1" ]] && known=1; done
         if [[ -z "$known" ]]; then
-          echo "error: $(phrase "no pipeline {name} - this repo has {names}" name="$1" names="$(pipelines | tr '\n' ' ')")" >&2; exit 1
+          refuse pipeline "$verb" "$(phrase "no pipeline {name} - this repo has {names}" name="$1" names="$(pipelines | tr '\n' ' ')")"
         fi
         only="$1"; shift ;;
     esac
@@ -116,7 +116,7 @@ parse_args() {
 # the vN.log files beside it, so the summary agrees with the logs it summarises.
 sync_matrices() {
   parse_args "$@"
-  [[ -z "$item" ]] || { echo "corpus-yoga pipeline render: $(phrase "takes a pipeline, not an item ({item})" item="$item")" >&2; exit 1; }
+  [[ -z "$item" ]] || refuse pipeline render "$(phrase "takes a pipeline, not an item ({item})" item="$item")"
   local p rc=0
   for p in $(pipelines); do
     should_run "$p" || continue
@@ -137,8 +137,7 @@ should_run() { [[ -z "$only" || "$only" == "$1" ]]; }
 require_cmd() {
   local cmd="$1" hint="$2"
   if ! command -v "$cmd" &>/dev/null; then
-    echo "error: $(phrase "{command} not found - {hint}" command="$cmd" hint="$hint")" >&2
-    exit 1
+    refuse pipeline "$verb" "$(phrase "{command} not found - {hint}" command="$cmd" hint="$hint")"
   fi
 }
 
@@ -146,8 +145,7 @@ require_venv() {
   # One creator (issues/478): status satisfy mints the venv; this run
   # requires it and names the mint rather than minting a second way.
   if [[ ! -f "$CORPUS_YOGA_VENV/bin/activate" ]]; then
-    echo "error: $(phrase "venv not found at {venv} - ./corpus-yoga status satisfy mints it" venv="$CORPUS_YOGA_VENV")" >&2
-    exit 1
+    refuse pipeline "$verb" "$(phrase "venv not found at {venv} - ./corpus-yoga status satisfy mints it" venv="$CORPUS_YOGA_VENV")"
   fi
 }
 
@@ -157,8 +155,7 @@ require_requirements() {
   local missing
   missing="$(requirements_missing "$REPO_ROOT/src/requirements.txt")"
   if [[ -n "$missing" ]]; then
-    echo "error: $(phrase "the venv at {venv} lacks {missing} - ./corpus-yoga status satisfy installs src/requirements.txt" venv="$CORPUS_YOGA_VENV" missing="$missing")" >&2
-    exit 1
+    refuse pipeline "$verb" "$(phrase "the venv at {venv} lacks {missing} - ./corpus-yoga status satisfy installs src/requirements.txt" venv="$CORPUS_YOGA_VENV" missing="$missing")"
   fi
 }
 
@@ -575,7 +572,7 @@ case "${1-}" in
                set -- "${rest[@]}"
              fi ;;
   collate)   shift; parse_argv pipeline collate "$@"; verb=collate; collating=1 ;;
-  render)    shift; parse_argv pipeline render "$@"; sync_matrices "$@"; exit $? ;;
+  render)    shift; parse_argv pipeline render "$@"; verb=render; sync_matrices "$@"; exit $? ;;
   audit)     shift; parse_argv pipeline audit "$@"; "$REPO_ROOT/src/run_python_script.sh" "$REPO_ROOT/src/main/validation_audit.py" "$@"; exit $? ;;
   --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
   # The pipeline runners call this file's siblings with their own --<name> flag; a bare
@@ -592,7 +589,7 @@ LOG_FILE="$RECORD"
 # filters it; the capture flags resolve their conditional lines).
 parse_args "$@"
 if [[ -n "$collating" && -n "$item" ]]; then
-  echo "corpus-yoga pipeline collate: $(phrase "takes a pipeline, not an item ({item})" item="$item")" >&2; exit 1
+  refuse pipeline collate "$(phrase "takes a pipeline, not an item ({item})" item="$item")"
 fi
 # shellcheck disable=SC2031  # this reads parse_args' plan; print_plan's subshell plan=1 is deliberately confined
 if [[ -n "$plan" ]]; then print_plan; exit 0; fi

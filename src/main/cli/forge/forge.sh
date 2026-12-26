@@ -361,7 +361,7 @@ clean() {
 
 # The act (issues/881): what it would set is the bare status's, drift by drift; this sets each.
 push() {
-  send_cleared patch || exit 1
+  send_cleared patch || refuse forge push "$(send_refusal patch)"
   local rows drift=0 words protected=0
   rows="$(reconcile)"
   while IFS=$'\t' read -r st key detail remedy; do
@@ -374,11 +374,11 @@ push() {
       # one call, its words after `gh api -X PUT` the path and each field, and it runs once
       (( protected )) && continue
       protected=1
-      (cd "$REPO_DIR" && send enact protect "${words[@]:4}" >/dev/null) || { echo "corpus-yoga forge push: $(phrase "{key} failed - settings unchanged for it" key="$key")" >&2; exit 1; }
+      (cd "$REPO_DIR" && send enact protect "${words[@]:4}" >/dev/null) || refuse forge push "$(phrase "{key} failed - settings unchanged for it" key="$key")"
       continue
     fi
     # a merge setting's remedy ends on the field it sets, its flag before it
-    (cd "$REPO_DIR" && send enact patch "${words[@]: -2}" >/dev/null) || { echo "corpus-yoga forge push: $(phrase "{key} failed - settings unchanged for it" key="$key")" >&2; exit 1; }
+    (cd "$REPO_DIR" && send enact patch "${words[@]: -2}" >/dev/null) || refuse forge push "$(phrase "{key} failed - settings unchanged for it" key="$key")"
   done <<< "$rows"
   if [[ "$drift" == 0 ]]; then
     if ! grep -q $'^OK\t' <<< "$rows"; then

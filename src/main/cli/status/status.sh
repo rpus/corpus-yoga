@@ -442,7 +442,7 @@ satisfy() {
     echo "$a:"
     if [[ "$a" == "$own" ]]; then
       # Installing IS the work here: refuse loudly rather than half-fix the machine (issues/29).
-      send_cleared requirements || exit 1
+      send_cleared requirements || refuse status satisfy "$(send_refusal requirements)"
       [[ -x "$CORPUS_YOGA_VENV/bin/python" ]] || python3 -m venv "$CORPUS_YOGA_VENV"
       send labour pip-upgrade || exit 1
       send labour requirements "$REPO_ROOT/src/requirements.txt" || exit 1

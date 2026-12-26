@@ -10,6 +10,7 @@
 #   send_cleared <name>            whether the named send may run - declared and not refused -
 #                                  for an act that must stop before its local steps where a
 #                                  later send would be refused
+#   send_refusal <name>            why a refused send stops the act, for its effect line
 #   send_runs <name>               what the named send runs, as its declaration writes it
 #
 # An undeclared name returns 2 and says so; refused, a send is narrated as refused and
@@ -55,6 +56,8 @@ send_cleared() {
     return "$SEND_REFUSED"
   fi
 }
+
+send_refusal() { echo "CORPUS_YOGA_NO_SEND=1 refuses the send $(send_runs "$1")"; }
 
 send() {
   local face="$1" name="$2" runs

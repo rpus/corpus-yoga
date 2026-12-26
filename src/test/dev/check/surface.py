@@ -1430,23 +1430,30 @@ def check_reply(run) -> None:
         None if named else f'the reply said {bounded!r}', check='reply.names_each_noun_unread')
 
 
-@check(tier='code', on=['src/main'], says=('reply.a_refusal_hands_its_reason_up', 'reply.no_act_refuses_around_the_effect_line'))
+@check(tier='code', on=['src/main'], says=('reply.a_refusal_hands_its_reason_up', 'reply.a_shell_refusal_hands_its_reason_up', 'reply.no_act_refuses_around_the_effect_line'))
 def check_refusals_hand_their_reason_up(run) -> None:
     """An act's refusal says why in its effect line (issues/1365): each refusal of `agent capture`,
-    `agent pull` and a noun's `promote` hands its reason up as `<act>: NOT DONE - <why>` and exits 1,
+    `agent pull` and a noun's `promote`, and `export capture` where Safari runs no JavaScript, hands its reason up as `<act>: NOT DONE - <why>` and exits 1,
     so that the launcher's reply never says the verb handed up no effect line; and no source under
-    src/main exits on a string that opens with `error:`, which hands nothing up. The mounts and the
-    sessions are planted, so that every room probes the same refusals."""
+    src/main exits on a string that opens with `error:`, nor a shell act on a line it echoes or on a
+    refused send alone, which hand nothing up. The mounts and the sessions are planted, so that
+    every room probes the same refusals; a shell act is run with every send refused."""
     import ast
     import contextlib
-    import importlib
+    import importlib.util
     import io
     import tempfile
+    from collections.abc import Callable
     from types import SimpleNamespace
     facts, corpus = importlib.import_module('facts'), importlib.import_module('corpus')
     agent, transport = importlib.import_module('agent'), importlib.import_module('transport')
     claude, gemini = transport.adapter('claude'), transport.adapter('gemini')
     assert claude is not None and gemini is not None, 'transport serves no claude or no gemini adapter'
+    spec = importlib.util.spec_from_file_location('export_capture', SRC / 'main' / 'cli' / 'export' / 'capture.py')
+    assert spec is not None and spec.loader is not None
+    export = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(export)
+    safari = importlib.import_module('safari')
     twin = [SimpleNamespace(project='one', id='aaaa0000'), SimpleNamespace(project='two', id='aaaa1111')]
     row = {'provider': 'claude'}
     with tempfile.TemporaryDirectory() as scratch:
@@ -1460,6 +1467,26 @@ def check_refusals_hand_their_reason_up(run) -> None:
             adapter = SimpleNamespace(live_sessions=lambda _mount: sessions)
             return {'served': lambda: [(row, place, adapter)], 'REPO': root}
         found = {'_summaries': lambda _mount: {}}
+        manifest = root / 'manifest-planted.json'
+        manifest.write_text(json.dumps({'version': 1, 'data_files': [{'export_url': 'https://planted.invalid', 'filename': 'planted.zip', 'category': 'chat'}]}))
+
+        def blocked(*_args: object, **_options: object) -> SimpleNamespace:
+            return SimpleNamespace(returncode=1, stdout='', stderr='planted refusal')
+
+        def unanswered(*_args: object, **_options: object) -> None:
+            raise subprocess.TimeoutExpired('osascript', 1)
+
+        def exporting(answer: Callable) -> dict:
+            asking = SimpleNamespace(process=answer, cleared=lambda _name: {}, SendRefused=export.send.SendRefused)
+
+            def open_work_tab() -> None:
+                kept_send = getattr(safari, 'send')
+                setattr(safari, 'send', asking)
+                try:
+                    safari.safari_assert_js_allowed()
+                finally:
+                    setattr(safari, 'send', kept_send)
+            return {'HELD': root / 'held', 'STAGED': root / 'staged', 'send': asking, 'safari_open_work_tab': open_work_tab}
         probes = [
             ('agent capture', agent, serving(mounted, []), lambda: agent.capture(None, 'no-such')),
             ('agent capture', agent, serving(mounted, []), lambda: agent.capture('aaaa', None)),
@@ -1472,6 +1499,8 @@ def check_refusals_hand_their_reason_up(run) -> None:
             ('agent pull', agent, {'REPO': root, 'registry': SimpleNamespace(provider=lambda _name: row, mount=lambda _row: root / 'absent')}, agent._claude),
             ('agent pull', claude, {}, lambda: claude.pick_session(empty, 'aaaa')),
             ('agent pull', claude, {}, lambda: claude.pick_session(twice, 'aaaa')),
+            ('export capture', export, exporting(blocked), lambda: sys.exit(export.main(['--manifest', str(manifest)]))),
+            ('export capture', export, exporting(unanswered), lambda: sys.exit(export.main(['--manifest', str(manifest)]))),
             ('browser promote', corpus, {}, lambda: corpus.extent('browser', None, False, 'aaaa')),
             ('browser promote', corpus, {}, lambda: corpus.extent('browser', 'no-such', False, None)),
             ('browser promote', corpus, {}, lambda: corpus.extent('browser', None, False, None)),
@@ -1491,6 +1520,8 @@ def check_refusals_hand_their_reason_up(run) -> None:
                     refuse()
             except SystemExit as left:
                 code = left.code
+            except Exception as uncaught:
+                code = f'on an uncaught {type(uncaught).__name__}'
             finally:
                 for name, value in kept.items():
                     setattr(module, name, value)
@@ -1500,8 +1531,33 @@ def check_refusals_hand_their_reason_up(run) -> None:
             effect = str(read.get('effect', '')) if isinstance(read, dict) else ''
             if code != 1 or not effect.startswith(f'{act}: NOT DONE - ') or len(effect) < len(act) + 20:
                 silent.append(f'{act} (probe {at}) exits {code!r}, handing up {effect!r}')
-    run('reply: each refusal of agent capture, agent pull and promote hands its reason up as the effect line', not silent,
+        if not manifest.is_file() or (root / 'staged').exists():
+            silent.append('export capture staged its manifest where Safari ran no JavaScript')
+    run('reply: each refusal of agent capture, agent pull, export capture and promote hands its reason up as the effect line', not silent,
         None if not silent else f'{len(silent)} of {len(probes)} hand up no reason: {"; ".join(silent[:3])}', check='reply.a_refusal_hands_its_reason_up')
+
+    asked = [('browser capture', 'src/main/cli/browser/browser.sh', ['capture', '--provider', 'gemini', '--mechanism', 'API'], 'selects nothing to capture'),
+             ('browser capture', 'src/main/cli/browser/browser.sh', ['capture', '--provider', 'no-such'], 'no-such'),
+             ('pipeline run', 'src/main/cli/pipeline/pipeline.sh', ['run', 'no-such'], 'no pipeline no-such'),
+             ('pipeline render', 'src/main/cli/pipeline/pipeline.sh', ['render', 'no-such'], 'no pipeline no-such'),
+             ('indexing capture', 'src/main/indexing/capture.sh', [], SEND_SWITCH),
+             ('forge push', 'src/main/cli/forge/forge.sh', ['push'], SEND_SWITCH)]
+    with tempfile.TemporaryDirectory() as scratch:
+        def refused(at: int) -> str | None:
+            act, script, words, reason = asked[at]
+            handed = Path(scratch) / f'{at}.effect'
+            declaration = f'src/main/cli/{act.replace(" ", "/")}.json'
+            done = subprocess.run([str(REPO_ROOT / script), *words], capture_output=True, text=True, cwd=REPO_ROOT, timeout=60,
+                                  env={**{k: v for k, v in os.environ.items() if k != 'ANTHROPIC_API_KEY'}, SEND_SWITCH: '1', facts.ACT: act,
+                                       facts.EFFECT: str(handed), tier_module.DECLARATION: send_module.dispatched(declaration)})
+            read = facts.load(handed.read_text()) if handed.is_file() else {}
+            effect = str(read.get('effect', '')) if isinstance(read, dict) else ''
+            if done.returncode == 1 and effect.startswith(f'{act}: NOT DONE - ') and reason in effect:
+                return None
+            return f'{act} {" ".join(words[1:])} exits {done.returncode}, handing up {effect!r}'
+        mute = [said for said in map(refused, range(len(asked))) if said]
+    run('reply: each refusal of a shell act hands its reason up as the effect line', not mute,
+        None if not mute else f'{len(mute)} of {len(asked)} hand up no reason: {"; ".join(mute)}', check='reply.a_shell_refusal_hands_its_reason_up')
 
     def opens_on_error(node: ast.AST) -> bool:
         while isinstance(node, ast.BinOp):
@@ -1513,7 +1569,11 @@ def check_refusals_hand_their_reason_up(run) -> None:
               for node in ast.walk(ast.parse(path.read_text()))
               if isinstance(node, ast.Call) and node.args and opens_on_error(node.args[0])
               and ast.unparse(node.func) in ('sys.exit', 'SystemExit')]
-    run('reply: no source under src/main exits on an error string, which hands no effect line up', not around,
+    shell = re.compile(r'echo "(?:error: |corpus-yoga [a-z]+ [a-z-]+(?: --[a-z]+)?: )[^\n]*\n?[^\n]*\bexit\b|send_cleared [a-z]+ *\|\| *(?:exit|return) 1\b')
+    for path in sorted((SRC / 'main').rglob('*.sh')):
+        text = path.read_text()
+        around += [f'{path.relative_to(REPO_ROOT)}:{text.count(chr(10), 0, match.start()) + 1}' for match in shell.finditer(text)]
+    run('reply: no act under src/main refuses on an error string or a refused send alone, which hand no effect line up', not around,
         None if not around else f'{len(around)} exit(s): {", ".join(around)}', check='reply.no_act_refuses_around_the_effect_line')
 
 

@@ -74,8 +74,11 @@ def safari_assert_js_allowed():
     """Fail fast if Safari rejects 'do JavaScript' via Apple Events. Without this,
     every injection silently evaluates to '' and discovery 'finds' 0 conversations —
     a hard setup failure disguised as an empty result."""
-    r = send.process('safari', 'tell application "Safari" to do JavaScript "1+1" in front document',
-                     capture_output=True, text=True)
+    try:
+        r = send.process('safari', 'tell application "Safari" to do JavaScript "1+1" in front document',
+                         capture_output=True, text=True)
+    except subprocess.TimeoutExpired:
+        raise JavaScriptBlocked(f'Safari did not answer within {enact.bound()} s') from None
     if r.returncode != 0:
         raise JavaScriptBlocked(f'Safari blocked JavaScript from Apple Events - {" ".join(r.stderr.split())}; enable "Show features for web '
                                 'developers" in Safari\'s Advanced settings, then "Allow JavaScript from Apple Events" in its Developer settings')

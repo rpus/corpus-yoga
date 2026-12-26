@@ -318,7 +318,7 @@ capture_dashboard() {
       ($pal | split(", ")) as $ok
       | [.rows[][1]] | unique | map(select(. as $c | ($ok | index($c)) == null)) | join(", ")
     ' "$stage/inferred-chat-categories.json")"
-    [[ -z "$off" ]] || { echo "corpus-yoga indexing capture: chat-categories assigns off-palette categories ($off) — not staged. Palette: $categories" >&2; exit 1; }
+    [[ -z "$off" ]] || refuse indexing capture "chat-categories assigns off-palette categories ($off); not staged. The palette is $categories"
     # The TRAILING extent (G19): the same exact join taken of the staged file, so it can be
     # compared with the leading one. A row count cannot do this job — it counted 125 while
     # the corpus held 137 and printed a ✓ beside it.
@@ -378,17 +378,17 @@ capture() {
     case "$1" in
       --conversations) conversations="$2"; shift 2 ;;
       --only)          only="$2";          shift 2 ;;
-      *) echo "corpus-yoga indexing capture: unknown argument: $1" >&2; exit 1 ;;
+      *) refuse indexing capture "unknown argument $1" ;;
     esac
   done
   case "$only" in
     ''|semantic-concepts|chat-categories) ;;
-    *) echo "corpus-yoga indexing capture --only: expected 'semantic-concepts' or 'chat-categories', got '$only'" >&2; exit 1 ;;
+    *) refuse indexing capture "--only takes semantic-concepts or chat-categories (got: $only)" ;;
   esac
   # The PAID send is the work, so refusal is loud and OUTRANKS the key check (a refused
   # machine's missing key is irrelevant).
-  send_cleared messages || exit 1
-  [[ -n "${ANTHROPIC_API_KEY:-}" ]] || { echo "error: ANTHROPIC_API_KEY is not set" >&2; exit 1; }
+  send_cleared messages || refuse indexing capture "$(send_refusal messages)"
+  [[ -n "${ANTHROPIC_API_KEY:-}" ]] || refuse indexing capture "ANTHROPIC_API_KEY is not set"
   # The one command that spends money: a paid call is not reproducible for free, so its
   # record is the evidence. The record is the launcher's tee of the whole verb (issues/708),
   # logs/indexing/capture/<stamp>.log, header included - nothing is written here.

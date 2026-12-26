@@ -136,7 +136,7 @@ sync() {
     echo "did land:"
     printf '%s\n' "$rows" | while IFS=$'\t' read -r _ rel _; do [[ -n "$rel" ]] && echo "  $rel"; done
   fi
-  send_cleared push || return 1
+  send_cleared push || refuse site sync "$(send_refusal push)"
   enact cp -R "$OUT/" "$mount/" || return 1
   enact git -C "$mount" add -A || return 1
   if [[ -n "$(git -C "$mount" status --porcelain)" ]]; then
