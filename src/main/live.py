@@ -23,7 +23,22 @@ REPO = tier.REPO
 
 transport = importlib.import_module('transport')   # src/main/cli/agent/transport.py, by the path inserted above
 
+
+def declared_of(provider: str) -> corpus.Store:
+    """The store the pipeline declares for a provider's sessions."""
+    return next(s for s in corpus.stores() if s.pipeline == 'agent' and s.provider == provider)
+
+
 TIERS = {'staged': corpus.STAGED, 'held': corpus.HELD}   # what each tier's copy is called, and the tier's root
+
+
+def capture_of(provider: str) -> facts.Would:
+    """The capture of one session of a provider's live store, as every status offers it: the
+    provider's, on the selection its sessions are counted under - one spelling, so that two
+    nouns naming one session are said once (issues/1028, issues/1235)."""
+    kind = declared_of(provider).globs[0].kind
+    key = corpus.selection_of('agent', provider, kind) or f'{provider} {kind}'
+    return facts.Would(spell.line('agent', 'capture', provider=provider), {key: 1})
 
 
 @dataclass
@@ -46,11 +61,8 @@ class Ahead:
 
     def facts(self) -> dict:
         """The live thing as the status states it: its state, both sides, and the capture that
-        stages it - the provider's, on the selection it is counted under (issues/1028)."""
-        staged_by = None
-        if self.state in ('new', 'grown', 'diverged'):
-            key = corpus.selection_of('agent', self.provider, self.kind) or f'{self.provider} {self.kind}'
-            staged_by = facts.Would(spell.line('agent', 'capture', provider=self.provider), {key: 1})
+        stages it."""
+        staged_by = capture_of(self.provider) if self.state in ('new', 'grown', 'diverged') else None
         then = {'diverged': facts.phrase('a capture of it would be refused at promotion; the reader reconciles the two'),
                 'behind': facts.phrase('the {tier} copy holds more than the live store does', tier=self.tier)}.get(self.state)
         return {'state': self.state, 'live': self.live, self.tier: self.copy or None,
@@ -117,7 +129,7 @@ def _fuller(copies: list[tuple[str, Any]], project: str) -> tuple[str, Any] | No
 def sessions(name: str, adapter: Any, mount: Path, roots: dict[str, Path]) -> list[Ahead]:
     """Each live session of the provider's mount against the fuller of its copies under roots -
     each tier's directory of this room - by the measure the pipeline declares for its kind."""
-    declared = next(s for s in corpus.stores() if s.pipeline == 'agent' and s.provider == name)
+    declared = declared_of(name)
     glob, measure, kind = declared.globs[0].pattern, declared.globs[0].measure, declared.globs[0].kind
     _value, leq, _words = corpus.MEASURE[measure]
     pattern = '/'.join(glob.split('/')[declared.depth:])   # the glob below the unit: what a session directory holds of it
