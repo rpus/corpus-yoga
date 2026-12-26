@@ -2047,9 +2047,10 @@ def check_act_offered_once_while_owed(run) -> None:
     """Status offers each act once, and only while it is owed: of three drafting sessions, the one no
     tier holds is offered its capture, and the one the stage holds and the one the store holds are
     not; the agent's status and the live stores' reading, which both name it, offer one command
-    over one label; and of three staged units judged at another commit, the promotable one is
-    offered a rehearsal, the one the store holds already and the incomplete one are not. Held in
-    process, over planted trees."""
+    over one label; and of four staged units judged at another commit, the promotable one is
+    offered a rehearsal; the one the store holds already, the one that would lose and the
+    incomplete one are not. A session the room cannot read is said as unread, never as absent, and
+    one of a provider no capture serves is said as that. Held in process, over planted trees."""
     import importlib
     import tempfile
     from pathlib import Path
@@ -2079,15 +2080,22 @@ def check_act_offered_once_while_owed(run) -> None:
             brief = drafters.brief()
             by_drafter = facts.now_of(brief)
             by_live = facts.now_of(live.ahead_facts(*live.ahead())[0])
+            try:
+                found['no capture serves it'] = drafters._capture('b-room', 'openai')
+            except StopIteration:
+                found['no capture serves it'] = 'raised StopIteration'
+            with mock.patch.object(drafters.registry, 'MOUNT_ROOT', root / 'unmounted'):
+                found['not mounted'] = drafters._standing('a-room', 'claude', nowhere)
         cached()
         waiting = brief.providers['claude'].held_nowhere if brief is not None else None
         found['uncaptured'] = [session for session in (nowhere, staged, held) if any(session in name for name in waiting or {})]
         offered = facts.merge(by_drafter, by_live, once=True).get('MAY', {})
         found['captures'] = {line: list(would['would capture'].values()) for line, would in offered.items()}
-    rows = [SimpleNamespace(unit=SimpleNamespace(kind=state), state=state, judgement=corpus.Judgement.VALID) for state in ('promotable', 'held already', 'incomplete')]
+    rows = [SimpleNamespace(unit=SimpleNamespace(kind=state), state=state, judgement=corpus.Judgement.VALID) for state in ('promotable', 'held already', 'would lose', 'incomplete')]
     with mock.patch.multiple(corpus, kind_of=lambda unit, _under: unit.kind, noun_of=lambda unit: None, recapture_of=lambda unit: None):
         found['rehearsals'] = [kind for act in corpus.acts_on_staged(rows, elsewhere='deadbeef') if act.line.endswith(' --stage-rehearsal') for kind in act.acts_on]   # type: ignore[arg-type]
-    want = {'uncaptured': [nowhere], 'captures': {'corpus-yoga agent capture --provider claude': [1]}, 'rehearsals': ['promotable']}
+    want = {'uncaptured': [nowhere], 'captures': {'corpus-yoga agent capture --provider claude': [1]}, 'rehearsals': ['promotable'],
+            'not mounted': 'not read - this room mounts no claude live store', 'no capture serves it': 'corpus-yoga agent captures no openai session'}
     run('status: each act is offered once, and only while it is owed', found == want,
         None if found == want else f'found {found}, where {want}', check='status.act_offered_once_while_owed')
 

@@ -101,7 +101,7 @@ landing() {
     fi
   done < <(find "$tree" -type f | sort)
   rm -f "$held"
-  [[ -n "$(git -C "$clone" status --porcelain)" ]] && printf 'land\t%s\t%s\n' "(the clone's own uncommitted changes)" "$(phrase "committed with the copy")"
+  [[ -n "$(git -C "$clone" status --porcelain)" ]] && printf 'land\t%s\t%s\n' . "$(phrase "uncommitted changes, committed with the copy")"
   return 0
 }
 

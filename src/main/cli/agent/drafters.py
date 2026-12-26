@@ -129,12 +129,17 @@ def rooms_of(provider: str) -> list[str]:
     return sorted(p.name for p in store.iterdir() if p.is_dir()) if store.is_dir() else []
 
 
+def mounted(provider: str) -> Path | None:
+    """The provider's live store as this room mounts it, or None where it does not."""
+    row = next((r for r in registry.providers() if r['provider'] == provider), None)
+    mount = registry.mount(row) if row else None
+    return mount if mount is not None and mount.is_dir() else None
+
+
 def live_copy(provider: str, session: str) -> transport.Session | None:
     """This room's live copy of the session, where its live store is mounted and holds it."""
-    row = next((r for r in registry.providers() if r['provider'] == provider), None)
-    adapter = transport.adapter(provider)
-    mount = registry.mount(row) if row else None
-    if adapter is None or mount is None or not mount.is_dir():
+    adapter, mount = transport.adapter(provider), mounted(provider)
+    if adapter is None or mount is None:
         return None
     return next((s for s in adapter.live_sessions(mount) if s.id.startswith(session)), None)
 
@@ -163,6 +168,8 @@ def _capture(machine: str, provider: str) -> str:
     room whose live store holds a session can capture it. A machine that is no room of
     the store - a session run in the provider's cloud, or under no binding - has no such
     store, so the session is resumed on a room first."""
+    if transport.adapter(provider) is None:
+        return facts.phrase('corpus-yoga agent captures no {provider} session', provider=provider)
     capture = live.capture_of(provider).line
     if machine == bound_machine():
         return capture
@@ -182,6 +189,8 @@ def _standing(machine: str, provider: str, session: str) -> Uncaptured | str:
     """Where a session neither tier holds stands, with the capture of it where this room can run one."""
     if machine != bound_machine():
         return _capture(machine, provider)
+    if mounted(provider) is None:
+        return facts.phrase('not read - this room mounts no {provider} live store', provider=provider)
     found = live_copy(provider, session)
     if found is None:
         return facts.phrase("this room's mounted live store holds no session of it")

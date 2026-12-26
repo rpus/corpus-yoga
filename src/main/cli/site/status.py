@@ -118,12 +118,13 @@ def main() -> int:
     for row in rows:
         if row[0] != 'land' or len(row) < 3:
             continue
+        file = Path('ext/mnt/site', row[1]).as_posix()   # the clone itself where the row names it `.`
         at = land                 # the file, then the keys the comparison's fact stands under, then its value (issues/1028)
-        for key in (f'ext/mnt/site/{row[1]}', *row[2:-2]) if len(row) > 3 else ():
+        for key in (file, *row[2:-2]) if len(row) > 3 else ():
             if not isinstance(at.get(key), dict):
                 at[key] = {}
             at = at[key]
-        at[row[-2] if len(row) > 3 else f'ext/mnt/site/{row[1]}'] = row[-1]
+        at[row[-2] if len(row) > 3 else file] = row[-1]
     site = Site('data/output/site/ (rpus.co)', 'rsc/site/', stale or standing, index,
                 deploy=next((row[1] for row in rows if row[0] == 'deploy'), ''))
     site.fetch = next((facts.Unsettled(row[1], 'site') for row in rows if row[0] == 'fetch'), None)

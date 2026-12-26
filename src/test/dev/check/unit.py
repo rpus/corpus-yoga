@@ -6,6 +6,7 @@ from gate import (
     REPO_ROOT,
     SRC,
     check,
+    planted_environment,
 )
 
 
@@ -616,6 +617,7 @@ def check_offer_counts_units_by_path(run) -> None:
     ext/mnt, a staged unit under stage/data/input, a held one under data/input - over planted
     sessions, in each tier - and a pull's by the peer's own directory of the store."""
     import importlib.util
+    import subprocess
     import tempfile
     import corpus
     import live
@@ -654,6 +656,16 @@ def check_offer_counts_units_by_path(run) -> None:
     peer = 'data/input/claude/code/machine-transport/reading-room'
     if pulled != [peer]:
         wrong.append(f'a pull from a peer counts {pulled}, where [{peer!r}]')
+    with tempfile.TemporaryDirectory() as scratch:
+        clone, tree = Path(scratch) / 'clone', Path(scratch) / 'tree'
+        tree.mkdir()
+        subprocess.run(['git', 'init', '-q', str(clone)], check=True, env=planted_environment())
+        (clone / 'draft.html').write_text('uncommitted')
+        script = f'REPO_DIR={str(REPO_ROOT)!r}; for part in tier report send enact cli/site/landing; do source "$REPO_DIR/src/main/$part.sh"; done; landing "$@"'
+        rows = subprocess.run(['bash', '-c', script, 'landing', str(clone), str(tree)], capture_output=True, text=True, env=planted_environment()).stdout
+        status = subprocess.run([str(SRC / 'run_python_script.sh'), str(SRC / 'main' / 'cli' / 'site' / 'status.py')], input=rows, capture_output=True, text=True, cwd=REPO_ROOT, timeout=60).stdout
+    if 'ext/mnt/site: uncommitted changes, committed with the copy' not in status:
+        wrong.append(f"the site's own clone is labelled {rows!r}, where ext/mnt/site")
     run('status: each offer counts input units by their path from the repository root, in the tier where they stand', not wrong,
         '; '.join(wrong) or None, check='facts.an_offer_counts_units_by_their_path')
 
