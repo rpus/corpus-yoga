@@ -180,9 +180,16 @@ eighth principle or a smell.
   usr actor, whose room alone holds the corpus and whose acts alone touch
   it. The inverse mode is also rated: when the user authors, the
   assistant probes, verifies, and articulates - it does not rewrite.
+- A review is answered on its PR's own thread, by the author who acts on it,
+  in the same turn as the push: each point in turn, what was done and why, and
+  every commit pushed since the review by its sha and its subject - a merge
+  that replays the branch changes the sha. Where the author means to do other
+  than the review suggests, the reply is posted before it is built. A review
+  that leads to no commit is answered too.
 - Findings are reported in chat BEFORE anything is posted to the forge -
   framing, severity, and blocker-or-issue are the maintainer's calls, and a
-  posted comment is already spent. One approval covers one post.
+  posted comment is already spent. One approval covers one post; an author's
+  reply to a review of their own PR, above, needs none.
   Verification runs (worktrees, gates, transcripts) are reads and need no
   permission.
 - A fracture is an unavoidable consequence, stated with its remedy. A
