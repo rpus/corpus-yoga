@@ -34,10 +34,12 @@ TIERS = {'staged': corpus.STAGED, 'held': corpus.HELD}   # what each tier's copy
 
 def capture_of(provider: str) -> facts.Would:
     """The capture of one session of a provider's live store, as every status offers it: the
-    provider's, on the selection its sessions are counted under - one spelling, so that two
-    nouns naming one session are said once (issues/1028, issues/1426)."""
+    provider's, on the selection its sessions are counted under, where the live store is
+    mounted - one spelling, so that two nouns naming one session are said once (issues/1028,
+    issues/1326, issues/1426)."""
     kind = declared_of(provider).globs[0].kind
-    key = corpus.selection_of('agent', provider, kind) or f'{provider} {kind}'
+    selection = corpus.selection_of('agent', provider, kind)
+    key = f'{registry.MOUNT_ROOT.relative_to(registry.REPO).as_posix()}/{selection}' if selection else f'{provider} {kind}'
     return facts.Would(spell.line('agent', 'capture', provider=provider), {key: 1})
 
 

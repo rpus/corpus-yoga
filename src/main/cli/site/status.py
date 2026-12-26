@@ -114,16 +114,16 @@ def main() -> int:
         index = facts.phrase('unbuilt - no projected corpus to build it from')
     elif title == 'ABSENT':
         index = facts.phrase('absent - the corpus page is unbuilt')
-    land: dict = {}
+    land: dict = {}                # each file of the clone by its path from the repository root (issues/1326)
     for row in rows:
         if row[0] != 'land' or len(row) < 3:
             continue
         at = land                 # the file, then the keys the comparison's fact stands under, then its value (issues/1028)
-        for key in row[1:-2]:
+        for key in (f'ext/mnt/site/{row[1]}', *row[2:-2]) if len(row) > 3 else ():
             if not isinstance(at.get(key), dict):
                 at[key] = {}
             at = at[key]
-        at[row[-2]] = row[-1]
+        at[row[-2] if len(row) > 3 else f'ext/mnt/site/{row[1]}'] = row[-1]
     site = Site('data/output/site/ (rpus.co)', 'rsc/site/', stale or standing, index,
                 deploy=next((row[1] for row in rows if row[0] == 'deploy'), ''))
     site.fetch = next((facts.Unsettled(row[1], 'site') for row in rows if row[0] == 'fetch'), None)
@@ -136,7 +136,7 @@ def main() -> int:
     if isinstance(site.index, CorpusPage) and moved:
         site.index.indexing = facts.phrase('stale - the index or the categories moved since the page was built')
     due = {name: 1 for name, stands in (('data/output/site/', absent or bool(stale)),
-                                         ('index.html', title == 'ABSENT' and not unprojected or lagging or moved)) if stands}
+                                         ('data/output/site/index.html', title == 'ABSENT' and not unprojected or lagging or moved)) if stands}
     if due:
         waits = indexing.waits_on(indexing.MARKDOWN_DIR) if not unprojected else None
         site.build = (Build(waits) if waits is not None else

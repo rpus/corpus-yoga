@@ -287,7 +287,7 @@ def summary(log: transport.Log, bundle: Path) -> dict:
 def pull_act(machine: str, log: transport.Log) -> facts.Would | None:
     """The pull from a peer, of what its dry run would write (issues/1064): none where it
     would write nothing."""
-    return facts.would(spell.line('agent', 'pull', **{'from': machine, 'all': True}), {machine: len(log.by.get(log.key('wrote'), {}))})
+    return facts.would(spell.line('agent', 'pull', **{'from': machine, 'all': True}), {(transport.store('claude') / machine).relative_to(REPO).as_posix(): len(log.by.get(log.key('wrote'), {}))})
 
 
 def peers() -> dict[str, Peer | str] | str:

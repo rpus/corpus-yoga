@@ -2075,7 +2075,7 @@ def check_act_offered_once_while_owed(run) -> None:
               mock.patch.object(drafters.transport, 'store', lambda provider: store / provider / 'code' / 'machine-transport'),
               mock.patch.object(drafters, 'bound_machine', lambda: 'a-room'), mock.patch.object(drafters.registry, 'machine', lambda: 'a-room'),
               mock.patch.object(drafters.registry, 'MOUNT_ROOT', mounted), mock.patch.object(drafters.registry, 'providers', lambda rows=[drafters.registry.provider('claude')]: rows),
-              mock.patch.object(live, 'REPO', root), mock.patch.object(drafters, 'REPO', root), mock.patch.dict(live.TIERS, {'staged': stage, 'held': store})):
+              mock.patch.object(live, 'REPO', root), mock.patch.object(drafters, 'REPO', root), mock.patch.object(drafters.registry, 'REPO', root), mock.patch.dict(live.TIERS, {'staged': stage, 'held': store})):
             brief = drafters.brief()
             by_drafter = facts.now_of(brief)
             by_live = facts.now_of(live.ahead_facts(*live.ahead())[0])
@@ -2085,7 +2085,7 @@ def check_act_offered_once_while_owed(run) -> None:
         offered = facts.merge(by_drafter, by_live, once=True).get('MAY', {})
         found['captures'] = {line: list(would['would capture'].values()) for line, would in offered.items()}
     rows = [SimpleNamespace(unit=SimpleNamespace(kind=state), state=state, judgement=corpus.Judgement.VALID) for state in ('promotable', 'held already', 'incomplete')]
-    with mock.patch.multiple(corpus, kind_of=lambda unit: unit.kind, noun_of=lambda unit: None, recapture_of=lambda unit: None):
+    with mock.patch.multiple(corpus, kind_of=lambda unit, _under: unit.kind, noun_of=lambda unit: None, recapture_of=lambda unit: None):
         found['rehearsals'] = [kind for act in corpus.acts_on_staged(rows, elsewhere='deadbeef') if act.line.endswith(' --stage-rehearsal') for kind in act.acts_on]   # type: ignore[arg-type]
     want = {'uncaptured': [nowhere], 'captures': {'corpus-yoga agent capture --provider claude': [1]}, 'rehearsals': ['promotable']}
     run('status: each act is offered once, and only while it is owed', found == want,
