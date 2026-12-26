@@ -937,7 +937,7 @@ def check_unbound_room_signs_nothing(run) -> None:
         made = subprocess.run(['git', '-C', str(room), 'commit', '-q', '--allow-empty', '-m', 'a commit'], capture_output=True, text=True, env=environment, timeout=60)
         stands = subprocess.run(['git', '-C', str(room), 'log', '-1', '--format=%B'], capture_output=True, text=True, env=environment).stdout.strip()
         body = room / 'body.md'
-        body.write_text('## currently\n\n### as is\n\n- a thing stands.\n\n## but, in future\n\n- a thing should hold.\n')
+        body.write_text(f'## currently\n\n### as is\n\n- a thing stands, as issue #{7} says.\n\n## but, in future\n\n- a thing should hold.\n')
         ended = {}
         for verb, script, words in (('raise', 'src/main/cli/forge/raise.py', ['issue', '--title', 'a thing should hold', '--body', str(body)]),
                                     ('merge', 'src/main/cli/forge/forge.sh', ['merge', '7'])):
