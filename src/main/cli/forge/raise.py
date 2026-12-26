@@ -224,6 +224,8 @@ def main(argv: list[str]) -> int:
             raise Refused(f'the kind is pr or issue, not {args.kind!r}')
         text = drafted(Path(args.body))
         (check_pr if args.kind == 'pr' else check_issue)(args, text)
+        if (unsigned := provider.unsigned()) is not None:
+            raise Refused(unsigned)
         check_anchors(text)
         signature = provider.signature()
         if signature.count('/') != 2:

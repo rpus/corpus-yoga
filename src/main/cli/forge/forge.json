@@ -98,6 +98,7 @@
     "the PR read failed; does {pr} name a PR?",
     "pull/{pr} is {state}; only an open PR is merged or rebased",
     "the body read failed",
+    "the machine binding could not be read",
     "the body's aim lines are not in the aim's grammar; the line above names it, and corpus-yoga forge raise writes them (issues/884)",
     "the body carries no aim line to flip",
     "the title read failed",

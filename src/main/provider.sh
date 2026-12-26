@@ -15,3 +15,10 @@ provider_signature() {
   [[ -n "$triad" ]] || { echo "provider_signature: the derivation printed no Signature" >&2; return 1; }
   echo "$triad"
 }
+
+# provider_unsigned <repo-root>   # prints why nothing may be signed here, or nothing where a machine is bound
+#
+# What a commit and a forge post ask before they carry a Signature (issues/1361).
+provider_unsigned() {
+  CORPUS_YOGA_ROOT="$1" "$1/src/run_python_script.sh" -c 'import provider; print(provider.unsigned() or "")'
+}

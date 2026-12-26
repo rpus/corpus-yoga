@@ -406,7 +406,7 @@ def mount() -> int:
     per declared provider whose live store this machine holds, the target from the
     registry row. The links it would create are corpus-yoga agent's status (issues/881); this
     creates them."""
-    if registry.machine() == 'unbound':
+    if registry.machine() == registry.UNBOUND:
         facts.report(None, facts.act('agent', 'mount') + ': NOT DONE - ' + facts.phrase('machine-name.txt binds no machine, and the mount carries the machine; corpus-yoga status says how to bind one'))
         return 1
     verdict = 0

@@ -7,7 +7,8 @@
 #   Signature: <machine>                           (no declared session in the environment)
 #
 # machine  — this machine's binding (machine-name.txt, its self-name), read at
-#            commit time. The concrete axis, not the "room" metonym. Always knowable.
+#            commit time. The concrete axis, not the "room" metonym. A checkout that
+#            binds none signs nothing: its commit is refused (issues/1361).
 # provider — the AI provider that drafted it, a row of the provider registry
 #            (rsc/provider/providers.csv) - the outer corpus identity coordinate, so a
 #            signature reads like a corpus path.
@@ -52,7 +53,7 @@ case "$source_type" in merge|squash) exit 0 ;; esac
 
 # the repository root, as git hands what it starts: the committing tree, a worktree's own where the
 # commit is made in one (issues/1173, issues/1216); and handed on to what this runs
-refuse() { echo "prepare-commit-msg: NOT DONE - $1; the commit is refused (issues/1216)" >&2; exit 1; }
+refuse() { echo "prepare-commit-msg: NOT DONE - $1; the commit is refused" >&2; exit 1; }
 repo="$(git rev-parse --show-toplevel)" || refuse "no git work tree holds this commit"
 export CORPUS_YOGA_ROOT="$repo"
 
@@ -67,6 +68,8 @@ export CORPUS_YOGA_ROOT="$repo"
 # shellcheck source=src/main/provider.sh
 source "$repo/src/main/provider.sh" || refuse "src/main/provider.sh could not be read"
 triad="$(provider_signature "$repo")" || refuse "the Signature could not be derived - the line above says why"
+unsigned="$(provider_unsigned "$repo")" || refuse "the machine binding could not be read - the line above says why"
+[[ -z "$unsigned" ]] || refuse "$unsigned"
 signature="Signature: $triad"
 # The registry's rows, rendered one per line with the fields separated by the ASCII unit
 # separator, so this hook parses no csv: the bot co-author patterns to strip.

@@ -75,6 +75,8 @@ def live_store(row: dict[str, str]) -> Path | None:
 
 
 BINDING = REPO / 'machine-name.txt'   # the machine's self-name: machine-local, uncommitted
+UNBOUND = 'unbound'   # what machine() answers where no binding names one
+NO_MACHINE = 'machine-name.txt binds no machine, and a Signature names the machine; corpus-yoga status says how to bind one'
 
 
 def machine() -> str:
@@ -93,7 +95,14 @@ def machine() -> str:
             name = re.sub(r'[^A-Za-z0-9_-]', '', (Path(common).resolve().parent / BINDING.name).read_text())
         except (OSError, subprocess.CalledProcessError):
             name = ''
-    return name or 'unbound'
+    return name or UNBOUND
+
+
+def unsigned() -> str | None:
+    """Why nothing may be signed here - no binding names the machine a Signature opens with
+    (issues/1361) - or None where one does. A log may open with the name `unbound`; a commit
+    message and a forge post never carry it."""
+    return NO_MACHINE if machine() == UNBOUND else None
 
 
 def signature() -> str:
