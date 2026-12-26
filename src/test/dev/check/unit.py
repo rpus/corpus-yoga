@@ -6,6 +6,7 @@ from gate import (
     REPO_ROOT,
     SRC,
     check,
+    planted_environment,
 )
 
 
@@ -239,7 +240,7 @@ def check_held_item_superseded(run) -> None:
     run('stage: a held item is valid when a passing staged copy supersedes its held copy, the held copy stated failing', held,
         None if held else f'FAIL for {sorted(failing)}, stated superseded for {sorted(stated)}, where FAIL for {sorted(want_failing)} '
         f'and superseded for {sorted(want_stated)}', check='stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it')
-    want_status = {f'{store.input.as_posix()}/{store.globs[0].pattern}': {'fails apiConversation v1, superseded by its staged copy': 2}}
+    want_status = {f'data/input/{store.input.as_posix()}/{store.globs[0].pattern}': {'fails apiConversation v1, superseded by its staged copy': 2}}
     run("stage: the store's status counts the held copies a passing staged copy supersedes, by the version each fails",
         stated_in_status == want_status, None if stated_in_status == want_status else f'it states {stated_in_status!r}, where {want_status!r}',
         check='stage.a_held_item_is_valid_when_a_passing_staged_copy_supersedes_it')
@@ -432,7 +433,7 @@ def check_unit_state(run) -> None:
                 rehearsals = [act for act in corpus.acts_on_staged(judged + unseen, elsewhere='deadbeef') if act.line.endswith(' --stage-rehearsal')]
             except TypeError as error:
                 rehearsals, refused = [], f'raised {error}'
-            kind = corpus.kind_of(judged[0].unit) if judged else None
+            kind = f'stage/data/input/{judged[0].unit.selection}' if judged else None
             # the promote over the same units, each judged valid: its verdict counts each by the state
             # it stood in before the copy (issues/1157)
             import contextlib
@@ -471,9 +472,9 @@ def check_unit_state(run) -> None:
     anchored = (judged_at({'commit': '2d5dfa86'}, '4f5b9b08e2a1'), judged_at({'commit': '2d5dfa86'}, '2d5dfa86c3d0'), judged_at(None, '2d5dfa86c3d0')) if judged_at else None
     said = facts.Acts(tuple(rehearsals)).facts()
     offered = refused or next((by_would for by_line in said.values() for by_would in by_line.values()), None)
-    want_offer = {kind: {'judged at deadbeef': 3, 'unseen': 1}}
+    want_offer = {kind: {'judged at deadbeef': 2, 'unseen': 1}}   # the byte-equal unit is held already, and waits on no verdict
     ok_offer = anchored == ('2d5dfa86', None, None) and offered == want_offer
-    run("stage: a rehearsal is offered for every unit judged at another commit than the checkout's, and says why", ok_offer,
+    run("stage: a rehearsal is offered for every unit judged at another commit than the checkout's that the store does not hold already, and says why", ok_offer,
         None if ok_offer else f'judged_at reads {anchored}, where (2d5dfa86, None, None); the rehearsal is offered over {offered}, where it is {want_offer}',
         check='stage.rehearsal_offered_where_judged_elsewhere')
     run('stage: a directory the selection names with no file under it is incomplete', ok,
@@ -607,6 +608,69 @@ def check_store(run) -> None:
     expected = ['claude/chat/API-capture/aaaaaaaa-0000-4000-8000-000000000000/aaaaaaaa-0000-4000-8000-000000000000 2.json']
     run('store: a file inside a held unit that its measure does not read is found', got == expected,
         None if got == expected else f'surplus read {got}, where it is {expected}', check='store.surplus_is_found')
+
+
+@check(tier='code', on=['src/main'], says=('facts.an_offer_counts_units_by_their_path',))
+def check_offer_counts_units_by_path(run) -> None:
+    """Every count of input units an offer gives is labelled by a path from the repository root, in
+    the tier where the units it counts stand (issues/1326): a live session by its mount under
+    ext/mnt, a staged unit under stage/data/input, a held one under data/input - over planted
+    sessions, in each tier - and a pull's by the peer's own directory of the store."""
+    import importlib.util
+    import subprocess
+    import tempfile
+    import corpus
+    import live
+    import tier
+    import transport
+    import validation_audit
+    judgement = corpus.Judgement
+    pattern = 'claude/code/machine-transport/*/*/*.jsonl'
+    spec = importlib.util.spec_from_file_location('agent_status', SRC / 'main' / 'cli' / 'agent' / 'agent.py')
+    assert spec is not None and spec.loader is not None
+    agent = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(agent)
+    log = transport.Log(transport.LIVE, 'would')
+    log.say('wrote', 'one/aaaa0000.jsonl', {'new': '1 bytes'}, 'session')
+    ahead = live.Ahead('claude', 'session', 'aaaa0000', 'new', '10 bytes', '').facts()['act']
+    said = {'ext/mnt': [ahead.acts_on]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        session = Path('claude/code/machine-transport/reading-room/one/aaaa0000.jsonl')
+        for under in ('stage/data/input', 'data/input'):
+            (root / under / session).parent.mkdir(parents=True)
+            (root / under / session).write_text('{}\n')
+        kept = corpus.HELD, corpus.STAGED, tier.DATA
+        try:
+            corpus.HELD, corpus.STAGED, tier.DATA = root / 'data' / 'input', root / 'stage' / 'data' / 'input', root / 'data'
+            staged = next(u for u in corpus.units(corpus.STAGED) if u.pipeline == 'agent')
+            said['stage/data/input'] = [act.acts_on for state in (judgement.VALID, judgement.UNSEEN)
+                                        for act in corpus.acts_on_staged([corpus.Judged(staged, corpus.Relation.ABSENT, '', state, '')], elsewhere=None)]
+            setattr(agent, 'REPO', root)
+            pulled = sorted(agent.pull_act('reading-room', log).acts_on)
+            said['data/input'] = [validation_audit.owed_by_selection('agent', corpus.pipelines()['agent'])]
+        finally:
+            corpus.HELD, corpus.STAGED, tier.DATA = kept
+    wrong = [f'under {under} an offer counts {sorted(acts_on)}' for under, offers in said.items()
+             for acts_on in offers or [{'nothing': 0}] if list(acts_on) != [f'{under}/{pattern}']]
+    peer = 'data/input/claude/code/machine-transport/reading-room'
+    if pulled != [peer]:
+        wrong.append(f'a pull from a peer counts {pulled}, where [{peer!r}]')
+    with tempfile.TemporaryDirectory() as scratch:
+        clone, tree = Path(scratch) / 'clone', Path(scratch) / 'tree'
+        tree.mkdir()
+        subprocess.run(['git', 'init', '-q', str(clone)], check=True, env=planted_environment())
+        (clone / 'draft.html').write_text('uncommitted')
+        (tree / 'page.html').write_text('new')
+        script = f'REPO_DIR={str(REPO_ROOT)!r}; for part in tier report send enact cli/site/landing; do source "$REPO_DIR/src/main/$part.sh"; done; landing "$@"'
+        rows = subprocess.run(['bash', '-c', script, 'landing', str(clone), str(tree)], capture_output=True, text=True, env=planted_environment()).stdout
+        status = subprocess.run([str(SRC / 'run_python_script.sh'), str(SRC / 'main' / 'cli' / 'site' / 'status.py')], input=rows, capture_output=True, text=True, cwd=REPO_ROOT, timeout=60).stdout
+    # corpus-yoga site sync lists the rows' names as they stand, and the status labels by them
+    named = [row.split('\t')[1] for row in rows.splitlines()]
+    if named != [f'{clone}/page.html', f'{clone}'] or not all(f'{name}: ' in status for name in named):
+        wrong.append(f"the site's landing names {named}, where the clone's path and each file's within it; the status said {status!r}")
+    run('status: each offer counts input units by their path from the repository root, in the tier where they stand', not wrong,
+        '; '.join(wrong) or None, check='facts.an_offer_counts_units_by_their_path')
 
 
 @check(tier='code', on=['src/main/corpus.py', 'src/main/export/atoms.py', 'src/main/export/vintage.py'], says=(

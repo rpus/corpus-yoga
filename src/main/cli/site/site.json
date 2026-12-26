@@ -25,7 +25,7 @@
     "changed",
     "changed - the comparison failed; its output above says where",
     "absent",
-    "committed with the copy",
+    "uncommitted changes, committed with the copy",
     "ext/mnt/site is not a git clone; corpus-yoga status reports the mount",
     "no publish tree at data/output/site/",
     "no effect; rpus.co's clone already holds the publish tree as assembled",

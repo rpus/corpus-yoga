@@ -114,7 +114,7 @@ def main() -> int:
         index = facts.phrase('unbuilt - no projected corpus to build it from')
     elif title == 'ABSENT':
         index = facts.phrase('absent - the corpus page is unbuilt')
-    land: dict = {}
+    land: dict = {}                # each file of the clone by its path from the repository root (issues/1326)
     for row in rows:
         if row[0] != 'land' or len(row) < 3:
             continue
@@ -136,7 +136,7 @@ def main() -> int:
     if isinstance(site.index, CorpusPage) and moved:
         site.index.indexing = facts.phrase('stale - the index or the categories moved since the page was built')
     due = {name: 1 for name, stands in (('data/output/site/', absent or bool(stale)),
-                                         ('index.html', title == 'ABSENT' and not unprojected or lagging or moved)) if stands}
+                                         ('data/output/site/index.html', title == 'ABSENT' and not unprojected or lagging or moved)) if stands}
     if due:
         waits = indexing.waits_on(indexing.MARKDOWN_DIR) if not unprojected else None
         site.build = (Build(waits) if waits is not None else

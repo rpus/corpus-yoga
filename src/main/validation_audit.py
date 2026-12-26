@@ -115,7 +115,7 @@ def owed_by_selection(name: str, facts: dict) -> dict[str, int]:
     for source in sources(name, facts):
         owed = owed_units(source.store)
         if owed:
-            key = f'{source.store.input.as_posix()}/{source.store.globs[0].pattern}'
+            key = f'{corpus.INPUT_HELD}/{source.store.input.as_posix()}/{source.store.globs[0].pattern}'
             counts[key] = counts.get(key, 0) + len(owed)
     return counts
 
@@ -169,7 +169,7 @@ def owed_collate_by_selection(name: str, facts: dict) -> dict[str, int]:
         now = _tokens(source)
         owed = sum(1 for subject, token in now.items() if read.get(subject) != token) + sum(1 for subject in read if subject not in now)
         if owed:
-            key = f'{source.store.input.as_posix()}/{source.store.globs[0].pattern}'
+            key = f'{corpus.INPUT_HELD}/{source.store.input.as_posix()}/{source.store.globs[0].pattern}'
             counts[key] = counts.get(key, 0) + owed
     return counts
 

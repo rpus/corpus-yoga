@@ -210,7 +210,7 @@ def _underivable(target: Path, why) -> int:
     parser = GRAMMAR_PARSER.relative_to(REPO)
     facts.say_standing(Underivable(
         facts.Finding(facts.phrase('{target} NOT derivable - {parser} is absent', target=target.relative_to(REPO), parser=parser),
-                      facts.Would(spell.line('grammar', 'generate'), {parser.name: 1}))
+                      facts.Would(spell.line('grammar', 'generate'), {parser.as_posix(): 1}))
         if not GRAMMAR_PARSER.is_dir() else
         facts.Finding(facts.phrase('{target} NOT derivable - {why}', target=target.relative_to(REPO), why=why))))
     return 1
@@ -255,7 +255,7 @@ def status() -> int:
         family_path=rel.as_posix(),
         reproduction=reproduction(REPRODUCE))
     if not target.exists():
-        out.family = facts.Finding(facts.phrase('{family} absent', family=rel), facts.Would(spell.line('mcp', 'derive'), {rel.name: 1}))
+        out.family = facts.Finding(facts.phrase('{family} absent', family=rel), facts.Would(spell.line('mcp', 'derive'), {rel.as_posix(): 1}))
         out.mcp = facts.phrase('{family} absent', family=rel)
         facts.say_standing(out)
         return 1
@@ -280,7 +280,7 @@ def status() -> int:
         changed = sum(1 for l in _diff(have, wanted, rel.name, 'derivation').splitlines()
                       if l[:1] in '+-' and not l.startswith(('+++', '---')))
         family.differs_by = facts.phrase('{n} line(s)', n=changed)
-        family.act = facts.Would(spell.line('mcp', 'derive'), {rel.name: 1})
+        family.act = facts.Would(spell.line('mcp', 'derive'), {rel.as_posix(): 1})
     out.family = family
     out.mcp = facts.phrase('{family} {standing}, {agreement} with the snapshot', family=rel, standing='current' if current else 'STALE', agreement='agreeing' if not bad else 'disagreeing')
     facts.say_standing(out)
