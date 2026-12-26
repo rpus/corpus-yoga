@@ -63,5 +63,5 @@ case "${1-}" in
                 fi ;;
   install-hook) shift; parse_argv test install-hook "$@"; install_hook "$@" ;;
   --help|-h)    awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-  *) halt "test has no verb $1 - corpus-yoga test --help says its verbs" ;;
+  *) parse_argv test "$1" ;;
 esac

@@ -579,7 +579,7 @@ case "${1-}" in
   # a bare --plan reaching here without `run` is a caller from before the verb existed,
   # and is accepted rather than failed: the flag says what was meant.
   --plan) ;;
-  *) halt "$(phrase "{verb} is no verb it takes - run, collate, render, audit (bare is the status)" verb="${1}")" ;;
+  *) parse_argv pipeline "$1" ;;
 esac
 RECORD="$(record_of pipeline "$verb")"
 LOG_FILE="$RECORD"

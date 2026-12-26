@@ -43,7 +43,7 @@ parse_args() {
       satisfy)    SATISFY=1; shift ;;
       --show-all) SHOW_ALL=1; shift ;;
       --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
-      *) halt "$(phrase "{word} is no word it takes; the words are --show-all, or satisfy" word="$1")" ;;
+      *) if (( SATISFY )); then parse_argv status satisfy "$1"; else parse_argv status "$1"; fi ;;
     esac
   done
 }

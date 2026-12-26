@@ -18,6 +18,7 @@ from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import facts  # the one printer of a status's facts (issues/753)
 import spell
+from declared_parser import command_parser
 from cache_io import BYTECODE, human, orphans, size_of, stale_bytecode  # what no row of rsc/layout.csv types (issues/865, issues/1333)
 
 HERE = Path(__file__).resolve().parent
@@ -80,9 +81,7 @@ def main() -> int:
     verb = sys.argv[1]
     target = VERBS.get(verb)
     if target is None:
-        # Derived from VERBS, the dispatch itself — never a second hand-written copy.
-        # The flags belong to the verbs, so they are asked of the verbs, not restated here.
-        print('error: ' + facts.phrase('{verb} is no verb it takes - {verbs} (bare is the status; corpus-yoga cache <verb> -h says its flags)', verb=repr(verb), verbs=' | '.join(VERBS)), file=sys.stderr)
+        command_parser('cache').parse_args([verb])   # refuses it, as every command's parser does
         return 1
     # execv replaces the process — the verb's own exit status is the exit status
     os.execv(sys.executable, [sys.executable, str(HERE / target), *sys.argv[2:]])

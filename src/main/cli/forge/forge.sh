@@ -1008,5 +1008,5 @@ case "${1-}" in
   capture)   shift; parse_argv forge capture "$@"; capture "$@" ;;
   promote)   shift; parse_argv forge promote "$@"; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/corpus.py" promote forge "$@" ;;
   --help|-h) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0" ;;
-  *) halt "forge has no verb $1 - corpus-yoga forge --help says its verbs" ;;
+  *) parse_argv forge "$1" ;;
 esac

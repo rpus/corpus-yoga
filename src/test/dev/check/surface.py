@@ -1430,7 +1430,8 @@ def check_reply(run) -> None:
         None if named else f'the reply said {bounded!r}', check='reply.names_each_noun_unread')
 
 
-@check(tier='code', on=['src/main'], says=('reply.a_refusal_hands_its_reason_up', 'reply.a_shell_refusal_hands_its_reason_up', 'reply.no_act_refuses_around_the_effect_line'))
+@check(tier='code', on=['src/main'], says=('reply.a_refusal_hands_its_reason_up', 'reply.a_shell_refusal_hands_its_reason_up', 'reply.a_word_that_is_no_verb_is_refused_by_name',
+                                             'reply.no_act_refuses_around_the_effect_line'))
 def check_refusals_hand_their_reason_up(run) -> None:
     """An act's refusal says why in its effect line (issues/1365): each refusal of `agent capture`,
     `agent pull` and a noun's `promote`, and `export capture` where Safari runs no JavaScript, hands its reason up as `<act>: NOT DONE - <why>` and exits 1,
@@ -1562,6 +1563,17 @@ def check_refusals_hand_their_reason_up(run) -> None:
     run('reply: each refusal of a shell act hands its reason up as the effect line', not mute,
         None if not mute else f'{len(mute)} of {len(asked)} hand up no reason: {"; ".join(mute)}', check='reply.a_shell_refusal_hands_its_reason_up')
 
+    # a word that is no verb names no act: the command itself says NOT DONE, last, as its parser does
+    unsaid = []
+    for command in (c['command'] for c in cli.commands() if not c['target'].endswith('.md')):
+        done = subprocess.run([str(REPO_ROOT / 'corpus-yoga'), command, 'no-such'], capture_output=True, text=True, cwd=REPO_ROOT, timeout=60,
+                              stdin=subprocess.DEVNULL, env={**{k: v for k, v in os.environ.items() if k not in (facts.ACT, facts.EFFECT)}, SEND_SWITCH: '1'})
+        last = ((done.stdout + done.stderr).strip().splitlines() or [''])[-1].strip()
+        if done.returncode != 2 or not last.startswith(f'{command}: NOT DONE - ') or 'no-such' not in last:
+            unsaid.append(f'{command} exits {done.returncode} on {last!r}')
+    run('reply: a word that is no verb is refused by its command, NOT DONE its last line', not unsaid,
+        None if not unsaid else f'{len(unsaid)}: {"; ".join(unsaid)}', check='reply.a_word_that_is_no_verb_is_refused_by_name')
+
     def is_text(node: ast.expr) -> bool:
         if isinstance(node, ast.BinOp):
             return is_text(node.left) or is_text(node.right)
@@ -1572,10 +1584,13 @@ def check_refusals_hand_their_reason_up(run) -> None:
               for node in ast.walk(ast.parse(path.read_text()))
               if isinstance(node, ast.Call) and node.args and is_text(node.args[0])
               and ast.unparse(node.func) in ('sys.exit', 'SystemExit')]
-    # what is no exit of the script's own: a perl program it quotes, and the bodies of the two that exit for it
-    apart = re.compile(r"perl -e '[^']*'|^(?:refuse|halt)\(\) \{(?:[^\n]*\}$|.*?^\})", re.M | re.S)
+    # what is no exit of the script's own: a perl program it quotes, and the body of a function that
+    # exits for it, by the file that holds it - report.sh's two, and the commit hook's, which runs no act
+    exits_for = {'report.sh': 'refuse|halt', 'stamp_signature.sh': 'refuse'}
     numbered = re.compile(r'\bexit [1-9]')
     for path in sorted((SRC / 'main').rglob('*.sh')):
+        held = exits_for.get(str(path.relative_to(SRC / 'main')))
+        apart = re.compile(r"perl -e '[^']*'" + (rf'|^(?:{held})\(\) \{{(?:[^\n]*\}}$|.*?^\}})' if held else ''), re.M | re.S)
         text = apart.sub(lambda match: '\n' * match.group().count('\n'), path.read_text())
         code = ['' if line.lstrip().startswith('#') else line.split(' # ')[0] for line in text.splitlines()]
         around += [f'{path.relative_to(REPO_ROOT)}:{at + 1}' for at, line in enumerate(code)
