@@ -6,7 +6,9 @@ bare status). This module's own flags — used by that wrapper — are --markdow
 (required to serve), --port, and --ensure-assets (fetch the render libs, then exit).
 """
 import argparse
+import errno
 import json
+import os
 import subprocess
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -241,12 +243,35 @@ function esc(s){{return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}}
 </script></body></html>'''
 
 
+def beneath(root: Path, asked: str) -> Path | None:
+    """The file an address asks for beneath `root`, or None where the address climbs out of it. The
+    path is judged as spelled: data/output is a symlink out of the checkout, and what it holds is served."""
+    path = Path(os.path.normpath(root / asked))
+    return path if path.is_relative_to(root) and path.is_file() else None
+
+
+def names_this_machine(host: str | None, port: int) -> bool:
+    """Whether a request's Host is this server's own name. A page of another site can have its domain
+    point at 127.0.0.1, and the browser then lets it read what the server answers; its requests
+    still carry that domain."""
+    return (host or '').lower() in {f'{name}:{port}' for name in ('localhost', '127.0.0.1')}
+
+
+def make_server(markdown_dir: Path, port: int) -> HTTPServer:
+    """The server, listening to this machine alone: what it serves is the room's own conversations."""
+    return HTTPServer(('127.0.0.1', port), make_handler(markdown_dir))
+
+
 def make_handler(markdown_dir: Path) -> type:
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):  # noqa: A002
             print(format % args)
 
         def do_GET(self):
+            port = self.connection.getsockname()[1]
+            if not names_this_machine(self.headers.get('Host'), port):
+                self._send(403, 'text/plain', f'this server answers http://localhost:{port} alone'.encode())
+                return
             parsed = urlparse(self.path)
             path   = parsed.path.lstrip('/')
 
@@ -268,8 +293,8 @@ def make_handler(markdown_dir: Path) -> type:
                 self._send(200, 'application/json', json.dumps(search(q, markdown_dir)).encode())
 
             elif path.startswith('static/'):
-                asset = STATIC_DIR / path[len('static/'):]
-                if asset.exists() and asset.is_file():
+                asset = beneath(STATIC_DIR, path[len('static/'):])
+                if asset is not None:
                     ct = ('text/css' if asset.suffix == '.css' else
                           'font/woff2' if asset.suffix == '.woff2' else
                           'application/javascript')
@@ -283,11 +308,11 @@ def make_handler(markdown_dir: Path) -> type:
 
             elif path.startswith('file/'):
                 rel   = path[len('file/'):]
-                fpath = REPO_ROOT / rel
-                if not fpath.exists() and '/' in rel:
+                fpath = beneath(REPO_ROOT, rel)
+                if fpath is None and '/' in rel:
                     parent, name = rel.rsplit('/', 1)
-                    fpath = REPO_ROOT / parent / name.replace('-', '_')
-                if fpath.exists() and fpath.is_file():
+                    fpath = beneath(REPO_ROOT, f"{parent}/{name.replace('-', '_')}")
+                if fpath is not None:
                     raw  = fpath.read_text(errors='replace')
                     body = VIEWER_TEMPLATE.format(
                         name=fpath.name,
@@ -346,14 +371,13 @@ if __name__ == '__main__':
 
     ensure_assets()
 
-    print(f'Browse: http://localhost:{args.port}', flush=True)
-
     try:
-        HTTPServer(('', args.port), make_handler(markdown_dir)).serve_forever()
-    except OSError as e:
-        if e.errno == 48:
-            print(f'Port {args.port} already in use.', flush=True)
-            print(f'To fix: lsof -ti :{args.port} | xargs kill', flush=True)
-            print('     or: corpus-yoga server stop', flush=True)
-            sys.exit(1)
-        raise
+        server = make_server(markdown_dir, args.port)
+    except OSError as error:
+        if error.errno != errno.EADDRINUSE:
+            raise
+        facts.report(None, facts.act('server', 'start') + ': NOT DONE - ' + facts.phrase('port {port} is in use - corpus-yoga server stop ends a server already running, and --port names another', port=args.port))
+        sys.exit(1)
+    # said once the port is held: server.sh waits for this line before it says that the daemon serves
+    print(f'Browse: http://localhost:{args.port}', flush=True)
+    server.serve_forever()

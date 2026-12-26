@@ -3,6 +3,8 @@
   "standing": true,
   "phrase": [
     "{tree} is outside the checkout - the server serves a markdown tree inside it",
+    "port {port} is in use - corpus-yoga server stop ends a server already running, and --port names another",
+    "the daemon ended as it began; {log} holds what it said",
     "running (pid {pid})",
     "not running",
     "{got}/{total} in ext/lib/serve_markdown",

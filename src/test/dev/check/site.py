@@ -182,6 +182,83 @@ def check_site_reads_rpus_co(run) -> None:
             check='site.reads_the_served_branch')
 
 
+@check(tier='code', on=['src/main/cli/server', 'src/main/facts.py', 'src/main/report.sh'], says=(
+    'server.answers_its_own_name_alone', 'server.serves_this_machine_alone', 'server.serves_nothing_outside_the_checkout', 'server.start_is_done_once_it_serves'))
+def check_server_reach(run) -> None:
+    """What the server serves is the room's own conversations: it listens to this machine alone,
+    refuses a request made to any name but its own, finds nothing at an address that climbs out of
+    the checkout, and a start says it is done only where the server serves. Asked of a server the
+    check runs itself, on a port the machine picks; the start is given a tree the server refuses, so
+    that no daemon is left."""
+    import http.client
+    import importlib.util
+    import subprocess
+    import facts
+    import tempfile
+    import threading
+    from http.server import HTTPServer
+    spec = importlib.util.spec_from_file_location('serve_markdown', SRC / 'main' / 'cli' / 'server' / 'serve_markdown.py')
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    make_server = getattr(module, 'make_server', None)
+    with tempfile.TemporaryDirectory() as scratch:
+        outside = Path(scratch).resolve() / 'outside.txt'
+        outside.write_text('outside the checkout')
+        root = REPO_ROOT.resolve()
+        server = make_server(root, 0) if make_server else HTTPServer(('127.0.0.1', 0), module.make_handler(root))
+        listens = server.server_address[0] if make_server else 'every address of the machine'
+        serving = threading.Thread(target=server.serve_forever, daemon=True)
+        serving.start()
+        climb = '../' * len(root.parts) + str(outside).lstrip('/')
+        answered = {}
+        try:
+            for asked in ('/file/README.md', f'/file/{climb}', f'/static/{"../" * 9}{climb}'):
+                connection = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=30)
+                connection.putrequest('GET', asked)
+                connection.endheaders()
+                response = connection.getresponse()
+                answered[asked] = (response.status, b'outside the checkout' in response.read())
+                connection.close()
+            by_name = {}
+            for host in ('localhost:PORT', '127.0.0.1:PORT', 'LocalHost:PORT', 'attacker.example:PORT', 'localhost.attacker.example:PORT', 'localhost:1', 'localhost', ''):
+                connection = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=30)
+                connection.putrequest('GET', '/file/README.md', skip_host=True)
+                connection.putheader('Host', host.replace('PORT', str(server.server_port)))
+                connection.endheaders()
+                by_name[host] = connection.getresponse().status
+                connection.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+        want = {host: 200 if host in ('localhost:PORT', '127.0.0.1:PORT', 'LocalHost:PORT') else 403 for host in by_name}
+        wrong = {host: status for host, status in by_name.items() if status != want[host]}
+        run('server: it answers a request made to its own name and port, and refuses one made to any other', not wrong,
+            None if not wrong else f'it answered {wrong}', check='server.answers_its_own_name_alone')
+        run('server: it listens to this machine alone', listens == '127.0.0.1', None if listens == '127.0.0.1' else f'it listens on {listens}',
+            check='server.serves_this_machine_alone')
+        climbed = [asked.split('/')[1] for asked, (status, held) in answered.items() if 'outside' in asked and (held or status != 404)]
+        held = not climbed and answered['/file/README.md'][0] == 200
+        run('server: a file of the checkout is served, and an address that climbs out of it finds nothing', held,
+            None if held else f'an address under {climbed} climbed out' if climbed else f'README.md answered {answered["/file/README.md"][0]}',
+            check='server.serves_nothing_outside_the_checkout')
+        # server.sh as it stands, but for the name its daemon runs under: the status finds a daemon by its
+        # command line, and another check asking as this one ends would take it for the room's own
+        verb, daemon = Path(scratch) / 'server.sh', Path(scratch) / 'refused.py'
+        daemon.symlink_to(SRC / 'main' / 'cli' / 'server' / 'serve_markdown.py')
+        own = '"$REPO_DIR/src/main/cli/server/serve_markdown.py"'
+        text = (SRC / 'main' / 'cli' / 'server' / 'server.sh').read_text()
+        assert text.count(own) == 1, 'server.sh names its daemon once'
+        verb.write_text(text.replace(own, f'"{daemon}"'))
+        # as the reader types it, and as a step of another verb, whose lines stand deeper
+        started = [subprocess.run(['bash', str(verb), 'start', '--daemon', '--markdown', scratch], capture_output=True, text=True, cwd=REPO_ROOT, timeout=120,
+                                  env={**os.environ, facts.DEPTH: depth}) for depth in ('0', '2')]
+        said = [(done.stdout.strip().splitlines() or [''])[-1].replace(scratch, '<the tree>').split('; ')[0] for done in started]
+    held = all(done.returncode != 0 for done in started) and all(line.startswith('server start: NOT DONE - <the tree> is outside the checkout') for line in said)
+    run('server: a start whose server refuses the tree says that it is not done, and why', held,
+        None if held else f'typed, and as a step of another verb, it exited {[done.returncode for done in started]}, saying {said}', check='server.start_is_done_once_it_serves')
+
+
 @check(tier='code', on=['src/main/cli/server/status.py', 'src/main/facts.py'], says=(
     'server.daemon_is_told_from_other_programs',
     'server.now_names_the_stop_or_the_start',
