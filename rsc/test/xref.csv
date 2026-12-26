@@ -639,6 +639,7 @@ rsc/metamodel/join.csv,297,path_str,rsc/schema/export/claude/conversations#/defi
 rsc/metamodel/join.csv,298,path_str,rsc/schema/agent/claude/session#/definitions/ApiRequestRouteRecord,Y,",rsc/schema/agent/claude/session#/definitions/ApiRequestRouteRecord,,,,cli_only,the route a session's API requests take "
 rsc/metamodel/join.csv,299,path_str,rsc/schema/agent/claude/session#/definitions/CallStartedRecord,Y,",rsc/schema/agent/claude/session#/definitions/CallStartedRecord,,,,cli_only,that a tool call started, a record kind Clau"
 rsc/metamodel/join.csv,300,path_str,rsc/schema/agent/claude/session#/definitions/DeclinedCallRecord,Y,",rsc/schema/agent/claude/session#/definitions/DeclinedCallRecord,,,,cli_only,a tool call the person declined, a record k"
+rsc/metamodel/join.csv,301,path_str,rsc/schema/agent/claude/session#/definitions/CuriousSproutRecord,Y,",rsc/schema/agent/claude/session#/definitions/CuriousSproutRecord,,,,cli_only,the account and the organization a session"
 rsc/migration/1052.sh,2,comment,rsc/migration/1052.sh,Y,# rsc/migration/1052.sh - python's bytecode stands apart from the sources (issues/1052): each
 rsc/migration/1052.sh,7,comment,rsc/migration/step.sh,Y,# shellcheck source=rsc/migration/step.sh
 rsc/migration/1063.sh,2,comment,rsc/migration/1063.sh,Y,# rsc/migration/1063.sh - a memory index holds no record of a merge (issues/1063): the lines
@@ -761,14 +762,14 @@ rsc/schema/WORKFLOW.md,426,doc,rsc/metamodel/rejected.txt,Y,there or REJECTED wi
 rsc/schema/WORKFLOW.md,451,doc,rsc/test/run.log,Y,git diff rsc/test/run.log
 rsc/schema/WORKFLOW.md,458,doc,src/test/dev/check,Y,`src/test/dev/check/`. Adding a schema version multiplies invocations of existing checks and
 rsc/schema/agent/claude/session/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
-rsc/schema/agent/claude/session/CHANGELOG.md,66,history,rsc/metamodel/join.csv,Y,"and this staged one, surveyed on reading-room, 2026-12-23. `rsc/metamodel/join.csv` relates"
-rsc/schema/agent/claude/session/CHANGELOG.md,523,history,rsc/model/model_join.csv,N,"and asserted identical in rsc/model/model_join.csv, so an id neither knows refuses in both. The"
-rsc/schema/agent/claude/session/CHANGELOG.md,545,history,rsc/metamodel/join.csv,Y,"- A description that names the table of shared types (in place) names it where it now stands, `rsc/metamodel/join.csv`, "
-rsc/schema/agent/claude/session/CHANGELOG.md,558,history,rsc/model/model_join.csv,N,uuid the export families carry under four dressings (rsc/model/model_join.csv's
-rsc/schema/agent/claude/session/CHANGELOG.md,598,history,rsc/model/model_join.csv,N,"no usage per model (rsc/model/model_join.csv: `ToolsUsedRecord` joins as `cli_only`, as"
-rsc/schema/agent/claude/session/CHANGELOG.md,632,history,rsc/model/model_join.csv,N,No other family carries the key (rsc/model/model_join.csv names no row for it).
-rsc/schema/agent/claude/session/CHANGELOG.md,1124,history,rsc/rpus/documenter.json,Y,judged against the documenter `rsc/rpus/documenter.json`). No validation
-rsc/schema/agent/claude/session/CHANGELOG.md,1504,history,src/main/pipeline/code-transport/run.sh,N,discovered iteratively by running `src/main/pipeline/code-transport/run.sh` and re-tightening:
+rsc/schema/agent/claude/session/CHANGELOG.md,114,history,rsc/metamodel/join.csv,Y,"and this staged one, surveyed on reading-room, 2026-12-23. `rsc/metamodel/join.csv` relates"
+rsc/schema/agent/claude/session/CHANGELOG.md,571,history,rsc/model/model_join.csv,N,"and asserted identical in rsc/model/model_join.csv, so an id neither knows refuses in both. The"
+rsc/schema/agent/claude/session/CHANGELOG.md,593,history,rsc/metamodel/join.csv,Y,"- A description that names the table of shared types (in place) names it where it now stands, `rsc/metamodel/join.csv`, "
+rsc/schema/agent/claude/session/CHANGELOG.md,606,history,rsc/model/model_join.csv,N,uuid the export families carry under four dressings (rsc/model/model_join.csv's
+rsc/schema/agent/claude/session/CHANGELOG.md,646,history,rsc/model/model_join.csv,N,"no usage per model (rsc/model/model_join.csv: `ToolsUsedRecord` joins as `cli_only`, as"
+rsc/schema/agent/claude/session/CHANGELOG.md,680,history,rsc/model/model_join.csv,N,No other family carries the key (rsc/model/model_join.csv names no row for it).
+rsc/schema/agent/claude/session/CHANGELOG.md,1172,history,rsc/rpus/documenter.json,Y,judged against the documenter `rsc/rpus/documenter.json`). No validation
+rsc/schema/agent/claude/session/CHANGELOG.md,1552,history,src/main/pipeline/code-transport/run.sh,N,discovered iteratively by running `src/main/pipeline/code-transport/run.sh` and re-tightening:
 rsc/schema/agent/sessionConversation/CHANGELOG.md,5,history,rsc/schema/WORKFLOW.md,Y,"`validation/` logs, rendered at validation time (see `rsc/schema/WORKFLOW.md`)."
 rsc/schema/agent/sessionConversation/CHANGELOG.md,36,history,rsc/metamodel/join.csv,Y,"- A description that names the table of shared types (in place) names it where it now stands, `rsc/metamodel/join.csv`, "
 rsc/schema/agent/sessionConversation/CHANGELOG.md,79,history,rsc/schema,Y,"`cache/` → `tmp/cache/`, for the four-root migration (pull/20), which `rsc/schema/` was"
@@ -2139,7 +2140,7 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,,rsc/rpus/grammar/TypeScript/TypeScriptParser.g4,Y,
 ,,,rsc/sandbox/sorted_listing.c,Y,
 ,,,rsc/schema/agent/claude/session/CHANGELOG.md,Y,
-,,,rsc/schema/agent/claude/session/v39.json,Y,
+,,,rsc/schema/agent/claude/session/v40.json,Y,
 ,,,rsc/schema/agent/gemini/session/CHANGELOG.md,Y,
 ,,,rsc/schema/agent/gemini/session/layer.csv,Y,
 ,,,rsc/schema/agent/gemini/session/v1.json,Y,

@@ -6,6 +6,54 @@ and git-ignored: each datum directory under `tmp/cache/` carries a `matrix.md` b
 
 ---
 
+## v40
+
+Claude Code writes three shapes v39 did not admit. The three sessions reading-room staged with
+`corpus-yoga agent capture` on 2026-12-26 are refused at v39 by the rehearsal of
+2026-12-26T215416Z (issues/1430). Surveyed whole - each of their 91,227 records validated on its
+own - v39 refuses 54:
+
+- a record type of its own, `curious-sprout`, 44 records of 3d41e95a and 8 of c47d8eb9, written
+  under Claude Code 2.1.358;
+- a `last-prompt` record without `lastPrompt`, the one such record of 3d7bdebb, a session of 6
+  records under 2.1.352 that holds no user turn;
+- a `data-flow-records` record of 3d41e95a, its entries calls of `mcp__memory__memory_read`: one
+  `server` of `type` `unknown` without `id`, and two `touched` naming a memory, with a `version`
+  and a `resource_kind`. The rehearsal, which stops at a session's first fault, does not name it.
+
+What `curious-sprout` means is stated nowhere the corpus holds. That its `began` is when the run
+of Claude Code that writes it began is a reading of two sessions, and that a `last-prompt` lacks
+`lastPrompt` where no prompt was given is a reading of one record; each description says what
+would contradict it.
+
+Validated on reading-room, 2026-12-26, over the staged sessions: v40 refuses none of the 91,227
+records. v40 adds a record type, enum values, a branch and optional keys, and drops two
+requirements, narrowing nothing, so every datum v39 admits, v40 admits.
+
+### Replaces
+
+v39
+
+#### Restricted
+
+None.
+
+#### Relaxed
+
+- `Record`: gains the branch `CuriousSproutRecord` - `type` "curious-sprout", `sessionId`,
+  `began`, `account` and `organization`, all required; no other key.
+- `LastPromptRecord`: `lastPrompt` is optional.
+- `McpServer`: `type` gains the value "unknown".
+- `McpServer`: `id` is optional.
+- `DataFlowToolUseEntry`: `touched.kind` gains the value "memory".
+- `DataFlowToolUseEntry`: `touched.id` admits a `MemoryId` beside a `UuidV4`.
+- `DataFlowToolUseEntry`: `touched` admits an optional `version`, a `MemoryVersionId`.
+- `DataFlowToolUseEntry`: `touched` admits an optional `resource_kind`, closed over "memory".
+
+#### Refactored
+
+None.
+
 ## v39
 
 Claude Code runs its turns on a newer model. Home-room's session 98cb92e4, staged by
