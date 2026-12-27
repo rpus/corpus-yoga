@@ -110,6 +110,9 @@
         },
         {
           "$ref": "#/definitions/DeclinedCallRecord"
+        },
+        {
+          "$ref": "#/definitions/CuriousSproutRecord"
         }
       ]
     },
@@ -278,8 +281,7 @@
       "type": "object",
       "required": [
         "type",
-        "sessionId",
-        "lastPrompt"
+        "sessionId"
       ],
       "additionalProperties": false,
       "properties": {
@@ -294,7 +296,7 @@
           "$ref": "#/definitions/UuidV4"
         },
         "lastPrompt": {
-          "description": "The text of the most recent user prompt.",
+          "description": "The text of the most recent user prompt. Absent from the one last-prompt record of reading-room's session 3d7bdebb, staged 2026-12-26 under Claude Code 2.1.352, which holds no user turn. Read as a session with no prompt to name - a reading of one record, which a session holding a user turn before such a record would contradict. Required before v40.",
           "type": "string"
         },
         "leafUuid": {
@@ -1247,6 +1249,43 @@
         }
       }
     },
+    "CuriousSproutRecord": {
+      "title": "CuriousSproutRecord",
+      "description": "The account and the organization a session runs under, and an instant, written by Claude Code 2.1.358 through a session: 44 records of reading-room's session 3d41e95a and 8 of c47d8eb9, staged 2026-12-26, none in the third session staged with them, each followed by an api-request-route record but the first of 3d41e95a, which opens its file. What the harness means by the name is stated nowhere the corpus holds. Undeclared before v40.",
+      "type": "object",
+      "required": [
+        "type",
+        "sessionId",
+        "began",
+        "account",
+        "organization"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "curious-sprout"
+          ],
+          "description": "(discriminator)"
+        },
+        "sessionId": {
+          "$ref": "#/definitions/UuidV4"
+        },
+        "began": {
+          "$ref": "#/definitions/Timestamp",
+          "description": "One value on every record of each session: in 3d41e95a, 160 ms after the session's first timestamp; in c47d8eb9, begun 2026-11-25, an instant of 2026-12-26. Read as when the run of Claude Code that writes the record began, and not the session - a reading of two sessions, which a second value within one run would contradict."
+        },
+        "account": {
+          "$ref": "#/definitions/UuidV4",
+          "description": "The account the session runs under: on all 52 records, the accountUuid of the session's session-owner records."
+        },
+        "organization": {
+          "$ref": "#/definitions/UuidV4",
+          "description": "The organization the account belongs to: on all 52 records, the organizationUuid of the session's session-owner records."
+        }
+      }
+    },
     "TurnBase": {
       "title": "TurnBase",
       "description": "Fields shared by all turn-like records: user, assistant, attachment, and system. Carries the session envelope \u2014 context about the environment in which the turn occurred. No additionalProperties: false because this schema is used in allOf alongside subtype schemas that add further properties; in draft-4, additionalProperties on a base schema does not see properties defined in sibling allOf/oneOf schemas.",
@@ -2058,7 +2097,7 @@
           "$ref": "#/definitions/McpServer"
         },
         "touched": {
-          "description": "What the call touched. Observed on 32 entries of reading-room's session c47d8eb9, staged 2026-12-22, each an MCP tool's: action \"read\", kind \"artifact\", id a version-4 uuid. A reading, which a touched on a call that names no artifact would contradict. Undeclared before v36.",
+          "description": "What the call touched. Observed on 32 entries of reading-room's session c47d8eb9, staged 2026-12-22, each an MCP tool's: action \"read\", kind \"artifact\", id a version-4 uuid. A reading, which a touched on a call that names no artifact would contradict. Undeclared before v36. On two entries of reading-room's session 3d41e95a, staged 2026-12-26, both calls of mcp__memory__memory_read, it names a memory: kind \"memory\", a mem_ id, and version and resource_kind beside them (undeclared before v40).",
           "type": "object",
           "required": [
             "action",
@@ -2077,12 +2116,32 @@
             "kind": {
               "type": "string",
               "enum": [
-                "artifact"
+                "artifact",
+                "memory"
               ],
-              "description": "Observed value: \"artifact\". Closed so that a new kind fails by name."
+              "description": "Observed values: \"artifact\" and \"memory\". Likely an open set: closed here so that a new kind fails by name."
             },
             "id": {
-              "$ref": "#/definitions/UuidV4"
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/UuidV4"
+                },
+                {
+                  "$ref": "#/definitions/MemoryId"
+                }
+              ],
+              "description": "A version-4 uuid where kind is \"artifact\", a MemoryId where it is \"memory\"."
+            },
+            "version": {
+              "$ref": "#/definitions/MemoryVersionId",
+              "description": "On the two entries whose kind is \"memory\", and on no other. Read as the version of the memory the call read. Undeclared before v40."
+            },
+            "resource_kind": {
+              "type": "string",
+              "enum": [
+                "memory"
+              ],
+              "description": "Observed value: \"memory\", on the two entries whose kind is \"memory\", and on no other. Closed so that a new value fails by name. Undeclared before v40."
             }
           }
         }
@@ -2683,21 +2742,21 @@
       "description": "The MCP server that answered a tool use, on its data-flow entry. Observed on 12 entries of reading-room's session c47d8eb9 of 2026-12-12: 10 of type claude_ai_connector, each with directory_id null, and 2 of type anthropic, without it. A reading, which an entry carrying server on a tool no MCP server provides would contradict. Undeclared before v35.",
       "type": "object",
       "required": [
-        "type",
-        "id"
+        "type"
       ],
       "additionalProperties": false,
       "properties": {
         "type": {
-          "description": "The kind of MCP server. Observed values: \"claude_ai_connector\" (10) and \"anthropic\" (2). Likely an open set: closed here so that a new kind fails by name.",
+          "description": "The kind of MCP server. Observed values: \"claude_ai_connector\" (10) and \"anthropic\" (2). \"unknown\" stands on one entry of reading-room's session 3d41e95a, staged 2026-12-26, a call of mcp__memory__memory_read, without an id (undeclared before v40). Likely an open set: closed here so that a new kind fails by name.",
           "type": "string",
           "enum": [
             "claude_ai_connector",
-            "anthropic"
+            "anthropic",
+            "unknown"
           ]
         },
         "id": {
-          "description": "The server's id: version 5 on the claude_ai_connector and claude-artifacts servers, version 4 on the 4 entries whose server answers mcp__claude-vscode__* in reading-room's session c47d8eb9, staged 2026-12-22 (version 4 undeclared before v36).",
+          "description": "The server's id: version 5 on the claude_ai_connector and claude-artifacts servers, version 4 on the 4 entries whose server answers mcp__claude-vscode__* in reading-room's session c47d8eb9, staged 2026-12-22 (version 4 undeclared before v36). Absent where type is \"unknown\", and there alone (required before v40).",
           "anyOf": [
             {
               "$ref": "#/definitions/UuidV5"
@@ -2712,6 +2771,18 @@
           "type": "null"
         }
       }
+    },
+    "MemoryId": {
+      "title": "MemoryId",
+      "description": "A memory by its id, mem_ and 24 letters and digits, on two entries of reading-room's session 3d41e95a, staged 2026-12-26.",
+      "type": "string",
+      "pattern": "^mem_[0-9A-Za-z]{24}$"
+    },
+    "MemoryVersionId": {
+      "title": "MemoryVersionId",
+      "description": "A version of a memory by its id, memver_ and 24 letters and digits, on two entries of reading-room's session 3d41e95a, staged 2026-12-26.",
+      "type": "string",
+      "pattern": "^memver_[0-9A-Za-z]{24}$"
     },
     "MessageContent": {
       "title": "MessageContent",
