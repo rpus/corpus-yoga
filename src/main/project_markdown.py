@@ -117,7 +117,7 @@ def _rendered_of_exports():
     for batch in chat_record.batches(tier.DATA / 'input' / 'claude' / 'chat' / 'bulk-export'):
         cache = tier.cache_of(batch)
         if not (cache / FACTS).is_file():
-            sys.exit(f"no rendering at the cache address of {batch.name}; corpus-yoga pipeline run renders it")
+            halt(f"no rendering at the cache address of {batch.name}; corpus-yoga pipeline run renders it")
         yield [(record['uuid'], ('bulk-export', record, cache / RENDERINGS / f'{name}.md'))
                for name, record in json.loads((cache / FACTS).read_text()).items()]
 

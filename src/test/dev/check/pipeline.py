@@ -970,6 +970,52 @@ def check_each_held_chat_has_a_conversation(run) -> None:
         check='pipeline.each_held_chat_has_a_conversation')
 
 
+@check(tier='code', on=['src/main/browser', 'src/main/export', 'src/main/markdown_projection.py', 'src/main/project_markdown.py', 'src/main/chat_record.py'],
+       says=('pipeline.each_summary_stays_with_its_chat',))
+def check_each_summary_stays_with_its_chat(run) -> None:
+    """A chat's summaries stay in its own folder when the collate renumbers the chats: in a scratch
+    copy of the checkout, two captured chats of one title stand collated, then an export brings an
+    earlier third of that title, so that each captured chat takes the name another folder had."""
+    import json
+    import re
+    import tempfile
+
+    def chat(letter: str, day: int) -> dict:
+        at = f'2026-02-0{day}T00:00:00.000000Z'
+        uuid, said = f'{letter * 8}-0000-4000-8000-000000000000', f'{letter * 8}-0000-4000-8000-000000000001'
+        turn = {'content': [], 'created_at': at, 'updated_at': at, 'attachments': [], 'files': [], 'text': 'hi', 'sender': 'human'}
+        return {'uuid': uuid, 'name': 'one title', 'summary': f'the summary of {letter}', 'created_at': at, 'updated_at': at, 'account': {'uuid': uuid},
+                'chat_messages': [{**turn, 'uuid': said, 'parent_message_uuid': '00000000-0000-4000-8000-000000000000'}]}
+
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        held = room / 'data' / 'input' / 'claude' / 'chat'
+        for letter, day in (('b', 2), ('c', 3)):
+            captured = {**chat(letter, day), 'model': 'claude-x', 'current_leaf_message_uuid': f'{letter * 8}-0000-4000-8000-000000000001'}
+            del captured['account']
+            unit = held / 'API-capture' / captured['uuid']
+            unit.mkdir(parents=True)
+            (unit / f'{captured["uuid"]}.json').write_text(json.dumps(captured))
+        ended = []
+        for batch, chats in (('data-2026-02-04-00-00-00-batch-0000', [chat('b', 2), chat('c', 3)]),
+                             ('data-2026-02-05-00-00-00-batch-0000', [chat('a', 1), chat('b', 2), chat('c', 3)])):
+            (held / 'bulk-export' / batch).mkdir(parents=True)
+            (held / 'bulk-export' / batch / 'conversations.json').write_text(json.dumps(chats))
+            for pipeline, mode in (('export', ()), ('browser', ()), ('browser', ('--collate',)), ('export', ('--collate',))):
+                where = ['--input', str(held / 'bulk-export')] if pipeline == 'export' else []
+                ran = subprocess.run([str(room / 'src' / 'main' / pipeline / 'run.sh'), *where, *mode], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+                ended += re.findall(r'^\s*(\w*Error: .*)$', (ran.stdout + ran.stderr).replace(str(room), '<room>'), flags=re.M)
+        found = {}
+        for folder in sorted((room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'summaries').glob('*/')):
+            names = re.search(r'^uuid: (.)', (folder / 'index.md').read_text(), flags=re.M)
+            found[folder.name] = (names.group(1) if names else None, sorted({f.read_text().strip()[-1] for f in folder.glob('*.md') if f.name != 'index.md'}))
+    want = {'2-one_title': ('b', ['b']), '3-one_title': ('c', ['c'])}
+    kept = {name: held_here for name, held_here in found.items() if name in want} == want and all(whose == [chat] for chat, whose in found.values())
+    run('pipeline: each summary stays in its own chat\'s folder when the collate renumbers chats of one title', kept,
+        None if kept else f'the folders, each with the chat its index names and the chats whose summaries it holds, are {found}, where {want} and no folder mixes two; errors {ended}',
+        check='pipeline.each_summary_stays_with_its_chat')
+
+
 @check(tier='code', on=['src/main/agent', 'src/main/markdown_projection.py'], says=('pipeline.agent_run_renders_each_session',))
 def check_agent_run_renders(run) -> None:
     """The agent pipeline's run renders each session's markdown, a map (issues/1197): in a scratch copy of
