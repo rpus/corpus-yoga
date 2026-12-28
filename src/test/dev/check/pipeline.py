@@ -1016,6 +1016,65 @@ def check_each_summary_stays_with_its_chat(run) -> None:
         check='pipeline.each_summary_stays_with_its_chat')
 
 
+@check(tier='code', on=['src/main/browser', 'src/main/export', 'src/main/cli/pipeline', 'src/main/project_markdown.py', 'src/main/chat_record.py'],
+       says=('pipeline.status_offers_collate_for_an_unplaced_chat',))
+def check_status_offers_collate_for_an_unplaced_chat(run) -> None:
+    """A held chat with no conversation under data/output is a collate's to place, and the status offers it
+    though no input has changed since the last (issues/1352): in a scratch copy of the checkout, one chat
+    captured and exported and one exported alone, all collated, nothing is offered; the second's
+    conversation gone, as a collate that placed captures alone left it, the collate is offered for the
+    one chat; collated again, it stands and nothing is offered."""
+    import json
+    import re
+    import tempfile
+    at = '2026-02-01T00:00:00.000000Z'
+
+    def chat(letter: str) -> dict:
+        uuid = f'{letter * 8}-0000-4000-8000-000000000000'
+        turn = {'content': [], 'created_at': at, 'updated_at': at, 'attachments': [], 'files': [], 'text': 'hi', 'sender': 'human'}
+        return {'uuid': uuid, 'name': f'chat {letter}', 'summary': '', 'created_at': at, 'updated_at': at, 'account': {'uuid': uuid},
+                'chat_messages': [{**turn, 'uuid': f'{letter * 8}-0000-4000-8000-000000000001', 'parent_message_uuid': '00000000-0000-4000-8000-000000000000'}]}
+
+    rows = ''.join(f'pipeline\t{name}\n' for name in ('agent', 'browser', 'export'))
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        held, placed = room / 'data' / 'input' / 'claude' / 'chat', room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations'
+        captured = {**chat('a'), 'model': 'claude-x', 'current_leaf_message_uuid': 'aaaaaaaa-0000-4000-8000-000000000001'}
+        del captured['account']
+        unit, export = held / 'API-capture' / captured['uuid'], held / 'bulk-export' / 'data-2026-02-03-00-00-00-batch-0000'
+        for directory, name, record in ((unit, f'{captured["uuid"]}.json', captured), (export, 'conversations.json', [chat('a'), chat('b')])):
+            directory.mkdir(parents=True)
+            (directory / name).write_text(json.dumps(record))
+
+        def ran(pipeline: str, *mode: str) -> None:
+            where = ['--input', str(held / 'bulk-export')] if pipeline == 'export' else []
+            subprocess.run([str(room / 'src' / 'main' / pipeline / 'run.sh'), *where, *mode], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+
+        def offer() -> str | None:
+            said = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'pipeline' / 'status.py')], input=rows,
+                                  cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300).stdout
+            found = re.search(r'corpus-yoga pipeline collate:\n\s+would collate:\n((?:\s+data/.*\n?)+)', said)
+            return ' '.join(found.group(1).split()) if found else None
+
+        def collate() -> None:
+            for pipeline in ('browser', 'export'):
+                ran(pipeline, '--collate')
+
+        for pipeline in ('export', 'browser'):
+            ran(pipeline)
+        collate()
+        whole = offer()
+        for file in placed.glob('*chat_b.md'):
+            file.unlink()
+        lacking = offer()
+        collate()
+        again, stands = offer(), len(list(placed.glob('*chat_b.md')))
+    got, want = (whole, lacking, again, stands), (None, 'data/output/markdown/claude/chat/conversations: 1', None, 1)
+    run('pipeline: the status offers the collate for a held chat that has no conversation', got == want,
+        None if got == want else f'collated, without the conversation, and collated again, it offers {got[:3]}, where {want[:3]}; the conversation stands {stands} time(s)',
+        check='pipeline.status_offers_collate_for_an_unplaced_chat')
+
+
 @check(tier='code', on=['src/main/agent', 'src/main/markdown_projection.py'], says=('pipeline.agent_run_renders_each_session',))
 def check_agent_run_renders(run) -> None:
     """The agent pipeline's run renders each session's markdown, a map (issues/1197): in a scratch copy of

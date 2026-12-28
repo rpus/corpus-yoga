@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TypeVar
 
+from markdown_projection import conv_id
 from vintage import export_time  # the one export-ordering authority
 
 Record = TypeVar('Record')
@@ -54,6 +55,12 @@ def captured(captures: Path) -> list[tuple[str, dict]]:
 def records(captures: Path, exports: Path) -> dict[str, dict]:
     """Each held chat's record, by its uuid."""
     return choose(captured(captures), map(exported, batches(exports)))
+
+
+def unplaced(captures: Path, exports: Path, conversations: Path) -> int:
+    """How many held chats have no conversation in the folder the collate places them in."""
+    placed = {conv_id(path.read_text()) for path in conversations.glob('*.md')} if conversations.is_dir() else set()
+    return len(set(records(captures, exports)) - placed)
 
 
 def record(uuid: str, captures: Path, exports: Path) -> dict | None:

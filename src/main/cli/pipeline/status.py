@@ -8,6 +8,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+import chat_record
 import corpus
 import deposit
 import facts
@@ -19,6 +20,8 @@ import validation_audit  # the audit reads what a run is owed for (issues/1005)
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
 
 REPO = tier.REPO
+
+CHATS, CONVERSATIONS = 'data/input/claude/chat', 'data/output/markdown/claude/chat/conversations'
 
 PIPELINE_ROOT = REPO / 'src' / 'main'
 
@@ -59,8 +62,9 @@ def owed_runs() -> dict[str, facts.Would]:
 def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | str | None:
     """The collate, where one is owed: no pipeline is owed a run, since the collate refuses while
     one is (issues/1183), and some unit's run output is not what the last collate read, by selection,
-    or a memory or summary file is not what the collate's rendering of the deposits writes (issues/1322). Where data/output
-    holds a deposit the store lacks, the renderings refuse, so what the collate waits on is said in its place."""
+    or a memory or summary file is not what the collate's rendering of the deposits writes (issues/1322), or a held chat
+    has no conversation (issues/1352). Where data/output holds a deposit the store lacks, the renderings refuse, so what
+    the collate waits on is said in its place."""
     if owed:
         return None
     due: dict[str, int] = {}
@@ -72,6 +76,8 @@ def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | str | None:
         due[markdown.relative_to(tier.DATA_ROOT).as_posix()] = unrendered
     if (unrendered := summaries.unrendered()):
         due[summaries.output().relative_to(tier.DATA_ROOT).as_posix()] = unrendered
+    if (unplaced := chat_record.unplaced(tier.path(CHATS) / 'API-capture', tier.path(CHATS) / 'bulk-export', tier.path(CONVERSATIONS))):
+        due[CONVERSATIONS] = unplaced
     if due and (waiting := deposit.unmigrated()):
         return facts.phrase('waits - data/output holds {n} deposit(s) that no store holds, which {act} moves there', n=len(waiting), act=spell.line('migration', 'apply'))
     return facts.Would(spell.line('pipeline', 'collate'), due) if due else None
