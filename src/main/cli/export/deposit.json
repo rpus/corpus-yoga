@@ -1,15 +1,16 @@
 {
-  "help": "stage the memory state and each summary reading that an export held or staged records and no deposit holds, for corpus-yoga export promote to take into the store, where each outlives its export; corpus-yoga export capture does the same for what it fetches",
+  "help": "stage the memory state and each summary reading that an export held or staged records and no deposit holds, and a number for each of its chats that has none, for corpus-yoga export promote to take into the store, where each outlives its export; corpus-yoga export capture does the same for what it fetches",
   "would": "would deposit",
   "modality": "MAY",
   "source": {
-    "seen": "it reads the room's own exports, held and staged, and corpus-yoga memories counts those whose memory state no deposit holds"
+    "seen": "it reads the room's own exports, held and staged, and corpus-yoga memories counts those whose memory state no deposit holds, corpus-yoga export the chats that have no number"
   },
   "args": [],
   "r": [
     "data/input/claude/chat/bulk-export",
     "stage/data/input/claude/chat/bulk-export",
     "data/input/claude/chat/memory-state",
+    "data/input/claude/chat/chat-number",
     "data/input/claude/chat/summary-reading",
     "data/output/memories",
     "data/output/markdown/claude/chat/summaries",
@@ -17,6 +18,7 @@
   ],
   "w": [
     "stage/data/input/claude/chat/memory-state",
+    "stage/data/input/claude/chat/chat-number",
     "stage/data/input/claude/chat/summary-reading"
   ]
 }

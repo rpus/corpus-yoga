@@ -414,6 +414,17 @@ def _words_atoms(staged, held, unit: Unit) -> str:
     return _export_atoms().words(staged, held, unit)
 
 
+def _numbering_of(root: Path, unit: Unit):
+    import chat_number   # which imports markdown_projection, a reader of this module's stores
+    return chat_number.value(root, unit)
+
+
+def _words_numbering(staged, held, unit: Unit) -> str:
+    if held and staged != held:
+        return facts.phrase('{n} number(s), {taken} of the chats or numbers issued otherwise by the store - corpus-yoga stage clean, then corpus-yoga export deposit, issues them again', n=len(staged), taken=len(held))
+    return facts.phrase('{n} number(s)', n=len(staged))
+
+
 # measure name: (value under a root, the order, the words) - a new kind of unit adds a row
 MEASURE: dict[str, tuple[Callable, Callable, Callable]] = {
     'prefix':        (_bytes_of,  _leq_prefix, _words_bytes),
@@ -422,6 +433,7 @@ MEASURE: dict[str, tuple[Callable, Callable, Callable]] = {
     'mirror':        (_tree_of,   _leq_any,    _words_mirror),
     'whole':         (_tree_of,   _leq_equal,  _words_whole),
     'atoms':         (_atoms_of,  _leq_atoms,  _words_atoms),
+    'numbering':     (_numbering_of, _leq_equal, _words_numbering),
     'latest':        (_named_tree_of, _leq_name, _words_latest),
 }
 ACROSS_THE_KIND = {'atoms', 'latest'}   # measures whose units are compared with every other of their kind, not with the same-named alone

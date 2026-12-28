@@ -2326,7 +2326,8 @@ def check_library_offers_each_owed_rerun(run) -> None:
     recorded what it read; not standing, each refused revision whose file and .error.txt are both
     absent; rerun from other inputs, where the image, the record or an upload has changed since;
     not what the last rerun here left, where a file in the folder has changed since (issues/1335);
-    nothing where the folder holds what it recorded; and no rerun offer where no image stands.
+    nothing where the folder holds what it recorded; under another name, image or none, where only the
+    chat's name has changed since, and nothing once the rebuild has renamed it (issues/1432); and no rerun offer where no image stands.
     Over the planted record of planted_session, x-v1.tex, x-v4.tex and x-v1.pdf refused."""
     import tempfile
     session = planted_session()
@@ -2363,12 +2364,16 @@ def check_library_offers_each_owed_rerun(run) -> None:
             (folder / 'x-v1.pdf.error.txt').write_text('why\n')
             library.record_rerun(conversation, read, folder, inputs)
             found['as left'] = offered('image-a')
+            folder.rename(folder.with_name(f'7-a_former_title-{conversation[:8]}'))
+            found['renamed'] = offered('image-a'), offered(None)
+            library.redress({conversation: '001-planted_chat'}, output / 'chat' / 'rebuilt')
+            found['named again'] = offered('image-a')
             (folder / 'x-v1.tex').write_text('read\n')
             found['altered'] = offered('image-a')
     except (ImportError, AttributeError, TypeError, KeyError) as missing:
         found = {'error': repr(missing)}
     want = {'no image': None, 'never': {'never rerun here': 3}, 'absent': {'not standing': 1}, 'other image': {'rerun from other inputs': 3},
-            'as left': None, 'altered': {'not what the last rerun here left': 3}}
+            'as left': None, 'renamed': ({'under another name': 1}, {'under another name': 1}), 'named again': None, 'altered': {'not what the last rerun here left': 3}}
     run('library: the status offers each rerun owed - never rerun, not standing, from other inputs, not as the rerun left it', found == want,
         None if found == want else f'offered {found!r}, where {want!r}', check='library.offers_each_owed_rerun')
 

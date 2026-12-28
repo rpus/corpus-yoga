@@ -372,6 +372,159 @@ def _scratch_room(scratch: Path) -> Path:
     return room
 
 
+def _number_chats(room: Path) -> None:
+    """The exports of a scratch room number their chats: the records staged, then stored (issues/1432)."""
+    for script in (('export', 'deposit.py'), ('corpus.py', 'promote', 'export')):
+        at = 2 if script[0] == 'export' else 1
+        subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room.joinpath('src', 'main', *script[:at])), *script[at:]],
+                       cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120)
+
+
+@check(tier='code', on=['src/main/export', 'src/main/corpus.py', 'src/main/markdown_projection.py'], says=(
+    'number.issued_once_and_never_changed', 'number.contradiction_is_refused', 'number.contradiction_is_named'))
+def check_chat_numbers(run) -> None:
+    """An export issues each chat its one number (issues/1432). Over planted exports: the first numbers its
+    chats with content by creation, then the empty one; the second, which lacks one of them, renames
+    another and brings two that are older, gives those two 1001 and 1002 by creation and leaves the first
+    record's bytes alone; staged again, neither issues any. A record giving a held number to another
+    chat, as a room that numbered over an older store would stage, is refused at promotion; and
+    numbers that contradict each other are named."""
+    import importlib
+    import json
+    import tempfile
+    import corpus
+    import tier
+    chat_number = importlib.import_module('chat_number')
+    kept = {(module, name): getattr(module, name) for module, name in ((tier, 'DATA'), (tier, 'STAGE_INPUT'), (corpus, 'HELD'), (corpus, 'STAGED'))}
+
+    def chat(letter: str, day: int, name: str = 'a chat', said: str = 'hi') -> dict:
+        at = f'2026-02-{day:02d}T00:00:00.000000Z'
+        return {'uuid': f'{letter * 8}-0000-4000-8000-000000000000', 'name': name, 'created_at': at, 'chat_messages': [{'text': said, 'content': []}] if said else []}
+
+    with tempfile.TemporaryDirectory() as scratch:
+        data, stage = Path(scratch) / 'data', Path(scratch) / 'stage'
+        for (module, name), value in zip(kept, (data, stage, data / 'input', stage)):
+            setattr(module, name, value)
+        try:
+            exports = []
+            for day, chats in ((10, [chat('b', 5), chat('a', 4), chat('e', 1, '', '')]), (20, [chat('a', 4, 'renamed'), chat('b', 5), chat('c', 3), chat('d', 2, '', '')])):
+                export = data / 'input' / 'claude' / 'chat' / 'bulk-export' / f'data-2026-02-{day}-00-00-00-batch-0000'
+                export.mkdir(parents=True)
+                (export / 'conversations.json').write_text(json.dumps(chats))
+                exports.append(export)
+
+            def stored(those: list[Path]) -> dict[str, str]:
+                chat_number.stage(those)
+                for unit in corpus.units(stage):
+                    if corpus.relation(unit)[0] in (corpus.Relation.ABSENT, corpus.Relation.IDENTICAL):
+                        corpus._copy(unit)
+                return {f.name: f.read_text() for f in sorted(chat_number.store().glob('*.json'))}
+
+            first, second, again = stored(exports[:1]), stored(exports), stored(exports)
+            numbers = {uuid[0]: number for uuid, number in chat_number.numbers().items()}
+            epochs = [json.loads(text)['epoch'] for text in second.values()]
+            rival = stage / chat_number.ADDRESS / '2026-02-15T000000Z.json'
+            rival.write_text(json.dumps({'export': 'another', 'epoch': False, 'issued': [{'number': 1001, 'uuid': 'f' * 36, 'title': 'another'}]}))
+            related = {unit.path.name: corpus.relation(unit)[0].name for unit in corpus.units(stage)}
+            sound = chat_number.held_faults()
+        finally:
+            for (module, name), value in kept.items():
+                setattr(module, name, value)
+    want = {'a': 1, 'b': 2, 'e': 3, 'd': 1001, 'c': 1002}
+    why = (f'the numbers are {numbers}, where {want}' if numbers != want else f'the records are marked {epochs}' if epochs != [True, False] else
+           'the second export rewrote the first record' if any(second.get(name) != text for name, text in first.items()) else
+           f'staged again, the records are {sorted(again)}' if again != second else f'they are said to contradict each other: {sound}' if sound else None)
+    run('number: each exported chat has one number, issued by the first export that holds it and never changed', why is None, why, check='number.issued_once_and_never_changed')
+    want = {'2026-02-10T000000Z.json': 'IDENTICAL', '2026-02-15T000000Z.json': 'DIVERGED', '2026-02-20T000000Z.json': 'IDENTICAL'}
+    run('number: a record giving a held number to another chat is refused', related == want, None if related == want else f'the records relate {related}, where {want}',
+        check='number.contradiction_is_refused')
+    issued = chat_number.Issued
+    said = chat_number.faults([(True, issued(1, 'a', '')), (True, issued(2, 'b', '')), (False, issued(2, 'c', '')), (False, issued(1001, 'a', '')), (False, issued(1000, 'd', ''))])
+    want = ['0002 is given 2 times', 'chat a has 2 numbers', '0002 is in neither range', '1000 is in neither range']
+    run('number: a number given twice, a chat numbered twice and a number outside its range are named', said == want, None if said == want else f'it says {said}, where {want}',
+        check='number.contradiction_is_named')
+
+
+@check(tier='code', on=['src/main/browser', 'src/main/export', 'src/main/corpus.py', 'src/main/cli/export', 'src/main/cli/pipeline', 'src/main/project_markdown.py', 'src/main/chat_record.py'],
+       says=('number.status_leads_to_the_names', 'number.lost_chat_is_reported'))
+def check_status_leads_to_the_names(run) -> None:
+    """A reader who does only what the status offers is led to the numbered names (issues/1432). In a scratch
+    copy of the checkout, one chat captured and exported, one exported with no message, one captured alone:
+    the export's status offers the deposit and the collate waits, and one run all the same writes no
+    conversation; the numbers stored, the collate is offered; collated, the names stand and
+    nothing is offered. A later export, holding the third and not the second, moves no other name. With the
+    first export gone, the chat it alone held is reported by its number."""
+    import json
+    import re
+    import shutil
+    import tempfile
+
+    def chat(letter: str, day: int, name: str, said: bool = True) -> dict:
+        at = f'2026-02-0{day}T00:00:00.000000Z'
+        uuid = f'{letter * 8}-0000-4000-8000-000000000000'
+        turn = {'uuid': f'{letter * 8}-0000-4000-8000-000000000001', 'parent_message_uuid': '00000000-0000-4000-8000-000000000000', 'content': [], 'created_at': at,
+                'updated_at': at, 'attachments': [], 'files': [], 'text': 'hi', 'sender': 'human'}
+        return {'uuid': uuid, 'name': name, 'summary': '', 'created_at': at, 'updated_at': at, 'account': {'uuid': uuid}, 'chat_messages': [turn] if said else []}
+
+    rows = ''.join(f'pipeline\t{name}\n' for name in ('agent', 'browser', 'export'))
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        held, placed = room / 'data' / 'input' / 'claude' / 'chat', room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations'
+        for each in (chat('a', 2, 'first'), chat('c', 1, 'third')):
+            captured = {**each, 'model': 'claude-x', 'current_leaf_message_uuid': each['chat_messages'][0]['uuid']}
+            del captured['account']
+            unit = held / 'API-capture' / each['uuid']
+            unit.mkdir(parents=True)
+            (unit / f'{each["uuid"]}.json').write_text(json.dumps(captured))
+
+        def export(day: int, *chats: dict) -> Path:
+            directory = held / 'bulk-export' / f'data-2026-02-{day:02d}-00-00-00-batch-0000'
+            directory.mkdir(parents=True)
+            (directory / 'conversations.json').write_text(json.dumps(chats))
+            return directory
+
+        def python(*script: str) -> str:
+            return subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room.joinpath('src', 'main', 'cli', *script))], input=rows,
+                                  cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300).stdout
+
+        def offered() -> list[str]:
+            said = python('export', 'status.py') + python('pipeline', 'status.py')
+            return [verb for verb in ('export deposit', 'pipeline collate') if f'corpus-yoga {verb}:' in said]
+
+        def ran(*modes: str) -> None:
+            for mode in modes:
+                for pipeline in ('export', 'browser') if mode == 'run' else ('browser', 'export'):
+                    where = ['--input', str(held / 'bulk-export')] if pipeline == 'export' else []
+                    subprocess.run([str(room / 'src' / 'main' / pipeline / 'run.sh'), *where, *(['--collate'] if mode == 'collate' else [])],
+                                   cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+
+        def names() -> list[str]:
+            return sorted(path.stem for path in placed.glob('*.md'))
+
+        first = export(3, chat('a', 2, 'first'), chat('b', 1, '', False))
+        ran('run', 'collate')
+        before = (offered(), names())
+        _number_chats(room)
+        numbered = offered()
+        ran('collate')
+        after = (offered(), names())
+        page = (placed / '0002-conversation-bbbbbbbb.md').read_text() if after[1] and (placed / '0002-conversation-bbbbbbbb.md').is_file() else ''
+        export(4, chat('a', 2, 'first'), chat('c', 1, 'third'))
+        ran('run')
+        _number_chats(room)
+        ran('collate')
+        later = names()
+        shutil.rmtree(first)
+        lost = re.findall(r'^ +\W?(\d{4})[^\n]*:\n +FAIL', python('export', 'status.py'), flags=re.M)
+    got = {'before': before, 'numbered': numbered, 'after': after, 'later': later, 'page': '# (no title)' in page and 'No message of this chat has content in the bulk export.' in page}
+    want = {'before': (['export deposit'], []), 'numbered': ['pipeline collate'], 'after': ([], ['0001-first-aaaaaaaa', '0002-conversation-bbbbbbbb', 'unnumbered-third-cccccccc']),
+            'later': ['0001-first-aaaaaaaa', '0002-conversation-bbbbbbbb', '1001-third-cccccccc'], 'page': True}
+    run('number: the status leads through the deposit and the collate to one name for each chat, and a later export moves none', got == want,
+        None if got == want else f'it went {got}, where {want}', check='number.status_leads_to_the_names')
+    run('number: a numbered chat that nothing held contains is reported by its number', lost == ['0002'], None if lost == ['0002'] else f'reported {lost}, where 0002',
+        check='number.lost_chat_is_reported')
+
+
 @check(tier='code', on=['src/main/browser', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('pipeline.browser_run_renders_each_capture',))
 def check_browser_run_renders(run) -> None:
     """The browser pipeline's run renders each capture's markdown, a map (issues/1195): in a scratch copy
@@ -399,7 +552,7 @@ def check_browser_run_renders(run) -> None:
         rendered = room / 'cache' / 'pipeline' / 'run' / 'claude' / 'chat' / 'API-capture' / uuid / 'conversation.md'
         held = rendered.read_text() if rendered.is_file() else None
         subprocess.run([run_script, '--collate'], cwd=room, env=environment, capture_output=True, text=True, timeout=300)
-        name = '1-a_chat'
+        name = 'unnumbered-a_chat-aaaaaaaa'
         deposited = room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations' / f'{name}.md'
         collated = deposited.read_text() if deposited.is_file() else None
     lean = projection.project(capture)
@@ -643,7 +796,7 @@ def check_deposits_are_inputs(run) -> None:
         export = store / 'claude' / 'chat' / 'bulk-export' / batch
         export.mkdir(parents=True)
         (export / 'memories.json').write_text(state)
-        (export / 'conversations.json').write_text(json.dumps([{'uuid': uuid, 'name': 'a chat', 'summary': reading, 'chat_messages': []}]))
+        (export / 'conversations.json').write_text(json.dumps([{'uuid': uuid, 'name': 'a chat', 'summary': reading, 'created_at': '2026-02-01T00:00:00Z', 'chat_messages': []}]))
         chat = output / 'markdown' / 'claude' / 'chat'
 
         def project() -> None:
@@ -671,7 +824,7 @@ def check_deposits_are_inputs(run) -> None:
         # a tree without the export's own deposit has each noun's
         deposited = [act('deposit')] if script_of('deposit').is_file() else [act('memories', 'deposit'), act('summaries', 'deposit')]
         wrote = sorted(set(files(output)) - set(before))
-        got = files(staged)
+        got = {name: text for name, text in files(staged).items() if '/chat-number/' not in name}   # the chats' numbers, number.*'s to hold
         why = (f'the deposits wrote {wrote} under data/output' if wrote else f'the deposits exited {deposited}' if any(deposited) else
                f'the stage holds {sorted(got)}' if got != {memory.as_posix(): state, summary.as_posix(): reading} else None)
         run('deposit: a memory state and a summary reading are staged as inputs, and nothing under data/output is written', why is None, why,
@@ -817,7 +970,7 @@ def check_deposits_wait_for_the_migration(run) -> None:
             return ran(str(room / 'src' / 'run_python_script.sh'), str(room.joinpath('src', 'main', *script)), *given)
 
         def deposits(tree: Path) -> dict[str, str]:
-            return {name: text for name, text in files(tree).items() if not name.startswith('bulk-export/')}
+            return {name: text for name, text in files(tree).items() if not name.startswith(('bulk-export/', 'chat-number/'))}
 
         def plant(stamp: str, its_state: str, its_reading: str) -> None:
             for file, text in ((former / f'{stamp}.json', its_state), (folder / f'{stamp}.md', its_reading), (folder / 'index.md', f'---\nuuid: {uuid}\n---\n')):
@@ -831,7 +984,7 @@ def check_deposits_wait_for_the_migration(run) -> None:
         export = store / 'bulk-export' / 'data-2026-02-03-00-00-00-batch-0000'
         export.mkdir(parents=True)
         (export / 'memories.json').write_text(state)
-        (export / 'conversations.json').write_text(json.dumps([{'uuid': uuid, 'name': 'a chat', 'summary': reading, 'chat_messages': []}]))
+        (export / 'conversations.json').write_text(json.dumps([{'uuid': uuid, 'name': 'a chat', 'summary': reading, 'created_at': '2026-02-01T00:00:00Z', 'chat_messages': []}]))
         plant(early, state, reading)
         manifest = Path(scratch) / 'manifest-2026-02-04-00-00-00-batch-0000.json'
         manifest.write_text(json.dumps({'version': 1, 'created_at': '2026-02-04T00:00:00Z', 'data_files': []}))
@@ -955,6 +1108,7 @@ def check_each_held_chat_has_a_conversation(run) -> None:
                              ('data-2026-03-03-00-00-00-batch-0000', [chat('a', 'exported'), chat('b', 'a later name')])):
             (held / 'bulk-export' / batch).mkdir(parents=True)
             (held / 'bulk-export' / batch / 'conversations.json').write_text(json.dumps(chats))
+        _number_chats(room)
         said = []
         for pipeline, mode in (('export', ()), ('browser', ()), ('browser', ('--collate',))):
             where = ['--input', str(held / 'bulk-export')] if pipeline == 'export' else []
@@ -963,7 +1117,7 @@ def check_each_held_chat_has_a_conversation(run) -> None:
         placed = {}
         for path in sorted((room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations').glob('*.md')):
             head = dict(re.findall(r'^(source|uuid): (.+)$', path.read_text(), flags=re.M))
-            placed[head['uuid'][0]] = (path.stem.split('-', 1)[-1], head['source'])
+            placed[head['uuid'][0]] = (path.stem.split('-')[1], head['source'])
     want = {'a': ('captured', 'browser-capture'), 'b': ('a_later_name', 'bulk-export'), 'c': ('left_out_later', 'bulk-export')}
     run('pipeline: the collate places a conversation for each held chat, from its capture or else the newest export holding it', placed == want,
         None if placed == want else f'the conversations placed are {placed}, where {want}; the collate ended {said[-1] if said else "silently"}',
@@ -973,11 +1127,10 @@ def check_each_held_chat_has_a_conversation(run) -> None:
 @check(tier='code', on=['src/main/browser', 'src/main/export', 'src/main/markdown_projection.py', 'src/main/project_markdown.py', 'src/main/chat_record.py'],
        says=('pipeline.each_summary_stays_with_its_chat', 'pipeline.page_links_the_summaries_it_has'))
 def check_each_summary_stays_with_its_chat(run) -> None:
-    """A chat's summaries stay in its own folder when the collate renumbers the chats: in a scratch
+    """A chat's summaries stay in its own folder, under the name it had, when chats join: in a scratch
     copy of the checkout, two captured chats of one title, a reading of the first in the store, stand collated,
-    then an export brings an earlier third of that title, so that each captured chat takes the name
-    another folder had. A chat's page links to its summaries where it has some, and the third, whose
-    summary no store holds, has none."""
+    then an export brings an earlier third of that title, whose number is the next one (issues/1432).
+    A chat's page links to its summaries where it has some, and the third has none."""
     import json
     import re
     import tempfile
@@ -986,7 +1139,7 @@ def check_each_summary_stays_with_its_chat(run) -> None:
         at = f'2026-02-0{day}T00:00:00.000000Z'
         uuid, said = f'{letter * 8}-0000-4000-8000-000000000000', f'{letter * 8}-0000-4000-8000-000000000001'
         turn = {'content': [], 'created_at': at, 'updated_at': at, 'attachments': [], 'files': [], 'text': 'hi', 'sender': 'human'}
-        return {'uuid': uuid, 'name': 'one title', 'summary': f'the summary of {letter}', 'created_at': at, 'updated_at': at, 'account': {'uuid': uuid},
+        return {'uuid': uuid, 'name': 'one title', 'summary': f'the summary of {letter}' if letter != 'a' else '', 'created_at': at, 'updated_at': at, 'account': {'uuid': uuid},
                 'chat_messages': [{**turn, 'uuid': said, 'parent_message_uuid': '00000000-0000-4000-8000-000000000000'}]}
 
     with tempfile.TemporaryDirectory() as scratch:
@@ -1006,6 +1159,7 @@ def check_each_summary_stays_with_its_chat(run) -> None:
                              ('data-2026-02-05-00-00-00-batch-0000', [chat('a', 1), chat('b', 2), chat('c', 3)])):
             (held / 'bulk-export' / batch).mkdir(parents=True)
             (held / 'bulk-export' / batch / 'conversations.json').write_text(json.dumps(chats))
+            _number_chats(room)
             for pipeline, mode in (('export', ()), ('browser', ()), ('browser', ('--collate',)), ('export', ('--collate',))):
                 where = ['--input', str(held / 'bulk-export')] if pipeline == 'export' else []
                 ran = subprocess.run([str(room / 'src' / 'main' / pipeline / 'run.sh'), *where, *mode], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
@@ -1015,12 +1169,12 @@ def check_each_summary_stays_with_its_chat(run) -> None:
         for folder in sorted((room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'summaries').glob('*/')):
             names = re.search(r'^uuid: (.)', (folder / 'index.md').read_text(), flags=re.M)
             found[folder.name] = (names.group(1) if names else None, sorted(f.read_text().strip()[-1] for f in folder.glob('*.md') if f.name != 'index.md'))
-    want = {'2-one_title': ('b', ['b', 'b']), '3-one_title': ('c', ['c'])}
+    want = {'0001-one_title-bbbbbbbb': ('b', ['b', 'b']), '0002-one_title-cccccccc': ('c', ['c'])}
     kept = {name: held_here for name, held_here in found.items() if name in want} == want and all(set(whose) == {chat} for chat, whose in found.values())
-    run('pipeline: each summary stays in its own chat\'s folder when the collate renumbers chats of one title', kept,
+    run('pipeline: each summary stays in its own chat\'s folder, under the name it had, when an export brings an earlier chat of that title', kept,
         None if kept else f'the folders, each with the chat its index names and the chats whose summaries it holds, are {found}, where {want} and no folder mixes two; errors {ended}',
         check='pipeline.each_summary_stays_with_its_chat')
-    apt = {'1-one_title': False, '2-one_title': True, '3-one_title': True}
+    apt = {'0001-one_title-bbbbbbbb': True, '0002-one_title-cccccccc': True, '1001-one_title-aaaaaaaa': False}
     run('pipeline: a conversation links to its summaries where it has some', linked == apt,
         None if linked == apt else f'the conversations that link to a summaries folder are {linked}, where {apt}; the folders are {sorted(found)}',
         check='pipeline.page_links_the_summaries_it_has')
@@ -1070,15 +1224,16 @@ def check_status_offers_collate_for_an_unplaced_chat(run) -> None:
             for pipeline in ('browser', 'export'):
                 ran(pipeline, '--collate')
 
+        _number_chats(room)
         for pipeline in ('export', 'browser'):
             ran(pipeline)
         collate()
         whole = offer()
-        for file in placed.glob('*chat_b.md'):
+        for file in placed.glob('*chat_b-bbbbbbbb.md'):
             file.unlink()
         lacking = offer()
         collate()
-        again, stands = offer(), len(list(placed.glob('*chat_b.md')))
+        again, stands = offer(), len(list(placed.glob('*chat_b-bbbbbbbb.md')))
     got, want = (whole, lacking, again, stands), (None, 'data/output/markdown/claude/chat/conversations: 1', None, 1)
     run('pipeline: the status offers the collate for a held chat that has no conversation', got == want,
         None if got == want else f'collated, without the conversation, and collated again, it offers {got[:3]}, where {want[:3]}; the conversation stands {stands} time(s)',

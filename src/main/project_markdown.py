@@ -3,7 +3,7 @@ project_markdown.py — Render conversations to flat markdown, one <name>.md per
 from either source:
   browser-capture  cache/pipeline/run/claude/chat/API-capture/<uuid>/                    (each held chat's, from the newest
                                                                                bulk export holding it where no
-                                                                               capture does; named <ordinal>-<slug>;
+                                                                               capture does; named <number>-<slug>-<uuid8>;
                                                                                the run's renderings,
                                                                                src/main/browser/claude/render.py)
   bulk-export      cache/pipeline/run/claude/chat/bulk-export/<batch>/rendered/<name>.md               (the run's renderings
@@ -28,11 +28,12 @@ import json
 import sys
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
+import chat_number
 import chat_record  # which record each chat is read from (issues/1352)
 import corpus
 import summaries  # which chats have a summary to link to
 from facts import halt
-from markdown_projection import (FACTS, RENDERED, RENDERINGS, ordered, find_api_json, compose,
+from markdown_projection import (FACTS, NO_CONTENT, RENDERED, RENDERINGS, find_api_json, compose,
                                  deposit, disagreement, conv_id)
 from vintage import export_time  # the one export-ordering authority
 
@@ -134,9 +135,7 @@ def write_markdown(named_convs, out_dir):
     n_ok = n_bad = n_empty = 0
     files = {}
     for name, body, problems, fm, slink in named_convs:
-        if name.startswith('empty-'):
-            # ordered() already classified this stub and named it so (the atomised piece
-            # stems carry the name to the bulk path) — one authority, no re-deciding here.
+        if name.startswith('empty-') or fm.get('content') == NO_CONTENT:   # an export's piece by its name, a placed conversation by its frontmatter
             n_empty += 1
         else:
             if problems:
@@ -159,10 +158,14 @@ def main():
     args = ap.parse_args()
 
     if args.api_capture is not None:
-        # browser captures: each rendered by the run, named here by the same canonical
-        # <ordinal>-<slug> ordering (created_at) as the bulk pieces. Provenance cross-checks
+        # browser captures: each rendered by the run, named here by the number an export
+        # issued it (chat_number.py). Provenance cross-checks
         # against the newest atomised export batch (offline, local — staleness vs claude.ai
         # live stays audit --live's job).
+        exports = chat_record.batches(tier.DATA / 'input' / 'claude' / 'chat' / 'bulk-export')
+        if (waiting := chat_number.unnumbered(exports, chat_number.store())):
+            halt(f'{len(waiting)} exported chat(s) have no number, which names each; corpus-yoga export deposit stages them, and corpus-yoga export promote stores them')
+        numbered = chat_number.numbers()
         held = _rendered(args.api_capture) if args.api_capture else []
         chosen = chat_record.choose(((record['uuid'], ('browser-capture', record, body)) for record, body in held), _rendered_of_exports())
         captured_index = {record['uuid']: record['messages'] for record, _ in held}
@@ -172,10 +175,12 @@ def main():
         other_name = other.parent.name if other else None
         summarised = summaries.chats_with_a_reading(Path(args.api_capture))
         named = []
-        for _, name, record in ordered(record for _, record, _ in chosen.values()):
-            source, _, body = chosen[record['uuid']]
+        for uuid, (source, record, body) in chosen.items():
+            name = chat_number.name(uuid, record['name'], numbered)
             dressing = (_frontmatter(source, record, other_index, other_name, 'export') if source == 'browser-capture'
                         else _frontmatter(source, record, captured_index, 'data/input/claude/chat/API-capture', 'capture'))
+            if record['empty']:
+                dressing['content'] = NO_CONTENT
             named.append((name, body.read_text() if isinstance(body, Path) else body, record['problems'], dressing,
                           f'../summaries/{name}/index.md' if record['uuid'] in summarised else None))
         out = Path(args.out) if args.out else tier.DATA / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations'

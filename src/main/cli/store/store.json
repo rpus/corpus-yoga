@@ -36,7 +36,9 @@
     "its measure does not read it, and no capture wrote it",
     "{name} {n} ({missing} not in the other)",
     "{name} {n}",
-    "{name} none beyond the deposits"
+    "{name} none beyond the deposits",
+    "{n} number(s)",
+    "{n} number(s), {taken} of the chats or numbers issued otherwise by the store - corpus-yoga stage clean, then corpus-yoga export deposit, issues them again"
   ],
   "target": "src/main/cli/store/store.py",
   "calculus": "supersession L3 L10",

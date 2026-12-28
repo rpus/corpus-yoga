@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TypeVar
 
+import chat_number
 from markdown_projection import conv_id
 from vintage import export_time  # the one export-ordering authority
 
@@ -58,9 +59,10 @@ def records(captures: Path, exports: Path) -> dict[str, dict]:
 
 
 def unplaced(captures: Path, exports: Path, conversations: Path) -> int:
-    """How many held chats have no conversation in the folder the collate places them in."""
-    placed = {conv_id(path.read_text()) for path in conversations.glob('*.md')} if conversations.is_dir() else set()
-    return len(set(records(captures, exports)) - placed)
+    """How many held chats have no conversation, under the name they now have, in the folder the collate places them in."""
+    numbered = chat_number.numbers()
+    placed = {(conv_id(path.read_text()), path.stem) for path in conversations.glob('*.md')} if conversations.is_dir() else set()
+    return len({(uuid, chat_number.name(uuid, record.get('name') or '', numbered)) for uuid, record in records(captures, exports).items()} - placed)
 
 
 def record(uuid: str, captures: Path, exports: Path) -> dict | None:

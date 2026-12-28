@@ -22,7 +22,13 @@
     "{n} deposit(s) in conflict, each left in place",
     "{staged} staged, {held} held or staged already",
     "{n} deposit(s) staged",
-    "no deposit staged; data/output holds {n} that no store holds, which {act} moves there - then {deposit}"
+    "no deposit staged; data/output holds {n} that no store holds, which {act} moves there - then {deposit}",
+    "{number} is given {n} times",
+    "chat {uuid} has {n} numbers",
+    "{number} is in neither range",
+    "a record of that snapshot stands already, and {n} chat(s) of {export} have no number - investigate",
+    "no capture or export held contains it",
+    "the numbers contradict each other"
   ],
   "target": "src/main/cli/export/export.sh",
   "calculus": "capture L4 L10",

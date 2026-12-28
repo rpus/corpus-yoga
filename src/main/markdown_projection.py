@@ -155,11 +155,19 @@ def render_body(conv):
     return '\n'.join(out).rstrip() + '\n'
 
 
+NO_CONTENT = 'none'   # the frontmatter's `content` of a conversation no message of which has any: numbered and placed, and nothing to index
+
+
 def compose(body, frontmatter=None, summaries_link=None):
     """A rendered conversation dressed as render writes it: the frontmatter before it, and the
     summaries link beneath its claude.ai link - what reading the whole corpus adds, the
     collate's (issues/1195)."""
     lines = body.rstrip('\n').split('\n')
+    title = next((i for i, line in enumerate(lines) if line.startswith('#')), None)
+    if title is not None and lines[title].strip() == '#':
+        lines[title] = '# (no title)'
+    if frontmatter and frontmatter.get('content') == NO_CONTENT:
+        lines += ['', f"No message of this chat has content in the {frontmatter['source'].replace('-', ' ')}."]
     if summaries_link:
         at = next(i for i, line in enumerate(lines) if line.startswith(f'- [{CLAUDE_LINK}]('))
         lines.insert(at + 1, f"- [Its distinct summary readings]({summaries_link})")
@@ -174,8 +182,8 @@ def corpus_index(md_dir):
     (data/output/markdown/claude/chat/conversations) or the corpus root (data/output/markdown), whose
     <source>/conversations dirs are combined: claude first (canonical), other
     sources appended alphabetically, ordinals a fresh 1..N enumeration (prompt-local
-    presentation — for claude alone it coincides with the filename ordinals, which
-    are contiguous by construction). Per file: the '<NN>-<slug>' stem gates entry
+    presentation, never a claude.ai chat's own number, issues/1432). A conversation with no
+    content is not in it. Per file: the '<NN>-<slug>' stem gates entry
     (both sources now carry ordered naming), the title from the h1, and the IDENTITY
     from conv_id — the frontmatter uuid (claude) or the <url> line's app id (gemini:
     no uuids exist; the 16-hex app id is the identity). The content-dashboard capture
@@ -197,9 +205,11 @@ def corpus_index(md_dir):
     out, n = [], 0
     for d in dirs:
         for f in sorted(d.glob('*.md')):
-            if not re.match(r'\d+-', f.stem):
+            if not re.match(r'(\d+|unnumbered)-', f.stem):
                 continue
             head = f.read_text()[:600]
+            if re.search(rf'^content: {NO_CONTENT}$', head, flags=re.M):
+                continue
             t = re.search(r'^# (.+)$', head, flags=re.M)
             cid = conv_id(head)
             if t and cid:
