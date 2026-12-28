@@ -245,7 +245,7 @@ def check_latest_capture_in_use(run) -> None:
 @check(tier='code', on=['src/main/indexing', 'src/main/markdown_projection.py'], says=('indexing.counts_what_a_capture_reads',))
 def check_counts_what_a_capture_reads(run) -> None:
     """The corpus the indexing status counts is the chats a capture is given to read (issues/1352): over
-    a planted corpus of two numbered chats and an empty one, which has no number and is in no list a
+    a planted corpus of two chats with content and one with none, which is in no list a
     capture reads, it counts two, so that a capture can cover every chat it counts."""
     import importlib
     import tier
@@ -256,8 +256,9 @@ def check_counts_what_a_capture_reads(run) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             conversations = Path(tmp) / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations'
             conversations.mkdir(parents=True)
-            for letter, name in (('a', '1-physics'), ('b', '2-matter'), ('c', 'empty-cccccccc')):
-                (conversations / f'{name}.md').write_text(f'---\nuuid: {letter * 8}-0000-4000-8000-000000000000\n---\n\n# {name}\n')
+            for letter, name in (('a', '1-physics'), ('b', '2-matter'), ('c', '0003-conversation-cccccccc')):
+                content = 'content: none\n' if letter == 'c' else ''
+                (conversations / f'{name}.md').write_text(f'---\nuuid: {letter * 8}-0000-4000-8000-000000000000\n{content}---\n\n# {name}\n')
             setattr(tier, 'DATA', Path(tmp))
             counted, read = indexing.conversation_count(), len(corpus_index(str(Path(tmp) / 'output' / 'markdown')))
     finally:

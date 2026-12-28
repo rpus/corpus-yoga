@@ -20,13 +20,6 @@
       "default": "data/input/claude/chat/summary-reading"
     },
     {
-      "name": "--export-cache",
-      "type": "<dir>",
-      "cardinality": "",
-      "help": "atomised batch cache",
-      "default": "cache/pipeline/run/claude/chat/bulk-export"
-    },
-    {
       "name": "--api-capture",
       "type": "<dir>",
       "cardinality": "",

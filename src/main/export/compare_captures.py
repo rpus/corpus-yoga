@@ -6,7 +6,7 @@ Directional per-conversation comparison between the latest export and the live-c
 corpus, the data frontier, by message uuids: capture-ahead is the normal post-snapshot
 direction; capture-stale names conversations to recapture in place; an anomaly, unique
 messages on both sides, wants investigation; an export-only conversation with no message
-content is complete as the export holds it and names nothing to capture. Each mismatch is
+content names nothing to capture. Each mismatch is
 its own FAIL atom, counted by the run's stage table (issues/446) and never a gate.
 
 Usage:
@@ -71,15 +71,13 @@ def compare(export: Path, captures_root: Path) -> None:
           f'{len(capture_only)} capture-only (absent from this export)')
 
     def blank(uuid: str) -> bool:
-        """No content in any message, a stray blank send: the export's record is complete
-        however long it is kept, and nothing is worth capturing."""
+        """No content in any message the export holds."""
         msgs = held.get(uuid, {}).get('chat_messages', [])
         return bool(msgs) and all(not m.get('text') and not m.get('content') for m in msgs)
 
     for u in export_only:
         if not mine[u][1] or blank(u):
-            print(f'  export-only {mine[u][0]} ({u}): blank (no message content) — '
-                  'the export holds its complete record; nothing to capture')
+            print(f'  export-only {mine[u][0]} ({u}): the export shows no message with content; nothing to capture')
             continue
         print(f'FAIL: export-only {mine[u][0]} ({u}) - no capture of it here; to capture:')
         print(f'    → run: corpus-yoga browser capture --provider claude --id {u}'

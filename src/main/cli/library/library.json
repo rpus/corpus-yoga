@@ -57,7 +57,8 @@
     "member {member} differs",
     "never rerun here",
     "rerun from other inputs",
-    "not what the last rerun here left"
+    "not what the last rerun here left",
+    "under another name"
   ],
   "target": "src/main/cli/library/library.py",
   "calculus": "project",

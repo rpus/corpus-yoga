@@ -13,14 +13,14 @@ as the summaries' unconditional licence.
 
     data/input/claude/chat/summary-reading/<conversation uuid>/<export snapshot time>.md   (the reading, verbatim)
 
-corpus-yoga export capture stages each reading of the export it fetched, and corpus-yoga export
-deposit those of each export held or staged, that the nearest earlier deposit of its conversation
+corpus-yoga export deposit, and corpus-yoga export capture once it has fetched an export, stage
+each reading of each export held or staged, that the nearest earlier deposit of its conversation
 does not carry (accumulate.py), so a re-stamped unchanged reading costs nothing
 while a genuine return still records. corpus-yoga export promote takes the readings into the store beside the export (issues/1350).
 
 render, a step of the export collate's tail, writes data/output/markdown/claude/chat/summaries/:
   <conversation-stem>/          # stem matches data/output/markdown/claude/chat/conversations/<stem>.md,
-                                # so a folder follows its conversation when ordinals renumber
+                                # so a folder is named as its conversation is
     index.md                    # the map: uuid, conversation link, one line per reading
     <export-ts>.md              # each held reading, named by the FIRST export exhibiting it
     browser-capture.md          # the live capture's reading, only while no held reading is it
@@ -28,7 +28,7 @@ Everything there is remade from data/input - L1: re-running is silence on disk. 
 stands there that the store does not hold, the render names it and writes nothing.
 
 Usage (bare = status; render writes):
-    src/run_python_script.sh src/main/export/summaries.py [render] [--summary-reading <dir>] [--export-cache <dir>] \\
+    src/run_python_script.sh src/main/export/summaries.py [render] [--summary-reading <dir>] \\
       [--api-capture <dir>] [--conversations-output <dir>] [--summaries-output <dir>]
 """
 import json
@@ -39,6 +39,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import accumulate  # the one deposit rule (issues/22)
+import chat_number
 import facts  # the one printer of a status's facts (issues/753)
 import spell  # the one speller of a command line
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
@@ -52,7 +53,7 @@ INDEX, CAPTURED = 'index.md', 'browser-capture.md'   # what a rendered folder ho
 
 def stems_by_uuid(conversations_output: Path):
     """{uuid: (stem, title)} from the projected conversation files' frontmatter —
-    the current presentation names, so summary folders ride the same renumbering."""
+    the current presentation names, so summary folders are named as their conversations are."""
     out = {}
     for f in sorted(conversations_output.glob('*.md')) if conversations_output.is_dir() else []:
         head = f.read_text()[:600]
@@ -191,12 +192,14 @@ def _uuid_of(folder: Path) -> str | None:
     return found.group(1) if found else None
 
 
-def rendered(held: Path, captured: dict[str, str], stems: dict[str, tuple[str, str]], pieces: dict[str, str]) -> dict[str, dict[str, str]]:
-    """{folder: {file: text}}, each conversation with a held reading or a captured summary."""
+def rendered(held: Path, captured: dict[str, str], stems: dict[str, tuple[str, str]]) -> dict[str, dict[str, str]]:
+    """{folder: {file: text}}, each conversation with a held reading or a captured summary; one no projection
+    names is named by the number and title its export issued."""
     out: dict[str, dict[str, str]] = {}
     readings = {d.name: {f.name: f.read_text() for f in accumulate.deposits_in(d, suffix=SUFFIX)} for d in _folders(held)}
+    titled, numbered = {each.uuid: each.title for each in chat_number.issued(chat_number.store())}, chat_number.numbers()
     for u in sorted(set(readings) | set(captured)):
-        stem, title = stems.get(u) or (pieces.get(u, u[:8]),) * 2
+        stem, title = stems.get(u) or (chat_number.name(u, titled.get(u, ''), numbered), titled.get(u) or u)
         files = dict(readings.get(u, {}))
         if u in captured and captured[u] not in files.values():
             files[CAPTURED] = captured[u]
@@ -235,21 +238,9 @@ def reconcile(root: Path, folders: dict[str, dict[str, str]]) -> tuple[int, int]
     return written, removed
 
 
-def pieces_by_uuid(export_cache: Path) -> dict[str, str]:
-    """{uuid: the name the newest export's run gave the conversation} - for one no projection names,
-    by exact uuid: a conversation's text can cite another's."""
-    out: dict[str, str] = {}
-    for batch in sorted(export_cache.glob('data-*')):
-        for f in sorted((batch / 'json').glob('*.json')):
-            out[json.loads(f.read_text()).get('uuid')] = f.stem
-    return out
-
-
 def folders_of(held: Path, stems: dict[str, tuple[str, str]], args) -> dict[str, dict[str, str]]:
     """What the render makes data/output hold: every held reading beside its conversation, with the live capture's."""
-    captured = capture_summaries(tier.path(args.api_capture))
-    unnamed = {d.name for d in _folders(held)} | set(captured)
-    return rendered(held, captured, stems, pieces_by_uuid(tier.path(args.export_cache)) if unnamed - set(stems) else {})
+    return rendered(held, capture_summaries(tier.path(args.api_capture)), stems)
 
 
 def unrendered() -> int:

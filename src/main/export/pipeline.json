@@ -60,6 +60,21 @@
       "record": "",
       "subject_depth": 2,
       "identity_depth": 2
+    },
+    {
+      "input": "data/input/claude/chat/chat-number",
+      "input_glob": "*.json",
+      "extra_input_glob": "",
+      "measure": "numbering",
+      "extra_measure": "",
+      "unit": "chat-number",
+      "families": [],
+      "extra_unit": "",
+      "extra_families": [],
+      "companion": "",
+      "record": "",
+      "subject_depth": 1,
+      "identity_depth": 1
     }
   ]
 }

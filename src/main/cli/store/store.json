@@ -11,7 +11,7 @@
   "phrase": [
     "fails {family} {version}, superseded by its staged copy",
     "the held unit holds more - a recapture replaces the staged copy",
-    "each holds what the other lacks - the reader reconciles the two",
+    "each holds what the other lacks - the reader reconciles the two", "the store gives its numbers or its chats otherwise - {deposit} numbers its chats again",
     "absent - this workspace holds no store",
     "no pipeline selects it and no capturing noun writes there",
     "the store holds no unit it derives from",
@@ -36,7 +36,9 @@
     "its measure does not read it, and no capture wrote it",
     "{name} {n} ({missing} not in the other)",
     "{name} {n}",
-    "{name} none beyond the deposits"
+    "{name} none beyond the deposits",
+    "{n} number(s)",
+    "{n} number(s), where the store gives {taken} of those numbers or chats otherwise"
   ],
   "target": "src/main/cli/store/store.py",
   "calculus": "supersession L3 L10",

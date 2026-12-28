@@ -24,10 +24,14 @@ def main() -> int:
     said = facts.phrase('rebuilt {n} page version(s) in {sessions} session(s)', n=len(made), sessions=len({path.parent for path in made}))
     if named:
         said += '; ' + facts.phrase('named {n} the record cannot rebuild, each at its path with {suffix} appended', n=len(named), suffix=library.ERROR)
+    if (renamed := library.redress(pages[1], library.rebuilt_root(library.OUTPUT, 'chat'))):
+        said += '; ' + facts.phrase("renamed {n} folder(s) to their chats' names", n=renamed)
     if not sandbox.answers():
         said += '; ' + facts.phrase('no rerun - no docker daemon answers here')
     elif not sandbox.stands():
         said += '; ' + facts.phrase('no rerun - the sandbox image is not built here') + ' - ' + spell.line('sandbox', 'build')
+    elif not library.rerun_owed(pages[1], sandbox.tag()):
+        said += '; ' + facts.phrase('no rerun - each chat folder holds what its last rerun here left')
     else:
         reruns, read_inputs = library.chat_reruns(pages[1], sandbox.rerun_chat, image=sandbox.tag())
         why = library.write_reruns(reruns, read_inputs)

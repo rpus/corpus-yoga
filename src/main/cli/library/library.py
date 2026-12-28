@@ -132,6 +132,26 @@ def dir_for(uuid: str, dressing: str, root: Path) -> Path:
     return canonical
 
 
+def dressed_otherwise(uuid: str, root: Path) -> Path | None:
+    """The conversation's folder under root whatever its dressing, by its uuid8 suffix alone."""
+    return next(iter(sorted(root.glob(f'*-{uuid[:8]}'))), None) if root.is_dir() else None
+
+
+def misnamed(names: dict[str, str], root: Path) -> dict[str, Path]:
+    """Each conversation whose folder stands under root by another name than its own, with its own."""
+    own = {uuid: canonical_dir(uuid, name, root) for uuid, name in names.items()}
+    return {uuid: folder for uuid, folder in own.items() if not folder.is_dir() and dressed_otherwise(uuid, root) is not None}
+
+
+def redress(names: dict[str, str], root: Path) -> int:
+    """Give each folder standing under root its conversation's current name, its files untouched: how
+    many were renamed."""
+    stale = misnamed(names, root)
+    for uuid in stale:
+        dir_for(uuid, names[uuid], root)
+    return len(stale)
+
+
 def dressing(markdown: Path) -> dict[str, str]:
     """Each conversation's dressing, "<ordinal>-<slug>", by its uuid: the name of its markdown
     file in its own channel of the corpus under `markdown`, where the collate names it - so that a
@@ -140,7 +160,7 @@ def dressing(markdown: Path) -> dict[str, str]:
     if not markdown.is_dir():
         return {}
     from markdown_projection import corpus_index
-    return {cid: stem.rsplit('/', 1)[-1] for _n, stem, _title, cid in corpus_index(str(markdown))}
+    return {cid: stem.rsplit('/', 1)[-1].removesuffix(f'-{cid[:8]}') for _n, stem, _title, cid in corpus_index(str(markdown))}
 
 
 HELD = tier.DATA / 'input' / 'claude' / 'chat'
@@ -669,16 +689,17 @@ def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, 
         if not wanted:
             continue
         folder = root / folder_name(uuid, dressing)
-        named.update(path for placing in wanted for path in (folder / placing.own, folder / (placing.own + ERROR)))
+        stands = folder if folder.is_dir() else dressed_otherwise(uuid, root) or folder   # by another name, until the rebuild renames it
+        named.update(path for placing in wanted for path in (stands / placing.own, stands / (placing.own + ERROR)))
         recorded = (inputs / uuid).read_text().split() if (inputs / uuid).is_file() else None
-        absent = sum(1 for placing in wanted if not (folder / placing.own).is_file() and not (folder / (placing.own + ERROR)).is_file())
+        absent = sum(1 for placing in wanted if not (stands / placing.own).is_file() and not (stands / (placing.own + ERROR)).is_file())
         if recorded is None:
             out[folder] = {facts.phrase('never rerun here'): len(wanted)}
         elif recorded[0] != rerun_inputs(uuid, image, captures, captured, exports):
             out[folder] = {facts.phrase('rerun from other inputs'): len(wanted)}
         elif absent:
             out[folder] = {facts.phrase('not standing'): absent}
-        elif recorded[1:] != [rerun_left(folder)]:
+        elif recorded[1:] != [rerun_left(stands)]:
             out[folder] = {facts.phrase('not what the last rerun here left'): len(wanted)}
     within = root / folder_name(only, dressing) if only is not None else root
     for path in sorted(within.rglob('*')) if within.is_dir() else []:
@@ -863,7 +884,10 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
     published, page_acts = publish.standing(page_owing, dressed, output, captured, staged)
     acts += page_acts
     tree = publish.rebuilds(page_owing, dressed, output, captured)
-    rebuilding = rebuild_act(tree, output, owed=rerun_owed(dressed, image, captures, exports, captured, output, inputs) if image else None)
+    owed = rerun_owed(dressed, image, captures, exports, captured, output, inputs) if image else {}
+    for folder in misnamed(dressed, rebuilt_root(output, 'chat')).values():
+        owed.setdefault(folder, {})[facts.phrase('under another name')] = 1
+    rebuilding = rebuild_act(tree, output, owed=owed)
     if rebuilding is not None:
         acts.append(rebuilding)
     said = facts.phrase('{held} of {names} files held by name - {revisions} revisions handed over in {conversations} conversations',

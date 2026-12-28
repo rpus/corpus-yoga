@@ -10,7 +10,9 @@
     "no rerun - no docker daemon answers here",
     "no rerun - the sandbox image is not built here",
     "did build the sandbox image",
-    "did remove {n} image(s) another content built"
+    "did remove {n} image(s) another content built",
+    "renamed {n} folder(s) to their chats' names",
+    "no rerun - each chat folder holds what its last rerun here left"
   ],
   "target": "src/main/sandbox/sandbox.py",
   "args": [],

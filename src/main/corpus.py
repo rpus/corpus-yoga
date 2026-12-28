@@ -414,6 +414,17 @@ def _words_atoms(staged, held, unit: Unit) -> str:
     return _export_atoms().words(staged, held, unit)
 
 
+def _numbering_of(root: Path, unit: Unit):
+    import chat_number   # which imports markdown_projection, a reader of this module's stores
+    return chat_number.value(root, unit)
+
+
+def _words_numbering(staged, held, unit: Unit) -> str:
+    if held and staged != held:
+        return facts.phrase('{n} number(s), where the store gives {taken} of those numbers or chats otherwise', n=len(staged), taken=len(held))
+    return facts.phrase('{n} number(s)', n=len(staged))
+
+
 # measure name: (value under a root, the order, the words) - a new kind of unit adds a row
 MEASURE: dict[str, tuple[Callable, Callable, Callable]] = {
     'prefix':        (_bytes_of,  _leq_prefix, _words_bytes),
@@ -422,6 +433,7 @@ MEASURE: dict[str, tuple[Callable, Callable, Callable]] = {
     'mirror':        (_tree_of,   _leq_any,    _words_mirror),
     'whole':         (_tree_of,   _leq_equal,  _words_whole),
     'atoms':         (_atoms_of,  _leq_atoms,  _words_atoms),
+    'numbering':     (_numbering_of, _leq_equal, _words_numbering),
     'latest':        (_named_tree_of, _leq_name, _words_latest),
 }
 ACROSS_THE_KIND = {'atoms', 'latest'}   # measures whose units are compared with every other of their kind, not with the same-named alone
@@ -710,6 +722,14 @@ REMEDY = {
     Relation.AHEAD:    facts.phrase('the held unit holds more - a recapture replaces the staged copy'),
     Relation.DIVERGED: facts.phrase('each holds what the other lacks - the reader reconciles the two'),
 }
+REMEDY_OF_MEASURE = {
+    ('numbering', Relation.DIVERGED): facts.phrase('the store gives its numbers or its chats otherwise - {deposit} numbers its chats again', deposit=spell.line('export', 'deposit')),
+}
+
+
+def remedy(unit: Unit, rel: Relation) -> str:
+    """What a refusing relation says: its measure's own words where it has any."""
+    return REMEDY_OF_MEASURE.get((unit.measure, rel), REMEDY.get(rel, ''))
 
 
 @dataclass(frozen=True)
@@ -1095,7 +1115,7 @@ def _heading(unit: Unit, rel: Relation, ok: Judgement, words: str) -> str:
     heading prescribes a removal - an incomplete unit is the janitor's, named in its
     words (issues/721), and one that would lose the reader's to reconcile."""
     if rel in REFUSING and not unit.missing:
-        return f'REFUSED - {rel.name.lower()}: {REMEDY[rel]}'
+        return f'REFUSED - {rel.name.lower()}: {remedy(unit, rel)}'
     return f'{state(unit, rel, ok).upper()} - {words}'
 
 
@@ -1447,7 +1467,7 @@ def relation_would_lose(rows: list[Judged]) -> dict[str, object]:
     counts: dict[tuple[str, ...], int] = {}
     for row in rows:
         if row.state == 'would lose':
-            path = (kind_of(row.unit, INPUT_STAGED), REMEDY[row.relation])
+            path = (kind_of(row.unit, INPUT_STAGED), remedy(row.unit, row.relation))
             counts[path] = counts.get(path, 0) + 1
     out: dict[str, object] = {}
     for path, n in sorted(counts.items()):
