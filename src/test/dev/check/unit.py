@@ -2036,6 +2036,154 @@ def check_library_numbers_each_repeated_upload(run) -> None:
         None if offered == want else f'the status offers {offered!r}, where {want!r}', check='library.numbers_each_repeated_upload')
 
 
+@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/claude/api.py', 'rsc/migration'],
+       says=('library.a_preview_is_named_as_one', 'library.an_original_is_held_to_its_size'))
+def check_upload_original(run) -> None:
+    """An image the person attached is held under its name only where the bytes are the original's, by
+    the size the record gives, and claude.ai's preview of it stands under a name that says it is one
+    (issues/1274). Over a planted chat attaching a.png, b.png and c.png, whose download is stood in
+    for: claude.ai serves a.png's original, refuses b.png's, and serves for c.png a file of another
+    size. Then a preview held under the original's name, as earlier captures wrote it, is named by the
+    status and moved by rsc/migration/1274.sh."""
+    import contextlib
+    import importlib.util
+    import io
+    import os
+    import subprocess
+    import tempfile
+    from unittest import mock
+    import library
+    import safari
+    spec = importlib.util.spec_from_file_location('claude_capture', SRC / 'main' / 'cli' / 'browser' / 'claude' / 'api.py')
+    assert spec is not None and spec.loader is not None
+    capture = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(capture)
+    conversation = 'cacccccc-0000-4000-8000-00000000000a'
+    original, preview = b'\x89PNG' + b'0' * 96, b'RIFF0000WEBP' + b'1' * 20
+    attached = lambda name: {'file_kind': 'image', 'file_name': name, 'file_uuid': f'u-{name}', 'size_bytes': len(original),  # noqa: E731
+                             'preview_url': f'/api/ORG/files/u-{name}/preview'}
+    record = {'uuid': conversation, 'name': 'tenth', 'chat_messages': [
+        {'sender': 'human', 'created_at': 't1', 'content': [], 'files': [attached(name) for name in ('a.png', 'b.png', 'c.png')]}]}
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        asked: list[str] = []
+
+        def served(url, name):
+            asked.append(url)
+            if url.endswith('/contents') and 'b.png' in url:
+                return safari.Refused(404, 'not found')
+            (root / 'download').write_bytes(original if url.endswith('/contents') and 'a.png' in url else preview)
+            return root / 'download'
+
+        folder = root / 'data' / 'input' / 'claude' / 'chat' / 'API-capture' / conversation
+        folder.mkdir(parents=True)
+        (folder / f'{conversation}.json').write_text(json.dumps(record))
+        with (mock.patch.object(capture, 'safari_fetch_asset', served), mock.patch.object(library, 'organization', lambda: 'ORG'),
+              mock.patch.object(library, 'INPUT', root / 'none'), mock.patch.object(capture.tier, 'STAGE_INPUT', root / 'staged')):
+            with contextlib.redirect_stdout(io.StringIO()):
+                capture.complete_files(conversation, folder)
+                first = len(asked)
+                capture.complete_files(conversation, folder)
+        store = root / 'staged' / 'claude' / 'chat' / 'uploaded-file' / conversation
+        held_now = {path.name: path.read_bytes() for path in store.iterdir()} if store.is_dir() else {}
+        want = {'a.png': original, 'b.png.preview.webp': preview, 'c.png.preview.webp': preview}
+        run('library: a file attached is held under its name only at the size the record gives, else as a preview named as one', held_now == want,
+            None if held_now == want else f'the capture leaves {({name: len(data) for name, data in held_now.items()})!r}, where '
+            f'{({name: len(data) for name, data in want.items()})!r} is the original and two previews', check='library.an_original_is_held_to_its_size')
+        again = asked[first:]
+        run('library: a second capture asks for no file the first settled', not again,
+            f'the second capture asked for {again}' if again else None, check='library.an_original_is_held_to_its_size')
+
+        uploaded = root / 'data' / 'input' / 'claude' / 'chat' / 'uploaded-file' / conversation
+        uploaded.mkdir(parents=True)
+        (uploaded / 'a.png').write_bytes(preview)
+        (uploaded / 'b.png').write_bytes(original)
+        script = SRC.parent / 'rsc' / 'migration' / '1274.sh'
+        (root / 'src').symlink_to(SRC)
+        (root / 'pyrightconfig.json').symlink_to(SRC.parent / 'pyrightconfig.json')
+        room = {name: value for name, value in os.environ.items() if name != 'CORPUS_YOGA_DEV_GATE'} | {'CORPUS_YOGA_ROOT': str(root)}
+        said = subprocess.run([str(script), '--apply'], capture_output=True, text=True, env=room) if script.is_file() else None
+        moved = sorted(path.name for path in uploaded.iterdir())
+        ok = moved == ['a.png.preview.webp', 'b.png']
+        run('library: a preview an earlier capture wrote under the name of the original takes a name that says so', ok,
+            None if ok else f'the store holds {moved} after the migration' + (f' - {said.stderr.strip()[-300:]}' if said else ', which does not exist'),
+            check='library.a_preview_is_named_as_one')
+
+
+@check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/claude/api.py', 'src/main/safari.py'],
+       says=('library.a_held_preview_is_not_fetched_again', 'library.a_passing_failure_is_asked_again', 'library.a_refused_preview_is_settled', 'library.a_preview_arrives_whatever_its_format'))
+def check_refused_original(run) -> None:
+    """What a capture asks for once claude.ai has not served an attached image's original (issues/1274). Over
+    planted chats attaching a.png, the download stood in for: a preview already held is not fetched again; a
+    failure that may pass, as an error of the server's or a dropped connection, records no refusal and is asked
+    again; where the preview is refused too, nothing more is asked and each answer kept is explained; and
+    the preview is asked for under a name that Safari, which may add a format to a name without one, leaves alone."""
+    import contextlib
+    import importlib.util
+    import io
+    import tempfile
+    from unittest import mock
+    import library
+    import safari
+    spec = importlib.util.spec_from_file_location('claude_capture', SRC / 'main' / 'cli' / 'browser' / 'claude' / 'api.py')
+    assert spec is not None and spec.loader is not None
+    capture = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(capture)
+    conversation = 'cacccccc-0000-4000-8000-00000000000b'
+    preview = b'RIFF0000WEBP' + b'1' * 20
+    record = {'uuid': conversation, 'name': 'eleventh', 'chat_messages': [{'sender': 'human', 'created_at': 't1', 'content': [], 'files': [
+        {'file_kind': 'image', 'file_name': 'a.png', 'file_uuid': 'u-a', 'size_bytes': 100, 'preview_url': '/preview'}]}]}
+
+    def captured(answers: dict[str, object], holds: bool = False) -> tuple[list[list[str]], list[str], list[str]]:
+        """The kinds of file each of two captures asks for, what the stage then holds, and what no record explains."""
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            asked: list[list[str]] = []
+
+            def served(url, name):
+                kind = 'original' if url.endswith('/contents') else 'preview'
+                asked[-1].append(kind)
+                answer = answers[kind]
+                if isinstance(answer, int):
+                    return safari.Refused(answer, 'planted')
+                arrived = root / (name if Path(name).suffix in ('.png', '.jpeg', '.webp') else f'{name}.webp')
+                arrived.write_bytes(preview)
+                return arrived if safari.own_download(arrived.name, name) else None
+
+            folder = root / 'data' / 'API-capture' / conversation
+            folder.mkdir(parents=True)
+            (folder / f'{conversation}.json').write_text(json.dumps(record))
+            if holds:
+                store = root / 'held' / 'claude' / 'chat' / 'uploaded-file' / conversation
+                store.mkdir(parents=True)
+                (store / 'a.png.preview.webp').write_bytes(preview)
+            with (mock.patch.object(capture, 'safari_fetch_asset', served), mock.patch.object(library, 'organization', lambda: 'ORG'),
+                  mock.patch.object(library, 'INPUT', root / 'held'), mock.patch.object(capture.tier, 'STAGE_INPUT', root / 'staged'), contextlib.redirect_stdout(io.StringIO())):
+                for _ in range(2):
+                    asked.append([])
+                    capture.complete_files(conversation, folder)
+                read = library.reading(conversation, '', [], captured=root / 'held', staged=root / 'staged', record=record)
+            staged = root / 'staged'
+            return asked, sorted(path.relative_to(staged / 'claude' / 'chat').as_posix().replace(f'/{conversation}', '') for path in staged.rglob('*') if path.is_file()), read.unexplained()
+
+    refusal, refused_preview, kept_preview = ('/'.join(parts) for parts in (('download-refusal', 'a.png.txt'), ('download-refusal', 'a.png.preview.txt'), ('uploaded-file', 'a.png.preview.webp')))
+    got = captured({'original': 404, 'preview': 'served'}, holds=True)
+    want = ([['original'], []], [refusal], [])
+    run('library: a preview already held is not fetched again', got == want, None if got == want else f'the captures ask, leave and cannot explain {got}, where {want}',
+        check='library.a_held_preview_is_not_fetched_again')
+    wrong = [f'{status}: {got}' for status in (500, 429, 401, 0) for got in [captured({'original': status, 'preview': 'served'})] if got != ([['original'], ['original']], [], [])]
+    run('library: a failure that may pass settles nothing, and the next capture asks again', not wrong,
+        '; '.join(wrong) + ' - where each capture should ask for the original alone and leave nothing' if wrong else None, check='library.a_passing_failure_is_asked_again')
+    got = captured({'original': 404, 'preview': 404})
+    want = ([['original', 'preview'], []], sorted([refusal, refused_preview]), [])
+    run('library: where claude.ai refuses the original and the preview, nothing more is asked', got == want, None if got == want else f'the captures ask, leave and cannot explain {got}, where {want}',
+        check='library.a_refused_preview_is_settled')
+    got = captured({'original': 404, 'preview': 'served'})
+    want = ([['original', 'preview'], []], [refusal, kept_preview], [])
+    run('library: a preview arrives under the name it was asked for, whatever its format', got == want, None if got == want else f'the captures ask, leave and cannot explain {got}, where {want}',
+        check='library.a_preview_arrives_whatever_its_format')
+
+
 @check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser'], says=('library.holds_claudes_files_as_claudes',))
 def check_library_holds_claudes_files_as_claudes(run) -> None:
     """A file the record lists on one of Claude's messages is Claude's, never the person's upload, and
