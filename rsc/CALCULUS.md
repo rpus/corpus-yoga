@@ -41,6 +41,11 @@ ordinals, storage speaks uuid, presentation re-derives ordinals.* The one delibe
 exception proves the rule: memory snapshots have no uuid because they are not many
 things — they are one thing at many times.
 
+A claude.ai chat's number is a fact, not an ordinal: the export that first held the chat
+issued it, `data/input/claude/chat/chat-number/<ISO>.json` keeps it beside the uuid, and
+nothing changes it or gives it again. Presentation reads it there rather than counting. The
+uuid is still the identity, and nothing resolves by the number.
+
 ### Axis 2 — mutability: what a unit's history can do
 
 | class | supersession | merge across machines | deletion licence | instances |
@@ -118,7 +123,8 @@ per-corpus code.
 
 - **project / re-derive** — durable identity → presentation: ordinals, markdown,
   matrices, name dressing. Presentation converges to current without ever being
-  trusted. (`markdown_projection.ordered()` is the single ordering authority;
+  trusted. (`markdown_projection.ordered()` is the single ordering authority, and
+  `chat_number.name()` names a claude.ai chat by the number issued it;
   `validate_versions.py` renders matrices at validation time.)
 
 - **normalise** — re-derivation written BACK: converge every recognisable form
