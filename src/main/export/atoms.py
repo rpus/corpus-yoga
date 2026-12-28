@@ -3,7 +3,7 @@ atoms.py - a bulk export's atoms, the measure by which one export's content surv
 whole in another's (issues/743).
 
 A bulk export is a synchronised snapshot of four components, licensed as five because a
-conversation carries two kinds of content: conversations (message uuids per conversation),
+conversation carries two kinds of content: conversations (each conversation, and its message uuids),
 summaries (the fingerprint of each conversation's summary, a per-snapshot oracle reading
 that only an identical reading covers), memories (field and canonical value per account),
 projects (each doc's uuid and content fingerprint, and the envelope's fingerprint, per
@@ -95,6 +95,7 @@ def users(export: Path) -> dict:
     return {u.get('uuid', '?'): (u.get('full_name', 'user'), {canon(u)}) for u in json.loads(path.read_text())}
 
 
+CONVERSATION = ''   # a conversation's own atom, beside its messages' uuids
 COMPONENTS = (('conversations', conversations), ('summaries', summaries), ('memories', memories),
               ('projects', projects), ('users', users))
 
@@ -133,7 +134,10 @@ def value(root: Path, unit) -> dict | None:
     deposits = deposits_under(root)
     out = {}
     for name, read in COMPONENTS:
-        pairs = frozenset((key, atom) for key, (_name, atoms) in read(export).items() for atom in atoms)
+        units = read(export)
+        pairs = frozenset((key, atom) for key, (_name, atoms) in units.items() for atom in atoms)
+        if name == 'conversations':   # one that holds no message is still the export's to keep
+            pairs |= frozenset((key, CONVERSATION) for key in units)
         if name == 'memories' and memories_deposited(export, deposits / MEMORIES_DEPOSIT):
             pairs = frozenset()
         if name == 'summaries':
