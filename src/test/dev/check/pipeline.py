@@ -872,6 +872,59 @@ def check_deposits_wait_for_the_migration(run) -> None:
         run('deposit: rsc/migration/1350.sh stores no deposit its nearest earlier one already is', why is None, why, check='deposit.migration_stores_no_twin')
 
 
+@check(tier='code', on=['src/main/export', 'src/main/cli/pipeline', 'src/main/cli/migration', 'rsc/migration'], says=('deposit.status_leads_through_the_migration',))
+def check_status_leads_through_the_migration(run) -> None:
+    """A reader who does only what the status offers is led through rsc/migration/1350.sh and out of it
+    (issues/1350): while data/output holds deposits the store lacks, the migration alone is offered, and a
+    collate's renderings, run all the same, change nothing; once it is applied, the collate alone, which
+    writes back beside its conversation each reading the migration moved; once that has rendered, neither."""
+    import json
+    import tempfile
+    uuid, stamp = 'cccccccc-0000-4000-8000-000000000000', '2026-01-03T000000Z'
+    rows = ''.join(f'pipeline\t{name}\n' for name in ('agent', 'browser', 'export'))
+    verbs = {'migration': 'corpus-yoga migration apply:', 'collate': 'corpus-yoga pipeline collate:'}
+
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        output = room / 'data' / 'output'
+        chat = output / 'markdown' / 'claude' / 'chat'
+        for file, text in ((output / 'memories' / f'{stamp}.json', json.dumps({'account_uuid': 'a', 'conversations_memory': 'what was remembered'})),
+                           (chat / 'memories' / f'{stamp}.md', f'# Claude memory — {stamp}\n\nwhat was remembered\n'),
+                           (chat / 'summaries' / '1-a_chat' / f'{stamp}.md', 'The summary, as it was read.'),
+                           (chat / 'summaries' / '1-a_chat' / 'index.md', f'---\nuuid: {uuid}\n---\n'),
+                           (chat / 'conversations' / '1-a_chat.md', f'---\nuuid: {uuid}\n---\n\n# a chat\n')):
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(text)
+
+        def python(*script: str, given: tuple[str, ...] = ()) -> subprocess.CompletedProcess:
+            return subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room.joinpath('src', 'main', *script)), *given], input=rows,
+                                  cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120)
+
+        def offered() -> list[str]:
+            said = python('cli', 'migration', 'migration.py').stdout + python('cli', 'pipeline', 'status.py').stdout
+            return [name for name, words in verbs.items() if words in said]
+
+        def standing() -> dict[str, str]:
+            return {f.relative_to(output).as_posix(): f.read_text() for f in sorted(output.rglob('*')) if f.is_file()}
+
+        def render() -> list[int]:
+            return [python('export', f'{noun}.py', given=('render',)).returncode for noun in ('memories', 'summaries')]
+
+        first, before = offered(), standing()
+        early, after = render(), standing()
+        applied = python('cli', 'migration', 'migration.py', given=('apply',)).returncode
+        second, late, third, last = offered(), render(), offered(), standing()
+    faults = [fault for fault, stands in (
+        (f'before the migration the status offers {first}', first != ['migration']),
+        (f'the renderings before it exited {early}, having changed {sorted(k for k in {*before, *after} if before.get(k) != after.get(k))}', (early, before) != ([1, 1], after)),
+        (f'the migration exited {applied}', applied != 0),
+        (f'after it the status offers {second}', second != ['collate']),
+        (f'the renderings after it exited {late}, and the status offers {third}', (late, third) != ([0, 0], [])),
+        (f'it all done, data/output has no {sorted(set(before) - set(last))}', set(before) - set(last) != {f'memories/{stamp}.json'})) if stands]
+    run('deposit: the status leads through the migration, then the collate, and offers neither again', not faults, '; '.join(faults) or None,
+        check='deposit.status_leads_through_the_migration')
+
+
 @check(tier='code', on=['src/main/agent', 'src/main/markdown_projection.py'], says=('pipeline.agent_run_renders_each_session',))
 def check_agent_run_renders(run) -> None:
     """The agent pipeline's run renders each session's markdown, a map (issues/1197): in a scratch copy of

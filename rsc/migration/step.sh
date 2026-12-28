@@ -156,9 +156,10 @@ fold() {
 # store - a file named by a snapshot's time, <stamp>.json or <stamp>.md, and no other file there.
 # <folder> is '' where the directory holds the deposits itself, and uuid where each of its folders
 # holds one conversation's, whose index.md names the uuid the store keeps them under. A deposit the
-# store holds with the same bytes is removed at its former address, as is one whose nearest earlier
-# deposit, there or beside it, has the same bytes: the deposit rule never stores that one
-# (src/main/export/accumulate.py). One the store holds with other bytes halts,
+# store holds with the same bytes is removed where the directory holds the deposits itself; in a
+# conversation's folder it is what corpus-yoga summaries render writes there, and no step. One whose
+# nearest earlier deposit, there or beside it, has the same bytes is removed: the deposit rule never
+# stores that one (src/main/export/accumulate.py). One the store holds with other bytes halts,
 # as does a folder of deposits whose index names no uuid, before anything moves.
 deposit() {
   local from="$1" to="$2" folder="$3" file place uuid near earlier n=0 again=0
@@ -178,6 +179,7 @@ deposit() {
       echo "FAIL: $file and $place/${file##*/} both exist and differ - resolve by hand, then run $MIGRATION again" >&2
       exit 1
     fi
+    [[ "$folder" == uuid && -e "$place/${file##*/}" ]] && continue
     earlier=''
     for near in "$place"/*."${file##*.}" "${file%/*}"/*."${file##*.}"; do
       [[ "${near##*/}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.(json|md)$ ]] || continue

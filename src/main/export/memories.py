@@ -173,7 +173,13 @@ def _shown(path: Path) -> str:
 
 
 def render_all(held: Path, markdown: Path) -> int:
-    """The collate's step: the held deposits' markdown timeline. Free, local, idempotent (L1)."""
+    """The collate's step: the held deposits' markdown timeline. Free, local, idempotent (L1). While a
+    state stands at the former address that the store does not hold, nothing is written: its markdown
+    would be pruned."""
+    if (left := unheld(held)):
+        facts.report(None, facts.act('memories', 'render') + ': NOT DONE - '
+                     + facts.phrase('nothing written; {n} state(s) no store holds, which {act} moves there', n=len(left), act=spell.line('migration', 'apply')))
+        return 1
     deposits = accumulate.deposits_in(held, suffix=SUFFIX)
     render(deposits, markdown)
     facts.report(None, facts.act('memories', 'render') + ': DONE - ' + facts.phrase('{n} deposit(s) rendered', n=len(deposits)))

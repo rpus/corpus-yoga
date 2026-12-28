@@ -240,6 +240,25 @@ def pieces_by_uuid(export_cache: Path) -> dict[str, str]:
     return out
 
 
+def folders_of(held: Path, stems: dict[str, tuple[str, str]], args) -> dict[str, dict[str, str]]:
+    """What the render makes data/output hold: every held reading beside its conversation, with the live capture's."""
+    captured = capture_summaries(tier.path(args.api_capture))
+    unnamed = {d.name for d in _folders(held)} | set(captured)
+    return rendered(held, captured, stems, pieces_by_uuid(tier.path(args.export_cache)) if unnamed - set(stems) else {})
+
+
+def unrendered() -> int:
+    """How many files the render would write or remove; none where no conversation is projected, since it skips."""
+    args = command_parser('summaries').parse_args([])
+    stems = stems_by_uuid(tier.path(args.conversations_output))
+    if not stems:
+        return 0
+    wanted = {(name, file): text for name, files in folders_of(store(), stems, args).items() for file, text in files.items()}
+    standing = {(folder.name, f.name): f for folder in _folders(output()) for f in folder.glob(f'*{SUFFIX}')}
+    return (sum(1 for at, text in wanted.items() if at not in standing or standing[at].read_text() != text)
+            + sum(1 for at in standing if at not in wanted))
+
+
 def render_all(held: Path, args) -> int:
     """The collate's step: every held reading beside its conversation, with the live capture's."""
     root, conversations = tier.path(args.summaries_output), tier.path(args.conversations_output)
@@ -256,10 +275,7 @@ def render_all(held: Path, args) -> int:
         facts.report(None, facts.act('summaries', 'render') + ': NOT DONE - '
                      + facts.phrase('nothing written; {n} reading(s) no store holds, which {act} moves there', n=len(left), act=spell.line('migration', 'apply')))
         return 1
-    captured = capture_summaries(tier.path(args.api_capture))
-    unnamed = {d.name for d in _folders(held)} | set(captured)
-    pieces = pieces_by_uuid(tier.path(args.export_cache)) if unnamed - set(stems) else {}
-    written, removed = reconcile(root, rendered(held, captured, stems, pieces))
+    written, removed = reconcile(root, folders_of(held, stems, args))
     if (twins := _twins(held)) is not None:
         facts.say(Twins(twins))
     facts.report(None, facts.act('summaries', 'render') + ': DONE - '

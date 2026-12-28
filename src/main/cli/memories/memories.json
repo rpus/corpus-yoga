@@ -3,7 +3,8 @@
   "standing": true,
   "phrase": [
     "a deposit of that stamp holds other content - investigate",
-    "{n} deposit(s) rendered"
+    "{n} deposit(s) rendered",
+    "nothing written; {n} state(s) no store holds, which {act} moves there"
   ],
   "target": "src/main/export/memories.py",
   "calculus": "accumulate normalise project L1 L4",
