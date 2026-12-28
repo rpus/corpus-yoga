@@ -163,7 +163,7 @@ def main():
         # against the newest atomised export batch (offline, local — staleness vs claude.ai
         # live stays audit --live's job).
         exports = chat_record.batches(tier.DATA / 'input' / 'claude' / 'chat' / 'bulk-export')
-        if (waiting := chat_number.unnumbered(exports, chat_number.store())):
+        if (waiting := chat_number.unnumbered(exports, chat_number.issued(chat_number.store()))):
             halt(f'{len(waiting)} exported chat(s) have no number, which names each; corpus-yoga export deposit stages them, and corpus-yoga export promote stores them')
         numbered = chat_number.numbers()
         held = _rendered(args.api_capture) if args.api_capture else []

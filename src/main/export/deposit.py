@@ -1,8 +1,8 @@
 """
 deposit.py - `corpus-yoga export deposit`: what an export alone records, staged as inputs of their
 own (issues/1350): its memory state and its conversations' summary readings, each where no deposit
-held or staged is it, and a number for each of its chats that has none (issues/1432). The capture runs deposit() over the export it fetched; the verb, over every
-export held and staged. Neither stages any while data/output holds a deposit the store lacks: the
+held or staged is it, and a number for each of its chats that has none (issues/1432). The verb and the
+capture, once it has fetched an export, run the one deposit(), over every export held and staged. Neither stages any while data/output holds a deposit the store lacks: the
 rule seeks the nearest earlier deposit in the store and the stage, so it would stage again what
 rsc/migration/1350.sh is still to move.
 """
@@ -23,12 +23,14 @@ def unmigrated() -> list[Path]:
     return [*memories.unheld(memories.store()), *summaries.unheld(summaries.output(), summaries.store())]
 
 
-def deposit(exports: list[Path]) -> tuple[int, int, str | None]:
-    """Stage the exports' deposits, each kind's count said on a line: how many were staged, how many
+def deposit() -> tuple[int, int, str | None]:
+    """Stage the deposits of every export held and staged, each kind's count said on a line: how many were staged, how many
     are in conflict, and, where none may be staged yet, why."""
     if (waiting := unmigrated()):
         return 0, 0, facts.phrase('no deposit staged; data/output holds {n} that no store holds, which {act} moves there - then {deposit}',
                                   n=len(waiting), act=spell.line('migration', 'apply'), deposit=spell.line('export', 'deposit'))
+    held = tier.path('data/input/claude/chat/bulk-export')
+    exports = exports_in(held, staged_beside(held))
     staged = refused = 0
     for kind, module in (('memory states', memories), ('summary readings', summaries), ('chat numberings', chat_number)):
         fell, conflicts = module.stage(exports)
@@ -39,8 +41,7 @@ def deposit(exports: list[Path]) -> tuple[int, int, str | None]:
 
 
 def main() -> int:
-    held = tier.path('data/input/claude/chat/bulk-export')
-    staged, refused, waits = deposit(exports_in(held, staged_beside(held)))
+    staged, refused, waits = deposit()
     if waits is not None:
         facts.report(None, facts.act('export', 'deposit') + f': NOT DONE - {waits}')
         return 1

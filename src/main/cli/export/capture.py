@@ -233,7 +233,7 @@ def main(argv: list[str]) -> int:
                                                              fetched=fetched, n=len(files), where=where, manifest=staged_manifest.name))
         return 1
     # what the export alone records outlives it only as a deposit, staged here to be promoted beside it (issues/1350)
-    _staged, conflicts, waits = export_deposit.deposit([target])
+    _staged, conflicts, waits = export_deposit.deposit()
     if conflicts:
         facts.report(None, facts.act('export', 'capture') + ': NOT DONE - ' + facts.phrase('{n} deposit(s) in conflict, each left in place', n=conflicts))
         return 1

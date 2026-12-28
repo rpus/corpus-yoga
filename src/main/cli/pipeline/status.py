@@ -79,7 +79,7 @@ def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | str | None:
         due[summaries.output().relative_to(tier.DATA_ROOT).as_posix()] = unrendered
     if (unplaced := chat_record.unplaced(tier.path(CHATS) / 'API-capture', tier.path(CHATS) / 'bulk-export', tier.path(CONVERSATIONS))):
         due[CONVERSATIONS] = unplaced
-    if due and (waiting := chat_number.unnumbered(chat_record.batches(tier.path(CHATS) / 'bulk-export'), chat_number.store())):
+    if due and (waiting := chat_number.unnumbered(chat_record.batches(tier.path(CHATS) / 'bulk-export'), chat_number.issued(chat_number.store()))):
         return facts.phrase('waits - {n} exported chat(s) have no number, which {act} stages and {promote} stores', n=len(waiting), act=spell.line('export', 'deposit'), promote=spell.line('export', 'promote'))
     if due and (waiting := deposit.unmigrated()):
         return facts.phrase('waits - data/output holds {n} deposit(s) that no store holds, which {act} moves there', n=len(waiting), act=spell.line('migration', 'apply'))

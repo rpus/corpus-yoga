@@ -10,8 +10,8 @@ keying (cf. library.py):
 
     data/input/claude/chat/memory-state/<export snapshot time, ISO-8601 UTC>.json   (verbatim memories.json)
 
-corpus-yoga export capture stages the memory state of the export it fetched, and corpus-yoga export
-deposit that of each export the store or the stage holds, under its export's time, unless the
+corpus-yoga export deposit, and corpus-yoga export capture once it has fetched an export, stage the
+memory state of each export the store or the stage holds, under its export's time, unless the
 nearest earlier deposit already carries identical content (accumulate.py) - so an unchanged memory
 costs nothing, a rewrite is preserved forever, and a reverted-then-back document deposits honestly.
 corpus-yoga export promote takes the state into the store beside the export (issues/1350). A deposit outlives its export, which is the point: once an export's

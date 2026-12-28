@@ -525,6 +525,117 @@ def check_status_leads_to_the_names(run) -> None:
         check='number.lost_chat_is_reported')
 
 
+FETCHED = """import json, sys
+import capture
+entry, chats = json.loads(sys.argv[2])
+capture.front_session = lambda: (None, None)
+capture.send.cleared = lambda route: None
+capture.fetch = lambda entry, target: ((target / 'conversations.json').write_text(json.dumps(chats)) and ['conversations.json'], 'planted')
+sys.exit(capture.main(['--manifest', sys.argv[1]]))
+"""   # an export capture whose one download is planted: no browser is driven and nothing is sent
+
+
+@check(tier='code', on=['src/main/export', 'src/main/corpus.py', 'src/main/cli/export', 'src/main/chat_record.py'],
+       says=('number.capture_numbers_each_export_in_order', 'number.status_names_the_epoch', 'number.staged_export_contains_its_chats', 'number.refused_record_is_issued_again'))
+def check_numbers_across_exports(run) -> None:
+    """Numbers stay sound whichever export is met first and whichever room numbers first (issues/1432). In
+    scratch copies of the checkout: a capture made before any deposit numbers the held export's chats
+    first, as the epoch, and a chat whose export is still staged is not said to be lost; where an older
+    export arrives after the epoch, the status still names the epoch's own; and a staged record
+    whose number, or whose chat, the store issued otherwise is refused at promotion with the remedy the status
+    offers, which issues the chat a free number, stores it and leaves nothing offered."""
+    import json
+    import re
+    import tempfile
+
+    def chat(letter: str, day: int) -> dict:
+        return {'uuid': f'{letter * 8}-0000-4000-8000-000000000000', 'name': letter, 'created_at': f'2026-02-{day:02d}T00:00:00.000000Z', 'chat_messages': [{'text': 'hi', 'content': []}]}
+
+    with tempfile.TemporaryDirectory() as scratch:
+        def planted(name: str) -> tuple[Path, Path]:
+            (Path(scratch) / name).mkdir()
+            room = _scratch_room(Path(scratch) / name)
+            return room, room / 'data' / 'input' / 'claude' / 'chat'
+
+        def export(chats: Path, day: int, *held: dict) -> None:
+            directory = chats / 'bulk-export' / f'data-2026-02-{day:02d}-00-00-00-batch-0000'
+            directory.mkdir(parents=True)
+            (directory / 'conversations.json').write_text(json.dumps(held))
+
+        def python(room: Path, script: tuple[str, ...], *arguments: str) -> str:
+            ran = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room.joinpath('src', 'main', *script)), *arguments], cwd=room, env=_room_environment(room),
+                                 capture_output=True, text=True, timeout=120)
+            return ran.stdout + ran.stderr
+
+        def numbers(chats: Path) -> dict[str, list[int]]:
+            found: dict[str, list[int]] = {}
+            for record in sorted((chats / 'chat-number').glob('*.json')):
+                for each in json.loads(record.read_text())['issued']:
+                    found.setdefault(each['uuid'][0], []).append(each['number'])
+            return dict(sorted(found.items()))
+
+        def record(chats: Path, name: str, epoch: bool, *issued: tuple[int, str]) -> None:
+            (chats / 'chat-number').mkdir(parents=True, exist_ok=True)
+            (chats / 'chat-number' / f'{name}.json').write_text(json.dumps({'export': 'planted', 'epoch': epoch, 'issued': [
+                {'number': number, 'uuid': chat(letter, 1)['uuid'], 'title': letter} for number, letter in issued]}))
+
+        room, chats = planted('captured')
+        export(chats, 10, chat('a', 1), chat('b', 2), chat('e', 3))
+        manifest = Path(scratch) / 'manifest-2026-02-20-00-00-00-batch-0000.json'
+        manifest.write_text(json.dumps({'version': 1, 'data_files': [{'category': 'conversations', 'filename': 'conversations.zip', 'export_url': 'planted'}]}))
+        (room / 'src' / 'main' / 'cli' / 'export' / 'fetched.py').write_text(FETCHED)
+        said = python(room, ('cli', 'export', 'fetched.py'), str(manifest), json.dumps([None, [chat('a', 1), chat('b', 2), chat('n', 4)]]))
+        python(room, ('corpus.py',), 'promote', 'export')
+        captured, want = numbers(chats), {'a': [1], 'b': [2], 'e': [3], 'n': [1001]}
+        run('number: a capture made before any deposit numbers the chats of each export in the order of their snapshots', captured == want,
+            None if captured == want else f'the numbers are {captured}, where {want}; the capture said {said[-300:]}', check='number.capture_numbers_each_export_in_order')
+
+        room, chats = planted('staged')
+        export(chats, 10, chat('a', 1))
+        export(room / 'stage' / 'data' / 'input' / 'claude' / 'chat', 20, chat('a', 1), chat('n', 4))
+        python(room, ('export', 'deposit.py'))
+        for each in (room / 'stage' / 'data' / 'input' / 'claude' / 'chat' / 'chat-number').glob('*.json'):
+            (chats / 'chat-number').mkdir(parents=True, exist_ok=True)
+            (chats / 'chat-number' / each.name).write_text(each.read_text())
+        said = python(room, ('cli', 'export', 'status.py'))
+        why = f'the numbers are {numbers(chats)}' if numbers(chats) != {'a': [1], 'n': [1001]} else f'the status says {said[-300:]}' if 'no capture or export held' in said else None
+        run('number: a numbered chat whose export is still staged is not said to be lost', why is None, why, check='number.staged_export_contains_its_chats')
+
+        room, chats = planted('older')
+        export(chats, 20, chat('a', 1), chat('b', 2))
+        _number_chats(room)
+        export(chats, 10, chat('a', 1), chat('e', 3))
+        _number_chats(room)
+        epoch = re.findall(r'epoch: *(\S+)', python(room, ('cli', 'export', 'status.py')))
+        run('number: the status names the export that gave the first numbers, not the oldest', epoch == ['2026-02-20T000000Z'],
+            None if epoch == ['2026-02-20T000000Z'] else f'it names {epoch}, where 2026-02-20T000000Z', check='number.status_names_the_epoch')
+
+        faults = []
+        for name, theirs, letters, want in (('number', (1001, 'x'), 'an', {'a': [1], 'n': [1003], 'x': [1001], 'y': [1002]}), ('chat', (1002, 'n'), 'an', {'a': [1], 'n': [1002], 'y': [1003]}),
+                                            ('both', (1001, 'n'), 'an', {'a': [1], 'n': [1001]})):
+            room, chats = planted(name)
+            record(chats, '2026-02-10T000000Z', True, (1, 'a'))
+            export(chats, 20, *[chat(letter, day) for day, letter in enumerate(letters, 1)])
+            if name != 'both':
+                export(chats, 21, chat('n', 2), chat('y', 3))
+            python(room, ('export', 'deposit.py'))
+            record(chats, '2026-02-15T000000Z', False, theirs)
+            refused = python(room, ('corpus.py',), 'promote', 'export')
+            offered = python(room, ('cli', 'export', 'status.py'))
+            python(room, ('export', 'deposit.py'))
+            python(room, ('corpus.py',), 'promote', 'export')
+            left = python(room, ('cli', 'export', 'status.py'))
+            if 'corpus-yoga export deposit' not in refused or 'stage clean' in refused:
+                faults.append(f'{name}: the refusal says {refused[-300:]}')
+            if 'corpus-yoga export deposit:' not in offered:
+                faults.append(f'{name}: the status offers no deposit')
+            if numbers(chats) != want:
+                faults.append(f'{name}: the numbers are {numbers(chats)}, where {want}')
+            if 'corpus-yoga export deposit:' in left:
+                faults.append(f'{name}: the deposit is still offered')
+        run('number: a refused record is issued again by the act the refusal and the status name', not faults, '; '.join(faults) or None, check='number.refused_record_is_issued_again')
+
+
 @check(tier='code', on=['src/main/browser', 'src/main/markdown_projection.py', 'src/main/project_markdown.py'], says=('pipeline.browser_run_renders_each_capture',))
 def check_browser_run_renders(run) -> None:
     """The browser pipeline's run renders each capture's markdown, a map (issues/1195): in a scratch copy

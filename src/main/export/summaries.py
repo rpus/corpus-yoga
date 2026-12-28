@@ -13,8 +13,8 @@ as the summaries' unconditional licence.
 
     data/input/claude/chat/summary-reading/<conversation uuid>/<export snapshot time>.md   (the reading, verbatim)
 
-corpus-yoga export capture stages each reading of the export it fetched, and corpus-yoga export
-deposit those of each export held or staged, that the nearest earlier deposit of its conversation
+corpus-yoga export deposit, and corpus-yoga export capture once it has fetched an export, stage
+each reading of each export held or staged, that the nearest earlier deposit of its conversation
 does not carry (accumulate.py), so a re-stamped unchanged reading costs nothing
 while a genuine return still records. corpus-yoga export promote takes the readings into the store beside the export (issues/1350).
 

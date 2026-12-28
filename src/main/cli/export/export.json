@@ -26,7 +26,7 @@
     "{number} is given {n} times",
     "chat {uuid} has {n} numbers",
     "{number} is in neither range",
-    "a record of that snapshot stands already, and {n} chat(s) of {export} have no number - investigate",
+    "a record of that snapshot stands already, and {n} chat(s) of {export} have no number - investigate", "removed from the stage, since the store gives its numbers or its chats otherwise",
     "no capture or export held contains it",
     "the numbers contradict each other"
   ],

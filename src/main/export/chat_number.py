@@ -12,8 +12,10 @@ no number gives rise to one record, which outlives it:
 The first numbering, the epoch, takes the export's chats as ordered() does, from 1: those with content by
 creation, then those with none. Every later one takes its new chats by creation, from LATER, so that a
 number says on which side of the epoch its chat was numbered; the numbers between are never issued. A
-record is never rewritten: corpus-yoga export promote refuses one that gives a chat or a number the store
-already holds otherwise, and stage() reads the store and the stage before it issues.
+stored record is never rewritten: corpus-yoga export promote refuses a staged one that gives a chat or a
+number that another stored record gives, as where two rooms number at once, and stage() removes a refused
+one and issues its chats their numbers again. Every export held and staged is numbered in one pass, in the
+order of their snapshots: numbered alone, a newer export would become the epoch before an older one held.
 """
 import json
 from collections import Counter
@@ -75,10 +77,40 @@ def chats_of(export: Path) -> list[dict]:
     return [chat for chat in held if isinstance(chat, dict) and chat.get('uuid')] if isinstance(held, list) else []
 
 
-def unnumbered(exports: Iterable[Path], *stores: Path) -> set[str]:
-    """Each chat the exports hold that no record in the stores numbers."""
-    known = {each.uuid for each in issued(*stores)}
-    return {chat['uuid'] for export in exports for chat in chats_of(export)} - known
+def unnumbered(exports: Iterable[Path], known: Iterable[Issued]) -> set[str]:
+    """Each chat the exports hold that is not among those numbered."""
+    return {chat['uuid'] for export in exports for chat in chats_of(export)} - {each.uuid for each in known}
+
+
+def epoch() -> Path | None:
+    """The stored record of the first numbering, which says it is one."""
+    return next((record for record in accumulate.deposits_in(store(), suffix=SUFFIX) if json.loads(record.read_text())['epoch']), None)
+
+
+def _given(record: Path) -> frozenset[tuple[str, int, str]]:
+    """Each number a record gives, beside the record's name: a second record giving the same is another giving."""
+    return frozenset((record.name, each.number, each.uuid) for each in issued_in(record))
+
+
+def _stored_beside(record: Path, stored: Path) -> frozenset[tuple[str, int, str]] | None:
+    """What the store holds that a staged record is related to: its own record of that name, else the
+    numbers its others give that share a number or a chat with it - None where there are none."""
+    if (own := stored / record.name).is_file():
+        return _given(own)
+    mine = _given(record)
+    taken, chats = {number for _, number, _ in mine}, {uuid for _, _, uuid in mine}
+    return frozenset(each for other in accumulate.deposits_in(stored, suffix=SUFFIX) for each in _given(other) if each[1] in taken or each[2] in chats) or None
+
+
+def refused() -> list[Path]:
+    """The staged records the store contradicts, which the promote refuses."""
+    return [record for record in accumulate.deposits_in(staged(), suffix=SUFFIX) if _stored_beside(record, store()) not in (None, _given(record))]
+
+
+def standing() -> list[Issued]:
+    """Every number issued: the store's, and the staged records' that it does not contradict."""
+    out = set(refused())
+    return issued(store()) + [each for record in accumulate.deposits_in(staged(), suffix=SUFFIX) if record not in out for each in issued_in(record)]
 
 
 def issue(chats: list[dict], known: list[Issued]) -> list[Issued]:
@@ -93,12 +125,16 @@ def issue(chats: list[dict], known: list[Issued]) -> list[Issued]:
 
 def stage(exports: Iterable[Path]) -> tuple[Counter, list[str]]:
     """Stage the numbers of each export's chats that have none, the exports in the order of their
-    snapshots: how many records were staged and how many exports needed none, and each conflict's
-    address - a record of that snapshot standing already, which none may rewrite."""
+    snapshots, once each staged record the store contradicts is removed: how many records were staged
+    and how many exports needed none, and each conflict's address - a record of that snapshot
+    standing already, which none may rewrite."""
     fell: Counter = Counter()
     conflicts: list[str] = []
+    for record in refused():
+        print(f'  {record.name}: ' + facts.phrase('removed from the stage, since the store gives its numbers or its chats otherwise'))
+        record.unlink()
     for taken, export in sorted((taken, export) for export in exports if (taken := export_time(export.name)) is not None):
-        known = issued(store(), staged())
+        known = standing()
         new = issue(chats_of(export), known)
         if not new:
             fell['unchanged'] += 1
@@ -130,12 +166,9 @@ def held_faults() -> list[str]:
 
 
 def value(root: Path, unit) -> frozenset | None:
-    """The numbers a record issues, the measure by which a promote relates it: the held side of a record the
-    store has not is what the store's other records issue otherwise - None where they contradict nothing."""
-    record = root / unit.path
-    if record.is_file():
-        return frozenset((each.number, each.uuid) for each in issued_in(record))
+    """The numbers a record gives, the measure by which a promote relates it, and on the held side what
+    the store holds that it is related to."""
+    if (record := root / unit.path).is_file():
+        return _given(record)
     beside = tier.STAGE_INPUT / unit.path
-    mine = issued_in(beside) if beside.is_file() else []
-    by_number, chats = {each.number for each in mine}, {each.uuid for each in mine}
-    return frozenset((each.number, each.uuid) for each in issued(root / ADDRESS) if each.number in by_number or each.uuid in chats) or None
+    return _stored_beside(beside, root / ADDRESS) if beside.is_file() else None

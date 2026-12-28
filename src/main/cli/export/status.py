@@ -35,19 +35,22 @@ class Numbers:
 
 
 def numbers() -> Numbers | None:
-    """The numbers as they stand, with the deposit where a chat of an export held or staged has none."""
+    """The numbers as they stand, with the deposit where a chat of an export held or staged has none, or
+    where the store contradicts a staged record."""
     chats = tier.DATA / 'input' / 'claude' / 'chat'
     held, staged = chats / 'bulk-export', tier.STAGE_INPUT / 'claude' / 'chat' / 'bulk-export'
     exports = [*chat_record.batches(held), *chat_record.batches(staged)]
-    given, owed = chat_number.issued(chat_number.store()), chat_number.unnumbered(exports, chat_number.store(), chat_number.staged())
+    given, owed = chat_number.issued(chat_number.store()), chat_number.unnumbered(exports, chat_number.standing())
+    refused = len(chat_number.refused())
+    counts = {'data/input/claude/chat/bulk-export/data-*/conversations.json': len(owed), 'stage/data/input/claude/chat/chat-number/*.json': refused}
     if not given and not exports:
         return None
-    contained = set(chat_record.records(chats / 'API-capture', held)) if given else set()
+    contained = set(chat_record.records(chats / 'API-capture', held)) | {chat['uuid'] for export in chat_record.batches(staged) for chat in chat_number.chats_of(export)} if given else set()
     lost = {f'{each.number:04d} {each.title}'.strip(): facts.Finding(facts.phrase('no capture or export held contains it')) for each in given if each.uuid not in contained}
-    first = next(iter(sorted(chat_number.store().glob('*.json'))), None)
+    first = chat_number.epoch()
     return Numbers(len(given), first.stem if first else None, f'{max([chat_number.LATER - 1, *(each.number for each in given)]) + 1:04d}' if given else '0001',
                    {fault: facts.Finding(facts.phrase('the numbers contradict each other')) for fault in chat_number.held_faults()} or None, lost or None,
-                   facts.Would(spell.line('export', 'deposit'), {'data/input/claude/chat/bulk-export/data-*/conversations.json': len(owed)}) if owed else None)
+                   facts.Would(spell.line('export', 'deposit'), {what: n for what, n in counts.items() if n}) if owed or refused else None)
 
 
 @dataclass
