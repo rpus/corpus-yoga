@@ -40,6 +40,8 @@
     "rsc/naming/export_archive_members.csv",
     "data/input/claude/chat/memory-state",
     "data/input/claude/chat/summary-reading",
+    "data/output/memories",
+    "data/output/markdown/claude/chat/summaries",
     "rsc/naming/memory_deposit_vintages.csv"
   ],
   "w": [

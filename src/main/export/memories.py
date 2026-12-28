@@ -41,6 +41,7 @@ from markdown_projection import deposit as deposit_files
 
 REPO = tier.REPO
 SUFFIX = '.json'
+FORMER = 'data/output/memories'   # where rsc/migration/1350.sh finds the states an earlier collate deposited
 
 
 def exports_in(*roots: Path) -> list[Path]:
@@ -62,6 +63,12 @@ def staged_beside(held: Path) -> Path:
 def store() -> Path:
     """The memory deposit store, where the declaration places it."""
     return tier.path(command_parser('memories').parse_args([]).memory_state)
+
+
+def unheld(held: Path) -> list[Path]:
+    """Each state standing at the former address that the store does not hold under its stamp."""
+    return [f for f in accumulate.deposits_in(tier.path(FORMER), suffix=SUFFIX)
+            if not (held / f.name).is_file() or (held / f.name).read_text() != f.read_text()]
 
 
 def stage(exports: list[Path]) -> tuple[Counter, list[str]]:
@@ -153,8 +160,9 @@ def undeposited(exports: list[Path], held: Path, staged: Path) -> Counter[str]:
 
 
 def status(exports: list[Path], held: Path, staged: Path) -> int:
-    """The bare-noun default: show current state, write nothing."""
-    owed = undeposited(exports, held, staged)
+    """The bare-noun default: show current state, write nothing. The deposit is offered where it would act."""
+    import deposit   # which imports this module
+    owed = undeposited(exports, held, staged) if not deposit.unmigrated() else None
     facts.say_standing(Status(Memories(len(list(held.glob(f'*{SUFFIX}'))), _shown(held), len(list(staged.glob(f'*{SUFFIX}'))),
                                        facts.Would(spell.line('export', 'deposit'), dict(owed)) if owed else None)))
     return 0

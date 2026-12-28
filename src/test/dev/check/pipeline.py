@@ -787,6 +787,91 @@ def check_deposits_keep_their_conversation(run) -> None:
         run('deposit: a staged deposit is said by its kind, where no family judges it', apt, None if apt else f'they are said {words}', check='deposit.words_name_its_kind')
 
 
+@check(tier='code', on=['src/main/export', 'src/main/cli/export', 'src/main/cli/memories', 'rsc/migration'],
+       says=('deposit.waits_for_the_migration', 'deposit.migration_stores_no_twin'))
+def check_deposits_wait_for_the_migration(run) -> None:
+    """No order of the deposit, the promotion and rsc/migration/1350.sh stores a state or a reading twice
+    (issues/1350): over an export whose state and reading data/output holds under an earlier stamp, bare
+    corpus-yoga memories offers no deposit, the deposit stages nothing and the capture stages its export
+    alone, each naming the migration; after it the deposit finds both held. A state and a reading that
+    data/output is given again under a later stamp, by a checkout from before the move, are not stored
+    again, while one that differs from the deposit before it is."""
+    import json
+    import shutil
+    import tempfile
+    uuid, early, late, last = 'cccccccc-0000-4000-8000-000000000000', '2026-01-03T000000Z', '2026-02-03T000000Z', '2026-03-03T000000Z'
+    state, reading = json.dumps({'account_uuid': 'a', 'conversations_memory': 'what was remembered'}), 'The summary, as it was read.'
+
+    def files(root: Path) -> dict[str, str]:
+        return {f.relative_to(root).as_posix(): f.read_text() for f in sorted(root.rglob('*')) if f.is_file()} if root.is_dir() else {}
+
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        store, staged, output = (room.joinpath(*tree, 'claude', 'chat') for tree in (('data', 'input'), ('stage', 'data', 'input'), ('data', 'output', 'markdown')))
+        former, folder = room / 'data' / 'output' / 'memories', output / 'summaries' / '1-a_chat'
+
+        def ran(*command: str) -> subprocess.CompletedProcess:
+            return subprocess.run(command, cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120)
+
+        def python(script: tuple[str, ...], *given: str) -> subprocess.CompletedProcess:
+            return ran(str(room / 'src' / 'run_python_script.sh'), str(room.joinpath('src', 'main', *script)), *given)
+
+        def deposits(tree: Path) -> dict[str, str]:
+            return {name: text for name, text in files(tree).items() if not name.startswith('bulk-export/')}
+
+        def plant(stamp: str, its_state: str, its_reading: str) -> None:
+            for file, text in ((former / f'{stamp}.json', its_state), (folder / f'{stamp}.md', its_reading), (folder / 'index.md', f'---\nuuid: {uuid}\n---\n')):
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(text)
+
+        def held(**by_stamp: tuple[str, str]) -> dict[str, str]:
+            return {name: text for stamp, (its_state, its_reading) in by_stamp.items()
+                    for name, text in ((f'memory-state/{stamp[1:]}.json', its_state), (f'summary-reading/{uuid}/{stamp[1:]}.md', its_reading))}
+
+        export = store / 'bulk-export' / 'data-2026-02-03-00-00-00-batch-0000'
+        export.mkdir(parents=True)
+        (export / 'memories.json').write_text(state)
+        (export / 'conversations.json').write_text(json.dumps([{'uuid': uuid, 'name': 'a chat', 'summary': reading, 'chat_messages': []}]))
+        plant(early, state, reading)
+        manifest = Path(scratch) / 'manifest-2026-02-04-00-00-00-batch-0000.json'
+        manifest.write_text(json.dumps({'version': 1, 'created_at': '2026-02-04T00:00:00Z', 'data_files': []}))
+
+        deposit = ('export', 'deposit.py')
+        migrate = ('bash', str(room / 'rsc' / 'migration' / '1350.sh'), '--apply')
+        bare, captured, deposited = python(('export', 'memories.py')), python(('cli', 'export', 'capture.py'), '--manifest', str(manifest)), python(deposit)
+        waiting = deposits(staged)
+        for name, text in waiting.items():      # as the promotion would
+            (store / name).parent.mkdir(parents=True, exist_ok=True)
+            (store / name).write_text(text)
+        shutil.rmtree(staged / 'memory-state', ignore_errors=True)
+        shutil.rmtree(staged / 'summary-reading', ignore_errors=True)
+        migrated, stored = ran(*migrate).returncode, deposits(store)
+        again = python(deposit).returncode, deposits(staged)
+        apply = 'corpus-yoga migration apply'
+        faults = [fault for fault, stands in (
+            ('bare corpus-yoga memories offers the deposit', 'corpus-yoga export deposit' in bare.stdout),
+            (f'the capture exited {captured.returncode}, its export staged: {bool(files(staged / "bulk-export"))}, the migration named: {apply in captured.stdout}',
+             (captured.returncode, bool(files(staged / 'bulk-export')), apply in captured.stdout) != (0, True, True)),
+            (f'the deposit exited {deposited.returncode}, the migration named: {apply in deposited.stdout}, with {sorted(waiting)} staged',
+             (deposited.returncode, apply in deposited.stdout, waiting) != (1, True, {})),
+            (f'the migration exited {migrated} with {sorted(stored)} in the store', (migrated, stored) != (0, held(**{f's{early}': (state, reading)}))),
+            (f'after it the deposit exited {again[0]} with {sorted(again[1])} staged', again != (0, {}))) if stands]
+        run('deposit: a deposit waits for the migration, so that none is stored twice', not faults, '; '.join(faults) or None,
+            check='deposit.waits_for_the_migration')
+
+        for tree in (store, output, former):
+            shutil.rmtree(tree, ignore_errors=True)
+        plant(early, state, reading)
+        first = ran(*migrate).returncode
+        plant(late, state, reading)
+        plant(last, state.replace('what', 'all that'), 'A later summary.')
+        second, stored = ran(*migrate).returncode, deposits(store)
+        want = held(**{f's{early}': (state, reading), f's{last}': (state.replace('what', 'all that'), 'A later summary.')})
+        remain = sorted({*files(former), *(name for name in files(folder) if name != 'index.md')})
+        why = None if (first, second, stored, remain) == (0, 0, want, []) else f'it exited {first}, then {second}, with {sorted(stored)} in the store and {remain} still under data/output'
+        run('deposit: rsc/migration/1350.sh stores no deposit its nearest earlier one already is', why is None, why, check='deposit.migration_stores_no_twin')
+
+
 @check(tier='code', on=['src/main/agent', 'src/main/markdown_projection.py'], says=('pipeline.agent_run_renders_each_session',))
 def check_agent_run_renders(run) -> None:
     """The agent pipeline's run renders each session's markdown, a map (issues/1197): in a scratch copy of

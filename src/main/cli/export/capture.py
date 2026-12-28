@@ -233,14 +233,15 @@ def main(argv: list[str]) -> int:
                                                              fetched=fetched, n=len(files), where=where, manifest=staged_manifest.name))
         return 1
     # what the export alone records outlives it only as a deposit, staged here to be promoted beside it (issues/1350)
-    _staged, conflicts = export_deposit.deposit([target])
+    _staged, conflicts, waits = export_deposit.deposit([target])
     if conflicts:
         facts.report(None, facts.act('export', 'capture') + ': NOT DONE - ' + facts.phrase('{n} deposit(s) in conflict, each left in place', n=conflicts))
         return 1
     # what an act reports (issues/801, issues/896): the effect; the launcher's reply names the
     # rehearsal that judges what was staged, as the store's status names it
     facts.report(None, facts.act('export', 'capture') + ': DONE - ' + facts.phrase('fetched {fetched} of {n} file(s) into {where}/, {manifest} within it',
-                                                                  fetched=fetched, n=len(files), where=where, manifest=staged_manifest.name))
+                                                                  fetched=fetched, n=len(files), where=where, manifest=staged_manifest.name)
+                 + (f'; {waits}' if waits is not None else ''))
     return 0
 
 

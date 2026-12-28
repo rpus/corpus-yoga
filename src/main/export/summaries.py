@@ -75,6 +75,11 @@ def store() -> Path:
     return tier.path(command_parser('summaries').parse_args([]).summary_reading)
 
 
+def output() -> Path:
+    """Where the readings are rendered, where the declaration places it."""
+    return tier.path(command_parser('summaries').parse_args([]).summaries_output)
+
+
 def stage(exports: list[Path]) -> tuple[Counter, list[str]]:
     """Stage each export's readings that neither the store nor the stage holds: how many fell
     each way, and each conflict's address, named here and left in place."""
@@ -196,7 +201,7 @@ def rendered(held: Path, captured: dict[str, str], stems: dict[str, tuple[str, s
 
 
 def unheld(root: Path, held: Path) -> list[Path]:
-    """Each reading standing in root that the store does not hold for its conversation. The index
+    """Each reading standing in root that the store does not hold for its conversation, under its stamp. The index
     beside it is the only record of whose it is, so while one stands nothing in root may be written."""
     out: list[Path] = []
     for folder in _folders(root):
