@@ -30,6 +30,7 @@ from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import chat_record  # which record each chat is read from (issues/1352)
 import corpus
+import summaries  # which chats have a summary to link to
 from facts import halt
 from markdown_projection import (FACTS, RENDERED, RENDERINGS, ordered, find_api_json, compose,
                                  deposit, disagreement, conv_id)
@@ -169,12 +170,14 @@ def main():
         other_index = (_msg_index(json.loads(f.read_text()) for f in sorted(other.glob('*.json')))
                        if other else None)
         other_name = other.parent.name if other else None
+        summarised = summaries.chats_with_a_reading(Path(args.api_capture))
         named = []
         for _, name, record in ordered(record for _, record, _ in chosen.values()):
             source, _, body = chosen[record['uuid']]
             dressing = (_frontmatter(source, record, other_index, other_name, 'export') if source == 'browser-capture'
                         else _frontmatter(source, record, captured_index, 'data/input/claude/chat/API-capture', 'capture'))
-            named.append((name, body.read_text() if isinstance(body, Path) else body, record['problems'], dressing, f'../summaries/{name}/index.md'))
+            named.append((name, body.read_text() if isinstance(body, Path) else body, record['problems'], dressing,
+                          f'../summaries/{name}/index.md' if record['uuid'] in summarised else None))
         out = Path(args.out) if args.out else tier.DATA / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations'
     else:
         # bulk export: the run's renderings of the pieces atomise_bulk.py wrote, each under

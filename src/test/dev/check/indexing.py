@@ -242,6 +242,30 @@ def check_latest_capture_in_use(run) -> None:
         said == want, None if said == want else f'it held {said}, where {want}', check='indexing.the_latest_capture_held_is_in_use')
 
 
+@check(tier='code', on=['src/main/indexing', 'src/main/markdown_projection.py'], says=('indexing.counts_what_a_capture_reads',))
+def check_counts_what_a_capture_reads(run) -> None:
+    """The corpus the indexing status counts is the chats a capture is given to read (issues/1352): over
+    a planted corpus of two numbered chats and an empty one, which has no number and is in no list a
+    capture reads, it counts two, so that a capture can cover every chat it counts."""
+    import importlib
+    import tier
+    from markdown_projection import corpus_index
+    indexing = importlib.import_module('indexing')
+    data = tier.DATA
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            conversations = Path(tmp) / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations'
+            conversations.mkdir(parents=True)
+            for letter, name in (('a', '1-physics'), ('b', '2-matter'), ('c', 'empty-cccccccc')):
+                (conversations / f'{name}.md').write_text(f'---\nuuid: {letter * 8}-0000-4000-8000-000000000000\n---\n\n# {name}\n')
+            setattr(tier, 'DATA', Path(tmp))
+            counted, read = indexing.conversation_count(), len(corpus_index(str(Path(tmp) / 'output' / 'markdown')))
+    finally:
+        setattr(tier, 'DATA', data)
+    run('indexing: the corpus is counted by the chats a capture reads', (counted, read) == (2, 2),
+        None if (counted, read) == (2, 2) else f'{counted} counted and {read} read, of two numbered chats and an empty one', check='indexing.counts_what_a_capture_reads')
+
+
 @check(tier='code', on=['src/main/indexing', 'src/main/cli/indexing'], says=('indexing.index_is_the_capture_in_use',))
 def check_index_is_the_capture(run) -> None:
     """The book index is built from the capture in use, with no candidates to judge (issues/1189):

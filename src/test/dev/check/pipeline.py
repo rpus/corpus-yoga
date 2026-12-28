@@ -384,7 +384,7 @@ def check_browser_run_renders(run) -> None:
     import markdown_projection as projection
     uuid, at = 'aaaaaaaa-0000-4000-8000-000000000000', '2026-02-01T00:00:00.000000Z'
     turn = {'content': [], 'created_at': at, 'updated_at': at, 'attachments': [], 'files': []}
-    capture = {'uuid': uuid, 'name': 'a chat', 'summary': '', 'created_at': at, 'updated_at': at, 'model': 'claude-x',
+    capture = {'uuid': uuid, 'name': 'a chat', 'summary': 'a greeting', 'created_at': at, 'updated_at': at, 'model': 'claude-x',
                'current_leaf_message_uuid': 'aaaaaaaa-m2', 'chat_messages': [
                    {**turn, 'uuid': 'aaaaaaaa-m1', 'parent_message_uuid': '00000000-0000-4000-8000-000000000000', 'sender': 'human', 'text': 'hi'},
                    {**turn, 'uuid': 'aaaaaaaa-m2', 'parent_message_uuid': 'aaaaaaaa-m1', 'sender': 'assistant', 'text': 'hello'}]}
@@ -971,12 +971,13 @@ def check_each_held_chat_has_a_conversation(run) -> None:
 
 
 @check(tier='code', on=['src/main/browser', 'src/main/export', 'src/main/markdown_projection.py', 'src/main/project_markdown.py', 'src/main/chat_record.py'],
-       says=('pipeline.each_summary_stays_with_its_chat',))
+       says=('pipeline.each_summary_stays_with_its_chat', 'pipeline.page_links_the_summaries_it_has'))
 def check_each_summary_stays_with_its_chat(run) -> None:
     """A chat's summaries stay in its own folder when the collate renumbers the chats: in a scratch
-    copy of the checkout, two captured chats of one title, a reading of each in the store, stand collated,
+    copy of the checkout, two captured chats of one title, a reading of the first in the store, stand collated,
     then an export brings an earlier third of that title, so that each captured chat takes the name
-    another folder had."""
+    another folder had. A chat's page links to its summaries where it has some, and the third, whose
+    summary no store holds, has none."""
     import json
     import re
     import tempfile
@@ -997,9 +998,9 @@ def check_each_summary_stays_with_its_chat(run) -> None:
             unit = held / 'API-capture' / captured['uuid']
             unit.mkdir(parents=True)
             (unit / f'{captured["uuid"]}.json').write_text(json.dumps(captured))
-            reading = held / 'summary-reading' / captured['uuid']
-            reading.mkdir(parents=True)
-            (reading / '2026-02-01-00-00-00.md').write_text(f'an earlier summary of {letter}')
+        reading = held / 'summary-reading' / 'bbbbbbbb-0000-4000-8000-000000000000'
+        reading.mkdir(parents=True)
+        (reading / '2026-02-01-00-00-00.md').write_text('an earlier summary of b')
         ended = []
         for batch, chats in (('data-2026-02-04-00-00-00-batch-0000', [chat('b', 2), chat('c', 3)]),
                              ('data-2026-02-05-00-00-00-batch-0000', [chat('a', 1), chat('b', 2), chat('c', 3)])):
@@ -1010,14 +1011,19 @@ def check_each_summary_stays_with_its_chat(run) -> None:
                 ran = subprocess.run([str(room / 'src' / 'main' / pipeline / 'run.sh'), *where, *mode], cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
                 ended += re.findall(r'^\s*(\w*Error: .*)$', (ran.stdout + ran.stderr).replace(str(room), '<room>'), flags=re.M)
         found = {}
+        linked = {page.stem: '(../summaries/' in page.read_text() for page in sorted((room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'conversations').glob('*.md'))}
         for folder in sorted((room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'summaries').glob('*/')):
             names = re.search(r'^uuid: (.)', (folder / 'index.md').read_text(), flags=re.M)
             found[folder.name] = (names.group(1) if names else None, sorted(f.read_text().strip()[-1] for f in folder.glob('*.md') if f.name != 'index.md'))
-    want = {'2-one_title': ('b', ['b', 'b']), '3-one_title': ('c', ['c', 'c'])}
+    want = {'2-one_title': ('b', ['b', 'b']), '3-one_title': ('c', ['c'])}
     kept = {name: held_here for name, held_here in found.items() if name in want} == want and all(set(whose) == {chat} for chat, whose in found.values())
     run('pipeline: each summary stays in its own chat\'s folder when the collate renumbers chats of one title', kept,
         None if kept else f'the folders, each with the chat its index names and the chats whose summaries it holds, are {found}, where {want} and no folder mixes two; errors {ended}',
         check='pipeline.each_summary_stays_with_its_chat')
+    apt = {'1-one_title': False, '2-one_title': True, '3-one_title': True}
+    run('pipeline: a conversation links to its summaries where it has some', linked == apt,
+        None if linked == apt else f'the conversations that link to a summaries folder are {linked}, where {apt}; the folders are {sorted(found)}',
+        check='pipeline.page_links_the_summaries_it_has')
 
 
 @check(tier='code', on=['src/main/browser', 'src/main/export', 'src/main/cli/pipeline', 'src/main/project_markdown.py', 'src/main/chat_record.py'],
