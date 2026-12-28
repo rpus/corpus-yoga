@@ -974,8 +974,9 @@ def check_each_held_chat_has_a_conversation(run) -> None:
        says=('pipeline.each_summary_stays_with_its_chat',))
 def check_each_summary_stays_with_its_chat(run) -> None:
     """A chat's summaries stay in its own folder when the collate renumbers the chats: in a scratch
-    copy of the checkout, two captured chats of one title stand collated, then an export brings an
-    earlier third of that title, so that each captured chat takes the name another folder had."""
+    copy of the checkout, two captured chats of one title, a reading of each in the store, stand collated,
+    then an export brings an earlier third of that title, so that each captured chat takes the name
+    another folder had."""
     import json
     import re
     import tempfile
@@ -996,6 +997,9 @@ def check_each_summary_stays_with_its_chat(run) -> None:
             unit = held / 'API-capture' / captured['uuid']
             unit.mkdir(parents=True)
             (unit / f'{captured["uuid"]}.json').write_text(json.dumps(captured))
+            reading = held / 'summary-reading' / captured['uuid']
+            reading.mkdir(parents=True)
+            (reading / '2026-02-01-00-00-00.md').write_text(f'an earlier summary of {letter}')
         ended = []
         for batch, chats in (('data-2026-02-04-00-00-00-batch-0000', [chat('b', 2), chat('c', 3)]),
                              ('data-2026-02-05-00-00-00-batch-0000', [chat('a', 1), chat('b', 2), chat('c', 3)])):
@@ -1008,9 +1012,9 @@ def check_each_summary_stays_with_its_chat(run) -> None:
         found = {}
         for folder in sorted((room / 'data' / 'output' / 'markdown' / 'claude' / 'chat' / 'summaries').glob('*/')):
             names = re.search(r'^uuid: (.)', (folder / 'index.md').read_text(), flags=re.M)
-            found[folder.name] = (names.group(1) if names else None, sorted({f.read_text().strip()[-1] for f in folder.glob('*.md') if f.name != 'index.md'}))
-    want = {'2-one_title': ('b', ['b']), '3-one_title': ('c', ['c'])}
-    kept = {name: held_here for name, held_here in found.items() if name in want} == want and all(whose == [chat] for chat, whose in found.values())
+            found[folder.name] = (names.group(1) if names else None, sorted(f.read_text().strip()[-1] for f in folder.glob('*.md') if f.name != 'index.md'))
+    want = {'2-one_title': ('b', ['b', 'b']), '3-one_title': ('c', ['c', 'c'])}
+    kept = {name: held_here for name, held_here in found.items() if name in want} == want and all(set(whose) == {chat} for chat, whose in found.values())
     run('pipeline: each summary stays in its own chat\'s folder when the collate renumbers chats of one title', kept,
         None if kept else f'the folders, each with the chat its index names and the chats whose summaries it holds, are {found}, where {want} and no folder mixes two; errors {ended}',
         check='pipeline.each_summary_stays_with_its_chat')
