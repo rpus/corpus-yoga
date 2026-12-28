@@ -65,7 +65,7 @@ def input_subjects(store: corpus.Store, root: Path | None = None) -> list:
 
 
 READING = 'reading.sha256'   # at a unit's cache address: its listing as the run in progress began
-BUILT = 'built.sha256'       # at a unit's cache address: its listing as the run that built its output began (issues/1321)
+BUILT = 'built.sha256'       # at a unit's cache address: its listing throughout the finished run that built its output (issues/1321)
 
 
 def _listing(root: Path, unit: corpus.Unit) -> str:
@@ -95,18 +95,22 @@ def _read_by_run(name: str, facts: dict, item: Path | None) -> list[tuple[Path, 
 
 
 def record_reading(name: str, facts: dict, item: Path | None = None) -> None:
-    """The run's first step: what each unit it is to read holds, at the unit's cache address."""
+    """The run's first step: what each unit it is to read holds, at the unit's cache address, where
+    what its output was built from is recorded no longer. A run that stops may have replaced part of any
+    output, and a file put back as it was would match a record left standing."""
     for cache_dir, listing in _read_by_run(name, facts, item):
         cache_dir.mkdir(parents=True, exist_ok=True)
+        (cache_dir / BUILT).unlink(missing_ok=True)
         (cache_dir / READING).write_text(listing + '\n')
     print(f'{name}: what each unit holds recorded')
 
 
 def record_built(name: str, facts: dict, item: Path | None = None) -> None:
     """The run's last step, which a run that stopped early does not reach: what the first step recorded
-    of each unit becomes what its output was built from."""
-    for cache_dir, _ in _read_by_run(name, facts, item):
-        if (cache_dir / READING).is_file():       # none for a unit that arrived while the run was under way
+    of each unit becomes what its output was built from, where the unit holds it still. One whose files
+    changed or arrived while the run was under way may be built from either, and gets no record."""
+    for cache_dir, listing in _read_by_run(name, facts, item):
+        if (cache_dir / READING).is_file() and (cache_dir / READING).read_text().strip() == listing:
             (cache_dir / READING).replace(cache_dir / BUILT)
     print(f'{name}: what each unit\'s output was built from recorded')
 
@@ -114,8 +118,8 @@ def record_built(name: str, facts: dict, item: Path | None = None) -> None:
 def owed_units(store: corpus.Store, root: Path | None = None, cache_root: Path | None = None) -> dict[str, str]:
     """The inputs of a store a run is owed for (issues/1005), by subject: `unprocessed` where no
     output stands, `changed since its output` where a file the unit holds was added, removed or
-    changed since the run that built its output began, or where no finished run recorded what it
-    held (issues/1321)."""
+    changed since the run that built its output, or where no run finished over the files it held as
+    the run began (issues/1321)."""
     root = tier.DATA / 'input' if root is None else root
     cache_root = corpus.store_cache_of(store.input) if cache_root is None else cache_root
     out: dict[str, str] = {}

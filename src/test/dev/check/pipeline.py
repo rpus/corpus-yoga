@@ -780,6 +780,63 @@ def check_status_offers_run_for_any_file(run) -> None:
         check='pipeline.an_unfinished_run_is_still_owed')
 
 
+@check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.an_undone_edit_a_run_rendered_is_owed',))
+def check_undone_edit_is_owed(run) -> None:
+    """A rendering of an edit since undone is never read as current (issues/1321). In scratch copies of the
+    checkout, each holding a gemini scrape that a run has rendered, the scrape is edited, the edit is
+    rendered and the scrape is put back: where it was edited before a run that stops once it has rendered,
+    and during a run that so stops or that finishes. Each time the edit is what stands rendered, the status
+    offers the run and the collate's check refuses; and a whole run then clears both."""
+    import tempfile
+    rows = ''.join(f'pipeline\t{name}\n' for name in ('agent', 'browser', 'export'))
+    first, last = '  reading\n  # validate:', '--dom-capture "$dom_root"\n  built\n'
+    wrong = []
+    with tempfile.TemporaryDirectory() as scratch:
+        for case, during, stops in (('edited before a run that stops', False, True), ('edited during a run that stops', True, True), ('edited during a run that finishes', True, False)):
+            (Path(scratch) / case).mkdir()
+            room = _scratch_room(Path(scratch) / case)
+            scrape = room / 'data' / 'input' / 'gemini' / 'chat' / 'DOM-capture' / '064e8c3628376bb3' / 'a question.md'
+            scrape.parent.mkdir(parents=True)
+            rendering = room / 'cache' / 'pipeline' / 'run' / 'gemini' / 'chat' / 'DOM-capture' / scrape.parent.name / 'rendered' / scrape.name
+            standing = '# a question\n\n## Human (1)\n\nA question.\n\n## Gemini (1)\n\nAn answer.\n'
+            edited = Path(scratch) / 'edited.md'
+            edited.write_text(standing.replace('An answer.', 'Another answer.'))
+            scrape.write_text(standing)
+            runner = room / 'src' / 'main' / 'browser' / 'run.sh'
+            whole = runner.read_text()
+
+            def ran(*command: str) -> subprocess.CompletedProcess:
+                return subprocess.run(command, input=rows, cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=300)
+
+            def owed() -> tuple[bool, bool]:
+                python = str(room / 'src' / 'run_python_script.sh')
+                return ('corpus-yoga pipeline run browser' in ran(python, str(room / 'src' / 'main' / 'cli' / 'pipeline' / 'status.py')).stdout,
+                        ran(python, str(room / 'src' / 'main' / 'validation_audit.py'), '--owed', 'browser').returncode != 0)
+
+            ran(str(runner))
+            if owed() != (False, False):
+                wrong.append(f'{case}: after the first run, one is owed')
+            planted = whole
+            if during:
+                planted = planted.replace(first, first.replace('reading\n', f'reading\n  cp "{edited}" "{scrape}"\n'))
+            else:
+                scrape.write_text(edited.read_text())
+            if stops:
+                planted = planted.replace(last, last.replace('  built\n', '  exit 130\n  built\n'))
+            runner.write_text(planted)
+            ran(str(runner))
+            runner.write_text(whole)
+            scrape.write_text(standing)
+            if 'Another answer.' not in rendering.read_text():
+                wrong.append(f'{case}: the edit was not rendered')
+            if (found := owed()) != (True, True):
+                wrong.append(f'{case}: once undone, the status {"offers" if found[0] else "does not offer"} the run and the collate\'s check {"refuses" if found[1] else "passes"}')
+            ran(str(runner))
+            if owed() != (False, False) or 'Another answer.' in rendering.read_text():
+                wrong.append(f'{case}: a whole run does not clear it')
+    run('pipeline: a rendering of an edit since undone is owed a run', not wrong, '; '.join(wrong) or None, check='pipeline.an_undone_edit_a_run_rendered_is_owed')
+
+
 @check(tier='code', on=['src/main/cli/pipeline', 'src/main/validation_audit.py', 'src/main/browser'], says=('pipeline.status_offers_collate_for_a_judged_doc',))
 def check_status_offers_collate_for_doc(run) -> None:
     """A Doc version the run has judged owes the collate that places it in the library (issues/1283),
