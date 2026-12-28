@@ -100,6 +100,11 @@ def capture_summaries(captures_dir: Path):
     return out
 
 
+def chats_with_a_reading(captures_dir: Path) -> set[str]:
+    """Each chat the render makes a folder for: one with a held reading, or whose live capture has a summary."""
+    return {d.name for d in _folders(store())} | set(capture_summaries(captures_dir))
+
+
 def _write_if_changed(path: Path, text: str) -> bool:
     if path.exists() and path.read_text() == text:
         return False

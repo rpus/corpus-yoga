@@ -26,10 +26,9 @@ from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import facts  # the one printer of a status's facts (issues/753)
 import spell
-from markdown_projection import turns, REPO
+from markdown_projection import corpus_index, turns, REPO
 from declared_parser import command_parser
 
-REPO_ROOT = tier.REPO
 
 MARKDOWN_DIR = tier.DATA / 'output' / 'markdown'                    # the corpus to index
 INDEXED_FILE = tier.DATA / 'output' / 'indexing' / 'indexed-semantic-concepts.json'  # the index, corpus-yoga indexing build's (written)
@@ -229,16 +228,10 @@ def index_is_current(markdown_root: Path) -> bool:
 
 
 def conversation_count() -> int:
-    """How many conversations the corpus holds, counted by its shape's one home,
-    src/main/corpus_shape.sh; none where no corpus is projected."""
-    import subprocess
+    """How many conversations a capture reads: those corpus_index lists, so an empty chat, which
+    has no number and nothing to index, is not one; none where no corpus is projected."""
     corpus = tier.DATA / 'output' / 'markdown'
-    if not corpus.is_dir():
-        return 0
-    shape = REPO_ROOT / 'src' / 'main' / 'corpus_shape.sh'
-    counted = subprocess.run(['bash', '-c', 'source "$1"; count_conversations "$2"', 'count', str(shape), str(corpus)],
-                             capture_output=True, text=True).stdout.strip()
-    return int(counted or 0)
+    return len(corpus_index(str(corpus))) if corpus.is_dir() else 0
 
 
 def capture_lag() -> int:
@@ -425,7 +418,7 @@ class Status:
 def captures() -> Captures:
     """The paid captures' standing: the capture in use, by the stamp of the latest capture held,
     what it covers of the corpus, and each capture staged with what it changes against the one in
-    use. The corpus is counted by its shape's one home, src/main/corpus_shape.sh."""
+    use. The corpus is counted by the conversations a capture reads."""
     rows: dict[str, int | None] = {t.name: (len(_rows(t)) if t.is_file() else None) for t in (INFERRED_FILE, CATEGORIES_FILE)}
     held = held_captures()
     out = Captures(held[-1].name if held else facts.phrase('none - no capture held'),

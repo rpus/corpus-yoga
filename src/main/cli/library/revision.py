@@ -33,6 +33,7 @@ from pathlib import Path
 
 from markdown_it import MarkdownIt
 
+import chat_record
 import facts
 import held
 import library
@@ -394,21 +395,6 @@ def store_root() -> Path:
     return tier.DATA / 'input' / account.declared_store('version')
 
 
-def records(captures: Path, exports: Path) -> dict[str, dict]:
-    """Each held chat's record, by its uuid: the API capture's where one is held, else the bulk
-    export's."""
-    out: dict[str, dict] = {}
-    for export in sorted(exports.glob('*/conversations.json')) if exports.is_dir() else []:
-        for conversation in json.loads(export.read_text()):
-            if isinstance(conversation, dict) and conversation.get('uuid'):
-                out[conversation['uuid']] = conversation
-    for record in sorted(captures.glob('*/*.json')) if captures.is_dir() else []:
-        conversation = json.loads(record.read_text())
-        if isinstance(conversation, dict) and conversation.get('uuid'):
-            out[conversation['uuid']] = conversation
-    return out
-
-
 def held_versions(store: Path) -> dict[str, dict[str, tuple[str, int, Path]]]:
     """Each held Doc's tabs, by the Doc's uuid then the tab's file: its name, the highest revision
     any held version holds, and that version's Markdown."""
@@ -430,7 +416,7 @@ def owed(captures: Path = library.CAPTURES, exports: Path = library.EXPORTS, sto
     if not making:
         return out
     docs = held_versions(store if store is not None else store_root())
-    chats = records(captures, exports)
+    chats = chat_record.records(captures, exports)
     for doc, tabs in sorted(docs.items()):
         makers = sorted(making.get(doc, set()))
         if len(makers) != 1:
