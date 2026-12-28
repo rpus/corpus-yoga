@@ -313,6 +313,9 @@ def rebuilt_name(own: str) -> str:
     return f'{REBUILT}/{own}'
 
 
+SETTLING = frozenset({403, 404, 410})   # the statuses that say claude.ai will not serve a file: any other, as a server's error or a dropped connection, may pass
+
+
 def refusal_text(address: str, status: int, message: str, at: str) -> str:
     """The record of one refusal: the answer claude.ai gave, the address asked, and when."""
     return f'answered: {status} {message}'.rstrip() + f'\naddress: {address}\non: {at}\n'
@@ -578,9 +581,10 @@ class Reading:
 
     def uploads_lacking(self) -> list[Upload]:
         """The uploads nothing holds and no refusal answers, and those whose original claude.ai refused
-        and whose preview is not held."""
+        and whose preview is neither held nor refused."""
         return [upload for upload in self.uploads if upload.name not in self.store.files
-                and (upload.name not in self.store.refused or upload.preview is not None and self.preview_held(upload) is None)]
+                and (upload.name not in self.store.refused or upload.preview is not None and self.preview_held(upload) is None
+                     and upload.name + PREVIEW not in self.store.refused)]
 
     def preview_held(self, upload: Upload) -> str | None:
         """The name an upload's preview is held under, which says it is one."""
@@ -603,7 +607,7 @@ class Reading:
         names = set(self.by_name) | {placing.own for placing in self.placings()} | {upload.name for upload in self.uploads} | {
             held_name for upload in self.uploads for held_name in [self.preview_held(upload)] if held_name is not None}
         records = {name for placing in self.placings() for name in (refusal_name(placing.own), rebuilt_name(placing.own))} | {
-            refusal_name(upload.name) for upload in self.uploads}
+            refusal_name(name) for upload in self.uploads for name in (upload.name, upload.name + PREVIEW)}
         known = {within for within, found in self.identified().items() if found is not None}
         return [within for within, path in self.store.files.items()
                 if within not in records and within not in known and (within.startswith(f'{REFUSED}/') or path.name not in names)]

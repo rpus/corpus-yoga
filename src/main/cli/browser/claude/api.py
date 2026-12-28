@@ -59,14 +59,20 @@ def fetch_api(conv_id, out_dir):
 def deposit(url, name, lib_dir, refused_dir, notes, size=None):
     """One file fetched in the front claude.ai page and moved into the conversation's staged
     directory of its species under `name`, never over a file standing there, or claude.ai's
-    refusal of it written into the conversation's staged refusal directory; whether a regular file
+    refusal of it written into the conversation's staged refusal directory where the refusal is an answer
+    that settles it; whether a regular file
     stands there after - a failed asset is a note, never a failed capture. Where the record gives the
     file's `size`, a file of another is not it, and is kept out as a refusal is (issues/1274); a
-    name ending in .preview takes the format its bytes declare."""
-    from library import PREVIEW, image_format
+    name ending in .preview takes the format its bytes declare, and is asked for under the upload's own:
+    Safari may add a format to a name that ends in none."""
+    from library import PREVIEW, SETTLING, image_format
     lib_rel = rel(lib_dir)
     print(f'  file: {name} ← {url} → {lib_rel}/')
-    got = safari_fetch_asset(url, name)
+    got = safari_fetch_asset(url, name.removesuffix(PREVIEW))
+    if isinstance(got, Refused) and got.status not in SETTLING:
+        notes.append(facts.phrase('file {name} not fetched - claude.ai answered {status} {message}, which may pass; the next capture asks again',
+                                  name=name, status=got.status, message=got.message or facts.phrase('nothing')))
+        return False
     if isinstance(got, Refused):
         from library import CLAUDE, refusal_file, refusal_text
         refused_dir.mkdir(parents=True, exist_ok=True)
@@ -133,8 +139,8 @@ def complete_files(conv_id, api_dir):
         upload = uploads.get(name) if directory.parent.name == UPLOADED else None
         done = deposit(url, name, directory, refused_dir, notes, upload.size if upload is not None and upload.preview else None)
         fetched += done
-        # an original claude.ai does not serve: its preview, under a name that says it is one
-        if not done and upload is not None and upload.preview and (refused_dir / refusal_file(name)).is_file():
+        # an original claude.ai does not serve: its preview, under a name that says it is one, unless held
+        if not done and upload is not None and upload.preview and read.preview_held(upload) is None and (refused_dir / refusal_file(name)).is_file():
             deposit(upload.preview, name + PREVIEW, directory, refused_dir, notes)
     missed = len(work) - fetched
     for upload in read.uploads_unrouted():
