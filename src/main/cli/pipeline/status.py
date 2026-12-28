@@ -9,10 +9,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 import corpus
+import deposit
 import facts
 import frontier
 import memories
 import spell
+import summaries
 import validation_audit  # the audit reads what a run is owed for (issues/1005)
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
 
@@ -38,7 +40,7 @@ class Pipeline:
 class Status:
     pipelines: dict[str, Pipeline]
     staged: dict[str, corpus.Staged]
-    collate: facts.Would | None = None   # the collate, where no run is owed and it would act (issues/1188)
+    collate: facts.Would | str | None = None   # the collate, where no run is owed and it would act (issues/1188), or what it waits on
     now: dict | str = facts.phrase('none - nothing to do')   # every act the body names, gathered (issues/1028)
 
 
@@ -54,10 +56,11 @@ def owed_runs() -> dict[str, facts.Would]:
     return out
 
 
-def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | None:
+def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | str | None:
     """The collate, where one is owed: no pipeline is owed a run, since the collate refuses while
     one is (issues/1183), and some unit's run output is not what the last collate read, by selection,
-    or a memory file is not what the collate's rendering of the deposits writes (issues/1322)."""
+    or a memory or summary file is not what the collate's rendering of the deposits writes (issues/1322). Where data/output
+    holds a deposit the store lacks, the renderings refuse, so what the collate waits on is said in its place."""
     if owed:
         return None
     due: dict[str, int] = {}
@@ -67,6 +70,10 @@ def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | None:
     store, markdown = memories.stores()
     if (unrendered := memories.unrendered(store, markdown)):
         due[markdown.relative_to(tier.DATA_ROOT).as_posix()] = unrendered
+    if (unrendered := summaries.unrendered()):
+        due[summaries.output().relative_to(tier.DATA_ROOT).as_posix()] = unrendered
+    if due and (waiting := deposit.unmigrated()):
+        return facts.phrase('waits - data/output holds {n} deposit(s) that no store holds, which {act} moves there', n=len(waiting), act=spell.line('migration', 'apply'))
     return facts.Would(spell.line('pipeline', 'collate'), due) if due else None
 
 

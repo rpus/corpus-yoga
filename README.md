@@ -19,7 +19,7 @@ the corpus more fully than the provider does.
 ./corpus-yoga pipeline run --stage-rehearsal  # judge what is staged, by the checkout's own code
 ./corpus-yoga stage promote          # every pipeline's promote: what the rehearsal found valid, into data/input/
 ./corpus-yoga pipeline run           # the usr gate's first half: each unit validated, extracted and rendered on its own (--plan previews)
-./corpus-yoga pipeline collate       # its second half: the renderings named and placed, the deposits and the audit, over the whole corpus
+./corpus-yoga pipeline collate       # its second half: the renderings named and placed, and the audit, over the whole corpus
 ./corpus-yoga server start --daemon  # read the corpus at http://localhost:8182
 ./corpus-yoga indexing capture       # PAID: the model reads the conversation titles for the index tables, staged
 ./corpus-yoga indexing promote       # the staged capture held beside every earlier one; the latest held is the one in use

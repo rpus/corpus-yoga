@@ -5,11 +5,17 @@
   "args": [],
   "r": [
     "stage/data/input/claude/chat/bulk-export",
+    "stage/data/input/claude/chat/memory-state",
+    "stage/data/input/claude/chat/summary-reading",
     "data/input/claude/chat/bulk-export",
+    "data/input/claude/chat/memory-state",
+    "data/input/claude/chat/summary-reading",
     "stage/rehearsal.json"
   ],
   "w": [
-    "data/input/claude/chat/bulk-export"
+    "data/input/claude/chat/bulk-export",
+    "data/input/claude/chat/memory-state",
+    "data/input/claude/chat/summary-reading"
   ],
   "x": [
     "git"
