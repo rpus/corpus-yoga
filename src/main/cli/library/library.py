@@ -376,8 +376,7 @@ def misnamed_previews(captured: Path = INPUT, captures: Path = CAPTURES) -> list
     out = []
     root = species_dir(captured, UPLOADED, '')
     for folder in sorted(root.iterdir()) if root.is_dir() else []:
-        record = record_of(folder.name, captures) if folder.is_dir() else None
-        for upload in uploads_of(record) if record is not None else []:
+        for upload in [upload for _, record in chat_record.captured_one(folder.name, captures) for upload in uploads_of(record)]:
             path = folder / upload.name
             if path.is_file() and not upload.original(path):
                 out.append((path, folder / f'{upload.name}{PREVIEW}{image_format(path.read_bytes())}'))
