@@ -676,6 +676,7 @@ def check_offer_counts_units_by_path(run) -> None:
 @check(tier='code', on=['src/main/corpus.py', 'src/main/export/atoms.py', 'src/main/export/vintage.py'], says=(
     'store.export_is_held_within_a_later_one',
     'store.identical_exports_keep_the_newer',
+    'store.an_export_alone_holding_a_chat_is_kept',
 ))
 def check_export_atoms(run) -> None:
     """An earlier export is held whole within a later one by its atoms: over a
@@ -683,7 +684,8 @@ def check_export_atoms(run) -> None:
     export's is contained, and one holding a message the later lacks is not; a memory state
     the deposits hold counts for nothing the export must still hold. Of two exports holding the same
     conversations, the older by its name's vintage is the duplicate and the newer its holder (issues/1209),
-    though the older's address sorts first."""
+    though the older's address sorts first. An export holding a chat a later one lacks is not contained by it,
+    whether the chat holds a message or none (issues/1433)."""
     import json as json_
     import shutil
     import tempfile
@@ -716,6 +718,15 @@ def check_export_atoms(run) -> None:
         export(f'data-{account}-1795788896-dddddddd-2026-11-27-14-15-37', [('c1', 2)], 'early')
         export(f'data-{account}-1795860771-eeeeeeee-2026-11-28-10-13-27', [('c1', 2)], 'early')
         same = [(d.unit.address.name[-28:-20], d.holder.address.name[-28:-20], d.how) for d in corpus.held_twice(root)]
+        alone = {}
+        for messages in (1, 0):
+            for name in list(bulk.iterdir()):
+                shutil.rmtree(name)
+            export(f'data-{account}-1700000000-aaaaaaaa-2026-01-01-00-00-00', [('c1', 2), ('c2', messages)], 'early')
+            export(f'data-{account}-1700000100-bbbbbbbb-2026-01-02-00-00-00', [('c1', 2), ('c3', 1)], 'early')
+            for conversations in bulk.glob('*/conversations.json'):   # no summary, which is an atom of its own
+                conversations.write_text(json_.dumps([{**c, 'summary': ''} for c in json_.loads(conversations.read_text())]))
+            alone[messages] = [(d.unit.address.name[-28:-20], d.how) for d in corpus.held_twice(root)]
     expected = [('aaaaaaaa', 'bbbbbbbb', 'contained')]
     run('store: an export is held whole within a later one by its atoms', got == expected,
         None if got == expected else f'held twice read {got}', check='store.export_is_held_within_a_later_one')
@@ -723,6 +734,9 @@ def check_export_atoms(run) -> None:
     run('store: of two exports holding the same conversations, the newer is kept', same == kept,
         None if same == kept else f'held twice read {same}, where the older is the duplicate and the newer its holder',
         check='store.identical_exports_keep_the_newer')
+    run('store: an export is kept while it alone holds a chat, whether or not the chat holds a message', alone == {1: [], 0: []},
+        None if alone == {1: [], 0: []} else f'by how many messages the chat holds, held twice read {alone}',
+        check='store.an_export_alone_holding_a_chat_is_kept')
 
 
 @check(tier='code', says=('agent.renamed_checkout_is_one_project', 'migration.a_halt_is_a_finding'),

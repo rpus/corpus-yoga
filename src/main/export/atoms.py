@@ -3,7 +3,7 @@ atoms.py - a bulk export's atoms, the measure by which one export's content surv
 whole in another's (issues/743).
 
 A bulk export is a synchronised snapshot of four components, licensed as five because a
-conversation carries two kinds of content: conversations (message uuids per conversation),
+conversation carries two kinds of content: conversations (each conversation, and its message uuids),
 summaries (the fingerprint of each conversation's summary, a per-snapshot oracle reading
 that only an identical reading covers), memories (field and canonical value per account),
 projects (each doc's uuid and content fingerprint, and the envelope's fingerprint, per
@@ -95,7 +95,13 @@ def users(export: Path) -> dict:
     return {u.get('uuid', '?'): (u.get('full_name', 'user'), {canon(u)}) for u in json.loads(path.read_text())}
 
 
-COMPONENTS = (('conversations', conversations), ('summaries', summaries), ('memories', memories),
+def chats(export: Path) -> dict:
+    """{conversation uuid: (name, {its own uuid, and its messages'})} - so that a conversation holding no
+    message is still something the export holds."""
+    return {uuid: (name, {uuid} | messages) for uuid, (name, messages) in conversations(export).items()}
+
+
+COMPONENTS = (('conversations', chats), ('summaries', summaries), ('memories', memories),
               ('projects', projects), ('users', users))
 
 
