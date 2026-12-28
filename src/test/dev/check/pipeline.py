@@ -716,6 +716,77 @@ def check_deposits_are_inputs(run) -> None:
             check='deposit.migrated_into_its_store')
 
 
+@check(tier='code', on=['src/main/export', 'src/main/cli/summaries', 'src/main/corpus.py', 'src/main/export/pipeline.json', 'rsc/migration'],
+       says=('deposit.render_waits_for_the_migration', 'deposit.migration_names_what_stops_it', 'deposit.words_name_its_kind'))
+def check_deposits_keep_their_conversation(run) -> None:
+    """A reading an earlier collate deposited under data/output is known for its conversation's by the
+    index beside it alone, so a rendering made before rsc/migration/1350.sh writes nothing, and the
+    migration after it stores each reading under its own conversation (issues/1350): planted for a chat
+    whose folder's name has changed, one with no captured summary, and one whose former name another
+    captured chat has. A folder of readings without an index stops the migration, which names the
+    reading. And a staged deposit's judgement names the kind of deposit it is."""
+    import json
+    import shutil
+    import tempfile
+    import corpus
+    ours, other, stamp = 'cccccccc-0000-4000-8000-000000000000', 'dddddddd-0000-4000-8000-000000000000', '2026-02-03T000000Z'
+    reading = 'The summary, as it was read.'
+
+    def files(root: Path) -> dict[str, str]:
+        return {f.relative_to(root).as_posix(): f.read_text() for f in sorted(root.rglob('*')) if f.is_file()} if root.is_dir() else {}
+
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        store, output = room / 'data' / 'input' / 'claude' / 'chat', room / 'data' / 'output' / 'markdown' / 'claude' / 'chat'
+
+        def ran(*command: str) -> subprocess.CompletedProcess:
+            return subprocess.run(command, cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120)
+
+        def plant(names: dict[str, str], captured: dict[str, str], index: bool = True) -> None:
+            for tree in (store, output):
+                shutil.rmtree(tree, ignore_errors=True)
+            wanted = {output / 'summaries' / '5-chat' / f'{stamp}.md': reading}
+            if index:
+                wanted[output / 'summaries' / '5-chat' / 'index.md'] = f'---\nuuid: {ours}\n---\n'
+            for uuid, name in names.items():
+                wanted[output / 'conversations' / f'{name}.md'] = f'---\nuuid: {uuid}\n---\n\n# chat\n'
+            for uuid, summary in captured.items():
+                wanted[store / 'API-capture' / uuid / f'{uuid}.json'] = json.dumps({'uuid': uuid, 'name': 'chat', 'summary': summary, 'chat_messages': []})
+            for file, text in wanted.items():
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(text)
+
+        migrate = ('bash', str(room / 'rsc' / 'migration' / '1350.sh'), '--apply')
+        faults = []
+        for state, names, captured in (('its folder has another name now', {ours: '6-chat'}, {ours: 'a later summary'}),
+                                       ('no capture has a summary', {ours: '5-chat'}, {}),
+                                       ('another captured chat has its former name', {ours: '6-chat', other: '5-chat'}, {ours: 'a later summary', other: 'of another'})):
+            plant(names, captured)
+            before = files(output)
+            rendered = ran(str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'export' / 'summaries.py'), 'render').returncode
+            after = files(output)
+            migrated, stored = ran(*migrate).returncode, files(store / 'summary-reading')
+            if (rendered, migrated) != (1, 0) or after != before or stored != {f'{ours}/{stamp}.md': reading}:
+                faults.append(f'where {state}, the rendering exited {rendered} having changed {sorted(k for k in {*before, *after} if before.get(k) != after.get(k))}, '
+                              f'and the migration exited {migrated} with {sorted(stored)} in the store')
+        run('deposit: a summary reading keeps its conversation where a rendering comes before the migration', not faults, '; '.join(faults) or None,
+            check='deposit.render_waits_for_the_migration')
+
+        plant({ours: '5-chat'}, {}, index=False)
+        stopped = ran(*migrate)
+        named = stopped.returncode == 1 and f'5-chat/{stamp}.md' in stopped.stderr and files(output / 'summaries') == {f'5-chat/{stamp}.md': reading}
+        run('deposit: a reading whose folder has no index stops the migration, which names it', named,
+            None if named else f'it exited {stopped.returncode} saying {stopped.stderr.strip().replace(str(room), "<room>")!r}', check='deposit.migration_names_what_stops_it')
+
+        staged = Path(scratch) / 'staged'
+        for deposit in (Path('claude', 'chat', 'memory-state', f'{stamp}.json'), Path('claude', 'chat', 'summary-reading', ours, f'{stamp}.md')):
+            (staged / deposit).parent.mkdir(parents=True, exist_ok=True)
+            (staged / deposit).write_text('{}')
+        words = {unit.kind: corpus.verdict(unit)[1] for kept in corpus.stores() if not kept.judged for unit in corpus.select(staged, kept)}
+        apt = set(words) == {'memory-state', 'summary-reading'} and all(kind in said and 'None' not in said for kind, said in words.items())
+        run('deposit: a staged deposit is said by its kind, where no family judges it', apt, None if apt else f'they are said {words}', check='deposit.words_name_its_kind')
+
+
 @check(tier='code', on=['src/main/agent', 'src/main/markdown_projection.py'], says=('pipeline.agent_run_renders_each_session',))
 def check_agent_run_renders(run) -> None:
     """The agent pipeline's run renders each session's markdown, a map (issues/1197): in a scratch copy of

@@ -5,9 +5,9 @@
     "{n} twin deposit(s) in the summaries store - byte-identical to their nearest earlier sibling, which the deposit rule never writes",
     "the deposit of that stamp differs from this reading - left untouched; investigate",
     "skipped; no projected conversations under {path}; the folders are named by the projection, which corpus-yoga pipeline collate browser makes",
-    "a reading {store} does not hold - left in place",
+    "a reading {store} does not hold",
     "{written} file(s) written, {removed} removed, under {root}",
-    "{n} reading(s) no store holds, which {act} moves there"
+    "nothing written; {n} reading(s) no store holds, which {act} moves there"
   ],
   "target": "src/main/export/summaries.py",
   "calculus": "accumulate project L1 L4",

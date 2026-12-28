@@ -611,8 +611,8 @@ def verdict(unit: Unit, record: dict | str | None = None, own: set[str] | None =
         return Judgement.NONE, facts.phrase('no pipeline selects it - promoted on its relation alone'), None, ()
     judges = judges_of(unit)
     if not judges:
-        return Judgement.NONE, facts.phrase("no family of {pipeline} validates {provider}'s - promoted on its relation alone",
-                                              pipeline=unit.pipeline, provider=unit.provider), None, ()
+        return Judgement.NONE, facts.phrase("no family of {pipeline} validates the kind {kind} - promoted on its relation alone",
+                                              pipeline=unit.pipeline, kind=unit.kind), None, ()
     record = rehearsal.read() if record is None else record
     if record is None:
         return Judgement.UNJUDGED, facts.phrase('no rehearsal'), None, ()

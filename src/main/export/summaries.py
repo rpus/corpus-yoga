@@ -24,8 +24,8 @@ render, a step of the export collate's tail, writes data/output/markdown/claude/
     index.md                    # the map: uuid, conversation link, one line per reading
     <export-ts>.md              # each held reading, named by the FIRST export exhibiting it
     browser-capture.md          # the live capture's reading, only while no held reading is it
-Everything there is remade from data/input - L1: re-running is silence on disk. A reading found
-there that the store does not hold is left and named, never removed.
+Everything there is remade from data/input - L1: re-running is silence on disk. Where a reading
+stands there that the store does not hold, the render names it and writes nothing.
 
 Usage (bare = status; render writes):
     src/run_python_script.sh src/main/export/summaries.py [render] [--summary-reading <dir>] [--export-cache <dir>] \\
@@ -195,26 +195,34 @@ def rendered(held: Path, captured: dict[str, str], stems: dict[str, tuple[str, s
     return out
 
 
-def reconcile(root: Path, folders: dict[str, dict[str, str]], held: Path) -> tuple[int, int, list[Path]]:
-    """Make root hold the folders and nothing else: (files written, files removed, readings left).
-    A reading standing in root is removed only where the store holds it for its conversation."""
-    written = removed = 0
-    left: list[Path] = []
+def unheld(root: Path, held: Path) -> list[Path]:
+    """Each reading standing in root that the store does not hold for its conversation. The index
+    beside it is the only record of whose it is, so while one stands nothing in root may be written."""
+    out: list[Path] = []
     for folder in _folders(root):
-        store = held / (_uuid_of(folder) or '')
+        uuid = _uuid_of(folder)
+        for f in accumulate.deposits_in(folder, suffix=SUFFIX):
+            kept = held / (uuid or '') / f.name
+            if f.name not in (INDEX, CAPTURED) and not (uuid and kept.is_file() and kept.read_text() == f.read_text()):
+                out.append(f)
+    return out
+
+
+def reconcile(root: Path, folders: dict[str, dict[str, str]]) -> tuple[int, int]:
+    """Make root hold the folders and nothing else, where the store holds every reading in it:
+    (files written, files removed)."""
+    written = removed = 0
+    for folder in _folders(root):
         for f in sorted(folder.glob(f'*{SUFFIX}')):
-            kept = store / f.name
-            if f.name not in (INDEX, CAPTURED) and not (store != held and kept.is_file() and kept.read_text() == f.read_text()):
-                left.append(f)
-            elif f.name not in folders.get(folder.name, {}):
+            if f.name not in folders.get(folder.name, {}):
                 f.unlink()
                 removed += 1
         if not any(folder.iterdir()):
             folder.rmdir()
     for name, files in folders.items():
         (root / name).mkdir(parents=True, exist_ok=True)
-        written += sum(_write_if_changed(root / name / file, text) for file, text in files.items() if root / name / file not in left)
-    return written, removed, left
+        written += sum(_write_if_changed(root / name / file, text) for file, text in files.items())
+    return written, removed
 
 
 def pieces_by_uuid(export_cache: Path) -> dict[str, str]:
@@ -237,18 +245,21 @@ def render_all(held: Path, args) -> int:
         facts.report(None, facts.act('summaries', 'render') + ': DONE - ' + facts.phrase('skipped; no projected conversations under {path}; the folders are named by the projection, which corpus-yoga pipeline collate browser makes',
                                                                        path=_shown(conversations)))
         return 0
+    if (left := unheld(root, held)):
+        for f in left:
+            print(f'  ✗ {_shown(f)}: ' + facts.phrase('a reading {store} does not hold', store=_shown(held)))
+        facts.report(None, facts.act('summaries', 'render') + ': NOT DONE - '
+                     + facts.phrase('nothing written; {n} reading(s) no store holds, which {act} moves there', n=len(left), act=spell.line('migration', 'apply')))
+        return 1
     captured = capture_summaries(tier.path(args.api_capture))
     unnamed = {d.name for d in _folders(held)} | set(captured)
     pieces = pieces_by_uuid(tier.path(args.export_cache)) if unnamed - set(stems) else {}
-    written, removed, left = reconcile(root, rendered(held, captured, stems, pieces), held)
+    written, removed = reconcile(root, rendered(held, captured, stems, pieces))
     if (twins := _twins(held)) is not None:
         facts.say(Twins(twins))
-    for f in left:
-        print(f'  ✗ {_shown(f)}: ' + facts.phrase('a reading {store} does not hold - left in place', store=_shown(held)))
-    facts.report(None, facts.act('summaries', 'render') + f': {"NOT DONE" if left else "DONE"} - '
-                 + facts.phrase('{written} file(s) written, {removed} removed, under {root}', written=written, removed=removed, root=_shown(root))
-                 + ('; ' + facts.phrase('{n} reading(s) no store holds, which {act} moves there', n=len(left), act=spell.line('migration', 'apply')) if left else ''))
-    return 1 if left else 0
+    facts.report(None, facts.act('summaries', 'render') + ': DONE - '
+                 + facts.phrase('{written} file(s) written, {removed} removed, under {root}', written=written, removed=removed, root=_shown(root)))
+    return 0
 
 
 def main():

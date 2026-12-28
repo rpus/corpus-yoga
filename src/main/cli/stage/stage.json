@@ -8,7 +8,7 @@
   },
   "phrase": [
     "no pipeline selects it - promoted on its relation alone",
-    "no family of {pipeline} validates {provider}'s - promoted on its relation alone",
+    "no family of {pipeline} validates the kind {kind} - promoted on its relation alone",
     "no rehearsal",
     "unseen by rehearsal {stamp}",
     "changed since rehearsal {stamp}",

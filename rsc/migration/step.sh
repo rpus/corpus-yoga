@@ -167,7 +167,8 @@ deposit() {
     [[ "${file##*/}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z\.(json|md)$ ]] || continue
     place="$to"
     if [[ "$folder" == uuid ]]; then
-      uuid="$(sed -n 's/^uuid: \([0-9a-f-]\{36\}\)$/\1/p' "$(dirname "$file")/index.md" 2>/dev/null | head -1)"
+      uuid=''
+      [[ ! -f "${file%/*}/index.md" ]] || uuid="$(sed -n 's/^uuid: \([0-9a-f-]\{36\}\)$/\1/p' "${file%/*}/index.md" | head -1)"
       [[ -n "$uuid" ]] || { echo "FAIL: $file is a deposit whose folder's index.md names no conversation - resolve by hand, then run $MIGRATION again" >&2; exit 1; }
       place="$to/$uuid"
     fi
