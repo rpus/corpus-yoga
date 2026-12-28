@@ -9,6 +9,7 @@
     "claude/login_history"
   ],
   "input": "data/input/claude/chat/bulk-export",
+  "places": [],
   "input_glob": "data-*/",
   "extra_input_glob": "",
   "measure": "atoms",
