@@ -95,8 +95,13 @@ def users(export: Path) -> dict:
     return {u.get('uuid', '?'): (u.get('full_name', 'user'), {canon(u)}) for u in json.loads(path.read_text())}
 
 
-CONVERSATION = ''   # a conversation's own atom, beside its messages' uuids
-COMPONENTS = (('conversations', conversations), ('summaries', summaries), ('memories', memories),
+def chats(export: Path) -> dict:
+    """{conversation uuid: (name, {its own uuid, and its messages'})} - so that a conversation holding no
+    message is still something the export holds."""
+    return {uuid: (name, {uuid} | messages) for uuid, (name, messages) in conversations(export).items()}
+
+
+COMPONENTS = (('conversations', chats), ('summaries', summaries), ('memories', memories),
               ('projects', projects), ('users', users))
 
 
@@ -134,10 +139,7 @@ def value(root: Path, unit) -> dict | None:
     deposits = deposits_under(root)
     out = {}
     for name, read in COMPONENTS:
-        units = read(export)
-        pairs = frozenset((key, atom) for key, (_name, atoms) in units.items() for atom in atoms)
-        if name == 'conversations':   # one that holds no message is still the export's to keep
-            pairs |= frozenset((key, CONVERSATION) for key in units)
+        pairs = frozenset((key, atom) for key, (_name, atoms) in read(export).items() for atom in atoms)
         if name == 'memories' and memories_deposited(export, deposits / MEMORIES_DEPOSIT):
             pairs = frozenset()
         if name == 'summaries':
