@@ -225,7 +225,7 @@ def list_agents() -> Census:
             if live is not None and live.is_dir():
                 absent[mount_path.relative_to(REPO).as_posix()] = Mount(
                     facts.phrase('absent - no local {provider} rows', provider=provider),
-                    facts.Would(spell.line('agent', 'mount'), facts.on('absent mounts', facts.HERE, [mount_path.relative_to(REPO).as_posix()])))
+                    facts.Would(spell.line('agent', 'mount'), facts.on(facts.MOUNTS, facts.HERE, [mount_path.relative_to(REPO).as_posix()])))
             else:   # mount links only a live store this machine holds, so it is no act here
                 absent[mount_path.relative_to(REPO).as_posix()] = Mount(
                     facts.phrase('absent - this machine holds no {provider} live store', provider=provider))

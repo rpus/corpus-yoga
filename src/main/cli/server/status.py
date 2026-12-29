@@ -95,7 +95,7 @@ def main() -> int:
     out = Status(Server(facts.phrase('running (pid {pid})', pid=found[0]) if found else facts.phrase('not running'), render_assets=Assets(
         facts.phrase('{got}/{total} in ext/lib/serve_markdown', got=len(wanted) - len(missing), total=len(wanted)), versions or None,
         (facts.phrase('all of them') if len(missing) == len(wanted) else missing) or None,
-        facts.would(spell.line('server', 'ensure-assets'), facts.on_path('ext/lib/serve_markdown', len(missing))))))
+        facts.would(spell.line('server', 'ensure-assets'), facts.on('ext/lib/serve_markdown', facts.HERE, len(missing))))))
     out.server.index = book_index()
     out.server.act = daemon_act(bool(found), out.server.index)
     out.now = facts.now_of(out) or facts.phrase('none - nothing to do')

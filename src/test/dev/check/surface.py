@@ -1144,13 +1144,15 @@ def check_acts_said_once(run) -> None:
         None if same else f'gathered {gathered!r} and said {said!r}', check='status.now_is_gathered_from_the_body')
 
 
-@check(tier='code', on=['src/main/facts.py', 'src/main/cli/forge/status.py'], says=('facts.an_offer_says_kind_and_place', 'forge.clean_says_where_each_kind_stands'))
+@check(tier='code', on=['src/main/facts.py', 'src/main/cli/forge/status.py', 'src/main/cli/status/report.py'], says=('facts.an_offer_says_kind_and_place', 'forge.clean_says_where_each_kind_stands'))
 def check_offer_says_kind_and_place(run) -> None:
     """An act a status offers says, of what it would act on, the kind and where it stands, as groups
     (issues/1242): a group holds a count, or its things by name in a list, so that no thing is ever
     counted 1; an act over anything but a group is refused where it is built, and the names two
     acts give one group are listed together, each once. And corpus-yoga forge, over planted rows, offers its
-    clean over each of the three kinds it removes, saying which stand on the forge."""
+    clean over each of the three kinds it removes, saying which stand on the forge. A link under ext/mnt
+    is a mount and stands in the checkout, in the machine report as in the noun that makes it."""
+    import tempfile
     import facts
     on, would = getattr(facts, 'on', None), facts.Would
     line = 'corpus-yoga logs clean'
@@ -1164,6 +1166,16 @@ def check_offer_says_kind_and_place(run) -> None:
             gathered = facts.now_of([would(line, on('orphans', 'here', ['one', 'two'])), would(line, on('orphans', 'here', ['two', 'three'])), would(line, on('spent stages', 'there', 2))])
             want = {'MAY': {line: {'would remove': {'orphans (here)': ['one', 'two', 'three'], 'spent stages (there)': 2}}}}
             why = None if gathered == want else f'gathered {gathered}, where {want}'
+            mount = 'ext/mnt/claude/code/machine-transport/planted'
+            with tempfile.TemporaryDirectory() as scratch:
+                rows = Path(scratch) / 'rows'
+                rows.write_text('\t'.join(('live stores', 'todo', f'claude / {mount}', 'absent', 'corpus-yoga agent mount', 'mounts it')) + '\n')
+                told = subprocess.run([sys.executable, str(CLI / 'status' / 'report.py'), 'report', str(rows), '0'], capture_output=True, text=True, cwd=REPO_ROOT,
+                                      env={**os.environ, 'CORPUS_YOGA_VENV': str(Path(scratch) / 'none'), 'PYTHONPATH': str(SRC / 'main')}, timeout=120).stdout
+            mounting = {'would mount': {'mounts (this checkout)': [mount]}}
+            reported: Any = facts.load(told)
+            offered = reported['now']['MUST']['corpus-yoga agent mount'] if why is None else mounting
+            why = why if offered == mounting else f'the machine report offers {offered}, where {mounting}'
     run('status: an offer says the kind and place of what it acts on, and counts groups alone', why is None, why, check='facts.an_offer_says_kind_and_place')
     rows = [('refs', 'STALE', 'origin/issue-1', 'the forge no longer has this branch'), ('refs', 'STALE', 'origin/issue-2', 'the forge no longer has this branch'),
             ('branches', 'SERVER_DELETABLE', 'issue-3', 'its PR closed unmerged'), ('branches', 'DELETABLE', 'issue-4', 'main holds its work')]

@@ -185,7 +185,7 @@ def ahead() -> tuple[list[Ahead], list[str]]:
 def ahead_facts(rows: list[Ahead], absent: list[str]) -> tuple[dict[str, Ahead | AbsentMount], int, int]:
     """The reading as facts: the absent mounts, by path, then each live thing that is not
     level with its copy, by what it is called; returns (the items, ahead, level)."""
-    items: dict[str, Ahead | AbsentMount] = {m: AbsentMount(act=facts.Would(spell.line('agent', 'mount'), facts.on('absent mounts', facts.HERE, [m]))) for m in absent}
+    items: dict[str, Ahead | AbsentMount] = {m: AbsentMount(act=facts.Would(spell.line('agent', 'mount'), facts.on(facts.MOUNTS, facts.HERE, [m]))) for m in absent}
     items.update({r.key: r for r in rows if r.state != 'level'})
     found = sum(1 for r in rows if r.state in ('new', 'grown', 'changed', 'diverged'))
     return items, found, sum(1 for r in rows if r.state == 'level')

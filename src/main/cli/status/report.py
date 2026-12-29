@@ -130,8 +130,9 @@ def main() -> int:
                 typed.append((command, does, f'{name} / {subject}'))
             # a corpus-yoga act is said in its declared words, on what the row is about (issues/1028);
             # any other command is one status satisfy runs, and is said as its act (issues/1034)
-            acts.append(facts.Would(command, facts.on(name, facts.ROOM, [thing])) if _is_act(command)
-                        else facts.Would(spell.line('status', 'satisfy'), facts.on(name, facts.ROOM, [above[0] if above else thing])))
+            about = thing if _is_act(command) or not above else above[0]
+            group = facts.on(facts.MOUNTS, facts.HERE, [about]) if about.startswith('ext/mnt/') else facts.on(name, facts.ROOM, [about])
+            acts.append(facts.Would(command if _is_act(command) else spell.line('status', 'satisfy'), group))
     if whole and venv.is_file():
         for noun in standing.NOUNS:
             said = standing.said_by(noun)

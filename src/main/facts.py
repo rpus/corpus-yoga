@@ -318,6 +318,7 @@ HERE = 'this checkout'
 SHARED = "every room's shared data"
 ROOM = 'this room, outside the checkout'
 FORGE = 'on GitHub'
+MOUNTS = 'mounts'   # the kind of a link under ext/mnt: it stands in the checkout, and what it leads to does not
 
 
 def service(provider: str) -> str:
