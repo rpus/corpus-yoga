@@ -1,4 +1,4 @@
-run.py: code+schema 2657/2657
+run.py: code+schema 2656/2656
 
 
 check_reply_without_text: |
@@ -563,7 +563,7 @@ check_walkthrough: |
   ✓ walkthrough.walks_and_runs
 
 check_required_files: |
-  ✓ files.required_exists  (10/10)
+  ✓ files.required_exists  (9/9)
 
 check_pipeline_declarations: |
   ✓ structure.pipeline_declaration_validates  (4/4)
@@ -600,7 +600,7 @@ check_templates: |
 
 check_xref: |
   ✓ xref.no_bad_pointers
-  ✓ xref.score_matches_expectation
+  ✓ xref.no_missing_files
   ✓ xref.version_named_inside_its_family
 
 check_spelling: |
@@ -1482,7 +1482,7 @@ stages:
     tier: code
     line: "562"
   check_required_files:
-    passes: 10
+    passes: 9
     failures: 0
     tier: code
     line: "565"
@@ -1872,8 +1872,8 @@ stages:
     tier: code
     line: "875"
 
-checks[code+schema]: 476 types, 2657/2657 invocations passing
-checks[code]: 410 types, 1508/1508 invocations passing
+checks[code+schema]: 476 types, 2656/2656 invocations passing
+checks[code]: 410 types, 1507/1507 invocations passing
 checks[schema]: 66 types, 1149/1149 invocations passing
 
-dev gate: PASS - code+schema 2657/2657 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2656/2656 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
