@@ -327,6 +327,21 @@ def check_plan_says_map_or_reduce(run) -> None:
         check='pipeline.plan_says_map_or_reduce')
 
 
+@check(tier='code', on=['src/main/cli/pipeline', 'src/main/indexing', 'src/main/export', 'src/main/browser'], says=('pipeline.collate_places_what_a_later_step_reads_first',))
+def check_collate_order(run) -> None:
+    """The collate places the indexing capture in use before the export's page reads it, so that one
+    collate repairs a pair that was damaged (issues/1330), and the conversations before the summaries
+    kept beside them: read from its plan, which takes the pipelines in the order the collate does."""
+    plan = subprocess.run([str(SRC / 'main' / 'cli' / 'pipeline' / 'pipeline.sh'), 'collate', '--plan'],
+                          capture_output=True, text=True, cwd=REPO_ROOT, timeout=120).stdout
+    steps = [line.strip() for line in plan.splitlines() if '(reduce - all units' in line]
+    at = {step: next((i for i, line in enumerate(steps) if line.startswith(step + ' ')), -1) for step in ('place', 'present', 'project_markdown', 'corpus-yoga summaries render')}
+    late = [f'{first} is not before {then}' for first, then in (('place', 'present'), ('project_markdown', 'corpus-yoga summaries render'))
+            if not 0 <= at[first] < at[then]]
+    run('pipeline: the collate places the capture in use before the page that reads it, and the conversations before their summaries', not late,
+        '; '.join(late) or None, check='pipeline.collate_places_what_a_later_step_reads_first')
+
+
 @check(tier='code', on=['src/main/tier.py', 'src/main/tier.sh', 'src/main/corpus.py'], says=('pipeline.unit_cache_at_its_input_address',))
 def check_unit_cache_address(run) -> None:
     """Each unit's run output stands at the unit's own input address under cache/pipeline/run (issues/1192):

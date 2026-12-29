@@ -61,6 +61,10 @@ input_of() {
   jq -r .input "$REPO_ROOT/src/main/$1/pipeline.json"
 }
 
+# The one order the run, the collate and the plan of each take the pipelines in: browser's markdown before
+# export's summaries, which key on it, and indexing's capture in use before export's page, which reads it.
+PIPELINE_ORDER='browser indexing export agent'
+
 # The bare noun lists the pipelines; `run` runs what it lists. One glob feeds both, so the
 # verb's domain IS the noun's output — `corpus-yoga pipeline run` with no name runs exactly the
 # names bare printed, and cannot drift from them.
@@ -368,19 +372,11 @@ print_plan() {
   echo "corpus-yoga pipeline $verb${only:+ $only} - $(phrase "the ordered plan (conditional steps annotated; nothing executed)"):"
   echo "  tooling: $(phrase "require jq; require the venv at {venv} holding src/requirements.txt (./corpus-yoga status satisfy mints it and installs them)" venv="\$CORPUS_YOGA_VENV")"
   [[ -n "$collating" ]] || ( plan=1; step test "$REPO_ROOT/src/main/cli/test/test.sh" run )
-  if should_run browser; then
-    "$REPO_ROOT/src/main/browser/run.sh" --plan ${collating:+--collate} | sed 's/^/  /'
-  fi
-  if should_run export; then
+  local name
+  for name in $PIPELINE_ORDER; do
     # printed by the same wrapper that runs it, so the plan cannot drift from the call
-    "$REPO_ROOT/src/main/export/run.sh" --plan ${collating:+--collate} | sed 's/^/  /'
-  fi
-  if should_run agent; then
-    "$REPO_ROOT/src/main/agent/run.sh" --plan ${collating:+--collate} | sed 's/^/  /'
-  fi
-  if should_run indexing; then
-    "$REPO_ROOT/src/main/indexing/run.sh" --plan ${collating:+--collate} | sed 's/^/  /'
-  fi
+    if should_run "$name"; then "$REPO_ROOT/src/main/$name/run.sh" --plan ${collating:+--collate} | sed 's/^/  /'; fi
+  done
   if [[ -n "$collating" ]]; then
     echo "  $(phrase "then once, over the whole corpus"):"
     # shellcheck disable=SC2030,SC2031  # plan=1 deliberately CONFINED to the subshell
@@ -466,28 +462,16 @@ run_pipelines() {
 
   # Each pipeline runs over its DECLARED input root (pipeline.json's input), so the
   # path the wrapper passes and the path the pipeline documents cannot disagree.
-  if should_run browser; then
-    run_pipeline_safe  browser "$(tier_path "$(input_of browser)")"
-  fi
-
-  if should_run export; then
-    run_pipeline_safe  export "$(tier_path "$(input_of export)")"
-  fi
-
-  if should_run agent; then
-    run_pipeline_safe  agent "$(tier_path "$(input_of agent)")"
-  fi
-
-  if should_run indexing; then
-    run_pipeline_safe  indexing "$(tier_path "$(input_of indexing)")"
-  fi
+  local name
+  for name in $PIPELINE_ORDER; do
+    if should_run "$name"; then run_pipeline_safe "$name" "$(tier_path "$(input_of "$name")")"; fi
+  done
 }
 
-# The steps that read the whole corpus, each pipeline's in the run's order - browser's markdown
-# before export's summaries, which key on it - then the reduce over them all.
+# The steps that read the whole corpus, each pipeline's in the one order, then the reduce over them all.
 collate_pipelines() {
   local name
-  for name in browser export agent indexing; do
+  for name in $PIPELINE_ORDER; do
     should_run "$name" || continue
     run_pipeline_safe "$name" "$(tier_path "$(input_of "$name")")"
   done
