@@ -288,8 +288,15 @@ eighth principle or a smell.
   user's later switch. Dispose of the worktree when its PR merges. The
   worktree holds no corpus and needs none: a commit is src/rsc only and the
   dev gate is complete over it - corpus data is never in the dev actor's
-  extent, and any act that reads or changes data runs in the user's checkout
+  extent, and any act that changes the user's data runs in the user's checkout
   on the user's word.
+- A test over the user's data runs over a copy, in a worktree made for that
+  test and removed after it. The copy is made by `corpus-yoga test copy-data
+  --from <the user's checkout>`, run in that worktree, and never by hand; its
+  answer is read before the command that changes anything is given
+  (issues/1439). A worktree, or a folder of files with no
+  repository, is refused, and not offered, an act that changes what it does
+  not hold as its own, as rsc/layout.csv and rsc/machine/tool.csv say.
 - A command that writes asserts its directory first: a scratch worktree can
   vanish between turns, and a failed cd leaves the shell in the user's
   checkout.

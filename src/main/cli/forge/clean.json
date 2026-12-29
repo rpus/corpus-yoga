@@ -11,5 +11,8 @@
         "WRITES the deletion of a closed-unmerged PR's server branch - refused, the branch is NOT removed"
       ]
     }
-  }
+  },
+  "w": [
+    ".git/refs"
+  ]
 }

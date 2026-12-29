@@ -18,6 +18,7 @@ from typing import Any
 import cache_io  # the declared cache/ IO registry (check_cache_io)
 import cli  # the CLI table machinery (check_cli_surface)
 import slot  # how many programs run at once
+import beyond
 import tier  # the act's stamp, one reading (issues/912)
 from latest import latest_file  # the one reading of the latest
 from member import members  # the one reading of membership by placement
@@ -231,6 +232,11 @@ CONFIGURATION_AT_START = gated_configuration()   # read as the gate loads, befor
 
 # ── Checks ────────────────────────────────────────────────────────────────────
 
+# A status a check reads in this process names what a clone is offered, whichever tree the gate runs
+# in; what a worktree is refused is checked over planted trees, each in a process of its own.
+beyond.refused = lambda declared: []
+
+
 def planted_environment(**extra: str) -> dict[str, str]:
     """The environment git runs under in a repository a check plants, or in what a check runs
     outside the repository being committed (issues/1150): no GIT_* variable of the invoking
@@ -244,6 +250,20 @@ def planted_environment(**extra: str) -> dict[str, str]:
                         'GIT_COMMITTER_EMAIL': 'gate@localhost', 'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_CONFIG_NOSYSTEM': '1'})
     environment.update(extra)
     return environment
+
+
+def planted_clone(scratch: Path) -> Path:
+    """A clone's tree at a scratch directory - the launcher, the code and the declarations, with no
+    corpus - for what a worktree, which the gate may run in, is neither run nor offered (issues/1439)."""
+    import shutil
+    clone = scratch.resolve() / 'clone'
+    shutil.copytree(SRC, clone / 'src', ignore=shutil.ignore_patterns('__pycache__', 'gen'))
+    for name in ('corpus-yoga', 'pyrightconfig.json', '.gitignore'):
+        shutil.copy(REPO_ROOT / name, clone / name)
+    (clone / 'rsc').symlink_to(REPO_ROOT / 'rsc')
+    for words in (('init', '-q', '-b', 'main'), ('commit', '-q', '--allow-empty', '-m', 'planted')):
+        subprocess.run(['git', '-C', str(clone), *words], check=True, capture_output=True, env=planted_environment())
+    return clone
 
 
 def _machine_anchor() -> str:

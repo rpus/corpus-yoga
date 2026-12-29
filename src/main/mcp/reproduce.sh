@@ -18,7 +18,8 @@
 #   packages/<version>/<sha256>/   what npm ci of that node installs from the package-lock.json of that sha256
 # A run that finds all three sends nothing, so its verdict is a function of the pin and of the
 # committed schema.ts and schema.json. Each is made beside its address and moved there whole, so
-# that a fetch cut short leaves nothing a later run would read.
+# that a fetch cut short leaves nothing a later run would read. The packages are kept only where none
+# the platform needs is missing, since npm ci exits 0 without one the lock file marks optional (issues/1442).
 #
 # Steps, in the order the code takes them:
 #   1. the pin: the lineage and upstream commit from the schema.json row of
@@ -34,7 +35,7 @@
 #      then one verdict line
 #
 # Exit status: 0 when the bytes are identical, 1 when they are not, 75 when an input the cache
-# lacks could not be fetched, or was refused, so that nothing was compared.
+# lacks could not be fetched whole, or was refused, so that nothing was compared.
 #
 # Reading the output: the generator prints one line per lineage in upstream's
 # schema/ directory (it generates them all); only the pinned lineage's file is
@@ -90,6 +91,10 @@ unset "${!GIT_@}"
 # Called on the fetch's own status, which tells a refused fetch from a failed one.
 not_run() {
   local status=$? why="could not be fetched"
+  if [[ -n "${LACKING:-}" ]]; then
+    effect "$(act mcp reproduce): NOT DONE - not run: $LACKING was not installed; the next run fetches again"
+    exit 75
+  fi
   [[ $status -ne 75 ]] || why="its fetch was refused"
   effect "$(act mcp reproduce): NOT DONE - did not run; $1 is not held under cache/mcp/reproduce and $why"
   exit 75
@@ -130,11 +135,21 @@ fetch_image() {
   keep "$WORK/image" "$1"
 }
 
+# lacking <packages>: each package the image's platform needs that is not there, on one line.
+lacking() {
+  local platform
+  platform="$(docker image inspect --format '{{.Os}} {{.Architecture}}' "$IMAGE")" || return
+  # shellcheck disable=SC2086   # the image's system and architecture, two words
+  python3 "$REPO_DIR/src/main/mcp/missing_package.py" "$1" $platform | paste -sd' ' -
+}
+
 fetch_packages() {
   mkdir "$WORK/packages"
   cp "$READ/package.json" "$READ/package-lock.json" "$WORK/packages/"
   send labour packages -v "$WORK/packages:/work" -w /work "$IMAGE" \
     npm ci --ignore-scripts --no-audit --no-fund --loglevel=error --fetch-retries=1 --fetch-timeout=30000 || return
+  LACKING="$(lacking "$WORK/packages")" || return
+  [[ -z "$LACKING" ]] || return 1
   keep "$WORK/packages" "$1"
 }
 
@@ -145,6 +160,9 @@ NODE="$(tr -d 'v[:space:]' < "$READ/.nvmrc")"
 IMAGE="$(cat "$HELD/image/$NODE")"
 docker image inspect "$IMAGE" > /dev/null 2>&1 || send labour image "$IMAGE" || not_run "$IMAGE"
 PACKAGES="$HELD/packages/$NODE/$(shasum -a 256 "$READ/package-lock.json" | cut -d' ' -f1)"
+LACKING=""
+# A set an earlier run kept without a package this platform needs is no use to any run.
+[[ ! -d "$PACKAGES" || -z "$(lacking "$PACKAGES")" ]] || mv "$PACKAGES" "$WORK/incomplete"
 [[ -d "$PACKAGES" ]] || fetch_packages "$PACKAGES" || not_run "what upstream's package-lock.json locks"
 
 # The committed schema.ts stands in for upstream's, so the generation is over our bytes.

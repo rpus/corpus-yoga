@@ -245,7 +245,7 @@ function esc(s){{return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}}
 
 def beneath(root: Path, asked: str) -> Path | None:
     """The file an address asks for beneath `root`, or None where the address climbs out of it. The
-    path is judged as spelled: data/output is a symlink out of the checkout, and what it holds is served."""
+    path is judged as spelled: a link beneath the root may lead out of the checkout, and what it holds is served."""
     path = Path(os.path.normpath(root / asked))
     return path if path.is_relative_to(root) and path.is_file() else None
 
@@ -357,8 +357,8 @@ if __name__ == '__main__':
     if not args.markdown:
         p.error('--markdown is required to serve (or pass --ensure-assets to fetch them and exit)')
 
-    # Absolutize WITHOUT resolving symlinks: data/output/ is a symlink into the shared
-    # medium, and resolving through it strands every served file outside
+    # Absolutize WITHOUT resolving symlinks: a link above the folder may lead out of
+    # the checkout, and resolving through it strands every served file outside
     # REPO_ROOT — relative_to() then fails, and the /file/ route needs
     # repo-relative spellings that traverse the symlink, not physical paths
     # beyond it.

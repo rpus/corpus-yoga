@@ -14,6 +14,15 @@
       "help": "the account to read, claude or gemini"
     }
   ],
+  "sends": {
+    "safari": {
+      "runs": "osascript -e",
+      "refused": "fails",
+      "does": [
+        "drives Safari against the logged-in session - focusing it, opening and closing a work tab, navigating, and evaluating JS in the front document"
+      ]
+    }
+  },
   "w": [
     "fetch/claude/artifact",
     "fetch/claude/chat",

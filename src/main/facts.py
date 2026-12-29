@@ -428,9 +428,12 @@ def now_of(shape) -> dict:
     choice - so that no noun composes its now: beside its body. Gathered from the facts the
     body says, so that a field its own `facts` leaves unsaid names no act; a nested now: is no
     act of the body. Empty where the body names nothing."""
+    import beyond
     out: dict = {}
 
     def walk(node) -> None:
+        if isinstance(node, Would) and beyond.refused(declared_of(node.line)):
+            return     # the launcher refuses it here (issues/1439)
         if isinstance(node, Would):
             merge(out, {node.modality: node.facts()})
         elif isinstance(node, Acts):

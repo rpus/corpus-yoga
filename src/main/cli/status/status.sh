@@ -131,7 +131,7 @@ count_glob_dirs() {
 check_tools() {
   sec "tools"
   local program provided missing version remedy without path answer
-  while IFS=, read -r program provided missing version remedy without; do
+  while IFS=, read -r program provided missing version remedy without _; do
     [[ "$program" != program && ( "$provided" == machine || "$provided" == macos ) ]] || continue
     if path="$(which "$program" 2>/dev/null)"; then
       answer=""

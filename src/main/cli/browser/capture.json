@@ -38,6 +38,13 @@
     }
   ],
   "sends": {
+    "safari": {
+      "runs": "osascript -e",
+      "refused": "fails",
+      "does": [
+        "drives Safari against the logged-in session - focusing it, opening and closing a work tab, navigating, and evaluating JS in the front document"
+      ]
+    },
     "api-json": {
       "runs": "osascript -e",
       "refused": "fails",

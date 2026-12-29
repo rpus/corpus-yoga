@@ -35,9 +35,9 @@ the command's declaration - its forms, arguments and effects; `./corpus-yoga <co
 ## The tiers
 
 Where a checkout's files stand is declared once, in `rsc/layout.csv`: each directory, its tier -
-git, every room, through the medium named beside it, or this room alone - what it holds and how long it lasts, a path ending in `**` declaring everything beneath it. `corpus-yoga layout` renders it, with the commands whose
+git, every room, through the medium named beside it, or this room alone - what it holds, how long it lasts, whether a link may stand there and whether the links beneath it may lead out of it, a path ending in `**` declaring everything beneath it. `corpus-yoga layout` renders it, with the commands whose
 declarations write and read each directory and what each root git does not hold is on this machine, and how much of what every room holds is on its disk,
-and names whatever stands where the declaration names nothing, which `corpus-yoga status` names too.
+and names whatever stands where the declaration names nothing, or is a link where it says none should be, or none where it says one should, or leads out where it says none may, which `corpus-yoga status` names too.
 
 A capture writes to `stage/data/input/`, at the address its unit will have under
 `data/input/` - the claude browser capture, for a chat, each upload under
@@ -166,7 +166,9 @@ Two audiences beyond the one this file addresses, and each has its own home. A
 hook can depend on it. The developer is typically an agent, building in a detached
 worktree that holds no corpus and needs none: a commit is src/ and rsc/ only, the
 dev gate is complete over exactly that, so the private corpus is never in the
-agent's need or extent - need-to-know by construction, not by policy. An **owner**
+agent's need or extent - need-to-know by construction, not by policy. A review that has to
+try a change over the data does so in a worktree of its own, over the copy
+`corpus-yoga test copy-data` brings there. An **owner**
 merges, prunes, and keeps the forge's declared
 settings: `./CONTRIBUTING.md`. The reader of this file holds the other gate already:
 `corpus-yoga pipeline run`, then `corpus-yoga pipeline collate`, is the **usr gate** — it arbitrates that the verbs run over a

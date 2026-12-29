@@ -5,6 +5,7 @@
 #   corpus-yoga test              # status: which checks exist, and whether the hook is installed
 #   corpus-yoga test run [--fix] [--fresh]  # the three-tier suite (--fresh ignores the section cache)
 #   corpus-yoga test xref         # rebuild the cross-reference table, write it, and report
+#   corpus-yoga test copy-data --from <dir>  # a copy of a checkout's data brought into this worktree, for a test to change
 #   corpus-yoga test install-hook # install the pre-commit and prepare-commit-msg hooks
 #
 # The slot after `test` holds WHICH check, not a verb: `run` is the whole suite, `xref`
@@ -61,6 +62,7 @@ case "${1-}" in
                 else
                   refuse test xref "$(phrase "the cross-reference table was not rewritten; the lines above name why")"
                 fi ;;
+  copy-data)    shift; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/copy_data.py" copy-data "$@" ;;
   install-hook) shift; parse_argv test install-hook "$@"; install_hook "$@" ;;
   --help|-h)    awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
   *) parse_argv test "$1" ;;

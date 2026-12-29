@@ -104,14 +104,5 @@
   ],
   "target": "src/main/cli/browser/browser.sh",
   "calculus": "capture",
-  "args": [],
-  "sends": {
-    "safari": {
-      "runs": "osascript -e",
-      "refused": "fails",
-      "does": [
-        "drives Safari against the logged-in session - focusing it, opening and closing a work tab, navigating, and evaluating JS in the front document - for a capture and for a fetch"
-      ]
-    }
-  }
+  "args": []
 }

@@ -217,11 +217,12 @@ def check_mcp_reproducible(run) -> None:
         check='mcp.reproducible')
 
 
-@check(tier='schema', says=('mcp.reproduction_fetches_once', 'mcp.reproduction_says_it_did_not_run', 'mcp.reproduction_keeps_the_first_placed', 'mcp.status_says_what_reproduces'), on=['rsc/reference/mcp', 'src/main/mcp', 'src/main/send.sh', 'src/main/enact.sh'])
+@check(tier='schema', says=('mcp.reproduction_fetches_once', 'mcp.reproduction_says_it_did_not_run', 'mcp.reproduction_keeps_the_first_placed', 'mcp.reproduction_keeps_only_whole_packages', 'mcp.status_says_what_reproduces'), on=['rsc/reference/mcp', 'src/main/mcp', 'src/main/send.sh', 'src/main/enact.sh'])
 def check_mcp_reproduction_inputs(run) -> None:
     """The reproduction fetches each pinned input once, into cache/mcp/reproduce, and sends nothing
     once it holds them; where it lacks one and cannot fetch it, it says it did not run and exits 75, as
-    a refused send does, and the next run fetches (issues/1298). Held with a planted git and docker
+    a refused send does, and the next run fetches (issues/1298); and a set of packages that lacks one
+    this platform needs is named, not kept and fetched again (issues/1442). Held with a planted git and docker
     that record what they are asked, over a cache of the check's own: nothing is sent. The noun's
     status says which node, image and packages the cache holds, and where it holds none says so."""
     import tempfile
@@ -231,16 +232,16 @@ def check_mcp_reproduction_inputs(run) -> None:
 case "$1" in
   init) mkdir -p .git ;;
   fetch) echo "git fetch" >> "$ASKED"; [[ -z "${OFFLINE:-}" ]] ;;
-  checkout) mkdir -p scripts "schema/$LINEAGE"; echo '{}' > package.json; echo '{"locked": 1}' > package-lock.json; echo v24.2.0 > .nvmrc ;;
+  checkout) mkdir -p scripts "schema/$LINEAGE"; echo '{}' > package.json; echo "$LOCK" > package-lock.json; echo v24.2.0 > .nvmrc ;;
 esac
 """, 'docker': """#!/bin/bash
 case "$1" in
   info) exit 0 ;;
-  image) [[ "$*" == *RepoDigests* ]] && echo node@sha256:abc; exit 0 ;;
+  image) [[ "$*" == *RepoDigests* ]] && echo node@sha256:abc; [[ "$*" == *Architecture* ]] && echo linux arm64; exit 0 ;;
   pull) echo "docker pull" >> "$ASKED" ;;
   run)
     for word in "$@"; do [[ "$word" == *:/work ]] && at="${word%:/work}"; done
-    if [[ "$*" == *"npm ci"* ]]; then echo "npm ci" >> "$ASKED"; mkdir -p "$at/node_modules/.bin"; [[ -z "${PLACED:-}" ]] || mkdir -p "$PLACED/node_modules/.bin"; fi
+    if [[ "$*" == *"npm ci"* ]]; then echo "npm ci" >> "$ASKED"; mkdir -p "$at/node_modules/.bin"; for name in ${INSTALLED:-}; do mkdir -p "$at/node_modules/$name"; done; [[ -z "${PLACED:-}" ]] || mkdir -p "$PLACED/node_modules/.bin"; fi
     if [[ "$*" == *generate-schemas* ]]; then
       [[ "$*" == *"--network none"* ]] || echo "a generation with a network" >> "$ASKED"
       cp "$COMMITTED" "$at/schema/$LINEAGE/"
@@ -255,18 +256,30 @@ esac
             (root / 'bin' / name).write_text(text)
             (root / 'bin' / name).chmod(0o755)
 
-        def reproduced(cache: str, offline: str = '', placed: str = '', refused: bool = False) -> tuple[int, list[str], str]:
+        def reproduced(cache: str, offline: str = '', placed: str = '', refused: bool = False, lock: str = '{"locked": 1}', installed: str = '') -> tuple[int, list[str], str]:
             asked = root / 'asked'
             asked.write_text('')
             env = planted_environment(**{tier.DECLARATION: send.dispatched('src/main/cli/mcp/reproduce.json'), 'CORPUS_YOGA_DEV_GATE': str(root / cache),
                                          'ASKED': str(asked), 'LINEAGE': lineage, 'COMMITTED': str(REPO_ROOT / 'rsc' / 'reference' / 'mcp' / lineage / 'schema.json'), 'OFFLINE': offline, 'PLACED': placed, 'PATH': f'{root / "bin"}:{os.environ["PATH"]}'})
             env.pop('CORPUS_YOGA_NO_SEND', None)
+            env.update({'LOCK': lock, 'INSTALLED': installed})
             env.update({'CORPUS_YOGA_NO_SEND': '1'} if refused else {})
             done = subprocess.run([str(script)], capture_output=True, text=True, cwd=REPO_ROOT, env=env, timeout=120)
             return done.returncode, asked.read_text().splitlines(), done.stdout + done.stderr
         first, warm = reproduced('held'), reproduced('held')
         cut, after = reproduced('cut', offline='1'), reproduced('cut')
         barred = reproduced('barred', refused=True)
+        # a build for each platform is optional, and the one for this platform is what the tool runs by; what only
+        # another platform's build needs is rightly absent
+        builds = {f'node_modules/tool-{cpu}': {'optional': True, 'os': ['linux'], 'cpu': [cpu], **({'dependencies': {'shim': '1'}} if cpu == 'wasm32' else {})} for cpu in ('arm64', 'x64', 'wasm32')}
+        lock = json.dumps({'packages': {'': {'devDependencies': {'tool': '1'}}, 'node_modules/shim': {'optional': True},
+                                        'node_modules/tool': {'optionalDependencies': {f'tool-{cpu}': '1' for cpu in ('arm64', 'x64', 'wasm32')}}, **builds}})
+        lacking = reproduced('whole', lock=lock, installed='tool')
+        kept = list((root / 'whole/cache/mcp/reproduce/packages').glob('*/*'))
+        refetched, settled = (reproduced('whole', lock=lock, installed='tool tool-arm64') for _ in range(2))
+        for build in (root / 'whole/cache/mcp/reproduce/packages').glob('*/*/node_modules/tool-arm64'):
+            build.rmdir()       # as an earlier run may have kept it
+        mended = reproduced('whole', lock=lock, installed='tool tool-arm64')
         # another run places the same packages, under the node and the lock file they are of, while this one fetches them
         packages = root / 'raced/cache/mcp/reproduce/packages/24.2.0' / hashlib.sha256(b'{"locked": 1}\n').hexdigest()
         raced = reproduced('raced', placed=str(packages))
@@ -282,6 +295,11 @@ esac
     run('mcp: a reproduction that cannot fetch an input says it did not run, and whether the fetch failed or was refused, and the next fetches it', said,
         None if said else f'with no network it exited {cut[0]} saying {cut[2].strip().splitlines()[-1:]}, and the run after exited {after[0]} asking {after[1]}; refused it exited {barred[0]} saying {barred[2].strip().splitlines()[-1:]}',
         check='mcp.reproduction_says_it_did_not_run')
+    only_whole = (lacking[0] == send.REFUSED_STATUS and 'NOT DONE - not run: tool-arm64 was not installed; the next run fetches again' in lacking[2] and not kept
+                  and refetched[:2] == (0, ['npm ci']) and settled[:2] == (0, []) and mended[:2] == (0, ['npm ci']))
+    run('mcp: the packages are kept only where none this platform needs is missing, and a set that lacks one is fetched again', only_whole,
+        None if only_whole else f'lacking one it exited {lacking[0]} saying {lacking[2].strip().splitlines()[-1:]} and kept {len(kept)} set(s); the runs after asked {refetched[:2]} and '
+        f'{settled[:2]}, and over a held set that lacks one {mended[:2]}', check='mcp.reproduction_keeps_only_whole_packages')
     whole = raced[0] == 0 and beneath == [(packages / 'node_modules').relative_to(root / 'raced').as_posix()]
     run('mcp: where two reproductions fetch one input at once, the first placed stands and nothing is left inside it', whole,
         None if whole else f'it exited {raced[0]}, and packages holds {beneath}', check='mcp.reproduction_keeps_the_first_placed')

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from gate import (
+    planted_clone,
     GATE_FILES,
     CLI,
     PLAIN_PHRASE_REMEDY,
@@ -1689,7 +1690,9 @@ _corpus-yoga
 
     if zsh is None:
         return
-    here = [f'fpath=({CLI / "completions"} $fpath)', f"alias corpus-yoga='{REPO_ROOT / 'corpus-yoga'}'"]
+    planted_in = Path(tempfile.mkdtemp())
+    clone = planted_clone(planted_in)     # a worktree is offered no install (issues/1439)
+    here = [f'fpath=({clone / "src/main/cli/completions"} $fpath)', f"alias corpus-yoga='{clone / 'corpus-yoga'}'"]
     def planted(home: Path, lines: list[str] | None, below: bool) -> None:
         if lines is not None:
             ours, zsh_own = ['# corpus-yoga tab-completion', *lines, '# end corpus-yoga tab-completion'], ['autoload -Uz compinit', 'compinit -u']
@@ -1712,8 +1715,8 @@ _corpus-yoga
             # it: the venv the launcher runs in is named, and the directory zsh reads its
             # rc from is left to follow HOME
             away = {key: value for key, value in os.environ.items() if key not in ('ZDOTDIR', 'USER_ZDOTDIR')}
-            asked = subprocess.run([str(REPO_ROOT / 'corpus-yoga'), 'completions'], capture_output=True, text=True, cwd=REPO_ROOT,
-                                   env={**away, 'HOME': str(home), 'CORPUS_YOGA_VENV': sys.prefix, 'CORPUS_YOGA_NO_SEND': '1'}, timeout=120)
+            asked = subprocess.run([str(clone / 'corpus-yoga'), 'completions'], capture_output=True, text=True, cwd=clone,
+                                   env={**away, 'HOME': str(home), 'CORPUS_YOGA_ROOT': str(clone), 'CORPUS_YOGA_VENV': sys.prefix, 'CORPUS_YOGA_NO_SEND': '1'}, timeout=120)
         try:
             loaded = facts.load(asked.stdout)
             said, now = loaded.get('completions', {}), loaded.get('now')
@@ -1726,6 +1729,7 @@ _corpus-yoga
             None if same else f'expected tab-completion: {expected} {"with" if owed else "without"} the install owed; corpus-yoga completions says '
             f'{str(said)[:200] if said else "nothing readable - " + (asked.stderr.strip() or asked.stdout.strip())[:200]}',
             check='completions.status_says_one_thing')
+    shutil.rmtree(planted_in)
 
 
 @check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'corpus-yoga'], says=(
