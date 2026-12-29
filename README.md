@@ -168,7 +168,7 @@ worktree that holds no corpus and needs none: a commit is src/ and rsc/ only, th
 dev gate is complete over exactly that, so the private corpus is never in the
 agent's need or extent - need-to-know by construction, not by policy. A review that has to
 try a change over the data does so in a worktree of its own, over the copy
-`corpus-yoga test copy-data` brings there. An **owner**
+`corpus-yoga test prepare --data` brings there. An **owner**
 merges, prunes, and keeps the forge's declared
 settings: `./CONTRIBUTING.md`. The reader of this file holds the other gate already:
 `corpus-yoga pipeline run`, then `corpus-yoga pipeline collate`, is the **usr gate** — it arbitrates that the verbs run over a

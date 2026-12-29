@@ -282,19 +282,18 @@ eighth principle or a smell.
 
 ## building
 
-- Build in a worktree outside the user's checkout, created DETACHED:
-  `git worktree add --detach <scratch>/wt-<issue> origin/main`. Never `-b` -
-  a minted local branch inherits upstream origin/main and pollutes the
-  user's later switch. Dispose of the worktree when its PR merges. The
+- Build and test in a worktree outside the user's checkout, made by
+  `corpus-yoga test prepare <pr|branch|commit> --in <scratch>/wt-<issue>`, run
+  in that checkout, and by no other command: it leaves the worktree detached,
+  at what the forge holds, with its parsers generated (issues/1443). Dispose of the worktree when its PR merges. The
   worktree holds no corpus and needs none: a commit is src/rsc only and the
   dev gate is complete over it - corpus data is never in the dev actor's
   extent, and any act that changes the user's data runs in the user's checkout
   on the user's word.
 - A test over the user's data runs over a copy, in a worktree made for that
-  test and removed after it. The copy is made by `corpus-yoga test copy-data
-  --from <the user's checkout>`, run in that worktree, and never by hand; its
-  answer is read before the command that changes anything is given
-  (issues/1439). A worktree, or a folder of files with no
+  test by the same command with `--data` and removed after it, never one
+  made by hand; its answer is read before the command that changes anything
+  is given (issues/1439). A worktree, or a folder of files with no
   repository, is refused, and not offered, an act that changes what it does
   not hold as its own, as rsc/layout.csv and rsc/machine/tool.csv say.
 - A command that writes asserts its directory first: a scratch worktree can

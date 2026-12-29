@@ -1,0 +1,55 @@
+{
+  "help": "make a worktree ready for any test, or to build in - detached at a pull request's head, a branch as the forge holds it, or a commit, with the parsers git does not hold generated there; with --data, a copy of this checkout's data, stage, cache and fetch too, every link followed at its root and none left that leads outside, but not ext, whose links lead to the live stores. Where any part fails, nothing is kept. Run in the checkout, never in a worktree",
+  "would": "would prepare",
+  "modality": "MAY",
+  "args": [
+    {
+      "name": "tree",
+      "type": "<pr|branch|commit>",
+      "cardinality": "1",
+      "help": "what the worktree holds - a pull request by its number, a branch by its name on the forge, or a commit by its sha"
+    },
+    {
+      "name": "--in",
+      "type": "<dir>",
+      "cardinality": "1",
+      "help": "the folder to make, outside this checkout, where nothing stands"
+    },
+    {
+      "name": "--data",
+      "type": "",
+      "cardinality": "",
+      "help": "bring a copy of this checkout's data, for a test to change; nothing here is written"
+    }
+  ],
+  "sends": {
+    "tip": {
+      "runs": "git ls-remote origin",
+      "refused": "fails",
+      "does": [
+        "reads the commit a pull request or a branch stands at on the forge"
+      ]
+    },
+    "commit": {
+      "runs": "git fetch --quiet --no-write-fetch-head origin",
+      "refused": "fails",
+      "does": [
+        "brings that commit, where this checkout does not hold it"
+      ]
+    }
+  },
+  "r": [
+    "data",
+    "stage",
+    "cache",
+    "fetch",
+    "machine-name.txt"
+  ],
+  "w": [
+    ".git/worktrees"
+  ],
+  "x": [
+    "cp",
+    "git"
+  ]
+}

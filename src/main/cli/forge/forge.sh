@@ -22,6 +22,8 @@ DECLARED="$REPO_DIR/src/main/cli/forge/forge.csv"
 source "$REPO_DIR/src/main/send.sh"
 # shellcheck source=src/main/enact.sh
 source "$REPO_DIR/src/main/enact.sh"
+# shellcheck source=src/main/worktree.sh
+source "$REPO_DIR/src/main/worktree.sh"
 # shellcheck source=src/main/cli/parse_argv.sh
 source "$REPO_DIR/src/main/cli/parse_argv.sh"
 # shellcheck source=src/main/provider.sh
@@ -513,11 +515,8 @@ relocated() {  # <verb> <base> <head> <old-sha>
   local verb="$1" base="$2" head="$3" old_sha="$4"
   local wt onto held own merged_pr conflicted guard=0 oid
   wt="$(scratch_dir worktree)"
-  dispose() {
-    git -C "$REPO_DIR" worktree remove --force "$wt" >/dev/null 2>&1 || true
-    git -C "$REPO_DIR" worktree prune >/dev/null 2>&1 || true
-  }
-  enact git -C "$REPO_DIR" worktree add --detach "$wt" "refs/remotes/origin/$head" >&2 \
+  dispose() { close_worktree "$wt"; }
+  open_worktree "$wt" "refs/remotes/origin/$head" \
     || { say "relocation halted - could not open a worktree at origin/{head}" head="$head" >&2; return 1; }
   # A paused rebase is an EXPECTED state, not a failure (issues/485): the attempt
   # face relays no verdict, git's advice channels are off, and the narration
@@ -590,7 +589,7 @@ relocated() {  # <verb> <base> <head> <old-sha>
 # other than the tree it stands in, and the forge's own root is the checkout it was run in (issues/1230).
 settle() {  # <worktree>
   local wt="$1"
-  (cd "$wt" && labour "$wt/corpus-yoga" grammar generate) >&2 \
+  make_parsers labour "$wt" \
     || say "the parsers could not be generated in the worktree - the settle below will say what it lacks" >&2
   (cd "$wt" && labour env CORPUS_YOGA_ROOT="$wt" "$wt/src/test/dev/run.sh" --settle) >&2
 }
@@ -616,11 +615,11 @@ kept_settle() {  # <worktree> <dest>
 gate_worktree() {
   local oid="$1" head="$2" wt root
   wt="$(scratch_dir gate)"
-  enact git -C "$REPO_DIR" worktree add --detach "$wt" "$oid" >&2 || return 1
+  open_worktree "$wt" "$oid" || return 1
   for root in cache data ext fetch logs stage machine-name.txt; do
     [[ -e "$REPO_DIR/$root" ]] && ln -s "$REPO_DIR/$root" "$wt/$root"
   done
-  (cd "$wt" && PYTHONDONTWRITEBYTECODE=1 quiet "$wt/corpus-yoga" grammar generate) >&2 \
+  PYTHONDONTWRITEBYTECODE=1 make_parsers quiet "$wt" \
     || say "the parsers could not be generated in the worktree - the gate below will say what it lacks" >&2
   echo "$wt"
 }
@@ -631,11 +630,6 @@ gate_worktree() {
 # would outlive its sources as an orphan of the cache.
 gate_pipeline() {  # <worktree> <verb>
   CORPUS_YOGA_ROOT="$1" PYTHONDONTWRITEBYTECODE=1 "$1/src/main/cli/pipeline/pipeline.sh" "$2"
-}
-
-dispose_worktree() {  # <path>
-  git -C "$REPO_DIR" worktree remove --force "$1" >/dev/null 2>&1 || true
-  git -C "$REPO_DIR" worktree prune >/dev/null 2>&1 || true
 }
 
 # pr_open <verb> <pr>: the refusals the merge and the rebase share (issues/1147) - sends
@@ -874,7 +868,7 @@ merge_chain() {
     stages="$(sed -n 's/.*usr gate: FAIL - failing stage(s) //p' "$verdict" | head -1)"
     rm -f "$verdict"
     if [[ "$gate_rc" -ne 0 ]]; then
-      dispose_worktree "$gate_wt"
+      close_worktree "$gate_wt"
       effect "$(act forge merge): NOT DONE - $(phrase "data gate red at {head} in pipeline {verb} - usr gate FAIL, failing stage(s) {stages} (the record above and the dev gate's report under logs/test/run/ name the findings)" head="${oid:0:8}" verb="$gate_verb" stages="${stages:-unstated}")"
       return 1
     fi
@@ -882,11 +876,11 @@ merge_chain() {
   # The gate regenerates rsc/test/ where the branch's committed artifacts are stale; those
   # files are derived, and the worktree that holds them is disposed of either way.
   if [[ -n "$(git -C "$gate_wt" status --porcelain)" ]]; then
-    dispose_worktree "$gate_wt"
+    close_worktree "$gate_wt"
     effect "$(act forge merge): NOT DONE - $(phrase "data gate green at {head} but it left rsc/test/ changed - the branch's committed artifacts are stale; run corpus-yoga test run on it and push" head="${oid:0:8}")"
     return 1
   fi
-  dispose_worktree "$gate_wt"
+  close_worktree "$gate_wt"
   say "data gate green at {head}" head="${oid:0:8}"
   CORPUS_YOGA_NARRATION_DEPTH=$record_depth opening flips
   flipped="$("$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/forge/aim.py" flip <<< "$body")"
