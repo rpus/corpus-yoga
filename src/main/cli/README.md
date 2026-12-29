@@ -126,9 +126,9 @@ They are stated, followed, and reviewed by people.
   ruling, 2026-07-27: the instances are open-ended, so enumerating shapes would be a
   second surface to drift); what and where a derivation writes — a re-derivation, a monotone
   deposit, a surface outside the repo — are declared effects (issues/29), not senses of the
-  verb; `sync` pulls and then pushes (`site sync`, issues/1047); `list-<noun>` enumerates and reports that collection; `clean` destroys; `run`
+  verb; `publish` brings the clone level and then pushes to what the world reads (`site publish`, issues/1047); `list-<noun>` enumerates and reports that collection; `clean` destroys; `run`
   only processes what `data/input/` already holds; `present` renders, free;
-  `pull` brings a peer room's sessions from the store into this machine's live session store, the peer rooms being its remotes, machine-local by nature.
+  `copy` places a peer room's session in this machine's live session store as a session of its own, the source never written (`agent copy`, issues/1373).
 - **G2 — Bare is status: free, local, and read-only.** `unenforced (issues/47, issues/52)` — never paid,
   never a browser. Bare is a *read-only status report* wherever the command has verbs, the
   write living in the verb - every command that has one, `status` among them; and the

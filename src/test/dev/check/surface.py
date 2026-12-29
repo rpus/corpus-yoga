@@ -1435,7 +1435,7 @@ def check_reply(run) -> None:
                                              'reply.no_act_refuses_around_the_effect_line'))
 def check_refusals_hand_their_reason_up(run) -> None:
     """An act's refusal says why in its effect line (issues/1365): each refusal of `agent capture`,
-    `agent pull` and a noun's `promote`, and `export capture` where Safari runs no JavaScript, hands its reason up as `<act>: NOT DONE - <why>` and exits 1,
+    `agent copy` and a noun's `promote`, and `export capture` where Safari runs no JavaScript, hands its reason up as `<act>: NOT DONE - <why>` and exits 1,
     so that the launcher's reply never says the verb handed up no effect line. A step or a library
     names no act, and hands its reason up for the act that runs. No exit under src/main is given a
     string, whatever it says, and no script exits with a number but through refuse or halt, or
@@ -1498,10 +1498,10 @@ def check_refusals_hand_their_reason_up(run) -> None:
             ('agent capture', agent, serving(mounted, twin), lambda: agent.capture('aaaa', 'claude')),
             ('agent capture', gemini, {**found, 'live_sessions': lambda _mount: []}, lambda: gemini.capture(empty, empty, empty, 'aaaa')),
             ('agent capture', gemini, {**found, 'live_sessions': lambda _mount: twin}, lambda: gemini.capture(empty, empty, empty, 'aaaa')),
-            ('agent pull', agent, {}, lambda: agent.peer_bundle('no-such-peer')),
-            ('agent pull', agent, {'REPO': root, 'registry': SimpleNamespace(provider=lambda _name: row, mount=lambda _row: root / 'absent')}, agent._claude),
-            ('agent pull', claude, {}, lambda: claude.pick_session(empty, 'aaaa')),
-            ('agent pull', claude, {}, lambda: claude.pick_session(twice, 'aaaa')),
+            ('agent copy', agent, {}, lambda: agent.peer_bundle('no-such-peer')),
+            ('agent copy', agent, {'REPO': root, 'registry': SimpleNamespace(provider=lambda _name: row, mount=lambda _row: root / 'absent')}, agent._claude),
+            ('agent copy', claude, {}, lambda: claude.pick_session(empty, 'aaaa')),
+            ('agent copy', claude, {}, lambda: claude.pick_session(twice, 'aaaa')),
             ('export capture', export, exporting(blocked), lambda: sys.exit(export.main(['--manifest', str(manifest)]))),
             ('export capture', export, exporting(unanswered), lambda: sys.exit(export.main(['--manifest', str(manifest)]))),
             ('agent capture', machine, {'BINDING': REPO_ROOT / 'no-such-binding'}, machine.bound_machine),
@@ -1537,7 +1537,7 @@ def check_refusals_hand_their_reason_up(run) -> None:
                 silent.append(f'{act} (probe {at}) exits {code!r}, handing up {effect!r}')
         if not manifest.is_file() or (root / 'staged').exists():
             silent.append('export capture staged its manifest where Safari ran no JavaScript')
-    run('reply: each refusal of agent capture, agent pull, export capture and promote hands its reason up as the effect line', not silent,
+    run('reply: each refusal of agent capture, agent copy, export capture and promote hands its reason up as the effect line', not silent,
         None if not silent else f'{len(silent)} of {len(probes)} hand up no reason: {"; ".join(silent[:3])}', check='reply.a_refusal_hands_its_reason_up')
 
     asked = [('browser capture', 'src/main/cli/browser/browser.sh', ['capture', '--provider', 'gemini', '--mechanism', 'API'], 'selects nothing to capture'),
@@ -1602,6 +1602,7 @@ def check_refusals_hand_their_reason_up(run) -> None:
 
 @check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=(
     'completions.follows_its_own_change',
+    'completions.leaves_the_terminal_to_its_caller',
     'completions.offers_the_commands_as_they_are',
     'completions.says_why_it_offers_nothing',
     'completions.status_says_one_thing',
@@ -1614,7 +1615,10 @@ def check_completions(run) -> None:
     why it offers nothing; and what tab does is itself read at each tab, since zsh keeps
     the file it loads until the terminal closes. And the status says whether zsh is set up for this
     copy, over a planted home: no lines, this copy's lines, another copy's,
-    a copy that is gone, lines `install` would not write, and lines zsh does not load."""
+    a copy that is gone, lines `install` would not write, and lines zsh does not load. The zsh it
+    asks never controls the terminal the command is run in (issues/1448): over a planted terminal,
+    the zsh says from its ~/.zshrc which process group controls its terminal: the caller's, or
+    none where it has no terminal."""
     import shutil
     import subprocess
     import tempfile
@@ -1729,6 +1733,28 @@ _corpus-yoga
             None if same else f'expected tab-completion: {expected} {"with" if owed else "without"} the install owed; corpus-yoga completions says '
             f'{str(said)[:200] if said else "nothing readable - " + (asked.stderr.strip() or asked.stdout.strip())[:200]}',
             check='completions.status_says_one_thing')
+    with tempfile.TemporaryDirectory() as scratch:
+        home = Path(scratch).resolve()
+        planted(home, here, below=False)
+        with (home / '.zshrc').open('a') as rc:
+            rc.write('ps -o tpgid= -p $$ > ~/controls\n')
+        away = {key: value for key, value in os.environ.items() if key not in ('ZDOTDIR', 'USER_ZDOTDIR')}
+        held, end = os.openpty()
+        try:
+            asked = subprocess.run([sys.executable, '-c', 'import fcntl, os, subprocess, sys, termios; fcntl.ioctl(0, termios.TIOCSCTTY, 0); '
+                                    'print(os.getpgrp(), file=sys.stderr, flush=True); sys.exit(subprocess.run(sys.argv[1:]).returncode)', str(clone / 'corpus-yoga'), 'completions'],
+                                   stdin=end, capture_output=True, text=True, cwd=clone, start_new_session=True, timeout=120,
+                                   env={**away, 'HOME': str(home), 'CORPUS_YOGA_ROOT': str(clone), 'CORPUS_YOGA_VENV': sys.prefix, 'CORPUS_YOGA_NO_SEND': '1'})
+        finally:
+            os.close(held)
+            os.close(end)
+        controls = (home / 'controls').read_text().strip() if (home / 'controls').is_file() else ''
+        caller = (asked.stderr.splitlines() or [''])[0]
+        why = (f'the zsh said nothing of its terminal: {(asked.stderr or asked.stdout).strip()[:200]}' if not controls
+               else "control of the terminal passed from the caller's process group to one the zsh made" if controls not in (caller, '0', '-1')
+               else f'the status no longer says set up: {asked.stdout.strip()[:200]}' if 'tab-completion: set up\n' not in asked.stdout else None)
+        run('completions: the zsh the status asks never controls the terminal the command is run in, and answers as it does without one',
+            why is None, why, check='completions.leaves_the_terminal_to_its_caller')
     shutil.rmtree(planted_in)
 
 

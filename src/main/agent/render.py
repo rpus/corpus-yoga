@@ -17,7 +17,7 @@ from markdown_projection import FACTS, MD033_PRAGMA, RENDERED, write_if_changed
 
 
 
-def render_session(conv):
+def render_session(conv, copied=None):
     """sessionConversation dict -> corpus markdown. Mirrors render() in
     markdown_projection.py: frontmatter provenance dressing, h1 title, a
     plain-bullet preamble (sessions have no URL to link), role-labelled turn
@@ -25,7 +25,8 @@ def render_session(conv):
     record has one, else the role and count, as a gemini chat's turns are anchored - and the
     turn's instant beside it where the record has one (issues/1007), since a session's uuids
     are v4 and carry none, and the corpus page draws a conversation's bars from its turns'
-    instants."""
+    instants. `copied` names the session this one is a copy of (issues/1373), which holds the talk
+    before its first turn."""
     label = {'human': 'Human', 'assistant': conv['provider'].capitalize()}
     count = {'human': 0, 'assistant': 0}
     roles = [m['role'] for m in conv['messages']]
@@ -41,6 +42,7 @@ def render_session(conv):
            MD033_PRAGMA, '',
            f"- {conv['harness']} session `{conv['session_id']}`",
            f"- Project `{conv['project']}`",
+           *([f"- Copied from {copied['room']}'s session `{copied['session']}`, which holds the turns before these"] if copied else []),
            '']
     for m in conv['messages']:
         count[m['role']] += 1
@@ -64,7 +66,8 @@ def main() -> int:
         return 1
     session_dir = Path(sys.argv[1]).resolve()
     conv = json.loads((session_dir / 'conversation.json').read_text())
-    written = write_if_changed(session_dir / RENDERED, render_session(conv))
+    source = session_dir / 'copied-from.json'
+    written = write_if_changed(session_dir / RENDERED, render_session(conv, json.loads(source.read_text()) if source.is_file() else None))
     write_if_changed(session_dir / FACTS, json.dumps(facts(conv), ensure_ascii=False, indent=1) + '\n')
     print(f"  {RENDERED}: {'rendered anew' if written else 'current'}")
     return 0

@@ -21,7 +21,7 @@ all of it, and each file here says by its name what the build does with it (issu
   fetches nothing at runtime: this repo only ever projects the corpus as it
   stands in `data/input/`.
 
-Every `<name>.html` added here is published by the next `site build` and `site sync`. Pages are
+Every `<name>.html` added here is published by the next `site build` and `site publish`. Pages are
 self-contained by construction (no external fonts, scripts, or images),
 light/dark via `prefers-color-scheme`, and honest about affordances: nothing
 renders as a link unless it resolves.

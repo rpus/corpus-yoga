@@ -1,5 +1,5 @@
 """
-agent.py — CAPTURE agents into the store; RECEIVE them from peer machines;
+agent.py — CAPTURE agents into the store; COPY them from peer machines;
 MOUNT the live stores - for every declared provider with a harness adapter (issues/633).
 
 The calculus (rsc/CALCULUS.md): what the corpus holds of an agent is its
@@ -8,7 +8,7 @@ with the session's class semantics enforced — and capture is that operation
 pointed homeward: live projects root → the store. A session is append-only, so a copy supersedes an
 existing one iff the existing bytes are a PREFIX of it; anything else is a
 loud CONFLICT. A project's memory/ is the room's own: an agent writes it through
-tool calls its sessions record, no capture reads it and no pull writes it
+tool calls its sessions record, no capture reads it and no copy writes it
 (issues/1090). Re-running either direction on an unchanged pair is silence (L1).
 
 Providers and harnesses: a provider's harness (Claude Code for claude,
@@ -31,9 +31,9 @@ database and the summaries row (the gemini adapter's header states it).
 Provenance is spatial and sender-declared: capture takes no destination - it
 mirrors every session of every served provider into that provider's store
 under <own machine>/, the machine read from the rooted machine-name.txt
-binding, which rsc/machine/machines.csv must declare - and pull --from
-names the peer machine whose sessions to merge. The doctrine: capture is the one
-READER of a live store - sweep early, sweep often; pull is the one WRITER
+binding, which rsc/machine/machines.csv must declare - and copy --from
+names the peer machine whose session to continue here. The doctrine: capture is the one
+READER of a live store - sweep early, sweep often; copy is the one WRITER
 of it, only ever by a user's explicit verb, never a pipeline's, and serves
 claude alone: writing into Antigravity's databases is no transport this verb
 vouches for. The pipelines source from the store, which the repo owns and the
@@ -45,10 +45,11 @@ prefix, so the latest copy IS the whole history and place_log's prefix check
 is a fast-forward gate — no commit chain needed, a dumb file store suffices.
 Each machine's dir is a single-writer branch (a machine pushes only its own ref);
 capture is a fast-forward-only push ('destination is ahead' is the refused
-stale force-push); pull is fetch-plus-merge, the status its dry run; two machines
-extending the same session are diverged branches, each machine's own
-(issues/1071). A pull only adds or extends sessions, so it writes no record of
-itself and has no undo.
+stale force-push). A session reaches another machine only as a copy (issues/1373): a
+session of that machine's own, under a new id, its source recorded in its workspace
+as copied-from.json, so that two machines continuing one conversation hold two
+sessions. Sessions two machines hold under one id, from before, are each machine's
+own where each added a turn.
 
     corpus-yoga agent
     corpus-yoga agent list-models
@@ -57,31 +58,27 @@ itself and has no undo.
     corpus-yoga agent mount
     corpus-yoga agent capture --provider <provider> --id <uuid-prefix>
     corpus-yoga agent capture --provider <provider>
-    corpus-yoga agent pull --id <uuid-prefix> --from <machine|dir>
+    corpus-yoga agent copy --id <uuid-prefix> --from <machine|dir>
     corpus-yoga agent capture --all
-    corpus-yoga agent pull --all --from <machine|dir>
 
 capture takes --provider <name> (every session of one provider), --provider
 <name> --id <uuid-prefix> (one of them, by uuid prefix, exactly one) or --all;
-pull takes --id or --all: a NAMED agent, a named provider's totality,
-or the named TOTALITY — git push --all /
-pull --all, safe because each per-session placement independently lands on
-the lattice (silence / fast-forward / ahead / loud CONFLICT). What is never
-accepted is an INFERENCE: no recency guessing, no automatic choice. What pull
-would write is the agent noun's status, per peer store held (issues/881), totality or
-not.
+copy takes --id: a NAMED agent, a named provider's totality,
+or the named TOTALITY — git push --all, safe because each per-session placement
+independently lands on the lattice (silence / fast-forward / ahead / loud CONFLICT).
+What is never accepted is an INFERENCE: no recency guessing, no automatic choice. Where a
+copy is read from and written to is the agent noun's status, per peer store held.
 
 The endpoint asymmetry is the model, not an accident: capture takes NO
 destination — it pushes this machine's own ref, the only legal one
-(single-writer branches). pull must NAME its source ref:
+(single-writer branches). copy must NAME its source ref:
 a peer machine under claude's store, or a directory. The two are distinguished by SHAPE, never by lookup: a bare token
 is a machine, a path-shaped token (containing '/') is a directory — so meaning
 never depends on the CWD.
 
 capture writes to the store immediately (it is not precious).
-pull writes into this machine's projects root — harness-owned state —
-and the agent noun's status says what it would write before it is asked. Exit 1
-on any CONFLICT.
+copy writes into this machine's projects root — harness-owned state —
+a file that was not there. Exit 1 on any CONFLICT.
 
 A received agent can be absent from the VS Code sidebar while its log is sound:
 the extension's Archived list - `hiddenSessionIds` in its globalState,
@@ -151,7 +148,7 @@ def own_outbox(provider: str) -> Path | None:
 
 
 def peer_bundle(name: str) -> Path:
-    """A source for pull: a MACHINE NAME or a DIRECTORY, distinguished by shape,
+    """A source for copy: a MACHINE NAME or a DIRECTORY, distinguished by shape,
     never by lookup — machines are names (bare tokens, resolved under claude's store,
     loud error if absent), places are paths (anything containing '/' or starting
     '~'; a scratch dir beside you is spelled ./like-this). A bare token never
@@ -162,7 +159,7 @@ def peer_bundle(name: str) -> Path:
     machine = store / name
     if not machine.is_dir():
         machines = sorted(d.name for d in store.iterdir() if d.is_dir()) if store.is_dir() else []
-        facts.refuse(facts.act('agent', 'pull'), facts.phrase('no {store}/{name}/ - machines present {machines}; a directory source is path-shaped, ./{name}',
+        facts.refuse(facts.act('agent', 'copy'), facts.phrase('no {store}/{name}/ - machines present {machines}; a directory source is path-shaped, ./{name}',
                                                               store=store.relative_to(REPO), name=name, machines=', '.join(machines) or '(none)'))
     return machine
 
@@ -252,60 +249,54 @@ def list_agents() -> Census:
 
 
 @dataclass
-class Peer:
-    """A peer machine's store held here, said as what corpus-yoga agent pull would do from it
-    (issues/881): its dry run's outcomes, each directly under the peer's name, and the pull where
-    it would write something."""
-    outcomes: dict
-    act: facts.Would | None = None
-
-    def facts(self) -> dict:
-        return {**self.outcomes, 'act': self.act}
+class Copyable:
+    """What corpus-yoga agent copy moves from one peer room, both ends named (issues/1238): how many of its
+    sessions the store holds, where they are read, and where a copy is written. The reader names
+    the one to copy, so no act is offered."""
+    sessions: str
+    read_from: str
+    written_to: str
 
 
-KINDS = ('sessions', 'workspaces')   # what a pull moves, as its log addresses them
+def written_to(projects: Path) -> str:
+    """This machine's Claude Code sessions, by the path the mount leads to, ~ for the home."""
+    target = projects.resolve()
+    home = Path.home()
+    shown = f'~/{target.relative_to(home).as_posix()}' if target.is_relative_to(home) else str(target)
+    return facts.phrase("{path} - this machine's Claude Code sessions", path=shown)
 
 
-def summary(log: transport.Log, bundle: Path) -> dict:
-    """A pull's dry run as the status says it (issues/1004): what it would write and what conflicts,
-    each unit by its address, since a reader acts on those; what it would leave counted by
-    kind, each count with the size the peer's store holds of it."""
-    out: dict = {}
-    for outcome in log.facts():
-        units = log.by[outcome]
-        if outcome != log.key('kept'):
-            out[outcome] = units
-            continue
-        held: dict[str, list[int]] = {}
-        for address in units:
-            kind = KINDS[1] if address.endswith('/') else KINDS[0]
-            held.setdefault(kind, []).append(size_of(bundle / address) if (bundle / address).exists() else 0)
-        out[outcome] = {kind: facts.phrase('{n}, {size}', n=len(held[kind]), size=human(sum(held[kind]))) for kind in KINDS if kind in held}
-    return out
+def shown(path: Path) -> str:
+    return path.relative_to(REPO).as_posix() if path.is_relative_to(REPO) else str(path)
 
 
-def pull_act(machine: str, log: transport.Log) -> facts.Would | None:
-    """The pull from a peer, of what its dry run would write (issues/1064): none where it
-    would write nothing."""
-    return facts.would(spell.line('agent', 'pull', **{'from': machine, 'all': True}), {(transport.store('claude') / machine).relative_to(REPO).as_posix(): len(log.by.get(log.key('wrote'), {}))})
-
-
-def peers() -> dict[str, Peer | str] | str:
-    """What a pull into the live store would write, read dry (issues/881): per peer machine held
-    under claude's store, the pull of all its sessions. The verb acts; the status says what it
-    would do."""
+def peers() -> dict[str, Copyable] | str:
+    """Each peer room whose sessions the store holds, with both ends of the copy one of them takes."""
     row = registry.provider('claude')
     projects, adapter = registry.mount(row), transport.adapter('claude')
     if projects is None or adapter is None or not projects.is_dir():
         return facts.phrase('none - the claude store is not mounted')
-    held: dict[str, Peer | str] = {}
     store = transport.store('claude')
-    for machine in (sorted(p for p in store.iterdir() if p.is_dir()) if store.is_dir() else []):
-        if machine.name == registry.machine():
-            continue
-        log = adapter.pull_all(machine, projects, False)
-        held[machine.name] = Peer(summary(log, machine), pull_act(machine.name, log)) if log.facts() else facts.phrase('nothing - the store holds no session of it')
+    held: dict[str, Copyable] = {}
+    for room in (sorted(p for p in store.iterdir() if p.is_dir()) if store.is_dir() else []):
+        sessions = adapter.held_sessions(room) if room.name != registry.machine() else []
+        if sessions:
+            held[room.name] = Copyable(facts.phrase('{n} session(s), {size}', n=len(sessions), size=human(sum(s.size for s in sessions))),
+                                       facts.phrase("{path} - the store's", path=shown(room)), written_to(projects))
     return held or facts.phrase('none - no peer machine held')
+
+
+def copy(source: str, uuid8: str) -> int:
+    """One peer room's session placed in this machine's Claude Code as a session of its own."""
+    import uuid
+    projects, claude = _claude()
+    bundle = peer_bundle(source)
+    session = claude.pick_session(bundle, uuid8)
+    placed = claude.copy(session, bundle.name, projects, str(uuid.uuid4()))
+    facts.report({'read from': shown(session), 'written to': f'{written_to(projects).split(" - ")[0]}/{placed.parent.name}/{placed.name}'},
+                 facts.act('agent', 'copy') + ': DONE - ' + facts.phrase("did write session {new}, a copy of {room}'s {old} - claude --resume {new} continues it",
+                                                                        new=placed.stem, room=bundle.name, old=session.stem))
+    return 0
 
 
 @dataclass
@@ -314,20 +305,20 @@ class Status:
     mounts: dict[str, Mount] | None
     drafters: 'drafters.Brief | None'                     # said under its ref and head
     staged: dict[str, corpus.Staged]
-    pull: dict[str, Peer | str] | str = 'none'         # per peer store held, what pull would write (issues/881)
+    copy: dict[str, Copyable] | str = 'none'         # per peer room held, both ends of a copy (issues/1238)
     bound: bool = True                                  # whether machine-name.txt binds this room
 
     def facts(self) -> dict:
         brief = self.drafters
         if brief is None and not self.bound:   # no machine binding: the drafters cannot be read against one (issues/758)
             unbound = {'binding': facts.phrase('absent - echo <declared-machine-name> > machine-name.txt binds it, to a name rsc/machine/machines.csv declares')}
-            return {'sessions': self.sessions, 'mounts': self.mounts, 'drafters': unbound, 'staged': self.staged, 'pull': self.pull}
+            return {'sessions': self.sessions, 'mounts': self.mounts, 'drafters': unbound, 'staged': self.staged, 'copy': self.copy}
         if brief is None:
             import drafters
             return {'sessions': self.sessions, 'mounts': self.mounts, 'drafters': facts.phrase('none - no Signature on {ref} names a session or a machine', ref=drafters.REF),
-                    'staged': self.staged, 'pull': self.pull}
+                    'staged': self.staged, 'copy': self.copy}
         return {'sessions': self.sessions, 'mounts': self.mounts, f'drafters on {brief.ref} @ {brief.head}': brief, 'staged': self.staged,
-                'pull': self.pull}
+                'copy': self.copy}
 
 
 def model_census() -> int:
@@ -390,13 +381,13 @@ def capture(uuid8: str | None, provider: str | None) -> int:
     return sum(log.conflicts for log in logs)
 
 def _claude() -> tuple[Path, ModuleType]:
-    """pull writes into Claude Code's projects root: the one adapter that vouches for a
+    """copy writes into Claude Code's projects root: the one adapter that vouches for a
     write into a live store."""
     row = registry.provider('claude')
     mount_path, adapter = registry.mount(row), transport.adapter('claude')
     assert mount_path is not None and adapter is not None
     if not mount_path.is_dir():
-        facts.refuse(facts.act('agent', 'pull'), facts.phrase('{mount} missing - corpus-yoga agent mount creates the symlink', mount=mount_path.relative_to(REPO)))
+        facts.refuse(facts.act('agent', 'copy'), facts.phrase('{mount} missing - corpus-yoga agent mount creates the symlink', mount=mount_path.relative_to(REPO)))
     return mount_path, adapter
 
 
@@ -445,7 +436,7 @@ def main() -> int:
     # exclusivity is the declared 1/-class, enforced at parse — bare noun stays
     # the census: subparsers are not required.
     args = command_parser('agent', overrides={
-        'pull': {'--from': {'dest': 'source'}},
+        'copy': {'--from': {'dest': 'source'}},
     }).parse_args()
 
     if args.verb is None:
@@ -474,19 +465,7 @@ def main() -> int:
     if args.verb == 'promote':
         return corpus.promote('agent', corpus.extent('agent', args.provider, args.all, args.id))
 
-    projects, claude = _claude()
-    bundle = peer_bundle(args.source)
-    if args.all:
-        log = claude.pull_all(bundle, projects, True)
-    else:
-        session = claude.pick_session(bundle, args.id)
-        log = claude.pull_move(session.parent, projects, session, True)
-    # the log is facts nested by outcome under the bundle's address (issues/857), then the one
-    # effect; what an pull would write is corpus-yoga agent's status (issues/881)
-    out: dict[str, object] = {(bundle.relative_to(REPO).as_posix() if bundle.is_relative_to(REPO) else str(bundle)):
-                              log.facts() or f'nothing - the bundle holds no session'}
-    facts.report(out, transport.verdict('agent pull', [log]))
-    return 1 if log.conflicts else 0
+    return copy(args.source, args.id)
 
 
 if __name__ == '__main__':
