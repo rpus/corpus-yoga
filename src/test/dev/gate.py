@@ -258,7 +258,7 @@ def planted_clone(scratch: Path) -> Path:
     import shutil
     clone = scratch.resolve() / 'clone'
     shutil.copytree(SRC, clone / 'src', ignore=shutil.ignore_patterns('__pycache__', 'gen'))
-    for name in ('corpus-yoga', 'pyrightconfig.json'):
+    for name in ('corpus-yoga', 'pyrightconfig.json', '.gitignore'):
         shutil.copy(REPO_ROOT / name, clone / name)
     (clone / 'rsc').symlink_to(REPO_ROOT / 'rsc')
     for words in (('init', '-q', '-b', 'main'), ('commit', '-q', '--allow-empty', '-m', 'planted')):

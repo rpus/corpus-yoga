@@ -7,7 +7,8 @@ layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.c
 
 rsc/layout.csv is the layout's one home: a row per directory (or file), its tier - who holds it: git,
 every room, through the medium the row names, or this room alone (issues/1239) - what it holds,
-how long it lasts and, where a worktree of the checkout holds none of its own, what stands there instead. A row declares the path it names; one ending in ** declares the directory and
+how long it lasts and, where a worktree of the checkout holds none of its own, what stands there instead,
+and whether it is a link. A row declares the path it names; one ending in ** declares the directory and
 anything beneath it, at any depth, and is where the layout does not look (issues/1346). A segment written <command> stands for a command's name, <verb> for one of its
 verbs, and any other <name> for any one segment. Which commands write and read a directory is
 never declared there: it is read from the r, w and consumes rows of src/main/cli/*/*.json, each
@@ -20,6 +21,7 @@ import csv
 import fnmatch
 import os
 import json
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -42,6 +44,7 @@ class Row:
     holds: str
     lasts: str
     outside: str = ''   # what stands there, where a worktree of the checkout holds none of its own
+    link: str = 'never'   # whether what stands there is a link: always, in a clone - where it may be one - or never
 
     @property
     def segments(self) -> tuple[str, ...]:
@@ -60,7 +63,7 @@ class Row:
 
 def rows() -> list[Row]:
     with DECLARATION.open(newline='') as f:
-        return [Row(r['path'], r['tier'], r['medium'], r['holds'], r['lasts'], r['outside']) for r in csv.DictReader(f)]
+        return [Row(r['path'], r['tier'], r['medium'], r['holds'], r['lasts'], r['outside'], r['link']) for r in csv.DictReader(f)]
 
 
 def commands() -> dict[str, set[str]]:
@@ -161,12 +164,36 @@ def undeclared(declared: list[Row] | None = None, named: dict[str, set[str]] | N
     return found
 
 
+def _standing(row: Row, declared: list[Row], named: dict[str, set[str]]) -> list[Path]:
+    """Each path that stands in this checkout and is the row's own."""
+    if '<' not in row.name:
+        return [REPO / row.name] if os.path.lexists(REPO / row.name) else []
+    return [path for path in sorted(REPO.glob(re.sub('<[^/]+>', '*', row.name))) if row_of(path.relative_to(REPO).as_posix(), declared, named) == row]
+
+
+def _target(path: Path) -> str:
+    return str(path.readlink()).replace(str(Path.home()), '~', 1)
+
+
+def out_of_place(row: Row, declared: list[Row], named: dict[str, set[str]]) -> dict[str, str]:
+    """Each path of a row git does not hold that is a link where the row says none stands, or is none
+    where it says one does, with what it is. What is absent is neither."""
+    found: dict[str, str] = {}
+    for path in _standing(row, declared, named) if row.tier != 'git' else ():
+        if path.is_symlink() and (row.link == 'never' or (row.link == 'in a clone' and tier.is_worktree(REPO))):
+            found[path.relative_to(REPO).as_posix()] = facts.phrase("a link to {target}, where the checkout's own should stand", target=_target(path))
+        elif row.link == 'always' and not path.is_symlink():
+            found[path.relative_to(REPO).as_posix()] = facts.phrase("the checkout's own, where a link should stand")
+    return found
+
+
 @dataclass
 class Directory:
     tier: str
     holds: str
     lasts: str
-    found: str | None = None
+    link: str | None = None
+    found: str | facts.Finding | dict[str, facts.Finding] | None = None
     on_this_disk: str | None = None
     writes: list[str] | None = None
     reads: list[str] | None = None
@@ -183,13 +210,18 @@ class Status:
     now: dict | str | None = None
 
 
-def _found(row: Row) -> str | None:
-    """What a row git does not hold is in this checkout - a directory, a file, a link and where to, or absent."""
+def _found(row: Row, declared: list[Row], named: dict[str, set[str]]) -> str | facts.Finding | dict[str, facts.Finding] | None:
+    """What a row git does not hold is in this checkout - a directory, a file, a link and where to, or
+    absent - and, as a finding, each path of it that is a link or none against what the row says. Within
+    an act nothing is a finding: the merge's own worktree links the roots."""
+    wrong = {} if os.environ.get(facts.ACT) else {path: facts.Finding(what) for path, what in out_of_place(row, declared, named).items()}
+    if wrong:
+        return wrong.get(row.name, wrong)
     if row.tier == 'git' or any(s.startswith('<') for s in row.segments):
         return None
     path = REPO / row.name
     if path.is_symlink():
-        return facts.phrase('a link to {target}', target=str(path.readlink()).replace(str(Path.home()), '~', 1))
+        return facts.phrase('a link to {target}', target=_target(path))
     if path.is_dir():
         return facts.phrase('a directory')
     if path.exists():
@@ -243,7 +275,7 @@ def status_facts() -> Status:
         row = row_of(path, declared, named)
         if row is not None:
             (reads if effect == 'r' else writes).setdefault(row.path, set()).add(f'corpus-yoga {act}')
-    directories = {r.path.removesuffix('/'): Directory(_held_by(r), r.holds, r.lasts, _found(r), _on_this_disk(r), sorted(writes.get(r.path, ())) or None,
+    directories = {r.path.removesuffix('/'): Directory(_held_by(r), r.holds, r.lasts, r.link if r.link != 'never' else None, _found(r, declared, named), _on_this_disk(r), sorted(writes.get(r.path, ())) or None,
                                      sorted(reads.get(r.path, ())) or None, r.outside or None) for r in declared}
     stray = undeclared(declared, named)
     said = facts.phrase('{n} declared, {stray} undeclared', n=len(declared), stray=len(stray)) if stray else facts.phrase('{n} declared', n=len(declared))

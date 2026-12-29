@@ -3,12 +3,14 @@
   "standing": true,
   "explanation": {
     "layout": "the declaration whole - how many rows rsc/layout.csv holds, and how many paths stand undeclared",
-    "directories": "each row of rsc/layout.csv, by its path without a closing slash, ending in ** where the row declares everything beneath the directory - its tier - who holds it - git, every room, through the medium that carries it between them, or this room alone - what it holds, how long it lasts, what is found there in this checkout where git does not hold it - a directory, a file, a link and where to, or absent - how much of what every room holds is on this machine's disk, and how much its medium holds alone, read without downloading any, and the commands whose declarations write or read it, or what lies beneath it where it ends in **, each path given to the most specific row that declares it, and, where a worktree of the checkout holds none of its own, what stands there instead",
+    "directories": "each row of rsc/layout.csv, by its path without a closing slash, ending in ** where the row declares everything beneath the directory - its tier - who holds it - git, every room, through the medium that carries it between them, or this room alone - what it holds, how long it lasts, whether what stands there is a link - always, or in a clone where it may be one, and unsaid where it never is - what is found there in this checkout where git does not hold it - a directory, a file, a link and where to, or absent - how much of what every room holds is on this machine's disk, and how much its medium holds alone, read without downloading any, and the commands whose declarations write or read it, or what lies beneath it where it ends in **, each path given to the most specific row that declares it, and, where a worktree of the checkout holds none of its own, what stands there instead",
     "undeclared": "each path at the checkout's root, or within a directory a row of rsc/layout.csv names without **, that no row declares and git neither tracks nor ignores by an unanchored pattern - named, never removed, since declaring it or removing it is the reader's act",
     "now": "the room's standing as the layout noun reads it - none, since an undeclared path is the reader's to declare or remove"
   },
   "phrase": [
     "a link to {target}",
+    "a link to {target}, where the checkout's own should stand",
+    "the checkout's own, where a link should stand",
     "a directory",
     "{tier}, through {medium}",
     "all {here} file(s)",

@@ -20,8 +20,10 @@ from gate import (
     check,
     declared_files,
     did_not_run,
+    planted_clone,
     planted_environment,
 )
+import facts
 from member import members
 import provider
 import slot
@@ -735,3 +737,44 @@ def check_layout(run) -> None:
     run('layout: the status names what stands undeclared - at the root, and where a directory\'s children are declared - and nothing declared',
         ok, None if ok else (f'the status failed: {said.stderr.strip()[-200:]}' if said.returncode else f'it named {names} of the three undeclared, and {wrong} declared'),
         check='layout.status_names_the_undeclared')
+
+
+@check(tier='code', says=('layout.each_row_says_whether_it_is_a_link', 'layout.status_names_each_link_out_of_place'),
+       on=['rsc/layout.csv', 'src/main/cli/layout', 'src/main/tier.py'])
+def check_layout_links(run) -> None:
+    """Each row of rsc/layout.csv says whether what stands there is a link - always, in a clone or
+    never - and git holds none (issues/1441). Over a planted clone and then a worktree, the status
+    names as a finding each path that is a link where none is declared, or is none where one is: data
+    may be one in the clone alone, and within an act, as in the merge's own worktree, none is named."""
+    import tempfile
+    with (REPO_ROOT / 'rsc' / 'layout.csv').open(newline='') as table:
+        wrong = [f"{row['path']} says {row.get('link')!r}" for row in csv.DictReader(table) if row.get('link') not in ('always', 'in a clone', 'never')]
+    tracked = subprocess.run(['git', '-C', str(REPO_ROOT), 'ls-files', '-s'], capture_output=True, text=True).stdout.splitlines()
+    wrong += [f'git holds a link at {line.split(chr(9), 1)[1]}' for line in tracked if line.startswith('120000')]
+    run('layout: each row says whether what stands there is a link, and git holds none', not wrong, '; '.join(wrong) or None,
+        check='layout.each_row_says_whether_it_is_a_link')
+    with tempfile.TemporaryDirectory() as scratch:
+        room, elsewhere = planted_clone(Path(scratch)), Path(scratch).resolve() / 'elsewhere'
+        transport = room / 'ext' / 'mnt' / 'claude' / 'code' / 'machine-transport'
+        for folder in (elsewhere, room / 'fetch', room / 'ext' / 'mnt' / 'site', transport):
+            folder.mkdir(parents=True)
+        for link in (room / 'data', room / 'cache', transport / 'a-machine'):
+            link.symlink_to(elsewhere)
+        environment = {name: value for name, value in planted_environment().items() if not name.startswith('CORPUS_YOGA_') and name != 'PYTHONPATH'}
+        environment |= {'CORPUS_YOGA_ROOT': str(room), 'CORPUS_YOGA_VENV': sys.prefix}
+
+        def named(**extra: str) -> list[str]:
+            said = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'cli' / 'layout' / 'layout.py')],
+                                  capture_output=True, text=True, env={**environment, **extra}, timeout=120)
+            loaded = facts.load(said.stdout)
+            directories = loaded.get('directories') if isinstance(loaded, dict) else None
+            if said.returncode or not isinstance(directories, dict):
+                return [f'the status failed: {said.stderr.strip()[-200:]}']
+            return sorted(path.removesuffix('/**') for path, row in directories.items() if 'FAIL' in str(row.get('found')))
+        found = {'a clone': named(), 'an act': named(**{facts.ACT: 'forge merge'})}
+        (room / '.git').rename(room.parent / 'moved')
+        (room / '.git').write_text('gitdir: elsewhere')
+        found['a worktree'] = named()
+    want = {'a clone': ['cache', 'ext/mnt/site'], 'an act': [], 'a worktree': ['cache', 'data', 'ext/mnt/site']}
+    run('layout: the status names each path that is a link where none is declared, or none where one is', found == want,
+        None if found == want else f'it names {found}, where {want}', check='layout.status_names_each_link_out_of_place')

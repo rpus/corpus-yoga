@@ -35,9 +35,9 @@ the command's declaration - its forms, arguments and effects; `./corpus-yoga <co
 ## The tiers
 
 Where a checkout's files stand is declared once, in `rsc/layout.csv`: each directory, its tier -
-git, every room, through the medium named beside it, or this room alone - what it holds and how long it lasts, a path ending in `**` declaring everything beneath it. `corpus-yoga layout` renders it, with the commands whose
+git, every room, through the medium named beside it, or this room alone - what it holds, how long it lasts and whether a link may stand there, a path ending in `**` declaring everything beneath it. `corpus-yoga layout` renders it, with the commands whose
 declarations write and read each directory and what each root git does not hold is on this machine, and how much of what every room holds is on its disk,
-and names whatever stands where the declaration names nothing, which `corpus-yoga status` names too.
+and names whatever stands where the declaration names nothing, or is a link where it says none should be, or none where it says one should, which `corpus-yoga status` names too.
 
 A capture writes to `stage/data/input/`, at the address its unit will have under
 `data/input/` - the claude browser capture, for a chat, each upload under

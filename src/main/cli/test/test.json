@@ -24,7 +24,7 @@
     "{checkout} is no checkout holding data",
     "{checkout} is this worktree itself",
     "{names} stands here already",
-    "{names} in this worktree leads to another checkout's; once that link is removed, {act} brings a copy",
+    "{names} in this worktree is a link, and what is written through it lands outside; remove the link, and {act} brings a copy of a checkout's data",
     "what it changes stands outside this worktree - {places}",
     "a copy of its own, no link in it leads outside this worktree",
     "nothing kept; {n} link(s) lead outside this worktree, the first {link}",

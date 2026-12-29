@@ -6,6 +6,7 @@ A checkout's data may be a link to a folder it shares, and a copy of a link writ
 each root is copied from where it leads, and the copy is kept only where no link within it leads
 outside the worktree. What stands here already is never written over.
 """
+import importlib
 import os
 import shutil
 import subprocess
@@ -30,14 +31,17 @@ class Copied:
 
 
 def refuse_linked(act: str, declared: dict) -> None:
-    """Refuse an act in a worktree where a root its declaration names is a link, through which it would
-    write into the checkout the link leads to. A clone's own data may be a link to a folder it shares."""
+    """Refuse an act in a worktree where a path its declaration names is, or stands beneath, a link
+    that rsc/layout.csv says should be none, through which it would write into another checkout."""
     if not tier.is_worktree(tier.REPO):
         return
-    named = {path.split('/')[0] for key in ('r', 'w', 'consumes') for path in declared.get(key, [])}
-    linked = [root for root in (*WHOLE, BY_COMMAND) if root in named and (tier.REPO / root).is_symlink()]
+    layout = importlib.import_module('layout.layout')
+    rows, commands = layout.rows(), layout.commands()
+    links = [path for row in rows for path in layout.out_of_place(row, rows, commands) if (tier.REPO / path).is_symlink()]
+    paths = [path.rstrip('/') + '/' for key in ('r', 'w', 'consumes') for path in declared.get(key, [])]
+    linked = [link for link in links if any(path.startswith(link + '/') or f'{link}/'.startswith(path) for path in paths)]
     if linked:
-        facts.refuse(act, facts.phrase("{names} in this worktree leads to another checkout's; once that link is removed, {act} brings a copy", names=', '.join(linked), act=spell.line('test', 'copy-data')))
+        facts.refuse(act, facts.phrase("{names} in this worktree is a link, and what is written through it lands outside; remove the link, and {act} brings a copy of a checkout's data", names=', '.join(linked), act=spell.line('test', 'copy-data')))
 
 
 def refuse_beyond(act: str, declared: dict) -> None:
