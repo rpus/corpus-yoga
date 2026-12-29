@@ -2545,13 +2545,18 @@ def check_library_vets_suggested_revisions(run) -> None:
     try:
         files, verdicts = vetted({'t-v2.tex': b'three', 't-v2.pdf': b'pdf of other', 'n-v1.txt': b'm', 't-v1.tex': b'one'})
         _, other = vetted({'t-v2.tex': b'seven!!'})
+        _, pair = vetted({'t-v2.tex': b'three', 't-v2.pdf': b'pdf of three'})
     except (ImportError, AttributeError, TypeError, KeyError) as missing:
-        files, verdicts, other = {}, {'error': repr(missing)}, {}
+        files, verdicts, other, pair = {}, {'error': repr(missing)}, {}, {}
     says = {name: verdict[:2] if isinstance(verdict, tuple) else verdict for name, verdict in {**verdicts, 'other t-v2.tex': other.get('t-v2.tex')}.items()}
     want = {'t-v1.tex': (True, False), 't-v2.tex': (True, False), 't-v2.pdf': (False, False), 'n-v1.txt': (True, True), 'other t-v2.tex': (False, False)}
     named = 'written 5 bytes' in str(verdicts.get('t-v2.tex')) and 'written 7 bytes' in str(other.get('t-v2.tex')) and 'written 5 bytes' in str(other.get('t-v2.tex'))
     run('library: a suggested revision is accepted only where every answer that turns on it is the record\'s, the answer named', says == want and named,
         None if says == want and named else f'judged {says}, where {want}; the reasons read {verdicts} and {other}', check='library.suggested_revision_is_vetted_by_the_record')
+    compared = pair.get('t-v2.pdf', (None, None, 'unvetted'))
+    run('library: a suggestion made from another is judged with the other in place, whatever their names', compared == (True, False, 'the rerun gives the same file, up to the declared latitude'),
+        None if compared[2].startswith('the rerun gives the same file') else f'the t-v2.pdf made from the saved t-v2.tex is judged {compared}',
+        check='library.suggested_revision_is_vetted_by_the_record')
     stands = {name: files.get(name) for name in ('t-v1.tex', 't-v2.tex', 't-v2.pdf', 'n-v1.txt')}
     due = {'t-v1.tex': b'one', 't-v2.tex': b'three', 't-v2.pdf': b'pdf of three', 'n-v1.txt': b'n'}
     beside = sorted(name for name in files if name.endswith('.suggestion.txt'))
@@ -2664,7 +2669,8 @@ def check_library_written_time(run) -> None:
     command wrote into a .docx's docProps/core.xml is the same as the rerun's where it lies in the
     interval the record gives the call that wrote it (issues/1337): of four copies a person saved of
     one revision, the one whose times lie in the call is the same, one before the call and one after
-    its result are named with the time and the interval, and one whose title differs is other. Over a
+    its result are named with the time and the interval, and one whose title differs is other. A .pdf is
+    compared so too, by its two dates, its identifier left out. Over a
     planted record of two calls and planted documents."""
     import io
     import tempfile
@@ -2685,12 +2691,16 @@ def check_library_written_time(run) -> None:
     clock, made = None, document('2026-03-15T14:49:08.000Z')
     saved = {'within': document('2026-03-15T14:50:21.972Z'), 'before': document('2026-03-15T14:49:07.000Z'),
              'after': document('2026-03-15T15:00:03Z'), 'title': document('2026-03-15T14:50:21.972Z', 'b')}
+    def paged(stamp: str, text: str = 'a', own: str = 'AB') -> bytes:
+        return f'%PDF {text} /CreationDate (D:{stamp}Z) /ModDate (D:{stamp}Z) /ID [<{own}> <{own}>]'.encode()
+    papers = {'within': paged('20260315145021', own='CD'), 'started': paged('20260315144907'), 'after': paged('20260315150003'), 'text': paged('20260315145021', 'b')}
     got: dict[str, object] = {}
     try:
         import library
         import rerun
         clock = rerun.epoch({'start_timestamp': began}), rerun.epoch({'start_timestamp': later})
         got = {f'{name}-v1.docx': rerun.difference(data, made, f'{name}-v1.docx', calls=rerun.windows(chat)) for name, data in saved.items()}
+        got.update({f'{name}-v1.pdf': rerun.difference(data, paged('20260315144908'), f'{name}-v1.pdf', calls=rerun.windows(chat)) for name, data in papers.items()})
     except (ImportError, AttributeError, TypeError, KeyError) as missing:
         got = {'error': repr(missing)}
     want_clock = (1773586148, 1773586800)
@@ -2698,7 +2708,8 @@ def check_library_written_time(run) -> None:
         None if clock == want_clock else f'the clock stands at {clock}, where {want_clock}', check='library.rerun_clock_is_never_before_the_call')
     outside = lambda stamp: f'dcterms:created of docProps/core.xml is {stamp}, outside its call - 2026-03-15T14:49:07.585987+00:00 to 2026-03-15T14:50:32.066685+00:00'  # noqa: E731
     want = {'within-v1.docx': None, 'before-v1.docx': outside('2026-03-15T14:49:07.000Z'), 'after-v1.docx': outside('2026-03-15T15:00:03Z'),
-            'title-v1.docx': 'member docProps/core.xml differs'}
+            'title-v1.docx': 'member docProps/core.xml differs', 'within-v1.pdf': None, 'started-v1.pdf': None, 'text-v1.pdf': 'other bytes',
+            'after-v1.pdf': 'CreationDate of the PDF is 20260315150003, outside its call - 2026-03-15T14:49:07.585987+00:00 to 2026-03-15T14:50:32.066685+00:00'}
     run('library: a time a command wrote is compared within the interval of the call that wrote it', got == want,
         None if got == want else f'found {got!r}, where {want!r}', check='library.written_time_is_compared_within_its_call')
 

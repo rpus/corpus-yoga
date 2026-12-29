@@ -26,7 +26,8 @@ edit to a README or a changelog does not.
   so) would write other bytes in each room (`check_sandbox_lists_by_name`). Claude's own sandbox
   listed by a hash too: no order reproduces the members of the one office file captured from it.
 - A repeat rerun is compared with what `rebuilt/` holds up to the latitude `sandbox.json`
-  declares per kind - for .docx, .xlsx and .pptx, the zip members' times and nothing else
+  declares per kind - for .docx, .xlsx and .pptx, the zip members' times; for .pdf, its identifier,
+  and its two dates where they lie in the interval of the call that wrote them; and nothing else
   (`rerun.difference`). A file the same up to it stands untouched; the rebuild's line counts
   the same bytes, the same up to the latitude, and other - each other named. Any other is a
   finding: the expectation is curated, and a new latitude is declared here, with its evidence.
@@ -65,6 +66,7 @@ The evidence is the held records of 2026-12-21 (reading-room):
 | faketime | without it the docx library stamps the rerun's own time, and a4c93d29's and 9a680e8c's 13 .docx come out with other bytes each run; with it they repeat |
 | latitude | across two reruns on 2026-12-21 (reading-room), the clock held, 12 files differed - a4c93d29's 10 .docx made by `pack.py` and 1b5157dd's 2 .xlsx - each in its zip members' times alone |
 | written time | in reading-room on 2026-12-21 a saved copy of `arithmetic_universes_v4-v1.docx` (issues/1337) and the rerun's held 16 zip members, 15 the same; `docProps/core.xml` differed in `dcterms:created` and `dcterms:modified` alone, the saved copy's 2026-03-15T14:50:21.972Z between the call's 14:49:07.586 and its result's 14:50:32.067 |
+| PDF date and identifier | in home-room on 2026-12-29 the person's `dialogue-v12.pdf` and the one the rerun compiles from the person's `dialogue-v12.tex` were 165287 bytes each and differed in 68, all in `CreationDate`, `ModDate` and `/ID`; the saved one's date, 14:18:40, lies in its call, which began at 14:18:38.894 |
 | npm offline | without network npm retried past the 180s limit (a4c93d29's `npm install -g docx`); offline it answers from the image's cache at once |
 
 The apt packages are the archive's current 24.04 builds at build time - a fracture: a rebuild

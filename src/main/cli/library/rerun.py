@@ -173,17 +173,44 @@ def _written_apart(held: bytes, made: bytes, member: str, elements: list[str], c
     return None
 
 
+def _paged_apart(held: bytes, made: bytes, calls: tuple[Window, ...]) -> str | None:
+    """How two PDFs differ beyond their identifier and the times the call that made them could have
+    written, a PDF's time a whole second cut short. None where nothing does."""
+    identifier = re.compile(rb'/ID \[<[0-9A-Fa-f]+> <[0-9A-Fa-f]+>\]')
+    dated = re.compile(rb'(/(CreationDate|ModDate) \(D:)(\d{14})(?=Z\))')
+    if dated.sub(rb'\1', identifier.sub(b'', held)) != dated.sub(rb'\1', identifier.sub(b'', made)):
+        return facts.phrase('other bytes')
+    for (_, element, theirs), (_, _, ours) in zip(dated.findall(held), dated.findall(made)):
+        if theirs == ours:
+            continue
+        try:
+            wrote, clock = (datetime.datetime.strptime(at.decode(), '%Y%m%d%H%M%S').replace(tzinfo=datetime.timezone.utc) for at in (theirs, ours))
+        except ValueError:
+            return facts.phrase('other bytes')
+        of = [call for call in calls if math.ceil(call.start.timestamp()) == clock.timestamp()]
+        if not of:
+            return facts.phrase('other bytes')
+        if not any(call.start.replace(microsecond=0) <= wrote <= call.end for call in of):
+            return facts.phrase('{element} of {member} is {time}, outside its call - {start} to {end}', element=element.decode(), member='the PDF',
+                                time=theirs.decode(), start=of[0].start.isoformat(), end=of[-1].end.isoformat())
+    return None
+
+
 def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | None = None, calls: tuple[Window, ...] = ()) -> str | None:
     """What differs between two makings of a file, `made` the rerun's, beyond the latitude
     rsc/sandbox/sandbox.json declares for its kind; None where nothing does. A zip member's time is a
     file's modification time, which no sandbox holds fixed: under that latitude two zips are the same
     where their members are, in order, by name, kind, attributes, extra field, comment and content. A
     time a command writes into a member the kind's `written_time` names is the same where it lies in
-    the interval of the call that wrote it, of `calls` (issues/1337)."""
+    the interval of the call that wrote it, of `calls` (issues/1337), and so are a PDF's two dates,
+    its identifier, made from them, left out."""
     if held == made:
         return None
     latitude = latitude if latitude is not None else declared()['latitude']
-    if latitude.get(Path(name).suffix.lower()) != 'zip member time':
+    kind = latitude.get(Path(name).suffix.lower())
+    if kind == 'date and identifier':
+        return _paged_apart(held, made, calls)
+    if kind != 'zip member time':
         return facts.phrase('other bytes')
     import io
     import zipfile
@@ -537,7 +564,9 @@ def vetted(conversation: dict, suggested: list[Suggestion], sandbox: Callable[[]
             return Verdict(True, why, later=_misfit(calls, planted, path, at)), (putting, left, planted)
         return refused or Verdict(False, facts.phrase('no call the record holds hands that revision over')), None
 
-    for suggestion in sorted(suggested, key=lambda each: (handed_at.get(each.uuid, -1), each.own)):
+    # one handed over with the file it is made from is judged after it, by when each was last written
+    last = {uuid: _origin(calls, calls[place].hands[uuid], place)[2] for uuid, place in handed_at.items()}
+    for suggestion in sorted(suggested, key=lambda each: (handed_at.get(each.uuid, -1), last.get(each.uuid, -1), each.own)):
         verdicts[suggestion.own], stood = tried(suggestion)
         if stood is not None:
             plants, given, calls = stood
