@@ -465,16 +465,22 @@ def check_copied_data(run) -> None:
         said = ran(str(room / 'corpus-yoga'), 'pipeline', 'collate')
         stopped = said.returncode != 0 and 'pipeline collate: NOT DONE' in said.stdout and 'copy-data' in said.stdout and not (room / 'logs').exists() and standing(shared) == before
 
-        home = room.parent / 'home'
+        home, standins, called = (room.parent / name for name in ('home', 'standins', 'called'))
         home.mkdir()
+        standins.mkdir()
+        for program in ('brew', 'open', 'osascript', 'pip', 'pkill'):   # so that an act wrongly run says so, and disturbs nothing
+            (standins / program).write_text(f'#!/bin/sh\necho {program} >> "{called}"\n')
+            (standins / program).chmod(0o755)
 
         def asked(*words: str) -> str:
-            return subprocess.run([str(room / 'corpus-yoga'), *words], cwd=room, env={**_room_environment(room), 'HOME': str(home), 'CORPUS_YOGA_NO_SEND': '1'},
+            return subprocess.run([str(room / 'corpus-yoga'), *words], cwd=room,
+                                  env={**_room_environment(room), 'HOME': str(home), 'CORPUS_YOGA_NO_SEND': '1', 'PATH': f'{standins}{os.pathsep}{os.environ["PATH"]}'},
                                   capture_output=True, text=True, timeout=120).stdout
         acts = (('completions', 'install'), ('agent', 'mount'), ('test', 'install-hook'), ('status', 'satisfy'), ('server', 'stop'), ('export', 'capture'),
                 ('browser', 'capture'), ('browser', 'fetch', '--provider', 'claude'))
         reached = [f'{" ".join(act)} is run' for act in acts if f'{" ".join(act[:2])}: NOT DONE - what it changes stands outside this worktree' not in asked(*act)]
         reached += [f'{path.name} is written' for path in (home / '.zshrc', room / 'ext') if os.path.lexists(path)]
+        reached += [f'{program} is called' for program in (sorted(set(called.read_text().split())) if called.is_file() else ())]
         offer = 'corpus-yoga completions install'
         if offer in asked('completions'):
             reached.append(f'{offer} is offered')
