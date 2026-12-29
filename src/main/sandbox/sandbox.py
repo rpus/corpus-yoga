@@ -143,6 +143,13 @@ class Docker:
             out[path] = digest
         return out
 
+    def written(self) -> dict[str, str]:
+        """When each file of the tree was last written, as the kernel's status-change time says it: no
+        command sets that one, where `cp -p` and `touch` set the modification time."""
+        pruned = ' '.join(f'-path {path} -prune -o' for path in self.sandbox['unwatched'])
+        got = self._exec(['sh', '-c', f"find {' '.join(self.sandbox['watched'])} -xdev {pruned} -type f -printf '%C@ %p\\n' 2>/dev/null"])
+        return {path: at for at, _, path in (line.partition(' ') for line in got.stdout.decode(errors='surrogateescape').splitlines())}
+
 
 def rerun_chat(record: dict, held: Path) -> dict[str, rerun.Rerun]:
     """One chat's calls rerun in a fresh sandbox, its uploads - held under `held` - staged in a

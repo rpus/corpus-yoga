@@ -33,7 +33,7 @@ edit to a README or a changelog does not.
 - A time a command writes into a file's content - `written_time`, by kind, member and element - is
   the same where it lies in the interval the record gives the call that wrote it, from its
   `start_timestamp` to its result's; the time the rerun wrote names the call. One outside is
-  named.   The rebuild compares a copy the person saved of a revision so.
+  named. The rebuild compares a copy the person saved of a revision so.
 - A copy the person saved (`data/input/claude/chat/suggested-revision/<chat>/<stem>-v<n><ext>`) is a
   candidate for that revision, planted in the rerun where the revision last came to stand. It is
   accepted where every answer of the record that turns on it is given with it in place, and else
@@ -41,7 +41,9 @@ edit to a README or a changelog does not.
   another without it. Acceptance is consistency with the record: it never shows that Claude handed
   over those bytes. The file's modification time is what is said of when it was saved.
 - The record is the oracle, call by call: a file a command whose answer differs from the
-  record's changed is untrusted, and so is a file whose edit or view the rerun finds otherwise.
+  record's wrote is untrusted, and so is a file whose edit or view the rerun finds otherwise. A
+  file a command leaves with an untrusted file's bytes is its copy, untrusted too, even where it
+  held those bytes before: the kernel's status-change time says that it was written.
   The tree compared is `watched` less `unwatched`.
 
 ## why the image is as it is

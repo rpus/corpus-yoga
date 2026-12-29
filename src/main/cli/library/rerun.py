@@ -6,7 +6,8 @@ A chat's calls - in the order they were made, one sandbox for every branch - are
 sandbox per chat, its uploads in place: a write writes its text, an edit applies where its old text
 is found once, a present copies each file to the path its result hands it over at, and a command
 runs at its call's own time, SOURCE_DATE_EPOCH set to it. The record is the oracle, call by call: a
-command whose answer differs from the record's untrusts each file it changed, an edit whose outcome
+command whose answer differs from the record's untrusts each file it wrote, its bytes changed or
+not; a file any other command leaves with an untrusted file's bytes is untrusted as its copy; an edit whose outcome
 differs from the record's untrusts its file, and a view showing a line the file does not hold
 untrusts the file; a later write of the whole text trusts it again. A file handed over is taken as
 the rerun leaves it, with its evidence: exact where every byte came from the record's own text,
@@ -221,6 +222,7 @@ class Sandbox(Protocol):
     def copy(self, source: str, target: str) -> None: ...
     def run(self, command: str, epoch: int | None, merged: bool) -> Answer: ...
     def tree(self) -> dict[str, str]: ...
+    def written(self) -> dict[str, str]: ...
 
 
 @dataclass(frozen=True)
@@ -376,24 +378,31 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
         elif does == 'run' and isinstance(given.get(how['command']), str):
             want = recorded(use, block, how)
             if want is not None:
-                before = sandbox.tree()
+                before, stood = sandbox.tree(), sandbox.written()
                 have = sandbox.run(given[how['command']], epoch(use), how.get('answer') == 'merged')
-                after = sandbox.tree()
+                after, stands = sandbox.tree(), sandbox.written()
                 changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
+                # a copy that leaves a file the bytes it had is a write no comparison of bytes shows
+                again = sorted(path for path in after if after[path] == before.get(path) and stood.get(path) != stands.get(path))
                 tally.commands += 1
-                call.writes.update(changed)
-                call.copied.update({path: same[0] for path in changed if path in after
-                                    for same in [sorted(other for other, digest in before.items() if other != path and digest == after[path])] if same})
+                sources = {path: same for path in changed + again if path in after
+                           for same in [sorted(other for other, digest in before.items() if other != path and digest == after[path])] if same}
+                call.writes.update(changed, (path for path in again if path in sources))
+                call.copied.update({path: same[0] for path, same in sources.items()})
                 call.want, call.have = ((want.out + want.err).decode(errors='replace'), (have.out + have.err).decode(errors='replace'))
                 call.agrees = agrees(want, have, how)
                 if call.agrees:
                     tally.matched += 1
-                    for path in changed:
-                        if path not in state.untrusted:
+                    for path in changed + again:
+                        same = sources.get(path, [])
+                        doubted = next((other for other in same if other in state.untrusted), None)
+                        if doubted is not None:
+                            state.spoil(path, state.untrusted[doubted])
+                        elif path in changed and (same or path not in state.untrusted):
                             state.made(path, CONSISTENT)
-                elif changed:
+                elif changed or again:
                     tally.untrusting += 1
-                    for path in changed:
+                    for path in changed + again:
                         state.spoil(path, facts.phrase('a command whose answer differs from the record changed it'))
         for path, uuid in handed(block):
             if uuid:

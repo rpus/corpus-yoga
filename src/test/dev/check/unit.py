@@ -2350,17 +2350,19 @@ class PlantedSandbox:
 
     def __init__(self, scripted: dict) -> None:
         self.files: dict[str, bytes] = {}
+        self.writes: dict[str, str] = {}
         self.scripted = scripted
 
     def write(self, path: str, data: bytes) -> None:
         self.files[path] = data
+        self.writes[path] = str(int(self.writes.get(path, '0')) + 1)
 
     def read(self, path: str) -> bytes | None:
         return self.files.get(path)
 
     def copy(self, source: str, target: str) -> None:
         if source in self.files:
-            self.files[target] = self.files[source]
+            self.write(target, self.files[source])
 
     def run(self, command: str, epoch: int | None, merged: bool):
         answer, leaves = self.scripted[command]
@@ -2368,12 +2370,15 @@ class PlantedSandbox:
             if data is None:
                 self.files.pop(path, None)
             else:
-                self.files[path] = data
+                self.write(path, data)
         return answer
 
     def tree(self) -> dict[str, str]:
         import hashlib
         return {path: hashlib.sha256(data).hexdigest() for path, data in self.files.items()}
+
+    def written(self) -> dict[str, str]:
+        return {path: self.writes[path] for path in self.files}
 
 
 @check(tier='code', on=['src/main/cli/library'], says=('library.rerun_untrusts_what_a_diverging_call_changed',))
@@ -2422,6 +2427,47 @@ def check_library_rerun_untrusts_what_a_diverging_call_changed(run) -> None:
         None if got == want else f'rerun {got!r}, where {want!r}', check='library.rerun_untrusts_what_a_diverging_call_changed')
 
 
+@check(tier='code', on=['src/main/cli/library'], says=('library.rerun_untrusts_a_copy_of_an_untrusted_file',))
+def check_library_rerun_untrusts_a_copy_of_an_untrusted_file(run) -> None:
+    """A file a command copies from an untrusted file is untrusted, whether or not the copy changes its
+    bytes, and so is one a diverging command writes again with the same bytes. Over a planted record
+    in an in-memory sandbox: d.tex written, copied out and handed over; edited where the rerun finds
+    no old text, copied out again to the same bytes and handed over; written whole, copied out and
+    handed over, trusted again; e.tex edited so before its first copy; f.txt written, then written again the
+    same by a command whose answer differs."""
+    home, outputs = '/home/claude', '/mnt/user-data/outputs'
+    seconds = iter(range(1, 60))
+
+    def call(name, answer='ok', handed=(), **given):
+        at = next(seconds)
+        return [{'type': 'tool_use', 'id': f'c{at}', 'name': name, 'input': given, 'start_timestamp': f'2026-03-01T00:00:{at:02}Z'},
+                {'type': 'tool_result', 'tool_use_id': f'c{at}', 'is_error': False, 'content': [{'type': 'text', 'text': answer}] + [
+                    {'type': 'local_resource', 'file_path': path, 'uuid': own} for path, own in handed]}]
+    ran = json.dumps({'returncode': 0, 'stdout': '', 'stderr': ''})
+    unfound = {'old_str': 'zzz', 'new_str': 'q'}
+    record = {'uuid': 'c8cccccc-0000-4000-8000-000000000008', 'name': 'eighth', 'chat_messages': [
+        {'uuid': 'a1', 'parent_message_uuid': None, 'sender': 'assistant', 'created_at': '2026-03-01T00:00:00Z', 'content': [
+            *call('create_file', path=f'{home}/d.tex', file_text='one'), *call('bash_tool', ran, [(f'{outputs}/d.tex', 'd1')], command='copy d'),
+            *call('str_replace', path=f'{home}/d.tex', **unfound), *call('bash_tool', ran, [(f'{outputs}/d.tex', 'd2')], command='copy d'),
+            *call('create_file', path=f'{home}/d.tex', file_text='three'), *call('bash_tool', ran, [(f'{outputs}/d.tex', 'd3')], command='copy d anew'),
+            *call('create_file', path=f'{home}/e.tex', file_text='two'), *call('str_replace', path=f'{home}/e.tex', **unfound),
+            *call('bash_tool', ran, [(f'{outputs}/e.tex', 'e1')], command='copy e'),
+            *call('create_file', path=f'{home}/f.txt', file_text='four'), *call('bash_tool', ran, [(f'{home}/f.txt', 'f1')], command='make f')]}]}
+    try:
+        import rerun
+        given, _ = rerun.rerun(record, PlantedSandbox({
+            'copy d': (rerun.Answer(0, b'', b''), {f'{outputs}/d.tex': b'one'}), 'copy d anew': (rerun.Answer(0, b'', b''), {f'{outputs}/d.tex': b'three'}),
+            'copy e': (rerun.Answer(0, b'', b''), {f'{outputs}/e.tex': b'two'}), 'make f': (rerun.Answer(1, b'', b'no rule\n'), {f'{home}/f.txt': b'four'})}))
+        got = {own: (made.data, made.why) for own, made in given.items()}
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        got = {'error': repr(missing)}
+    edited = 'an edit the rerun finds its old text 0 times for, which the record answers as done'
+    want = {'d1': (b'one', None), 'd2': (None, edited), 'd3': (b'three', None), 'e1': (None, edited),
+            'f1': (None, 'a command whose answer differs from the record changed it')}
+    run('library: the rerun untrusts a copy of an untrusted file, its bytes changed by the copy or not', got == want,
+        None if got == want else f'rerun {got!r}, where {want!r}', check='library.rerun_untrusts_a_copy_of_an_untrusted_file')
+
+
 
 class PlantedCompiler(PlantedSandbox):
     """An in-memory sandbox whose `compile` answers with the length of t.tex and leaves t.pdf made
@@ -2440,10 +2486,10 @@ class PlantedCompiler(PlantedSandbox):
         import rerun
         home = '/home/claude'
         if command == 'make':
-            self.files[f'{home}/n.txt'] = b'n'
+            self.write(f'{home}/n.txt', b'n')
             return rerun.Answer(0, b'', b'')
         text = self.files.get(f'{home}/t.tex', b'')
-        self.files[f'{home}/t.pdf'] = b'pdf of ' + text
+        self.write(f'{home}/t.pdf', b'pdf of ' + text)
         return rerun.Answer(0, f'written {len(text)} bytes\n'.encode(), b'')
 
 
