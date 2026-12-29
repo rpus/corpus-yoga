@@ -4,6 +4,10 @@
     "chatCategories"
   ],
   "input": "data/input/indexing/API-capture",
+  "places": [
+    "data/output/indexing/inferred-semantic-concepts.json",
+    "data/output/indexing/inferred-chat-categories.json"
+  ],
   "input_glob": "*/",
   "extra_input_glob": "",
   "measure": "latest",

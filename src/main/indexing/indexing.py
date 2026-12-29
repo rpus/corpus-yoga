@@ -311,8 +311,13 @@ def place(root: Path | None = None) -> dict[str, int]:
 
 
 def _rows(path: Path) -> list:
+    """A table's rows; none where it is absent or is no table, as one in use that was damaged, which
+    the place then replaces (issues/1330)."""
     import json
-    return json.loads(path.read_text()).get('rows', []) if path.is_file() else []
+    try:
+        return json.loads(path.read_text()).get('rows', []) if path.is_file() else []
+    except (ValueError, AttributeError):
+        return []
 
 
 def changes(dest: Path) -> dict[str, int]:

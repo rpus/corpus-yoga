@@ -195,7 +195,8 @@ def check_index_order(run) -> None:
 def check_latest_capture_in_use(run) -> None:
     """The capture in use is the latest paid capture held under data/input/indexing (issues/1356):
     placing it copies its tables over the pair build and the site read and says what it changed
-    against them, an earlier capture held standing beside it; the noun declares a promote and no
+    against them, an earlier capture held standing beside it, and over a pair that no longer parses
+    it places them all the same (issues/1330); the noun declares a promote and no
     verb that chooses among captures. Held over planted files, the module's paths pointed at them,
     never the room's."""
     import importlib
@@ -227,6 +228,10 @@ def check_latest_capture_in_use(run) -> None:
                 said['changed'] = indexing.place(held)
                 said['in use'] = (json.loads(concepts.read_text())['rows'], json.loads(categories.read_text())['rows'])
                 said['held'] = [d.name for d in indexing.held_captures(held)]
+                for damaged in (concepts, categories):
+                    damaged.write_text(damaged.read_text() + 'no table')
+                indexing.place(held)
+                said['damaged'] = [json.loads(f.read_text())['rows'] for f in (concepts, categories)]
             except Exception as error:   # noqa: BLE001 - the failure IS the finding
                 said['raised'] = f'{type(error).__name__}: {error}'
     finally:
@@ -237,6 +242,7 @@ def check_latest_capture_in_use(run) -> None:
     said['declared'] = {'adopt': (verbs / 'adopt.json').is_file(), 'promote': (verbs / 'promote.json').is_file()}
     want = {'changed': {'concepts added': 1, 'concepts dropped': 1, 'categories moved': 1, 'conversations newly categorised': 1},
             'in use': ([['new concept', 2]], [['c1', 'creative'], ['c2', 'practical']]),
+            'damaged': [[['new concept', 2]], [['c1', 'creative'], ['c2', 'practical']]],
             'held': ['2026-11-26T000000Z', '2026-12-22T000000Z'], 'declared': {'adopt': False, 'promote': True}}
     run('indexing: the latest capture held is placed as the one in use, saying what it changed, and nothing chooses among captures',
         said == want, None if said == want else f'it held {said}, where {want}', check='indexing.the_latest_capture_held_is_in_use')

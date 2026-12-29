@@ -63,6 +63,7 @@ def owed_runs() -> dict[str, facts.Would]:
 def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | str | None:
     """The collate, where one is owed: no pipeline is owed a run, since the collate refuses while
     one is (issues/1183), and some unit's run output is not what the last collate read, by selection,
+    or a file the collate places is not as the last one left it, by where it places it (issues/1330),
     or a memory or summary file is not what the collate's rendering of the deposits writes (issues/1322), or a held chat
     has no conversation (issues/1352). Where data/output holds a deposit the store lacks, the renderings refuse, so what
     the collate waits on is said in its place; so too while an exported chat has no number to be named by (issues/1432)."""
@@ -72,13 +73,14 @@ def owed_collate(owed: dict[str, facts.Would]) -> facts.Would | str | None:
     for name, declared in frontier.pipelines():
         for key, count in validation_audit.owed_collate_by_selection(name, declared).items():
             due[key] = due.get(key, 0) + count
+        due.update(validation_audit.misplaced(name, declared))
     store, markdown = memories.stores()
     if (unrendered := memories.unrendered(store, markdown)):
         due[markdown.relative_to(tier.DATA_ROOT).as_posix()] = unrendered
     if (unrendered := summaries.unrendered()):
         due[summaries.output().relative_to(tier.DATA_ROOT).as_posix()] = unrendered
     if (unplaced := chat_record.unplaced(tier.path(CHATS) / 'API-capture', tier.path(CHATS) / 'bulk-export', tier.path(CONVERSATIONS))):
-        due[CONVERSATIONS] = unplaced
+        due[CONVERSATIONS] = max(due.get(CONVERSATIONS, 0), unplaced)   # a chat's missing file is counted by both readings
     if due and (waiting := chat_number.unnumbered(chat_record.batches(tier.path(CHATS) / 'bulk-export'), chat_number.issued(chat_number.store()))):
         return facts.phrase('waits - {n} exported chat(s) have no number, which {act} stages and {promote} stores', n=len(waiting), act=spell.line('export', 'deposit'), promote=spell.line('export', 'promote'))
     if due and (waiting := deposit.unmigrated()):
