@@ -1,5 +1,5 @@
 {
-  "help": "make a worktree ready for any test, or to build in - detached at a pull request's head, a branch as the forge holds it, or a commit, with the parsers git does not hold generated there; with --data, a copy of this checkout's data, stage, cache and fetch too, every link followed at its root and none left that leads outside, but not ext, whose links lead to the live stores. Where any part fails, nothing is kept. Run in the checkout, never in a worktree",
+  "help": "make a worktree ready for any test, or to build in - detached at a pull request's head, a branch as the forge holds it, or a commit, with the parsers git does not hold generated there; with --data, a copy of this checkout's data, stage, cache and fetch too, every link followed at its root and none left that leads outside, but not ext, whose links lead to the live stores, and the copy is called ready for any test only where its own pipeline is owed nothing. Where any part fails, nothing is kept. Run in the checkout, never in a worktree",
   "would": "would prepare",
   "modality": "MAY",
   "args": [

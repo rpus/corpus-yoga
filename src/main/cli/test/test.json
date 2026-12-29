@@ -33,7 +33,9 @@
     "the commit {named} stands at was not fetched; the lines above say why",
     "no worktree was made; the lines above say why",
     "the parsers of {named} were not generated; the lines above say why",
-    "{folder} holds {named}, its parsers and a copy of this checkout's data; any test may run there",
+    "{folder} holds {named}, its parsers and a copy of this checkout's data, and its pipeline is owed nothing; any test may run there",
+    "{folder} holds {named}, its parsers and a copy of this checkout's data, but is not ready for every test - its pipeline is owed what stands above",
+    "{folder} holds {named}, its parsers and a copy of this checkout's data, but is not ready for every test - what its pipeline is owed could not be read",
     "{folder} holds {named} and its parsers; any test that needs no data may run there"
   ],
   "target": "src/main/cli/test/test.sh",

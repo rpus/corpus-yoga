@@ -467,14 +467,16 @@ def check_worktree_reach(run) -> None:
 
 
 @check(tier='code', on=['src/main/copy_data.py', 'src/main/worktree.sh', 'src/main/tier.py', 'src/main/send.sh', 'src/main/cli/test'],
-       says=('test.prepared_tree_is_ready', 'test.prepare_refused_keeps_nothing', 'test.copied_data_leads_nowhere_else'))
+       says=('test.prepared_tree_is_ready', 'test.prepare_refused_keeps_nothing', 'test.copied_data_leads_nowhere_else', 'test.prepare_says_what_is_owed'))
 def check_prepared_tree(run) -> None:
     """`corpus-yoga test prepare` makes a worktree ready for any test (issues/1443). In a planted clone whose
     forge holds a branch, a pull request and a branch whose parsers cannot be made, each of a pull request,
     a branch and a commit gives a worktree at its commit, detached, its parsers made and no data in it; with
     --data, folders of its own, a change to which leaves the shared folder the clone's data links to as it was.
     Where the forge holds no such thing, the folder stands already or is within the clone, the parsers fail
-    or a link in the data leads outside, it is refused and keeps no folder and no record of a worktree."""
+    or a link in the data leads outside, it is refused and keeps no folder and no record of a worktree.
+    With --data it calls the copy ready for any test only where the copy's own pipeline status owes nothing:
+    a run or a collate owed, a collate that waits, and a status that fails are each said instead."""
     import shutil
     import sys
     import tempfile
@@ -494,7 +496,7 @@ def check_prepared_tree(run) -> None:
         git(source, 'init', '-q', '-b', 'side')
         git(root, 'init', '-q', '--bare', str(forge))
         commits = {}
-        for ref, body in (('refs/heads/side', 'mkdir -p src/gen; echo "$*" > src/gen/made'), ('refs/pull/7/head', 'mkdir -p src/gen; echo "$*" > src/gen/made; :'), ('refs/heads/broken', 'exit 1')):
+        for ref, body in (('refs/heads/side', '[ "$1" = pipeline ] && echo "now: none - nothing to do" && exit; mkdir -p src/gen; echo "$*" > src/gen/made'), ('refs/pull/7/head', 'mkdir -p src/gen; echo "$*" > src/gen/made; :'), ('refs/heads/broken', 'exit 1')):
             (source / 'corpus-yoga').write_text(f'#!/bin/sh\n{body}\n')
             (source / 'corpus-yoga').chmod(0o755)
             git(source, 'add', '-A')
@@ -530,6 +532,21 @@ def check_prepared_tree(run) -> None:
             (copy / 'data' / 'input' / 'unit.json').unlink()
             if standing(shared) != before:
                 wrong.append('a change to the copy reached the folder it was copied from')
+        unsaid = []
+        ready = 'any test may run there'
+        if ready not in said.stdout:
+            unsaid.append(f'nothing owed: it said {said.stdout[-300:]!r}')
+        for case, body, names in (('a run owed', "printf 'now:\\n  MAY:\\n    corpus-yoga pipeline run browser:\\n'", 'corpus-yoga pipeline run browser'),
+                                  ('a collate owed', "printf 'now:\\n  MAY:\\n    corpus-yoga pipeline collate:\\n'", 'corpus-yoga pipeline collate'),
+                                  ('a collate that waits', "printf 'collate: waits - a number\\nnow: none - nothing to do\\n'", 'waits - a number'),
+                                  ('a status that fails', 'exit 1', 'could not be read')):
+            (source / 'corpus-yoga').write_text(f'#!/bin/sh\n[ "$1" = pipeline ] || exit 0\n{body}\n')
+            git(source, 'commit', '-q', '-a', '-m', case)
+            git(source, 'push', '-q', str(forge), 'HEAD:refs/heads/owed')
+            folder = root / case.replace(' ', '-')
+            told = prepared('owed', folder, '--data')
+            if told.returncode or not (folder / 'data').is_dir() or ready in told.stdout or 'not ready for every test' not in told.stdout or names not in told.stdout:
+                unsaid.append(f'{case}: it exited {told.returncode}, saying {told.stdout[-300:]!r}')
         trees = git(clone, 'worktree', 'list')
         (root / 'taken').mkdir()
         (root / 'taken' / 'theirs').write_text('theirs')
@@ -546,6 +563,8 @@ def check_prepared_tree(run) -> None:
     run('test: a worktree that cannot be prepared is refused, and nothing of it is kept', not kept, '; '.join(kept) or None, check='test.prepare_refused_keeps_nothing')
     run("test: a copy of a checkout's data holds folders of its own, and a change to it reaches nothing outside", not wrong, '; '.join(wrong) or None,
         check='test.copied_data_leads_nowhere_else')
+    run('test: a prepared worktree is called ready for any test only where its pipeline is owed nothing', not unsaid, '; '.join(unsaid) or None,
+        check='test.prepare_says_what_is_owed')
 
 
 @check(tier='code', on=['src/main/export', 'src/main/corpus.py', 'src/main/markdown_projection.py'], says=(

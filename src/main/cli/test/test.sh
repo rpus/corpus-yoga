@@ -61,7 +61,7 @@ install_hook() {
 # prepare <pr|branch|commit> --in <dir> [--data]: a worktree ready for any test, or nothing (issues/1443).
 # The folder is this act's to remove from the moment it is known to be absent until the act is done.
 prepare() {
-  local tree="" folder="" data=0 parent named ref oid
+  local tree="" folder="" data=0 parent named ref oid owed
   while (( $# )); do
     case "$1" in
       --in)   folder="$2"; shift 2 ;;
@@ -95,7 +95,18 @@ prepare() {
   make_parsers labour "$folder" || refuse test prepare "$(phrase "the parsers of {named} were not generated; the lines above say why" named="$named")"
   PREPARING=""
   if (( data )); then
-    effect "$(act test prepare): DONE - $(phrase "{folder} holds {named}, its parsers and a copy of this checkout's data; any test may run there" folder="$folder" named="$named")"
+    # the copy's own code judges what it is owed: another commit may owe what this checkout does not
+    if ! owed="$(cd "$folder" && ./corpus-yoga pipeline </dev/null)"; then
+      effect "$(act test prepare): DONE - $(phrase "{folder} holds {named}, its parsers and a copy of this checkout's data, but is not ready for every test - what its pipeline is owed could not be read" folder="$folder" named="$named")"
+      return
+    fi
+    owed="$(sed -n '/^collate:/p; /^now:/,$p' <<< "$owed")"
+    if [[ "$owed" == "now: none"* ]]; then
+      effect "$(act test prepare): DONE - $(phrase "{folder} holds {named}, its parsers and a copy of this checkout's data, and its pipeline is owed nothing; any test may run there" folder="$folder" named="$named")"
+    else
+      printf '%s\n' "$owed"
+      effect "$(act test prepare): DONE - $(phrase "{folder} holds {named}, its parsers and a copy of this checkout's data, but is not ready for every test - its pipeline is owed what stands above" folder="$folder" named="$named")"
+    fi
   else
     effect "$(act test prepare): DONE - $(phrase "{folder} holds {named} and its parsers; any test that needs no data may run there" folder="$folder" named="$named")"
   fi

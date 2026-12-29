@@ -296,6 +296,14 @@ eighth principle or a smell.
   is given (issues/1439). A worktree, or a folder of files with no
   repository, is refused, and not offered, an act that changes what it does
   not hold as its own, as rsc/layout.csv and rsc/machine/tool.csv say.
+- An act a worktree is refused - `corpus-yoga test prepare`, the forge's merge
+  and rebase, a migration - is tried in the user's checkout, on the PR's
+  branch and on the user's word, never in a stand-in made by hand: no scratch
+  clone, copied cache or linked data. The gate's own planted trees are no
+  stand-in. Where any trial needs a step by hand before it can start or go on,
+  that need is its result: it is told to the user and written in the PR before
+  anything is repaired, and a later pass never replaces it. What neither the
+  gate nor a trial has run is said in the PR to be untested (issues/1443).
 - A command that writes asserts its directory first: a scratch worktree can
   vanish between turns, and a failed cd leaves the shell in the user's
   checkout.
