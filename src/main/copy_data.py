@@ -52,6 +52,10 @@ def refuse_beyond(act: str, declared: dict) -> None:
         facts.refuse(act, facts.phrase('what it changes stands outside this folder - {places}', places=', '.join(places)))
 
 
+class NotCopied(Exception):
+    """A root that was not copied whole - its name, and the first thing cp said of it."""
+
+
 def leading_outside(top: Path, root: Path) -> list[Path]:
     """Each link at or under top that leads outside root, or nowhere."""
     beneath = [Path(folder) / name for folder, folders, files in os.walk(top) for name in (*folders, *files)]
@@ -78,7 +82,9 @@ def copy(checkout: Path, root: Path) -> tuple[dict[str, str], list[Path]]:
             here.parent.mkdir(exist_ok=True)
             copied[within.as_posix()] = facts.phrase('a copy of its own, no link in it leads outside the worktree')
             # -c clones the files where the volume can, so the copy takes no room until it is changed
-            subprocess.run(['cp', '-Rc', str((checkout / within).resolve()), str(here)], check=True)
+            done = subprocess.run(['cp', '-Rc', str((checkout / within).resolve()), str(here)], stderr=subprocess.PIPE, text=True)
+            if done.returncode:
+                raise NotCopied(within.as_posix(), (done.stderr.strip().splitlines() or [f'cp exited {done.returncode}'])[0])
             outside += leading_outside(here, root)
         whole = not outside
     finally:
@@ -97,7 +103,11 @@ def main() -> int:
     root = Path(folder)
     if not (tier.REPO / 'data').is_dir():
         facts.refuse(act, facts.phrase('this checkout holds no data to copy'))
-    copied, outside = copy(tier.REPO, root)
+    try:
+        copied, outside = copy(tier.REPO, root)
+    except NotCopied as failed:
+        name, why = failed.args
+        facts.refuse(act, facts.phrase('nothing kept; {name} was not copied whole - {why}', name=name, why=why))
     if outside:
         facts.refuse(act, facts.phrase('nothing kept; {n} link(s) in the data lead outside the copy, the first {link}', n=len(outside), link=outside[0].relative_to(root)))
     facts.say(Copied(copied))

@@ -25,6 +25,7 @@
     "a copy of its own, no link in it leads outside the worktree",
     "nothing kept; {n} link(s) in the data lead outside the copy, the first {link}",
     "this checkout holds no data to copy",
+    "nothing kept; {name} was not copied whole - {why}",
     "{folder} stands already",
     "the folder {folder} would stand in is absent",
     "{folder} is within this checkout",

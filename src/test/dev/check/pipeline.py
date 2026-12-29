@@ -474,7 +474,7 @@ def check_prepared_tree(run) -> None:
     a branch and a commit gives a worktree at its commit, detached, its parsers made and no data in it; with
     --data, folders of its own, a change to which leaves the shared folder the clone's data links to as it was.
     Where the forge holds no such thing, the folder stands already or is within the clone, the parsers fail
-    or a link in the data leads outside, it is refused and keeps no folder and no record of a worktree.
+    a link in the data leads outside or a file in it cannot be read, it is refused and keeps no folder and no record of a worktree.
     With --data it calls the copy ready for any test only where the copy's own pipeline status owes nothing:
     a run or a collate owed, a collate that waits, and a status that fails are each named in its last
     line, since the launcher prints this checkout's own status just above that line."""
@@ -551,11 +551,19 @@ def check_prepared_tree(run) -> None:
         trees = git(clone, 'worktree', 'list')
         (root / 'taken').mkdir()
         (root / 'taken' / 'theirs').write_text('theirs')
+        unread = shared / 'input' / 'unread.json'
+        unread.write_text('unread')
+
+        def unreadable() -> None:
+            (shared / 'out').unlink()
+            unread.chmod(0)
         (shared / 'out').symlink_to(clone / 'src')
         for case, tree, folder, flags in (('a pull request the forge lacks', '8', root / 'none', ()), ('a branch the forge lacks', 'gone', root / 'none', ()), ('parsers that fail', 'broken', root / 'none', ()),
-                                          ('a link that leads outside', 'side', root / 'none', ('--data',)), ('a folder that stands', 'side', root / 'taken', ()), ('a folder in the clone', 'side', clone / 'within', ())):
+                                          ('a link that leads outside', 'side', root / 'none', ('--data',)), ('a folder that stands', 'side', root / 'taken', ()), ('a folder in the clone', 'side', clone / 'within', ()), ('a file that cannot be read', 'side', root / 'none', ('--data',))):
+            if case == 'a file that cannot be read':
+                unreadable()
             said = prepared(tree, folder, *flags)
-            if said.returncode == 0 or 'test prepare: NOT DONE - ' not in said.stdout or (root / 'none').exists() or (clone / 'within').exists() or git(clone, 'worktree', 'list') != trees:
+            if said.returncode == 0 or 'Traceback' in said.stderr or 'test prepare: NOT DONE - ' not in said.stdout or (root / 'none').exists() or (clone / 'within').exists() or git(clone, 'worktree', 'list') != trees:
                 kept.append(f'{case}: it exited {said.returncode}, saying {(said.stdout + said.stderr)[-300:]!r}')
         if standing(root / 'taken') != {'theirs': 'theirs'}:
             kept.append('the folder that stood was changed')
