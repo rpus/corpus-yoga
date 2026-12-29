@@ -236,7 +236,8 @@ class Spent:
 def spent(store: Path) -> list[Spent]:
     """Each session a room's store dir holds whose every turn another room's copy of it holds, that
     copy holding more, and whose workspace files that copy's workspace holds, identical or longer
-    (issues/1373). Two copies of the same turns are neither spent, nor are two that part."""
+    (issues/1373). Two copies of the same turns are neither spent, nor are two that part, nor two one
+    room holds under two of its projects: its next capture would write the removed one again."""
     import hashlib
     by_name: dict[str, list[Path]] = {}
     for log in sorted(store.glob('*/-Users-*/*.jsonl')):
@@ -246,7 +247,7 @@ def spent(store: Path) -> list[Spent]:
         data = {log: log.read_bytes() for log in copies}
         spoken = {log: turns(held) for log, held in data.items()}
         for log in copies:
-            keeper = max((other for other in copies if spoken[log] < spoken[other] and _workspace_held(log, other)), key=lambda other: len(spoken[other]), default=None)
+            keeper = max((other for other in copies if other.parents[1] != log.parents[1] and spoken[log] < spoken[other] and _workspace_held(log, other)), key=lambda other: len(spoken[other]), default=None)
             if keeper is not None:
                 out.append(Spent(log, keeper, len(data[log]), hashlib.sha256(data[log]).hexdigest()))
     return out

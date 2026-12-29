@@ -1371,7 +1371,8 @@ def check_session_moves_as_a_copy(run) -> None:
     is that room's: no capture stages it, and the live reading offers none, whatever records without
     a turn opening it added (issues/1071). Of the sessions two rooms hold under one id, a copy with no
     turn of its own is offered for removal with the copy that keeps its turns, and removed with its
-    workspace; two that part are each kept, as is one whose workspace holds a file the other lacks.
+    workspace; two that part are each kept, as is one whose workspace holds a file the other lacks, and as are
+    two one room holds under two projects, which its next capture would write again.
     Over planted stores under temporary roots."""
     import hashlib
     import importlib.util
@@ -1382,7 +1383,7 @@ def check_session_moves_as_a_copy(run) -> None:
     assert harness is not None, 'transport serves no claude adapter'
     project = '-'.join(('', 'Users', 'someone', 'dev', 'project'))   # a project key, as the harness finds them
     ids = {name: f'{letter * 8}-0000-4000-8000-000000000000' for name, letter in
-           (('source', 'a'), ('copy', 'b'), ('spent', 'c'), ('parted', 'd'), ('laden', 'e'), ('thrice', 'f'))}
+           (('source', 'a'), ('copy', 'b'), ('spent', 'c'), ('parted', 'd'), ('laden', 'e'), ('thrice', 'f'), ('renamed', '9'))}
 
     def log(session: str, *turns: str, closing: str = '') -> str:
         """A session's log: a turn a word, then a record with no turn where `closing` names one."""
@@ -1410,6 +1411,10 @@ def check_session_moves_as_a_copy(run) -> None:
             plant(room, 'parted', log(ids['parted'], 'one', own))
         plant('here', 'laden', log(ids['laden'], 'one'), 'only here')
         plant('there', 'laden', log(ids['laden'], 'one', 'two'))
+        former = store / 'here' / f'{project}-former' / f'{ids["renamed"]}.jsonl'     # one room's session, under two of its projects
+        former.parent.mkdir(parents=True)
+        former.write_text(log(ids['renamed'], 'one'))
+        plant('here', 'renamed', log(ids['renamed'], 'one', 'two'))
         for room, said in (('between', ('one', 'two')), ('here', ('one',)), ('there', ('one', 'two', 'three'))):
             plant(room, 'thrice', log(ids['thrice'], *said))
         projects = root / 'live'
@@ -1473,7 +1478,7 @@ def check_session_moves_as_a_copy(run) -> None:
     fullest = f'there/{project}/{ids["thrice"]}.jsonl'     # the one copy left of three, and so the keeper of both others
     want_removal = ([(f'between/{project}/{ids["thrice"]}.jsonl', fullest), (f'{here}/{ids["thrice"]}.jsonl', fullest),
                      (f'{here}/{ids["spent"]}.jsonl', f'there/{project}/{ids["spent"]}.jsonl')], ['corpus-yoga agent clean'],
-                    sorted([f'{here}/{ids["parted"]}.jsonl', f'{here}/{ids["laden"]}.jsonl', f'{here}/{ids["laden"]}/tool-results/only here.txt']))
+                    sorted([f'{here}/{ids["renamed"]}.jsonl', f'{here}-former/{ids["renamed"]}.jsonl', f'{here}/{ids["parted"]}.jsonl', f'{here}/{ids["laden"]}.jsonl', f'{here}/{ids["laden"]}/tool-results/only here.txt']))
     run('agent: a held copy with no turn of its own is offered for removal and removed, and two copies that part are kept', removal == want_removal,
         None if removal == want_removal else f'found {removal!r}, where {want_removal!r}', check='agent.a_spent_copy_is_offered_for_removal')
 
