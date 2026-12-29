@@ -243,6 +243,7 @@ class Call:
     where the two can be compared."""
     at: str
     writes: set[str] = field(default_factory=set)
+    whole: str | None = None   # the file it writes the whole text of
     copied: dict[str, str] = field(default_factory=dict)
     hands: dict[str, str] = field(default_factory=dict)
     want: str | None = None
@@ -334,6 +335,7 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
             sandbox.write(path, given[how['text']].encode())
             state.made(path, EXACT)
             call.writes.add(path)
+            call.whole = path
         elif does == 'edit' and given.get(how['path']):
             path = absolute(given[how['path']])
             held = sandbox.read(path)
@@ -427,10 +429,13 @@ class Suggestion:
 class Verdict:
     """Whether a suggestion is consistent with every answer the record holds that bears on it, and what
     says so: an answer it agrees with, else the first it differs from. `defect` where the rerun's own
-    candidate is accepted too and the two differ, which the acceptance cannot tell apart."""
+    candidate is accepted too and the two differ, which the acceptance cannot tell apart. `later` is
+    the first answer after the file is next changed that does not fit an accepted one: the copy is wrong
+    or the record lacks a change between the two, which it cannot tell apart, so it rejects nothing."""
     accepted: bool
     why: str
     defect: bool = False
+    later: str | None = None
 
 
 def _line_apart(said_by: str | None, other: str | None) -> str:
@@ -454,6 +459,18 @@ def _origin(calls: list[Call], path: str, place: int) -> tuple[str, int, int]:
 def _bearing(before: Call, planted: Call) -> bool:
     """Whether a call's answer depends on what was planted: the rerun answers otherwise with it."""
     return before.have != planted.have or before.agrees != planted.agrees
+
+
+def _misfit(before: list[Call], planted: list[Call], path: str, at: int) -> str | None:
+    """The first call from `at`, until one writes the whole file, that changes the planted file or turns
+    on it and is not answered as the record has it; None where each is."""
+    for n in range(at, len(planted)):
+        if planted[n].whole == path:
+            return None
+        if not planted[n].agrees and (path in planted[n].writes or _bearing(before[n], planted[n])):
+            return facts.phrase('a later answer does not fit it - the call at {at} answers "{have}", where the record answers "{want}"; either this copy is wrong or the record lacks a change made between them',
+                                at=planted[n].at, have=_line_apart(planted[n].have, planted[n].want), want=_line_apart(planted[n].want, planted[n].have))
+    return None
 
 
 def vetted(conversation: dict, suggested: list[Suggestion], sandbox: Callable[[], AbstractContextManager[Sandbox]],
@@ -515,8 +532,9 @@ def vetted(conversation: dict, suggested: list[Suggestion], sandbox: Callable[[]
             if apart is not None and not settles:
                 if own is not None and own.evidence == EXACT:
                     return Verdict(False, facts.phrase("the record's calls make it otherwise - {difference}", difference=apart)), None
-                return Verdict(True, facts.phrase("{why}; the rerun's own file is accepted too and differs - {difference}", why=why, difference=apart), True), None
-            return Verdict(True, why), (putting, left, planted)
+                return Verdict(True, facts.phrase("{why}; the rerun's own file is accepted too and differs - {difference}", why=why, difference=apart), True,
+                               _misfit(calls, planted, path, at)), None
+            return Verdict(True, why, later=_misfit(calls, planted, path, at)), (putting, left, planted)
         return refused or Verdict(False, facts.phrase('no call the record holds hands that revision over')), None
 
     for suggestion in sorted(suggested, key=lambda each: (handed_at.get(each.uuid, -1), each.own)):

@@ -790,8 +790,9 @@ def suggestion_record(path: Path, verdict: 'rerun.Verdict') -> str:
     saved = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(path.stat().st_mtime))
     return ''.join(f'{line}\n' for line in (
         facts.phrase('accepted - {why}', why=verdict.why) if verdict.accepted else facts.phrase('rejected - {why}', why=verdict.why),
+        *([verdict.later] if verdict.later else []),
         *([facts.phrase('a defect of the acceptance - two candidates that differ are both consistent with the record')] if verdict.defect else []),
-        facts.phrase('accepted means consistent with every answer the record holds that turns on it, and never that Claude handed over these bytes'),
+        facts.phrase('accepted means consistent with every answer the record holds that turns on it until the file is next changed, and never that Claude handed over these bytes'),
         facts.phrase('suggested by the person, at {path}', path=held.shown(path, folder=False)),
         facts.phrase('saved {at}, as the file has it', at=saved),
         facts.phrase('their account is {path}', path=held.shown(account, folder=False) if account.is_file() else facts.phrase('none'))))

@@ -2493,7 +2493,8 @@ class PlantedCompiler(PlantedSandbox):
         return rerun.Answer(0, f'written {len(text)} bytes\n'.encode(), b'')
 
 
-@check(tier='code', on=['src/main/cli/library'], says=('library.suggested_revision_is_vetted_by_the_record', 'library.accepted_suggestion_stands_among_the_remade'))
+@check(tier='code', on=['src/main/cli/library'], says=('library.suggested_revision_is_vetted_by_the_record', 'library.accepted_suggestion_stands_among_the_remade',
+                                                          'library.accepted_suggestion_names_the_later_answer_it_does_not_fit'))
 def check_library_vets_suggested_revisions(run) -> None:
     """A copy the person saved is accepted as the revision they suggest it is only where every answer
     the record holds that turns on it is answered with it in place (issues/1334). Over a planted chat:
@@ -2501,12 +2502,14 @@ def check_library_vets_suggested_revisions(run) -> None:
     t.tex gives, both handed over again; n.txt made by a command and handed over. A t-v2.tex of that
     length is accepted and t.pdf made from it given; one of another length is rejected by that answer;
     a t-v2.pdf of other bytes than the accepted t.tex makes is rejected; n-v1.txt of other bytes than the rerun's is accepted
-    as well as it, a defect; and README.md is no suggestion."""
+    as well as it, a defect; and README.md is no suggestion. An edit of t.tex answered as done whose old
+    text t-v2.tex does not hold leaves it accepted, that edit named; one of n.txt after it is written
+    whole says nothing of n-v1.txt."""
     import tempfile
     uuid, home = 'dacccccc-0000-4000-8000-00000000000d', '/home/claude'
 
     def call(minute, name, uid, answer, files=(), **inp):
-        at = f'2026-03-01T00:0{minute}:00Z'
+        at = f'2026-03-01T00:{minute:02}:00Z'
         return [{'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at},
                 {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False, 'stop_timestamp': at, 'content': [{'type': 'text', 'text': answer}] + [
                     {'type': 'local_resource', 'file_path': f'{home}/{file}', 'uuid': own} for file, own in files]}]
@@ -2517,7 +2520,9 @@ def check_library_vets_suggested_revisions(run) -> None:
         *call(3, 'present_files', 'c3', '', [('t.tex', 'x1'), ('t.pdf', 'p1')], filepaths=paths('t.tex', 't.pdf')),
         *call(4, 'bash_tool', 'c4', ran('written 5 bytes\n'), command='compile'),
         *call(5, 'present_files', 'c5', '', [('t.tex', 'x2'), ('t.pdf', 'p2')], filepaths=paths('t.tex', 't.pdf')),
-        *call(6, 'bash_tool', 'c6', ran(''), command='make'), *call(7, 'present_files', 'c7', '', [('n.txt', 'n1')], filepaths=paths('n.txt'))]}]}
+        *call(6, 'bash_tool', 'c6', ran(''), command='make'), *call(7, 'present_files', 'c7', '', [('n.txt', 'n1')], filepaths=paths('n.txt')),
+        *call(8, 'str_replace', 'c8', 'done', path=f'{home}/t.tex', old_str='zzz', new_str='q'), *call(9, 'create_file', 'c9', 'done', path=f'{home}/n.txt', file_text='whole'),
+        *call(10, 'str_replace', 'c10', 'done', path=f'{home}/n.txt', old_str='zzz', new_str='q')]}]}
 
     def vetted(saved: dict[str, bytes]) -> tuple[dict, dict]:
         import library
@@ -2553,6 +2558,10 @@ def check_library_vets_suggested_revisions(run) -> None:
     kept = beside == [f'{name}.suggestion.txt' for name in ('n-v1.txt', 't-v1.tex', 't-v2.pdf', 't-v2.tex')]
     run('library: an accepted suggestion stands where the rerun gives no file, what is made from it after it, and its verdict beside it', stands == due and kept,
         None if stands == due and kept else f'the rebuild leaves {stands}, where {due}, and the verdicts {beside}', check='library.accepted_suggestion_stands_among_the_remade')
+    later = {name: [line for line in files.get(f'{name}.suggestion.txt', b'').decode().splitlines() if 'does not fit' in line] for name in ('t-v2.tex', 'n-v1.txt')}
+    fits = len(later['t-v2.tex']) == 1 and '2026-03-01T00:08:00Z' in later['t-v2.tex'][0] and not later['n-v1.txt']
+    run('library: an accepted suggestion names the first later answer it does not fit, until its file is written whole', fits,
+        None if fits else f'the verdicts say {later}', check='library.accepted_suggestion_names_the_later_answer_it_does_not_fit')
 
 
 @check(tier='code', on=['src/main/cli/library'], says=('rebuild.reruns_each_refused_revision',))

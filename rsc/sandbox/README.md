@@ -38,7 +38,9 @@ edit to a README or a changelog does not.
   candidate for that revision, planted in the rerun where the revision last came to stand. It is
   accepted where every answer of the record that turns on it is given with it in place, and else
   rejected by the first that is not (`rerun.vetted`). An answer turns on it where the rerun gives
-  another without it. Acceptance is consistency with the record: it never shows that Claude handed
+  another without it. The answers that turn on it are read until the file is next changed. A later
+  one that does not fit rejects nothing: the copy is wrong, or the record lacks a change made in
+  between, and the record cannot tell which. The verdict names the first. Acceptance is consistency with the record: it never shows that Claude handed
   over those bytes. The file's modification time is what is said of when it was saved.
 - The record is the oracle, call by call: a file a command whose answer differs from the
   record's wrote is untrusted, and so is a file whose edit or view the rerun finds otherwise. A
