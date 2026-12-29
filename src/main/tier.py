@@ -44,9 +44,10 @@ DECLARATION = 'CORPUS_YOGA_DECLARATION'   # the declaration the launcher dispatc
 GATE_CHECK = 'CORPUS_YOGA_GATE_CHECK'   # the dev gate names the check whose acts it runs, `<gate run>/<check>` (issues/1030)
 
 
-def is_worktree(root: Path) -> bool:
-    """Whether the tree is a worktree added from a checkout: git keeps a file there, a clone a directory."""
-    return (root / '.git').is_file()
+def is_clone(root: Path) -> bool:
+    """Whether a tree is a clone, which holds a repository of its own: not a worktree, whose .git is a file
+    naming another's, nor files unpacked with none. A tree given one by git init reads as a clone."""
+    return (root / '.git').is_dir()
 
 
 def dispatched(act: str) -> bool:

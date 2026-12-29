@@ -294,9 +294,9 @@ eighth principle or a smell.
   test and removed after it. The copy is made by `corpus-yoga test copy-data
   --from <the user's checkout>`, run in that worktree, and never by hand; its
   answer is read before the command that changes anything is given
-  (issues/1439). A worktree is refused, and not offered, an act that
-  changes what the worktree does not hold as its own, as rsc/layout.csv and
-  rsc/machine/tool.csv say.
+  (issues/1439). A worktree, or a folder of files with no
+  repository, is refused, and not offered, an act that changes what it does
+  not hold as its own, as rsc/layout.csv and rsc/machine/tool.csv say.
 - A command that writes asserts its directory first: a scratch worktree can
   vanish between turns, and a failed cd leaves the shell in the user's
   checkout.

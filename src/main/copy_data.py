@@ -33,7 +33,7 @@ class Copied:
 def refuse_linked(act: str, declared: dict) -> None:
     """Refuse an act in a worktree where a path its declaration names is, or stands beneath, a link
     that rsc/layout.csv says should be none, through which it would write into another checkout."""
-    if not tier.is_worktree(tier.REPO):
+    if tier.is_clone(tier.REPO):
         return
     layout = importlib.import_module('layout.layout')
     rows, commands = layout.rows(), layout.commands()
@@ -41,14 +41,14 @@ def refuse_linked(act: str, declared: dict) -> None:
     paths = [path.rstrip('/') + '/' for key in ('r', 'w', 'consumes') for path in declared.get(key, [])]
     linked = [link for link in links if any(path.startswith(link + '/') or f'{link}/'.startswith(path) for path in paths)]
     if linked:
-        facts.refuse(act, facts.phrase("{names} in this worktree is a link, and what is written through it lands outside; remove the link, and {act} brings a copy of a checkout's data", names=', '.join(linked), act=spell.line('test', 'copy-data')))
+        facts.refuse(act, facts.phrase("{names} in this folder is a link, and what is written through it lands outside; remove the link, and {act} brings a copy of a checkout's data", names=', '.join(linked), act=spell.line('test', 'copy-data')))
 
 
 def refuse_beyond(act: str, declared: dict) -> None:
     """Refuse an act in a worktree that would change what stands outside it, by its own declaration."""
     places = beyond.refused(declared)
     if places:
-        facts.refuse(act, facts.phrase('what it changes stands outside this worktree - {places}', places=', '.join(places)))
+        facts.refuse(act, facts.phrase('what it changes stands outside this folder - {places}', places=', '.join(places)))
 
 
 def leading_outside(top: Path, root: Path) -> list[Path]:
@@ -67,12 +67,12 @@ def sources(checkout: Path, root: Path) -> list[Path]:
 
 def refusal(checkout: Path, root: Path) -> str | None:
     """Why nothing may be copied from the checkout into the tree at root; None where it may."""
-    if not tier.is_worktree(root):
-        return facts.phrase('this is no worktree added from a checkout, so what stands here is not a copy')
+    if tier.is_clone(root):
+        return facts.phrase('this is a clone, so what stands here is not a copy')
     if not (checkout / 'corpus-yoga').is_file() or not (checkout / 'data').is_dir():
         return facts.phrase('{checkout} is no checkout holding data', checkout=checkout)
     if checkout.resolve() == root.resolve():
-        return facts.phrase('{checkout} is this worktree itself', checkout=checkout)
+        return facts.phrase('{checkout} is this folder itself', checkout=checkout)
     standing = [name for name in (*WHOLE, BY_COMMAND) if os.path.lexists(root / name) and (name != BY_COMMAND or (root / name).is_symlink())]
     if standing:
         return facts.phrase('{names} stands here already', names=', '.join(standing))
@@ -89,7 +89,7 @@ def copy(checkout: Path, root: Path) -> tuple[dict[str, str], list[Path]]:
         for within in sources(checkout, root):
             here = root / within
             here.parent.mkdir(exist_ok=True)
-            copied[within.as_posix()] = facts.phrase('a copy of its own, no link in it leads outside this worktree')
+            copied[within.as_posix()] = facts.phrase('a copy of its own, no link in it leads outside this folder')
             # -c clones the files where the volume can, so the copy takes no room until it is changed
             subprocess.run(['cp', '-Rc', str((checkout / within).resolve()), str(here)], check=True)
             outside += leading_outside(here, root)
@@ -112,7 +112,7 @@ def main() -> int:
         facts.refuse(act, why)
     copied, outside = copy(checkout, tier.REPO)
     if outside:
-        facts.refuse(act, facts.phrase('nothing kept; {n} link(s) lead outside this worktree, the first {link}', n=len(outside), link=outside[0].relative_to(tier.REPO)))
+        facts.refuse(act, facts.phrase('nothing kept; {n} link(s) lead outside this folder, the first {link}', n=len(outside), link=outside[0].relative_to(tier.REPO)))
     facts.report(Copied(copied), f'{act}: DONE - ' + facts.phrase('a test may change what stands here; {checkout} was only read', checkout=checkout))
     return 0
 

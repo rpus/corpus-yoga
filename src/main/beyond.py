@@ -2,7 +2,7 @@
 beyond.py - what an act would change that a worktree holds none of its own of, read from the act's
 declaration (issues/1439): each path it writes or consumes, by rsc/layout.csv's `outside`, and each
 program its x and its sends run, by rsc/machine/tool.csv's `disturbs`. Such an act is neither run
-nor offered in a worktree.
+nor offered in a worktree, nor in a tree that holds no repository.
 """
 import csv
 import functools
@@ -45,5 +45,5 @@ def changed(declared: dict) -> list[str]:
 
 
 def refused(declared: dict) -> list[str]:
-    """What `changed` names, where this tree is a worktree; nothing in a clone."""
-    return changed(declared) if tier.is_worktree(tier.REPO) else []
+    """What `changed` names, where this tree is no clone; nothing in a clone."""
+    return [] if tier.is_clone(tier.REPO) else changed(declared)

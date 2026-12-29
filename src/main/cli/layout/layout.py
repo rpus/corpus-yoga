@@ -182,7 +182,7 @@ def out_of_place(row: Row, declared: list[Row], named: dict[str, set[str]]) -> d
     where it says one does, with what it is. What is absent is neither."""
     found: dict[str, str] = {}
     for path in _standing(row, declared, named) if row.tier != 'git' else ():
-        if path.is_symlink() and (row.link == 'never' or (row.link == 'in a clone' and tier.is_worktree(REPO))):
+        if path.is_symlink() and (row.link == 'never' or (row.link == 'in a clone' and not tier.is_clone(REPO))):
             found[path.relative_to(REPO).as_posix()] = facts.phrase("a link to {target}, where the checkout's own should stand", target=_target(path))
         elif row.link == 'always' and not path.is_symlink():
             found[path.relative_to(REPO).as_posix()] = facts.phrase("the checkout's own, where a link should stand")
