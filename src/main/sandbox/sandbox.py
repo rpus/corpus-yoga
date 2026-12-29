@@ -156,6 +156,17 @@ def rerun_chat(record: dict, held: Path) -> dict[str, rerun.Rerun]:
             return rerun.rerun(record, box)[0]
 
 
+def vet_chat(record: dict, held: Path, suggested: list[rerun.Suggestion]) -> tuple[dict[str, rerun.Rerun], dict[str, rerun.Verdict]]:
+    """One chat's calls rerun with the revisions the person suggests, each vetted in a fresh sandbox
+    over the same uploads (rerun.vetted)."""
+    import os
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='corpus-yoga-uploads-') as staged:
+        os.chmod(staged, 0o755)
+        rerun.uploads(record, held, Path(staged))
+        return rerun.vetted(record, suggested, lambda: Docker(Path(staged)))
+
+
 def held() -> list[str]:
     """Each image of the sandbox's name built here, as name:tag - an untagged one by its id, the
     one name docker removes it by; none where docker answers not."""
