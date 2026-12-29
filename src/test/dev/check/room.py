@@ -1059,23 +1059,30 @@ def check_commit_signature(run) -> None:
         check='provider.stamp_without_its_mode_stamps')
 
 
-@check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh'])
+@check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh', 'src/test/dev/run.py'])
 def check_syntactic_class(run) -> None:
     """A relocation takes a conflict by the syntactic rule only where it lies in the regenerated artifacts
-    (CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev
-    gate rewrites or reports. rsc/test/ also tracks the two git hooks, code like any other, so a conflict
+    (CONTRIBUTING.md), and those are exactly what the dev gate rewrites: a file taken from the branch
+    that nothing rewrites halts the settle once main has changed it (issues/1445). rsc/test/ also tracks the two git hooks, code like any other, so a conflict
     in one halts the relocation as one in the source does. Given conflicted paths, the forge names those
     outside the class."""
+    import re
     import subprocess
-    forge_sh = SRC / 'main' / 'cli' / 'forge' / 'forge.sh'
-    conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',
-                  'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']
+    forge_sh, gate_sh = SRC / 'main' / 'cli' / 'forge' / 'forge.sh', SRC / 'test' / 'dev' / 'run.sh'
+
+    def listed(source: Path, name: str) -> set[str]:
+        found = re.search(rf'^{name} ?= ?[({{](.*?)[)}}]$', source.read_text(), flags=re.M | re.S)
+        return {word.strip('\'",') for word in found.group(1).split()} if found else set()
+    taken = listed(forge_sh, 'SYNTACTIC_CLASS')
+    rewritten = {gate_sh.name: listed(gate_sh, 'ARTIFACTS'), 'run.py': listed(gate_sh.with_name('run.py'), 'ARTIFACTS')}
+    conflicted = [*sorted(taken), 'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']
     said = subprocess.run(['bash', '-c', 'source "$1"; outside_the_syntactic_class', '_', str(forge_sh)],
                           input=''.join(f'{path}\n' for path in conflicted), capture_output=True, text=True, timeout=30)
     outside = said.stdout.split()
     want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']
     run('forge: a relocation takes only the regenerated artifacts by the syntactic rule, a hook halting as the source does',
-        outside == want, None if outside == want else
+        outside == want and taken and all(names == taken for names in rewritten.values()), None if outside == want and taken and all(names == taken for names in rewritten.values()) else
+        f'the forge takes {sorted(taken)} from the branch, where the gate rewrites {({name: sorted(names) for name, names in rewritten.items()})}' if outside == want else
         f'the forge names {outside} outside the class, where {want}' + (f' ({said.stderr.strip().splitlines()[-1]})' if said.stderr.strip() else ''),
         check='forge.syntactic_class_is_the_regenerated_artifacts')
 

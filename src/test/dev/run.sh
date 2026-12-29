@@ -13,7 +13,7 @@
 # It NEVER touches your index. `git add` cannot be undone — it cannot tell "the tool
 # staged this" from "this was already staged, differently", so staging over a
 # `git add -p` hunk destroys it with nothing to restore from. The artifacts it rewrites
-# (run.log, xref.csv) are yours to stage; stale, it refuses and says so.
+# (run.log, xref.csv, xref_expected_score) are yours to stage; stale, it refuses and says so.
 #
 # Sections replay from cache/test/run/ when their declared SUBJECT (the files they
 # read) is stat-unchanged (issues/68). run.py checks (tree -> results; a check writes no
@@ -99,7 +99,7 @@ fi
 
 # The artifacts run.py rewrites on every run — what the staleness check below
 # compares against the index.
-ARTIFACTS=(rsc/test/run.log rsc/test/xref.csv)
+ARTIFACTS=(rsc/test/run.log rsc/test/xref.csv rsc/test/xref_expected_score)
 
 # --settle: the merge's settle face (issues/485) - regenerate the artifacts and
 # SUCCEED; staging is the invoker's next act. The staleness veto below exists
@@ -135,7 +135,7 @@ main() {
   export CORPUS_YOGA_DEV_GATE="$GATE_DIR"
 
   # One invocation. run.py settles internally (issues/249): every output is built in
-  # memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are
+  # memory; the committed artifacts (ARTIFACTS above) are
   # written only when their bytes differ from disk, and a write stands only once
   # a genuinely fresh recomputation agrees with it — at most three runs inside
   # this one invocation, faulting if the results will not settle. The full

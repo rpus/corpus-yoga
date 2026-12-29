@@ -27,14 +27,14 @@ CONTRIBUTING.md,104,doc,src/main/stamp_signature.sh,Y,"`prepare-commit-msg` hook
 CONTRIBUTING.md,104,doc,rsc/test/prepare-commit-msg-hook.sh,Y,"`prepare-commit-msg` hook (`src/main/stamp_signature.sh`, which the installed copy of `rsc/test/prepare-commit-msg-hook."
 CONTRIBUTING.md,108,doc,src/main/provider.py,Y,verb as a commit names the session that drafted it; `src/main/provider.py`'s
 CONTRIBUTING.md,109,doc,src/main/provider.sh,Y,"`signature()` is the one derivation, and `src/main/provider.sh` its shell face."
-CONTRIBUTING.md,114,doc,rsc/test/run.log,Y,- `rsc/test/run.log` (derived)
-CONTRIBUTING.md,115,doc,rsc/test/xref.csv,Y,- `rsc/test/xref.csv` (derived) and `rsc/test/xref_expected_score` (curated)
-CONTRIBUTING.md,115,doc,rsc/test/xref_expected_score,Y,- `rsc/test/xref.csv` (derived) and `rsc/test/xref_expected_score` (curated)
-CONTRIBUTING.md,124,doc,rsc/test,Y,"in `rsc/test/`, `pre-commit-hook.sh` and `prepare-commit-msg-hook.sh`, are code, outside the class:"
-CONTRIBUTING.md,126,doc,src/main/cli/forge/forge.sh,Y,relocation halts on it (`SYNTACTIC_CLASS` in `src/main/cli/forge/forge.sh`).
-CONTRIBUTING.md,129,doc,src/test/dev/run.py,Y,"branches changing what a check *asserts* — lands in the source (`src/test/dev/run.py`,"
-CONTRIBUTING.md,130,doc,rsc/test,Y,"a schema file), where git makes you look at it, never inside `rsc/test/`. Since the"
-CONTRIBUTING.md,132,doc,rsc/test,Y,`rsc/test/` is syntactic; one outside it is real.
+CONTRIBUTING.md,113,doc,rsc/test/run.log,Y,- `rsc/test/run.log`
+CONTRIBUTING.md,114,doc,rsc/test/xref.csv,Y,"- `rsc/test/xref.csv`, and its counts in `rsc/test/xref_expected_score`"
+CONTRIBUTING.md,114,doc,rsc/test/xref_expected_score,Y,"- `rsc/test/xref.csv`, and its counts in `rsc/test/xref_expected_score`"
+CONTRIBUTING.md,122,doc,rsc/test,Y,"in `rsc/test/`, `pre-commit-hook.sh` and `prepare-commit-msg-hook.sh`, are code, outside the class:"
+CONTRIBUTING.md,124,doc,src/main/cli/forge/forge.sh,Y,relocation halts on it (`SYNTACTIC_CLASS` in `src/main/cli/forge/forge.sh`).
+CONTRIBUTING.md,127,doc,src/test/dev/run.py,Y,"branches changing what a check *asserts* — lands in the source (`src/test/dev/run.py`,"
+CONTRIBUTING.md,128,doc,rsc/test,Y,"a schema file), where git makes you look at it, never inside `rsc/test/`. Since the"
+CONTRIBUTING.md,130,doc,rsc/test,Y,`rsc/test/` is syntactic; one outside it is real.
 README.md,37,doc,rsc/layout.csv,Y,"Where a checkout's files stand is declared once, in `rsc/layout.csv`: each directory, its tier -"
 README.md,58,doc,src/main/tier.py,Y,version the session's record rebuilds at `data/output/claude/code/rebuilt/<session>/<stem>-v<n><ext>`. The tiers are a d
 README.md,64,doc,src/main/rehearsal.py,Y,"`stage/rehearsal.json` (`src/main/rehearsal.py`, its shape"
@@ -107,7 +107,7 @@ rsc/CALCULUS.md,294,doc,src/main/append_only.py,Y,"`src/main/append_only.py` ove
 rsc/CALCULUS.md,313,doc,rsc/naming/library_dir_vintages.csv,Y,"(`rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`):"
 rsc/CALCULUS.md,313,doc,rsc/naming/memory_deposit_vintages.csv,Y,"(`rsc/naming/library_dir_vintages.csv`, `rsc/naming/memory_deposit_vintages.csv`):"
 rsc/CALCULUS.md,322,doc,rsc/test/run.log,Y,"record other clones diff against — `rsc/test/run.log`,"
-rsc/CALCULUS.md,323,doc,rsc/test/xref.csv,Y,"`rsc/test/xref.csv`, and the expected-score files beside them. Operations:"
+rsc/CALCULUS.md,323,doc,rsc/test/xref.csv,Y,"`rsc/test/xref.csv`, and its counts beside them. Operations:"
 rsc/CALCULUS.md,328,doc,src/main/steps.sh,Y,"(`src/main/steps.sh`), `--plan` is the projection of that atomisation, and"
 rsc/CALCULUS.md,367,doc,src/main/cli/agent/agent.py,Y,`src/main/cli/agent/agent.py` (prefix-supersession). The spectre they jointly raise is a `Mergeable` protocol (user-name
 rsc/CALCULUS.md,382,doc,src/main,Y,"The planned protocol (a `corpus.py` under the shared `src/main/` root, per the"
@@ -1286,7 +1286,8 @@ src/main/cli/subcommand.schema.json,85,$ref,src/main/cli/argument.schema.json,Y,
 src/main/cli/summaries/summaries.json,12,path_str,src/main/export/summaries.py,Y,"""target"": ""src/main/export/summaries.py"","
 src/main/cli/test/install-hook.json,7,path_str,rsc/test,Y,"""rsc/test"""
 src/main/cli/test/run.json,28,path_str,rsc/test/run.log,Y,"""rsc/test/run.log"","
-src/main/cli/test/run.json,29,path_str,rsc/test/xref.csv,Y,"""rsc/test/xref.csv"""
+src/main/cli/test/run.json,29,path_str,rsc/test/xref.csv,Y,"""rsc/test/xref.csv"","
+src/main/cli/test/run.json,30,path_str,rsc/test/xref_expected_score,Y,"""rsc/test/xref_expected_score"""
 src/main/cli/test/status.py,22,path_str,rsc/test/run.log,Y,report: str = 'rsc/test/run.log'
 src/main/cli/test/status.py,23,path_str,rsc/test/xref.csv,Y,xrefs: str = 'rsc/test/xref.csv'
 src/main/cli/test/status.py,81,comment,rsc/test/prepare-commit-msg-hook.sh,Y,"rsc/test/prepare-commit-msg-hook.sh the checkout holds, so it changes when the checkout"
@@ -1748,21 +1749,16 @@ src/test/dev/check/room.py,121,comment,rsc/machine/tool.csv,Y,"rsc/machine/tool.
 src/test/dev/check/room.py,882,comment,rsc/provider/providers.csv,Y,"The provider registry (rsc/provider/providers.csv) parses, and every"
 src/test/dev/check/room.py,975,comment,rsc/test/prepare-commit-msg-hook.sh,Y,rsc/test/prepare-commit-msg-hook.sh - and no code; every commit is made in a `git worktree add` of it
 src/test/dev/check/room.py,983,comment,src/main/stamp_signature.sh,Y,"branch based on main before src/main/stamp_signature.sh - is refused, the hook naming the rebase onto"
-src/test/dev/check/room.py,1065,comment,rsc/test/run.log,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
-src/test/dev/check/room.py,1065,comment,rsc/test/xref.csv,Y,"(CONTRIBUTING.md): rsc/test/run.log, rsc/test/xref.csv and rsc/test/xref_expected_score, which the dev"
-src/test/dev/check/room.py,1091,comment,src/test/dev/run.sh,Y,"(issues/1230): the forge is started with the root of the checkout it runs in, and src/test/dev/run.sh"
+src/test/dev/check/room.py,1098,comment,src/test/dev/run.sh,Y,"(issues/1230): the forge is started with the root of the checkout it runs in, and src/test/dev/run.sh"
 src/test/dev/check/room.py,899,path_str,src/main/cli/browser,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
 src/test/dev/check/room.py,899,path_str,src/main/browser,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
 src/test/dev/check/room.py,899,path_str,src/main/cli/agent,Y,"for tree in ('src/main/cli/browser', 'src/main/browser', 'src/main/cli/agent'):"
-src/test/dev/check/room.py,1071,path_str,rsc/test/run.log,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
-src/test/dev/check/room.py,1071,path_str,rsc/test/xref.csv,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
-src/test/dev/check/room.py,1071,path_str,rsc/test/xref_expected_score,Y,"conflicted = ['rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score',"
-src/test/dev/check/room.py,1072,path_str,rsc/test/pre-commit-hook.sh,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,1072,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,1072,path_str,src/main/corpus.py,Y,"'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,1076,path_str,rsc/test/pre-commit-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,1076,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
-src/test/dev/check/room.py,1076,path_str,src/main/corpus.py,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,1078,path_str,rsc/test/pre-commit-hook.sh,Y,"conflicted = [*sorted(taken), 'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py'"
+src/test/dev/check/room.py,1078,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"conflicted = [*sorted(taken), 'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py'"
+src/test/dev/check/room.py,1078,path_str,src/main/corpus.py,Y,"conflicted = [*sorted(taken), 'rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py'"
+src/test/dev/check/room.py,1082,path_str,rsc/test/pre-commit-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,1082,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
+src/test/dev/check/room.py,1082,path_str,src/main/corpus.py,Y,"want = ['rsc/test/pre-commit-hook.sh', 'rsc/test/prepare-commit-msg-hook.sh', 'src/main/corpus.py']"
 src/test/dev/check/room.py,40,path_str,src/main/cli/status,Y,"@check(tier='code', on=['src/main/cli/status', 'src/main/cli/pipeline', 'src/main/requirement.sh'],"
 src/test/dev/check/room.py,40,path_str,src/main/cli/pipeline,Y,"@check(tier='code', on=['src/main/cli/status', 'src/main/cli/pipeline', 'src/main/requirement.sh'],"
 src/test/dev/check/room.py,40,path_str,src/main/requirement.sh,Y,"@check(tier='code', on=['src/main/cli/status', 'src/main/cli/pipeline', 'src/main/requirement.sh'],"
@@ -1792,23 +1788,25 @@ src/test/dev/check/room.py,970,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"o
 src/test/dev/check/room.py,970,path_str,src/main/stamp_signature.sh,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
 src/test/dev/check/room.py,970,path_str,src/main/provider.sh,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
 src/test/dev/check/room.py,970,path_str,src/main/provider.py,Y,"on=['rsc/test/prepare-commit-msg-hook.sh', 'src/main/stamp_signature.sh', 'src/main/provider.sh', 'src/main/provider.py'"
-src/test/dev/check/room.py,1062,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh'])"
-src/test/dev/check/room.py,1083,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=("
-src/test/dev/check/room.py,1083,path_str,src/test/dev/run.sh,Y,"@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=("
-src/test/dev/check/room.py,1154,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
-src/test/dev/check/room.py,1154,path_str,src/test,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
+src/test/dev/check/room.py,1062,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh', 'sr"
+src/test/dev/check/room.py,1062,path_str,src/test/dev/run.sh,Y,"@check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh', 'sr"
+src/test/dev/check/room.py,1062,path_str,src/test/dev/run.py,Y,"@check(tier='code', says=('forge.syntactic_class_is_the_regenerated_artifacts',), on=['src/main/cli/forge/forge.sh', 'sr"
+src/test/dev/check/room.py,1090,path_str,src/main/cli/forge/forge.sh,Y,"@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=("
+src/test/dev/check/room.py,1090,path_str,src/test/dev/run.sh,Y,"@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=("
+src/test/dev/check/room.py,1161,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
+src/test/dev/check/room.py,1161,path_str,src/test,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
 src/test/dev/check/room.py,496,path_str,src/main/standing.py,Y,None if same else 'src/main/standing.py has no failing(said)' if gather is None
 src/test/dev/check/room.py,723,path_str,src/main,Y,"'src/main has no printer of facts: every status prints prose of its own', check='facts.lines_are_yaml')"
 src/test/dev/check/room.py,897,path_str,rsc/provider/providers.csv,Y,"None if declared else 'rsc/provider/providers.csv declares no provider', check='provider.registry_parses')"
 src/test/dev/check/room.py,950,path_str,src/main/cli/forge/raise.py,Y,"for verb, script, words in (('raise', 'src/main/cli/forge/raise.py', ['issue', '--title', 'a thing should hold', '--body"
 src/test/dev/check/room.py,951,path_str,src/main/cli/forge/forge.sh,Y,"('merge', 'src/main/cli/forge/forge.sh', ['merge', '7']), ('rebase', 'src/main/cli/forge/forge.sh', ['rebase', '7'])):"
-src/test/dev/check/room.py,1112,path_str,src/main/cli/forge/rebase.json,Y,tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}
-src/test/dev/check/room.py,1179,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
-src/test/dev/check/room.py,1204,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
+src/test/dev/check/room.py,1119,path_str,src/main/cli/forge/rebase.json,Y,tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}
+src/test/dev/check/room.py,1186,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
+src/test/dev/check/room.py,1211,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
 src/test/dev/check/room.py,953,path_str,src/run_python_script.sh,Y,"command = [str(room / 'src/run_python_script.sh'), str(room / script), *words] if script.endswith('.py') else ['bash', s"
 src/test/dev/check/room.py,955,path_str,src/main/cli/forge,Y,"env={**environment, tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')})"
-src/test/dev/check/room.py,1394,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
-src/test/dev/check/room.py,1424,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
+src/test/dev/check/room.py,1401,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
+src/test/dev/check/room.py,1431,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
 src/test/dev/check/schema.py,30,comment,rsc/provider/providers.csv,Y,segment that is a row of rsc/provider/providers.csv or a lineage the reference holds under
 src/test/dev/check/schema.py,61,comment,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"(rsc/rpus/grammar/JSONSchema/draft04.g4), annotation or restriction - $ref, a JSON"
 src/test/dev/check/schema.py,105,comment,rsc/reference/JSONSchema/draft-04/schema.json,Y,"(rsc/reference/JSONSchema/draft-04/schema.json), the dialect every one of them"
@@ -1896,46 +1894,46 @@ src/test/dev/check/surface.py,318,comment,rsc/test/pre-commit-hook.sh,Y,"# src/ 
 src/test/dev/check/surface.py,398,comment,src/main/send.py,Y,"# A send is refusable through one switch, and src/main/send.py is the only place that"
 src/test/dev/check/surface.py,1915,comment,rsc/CALCULUS.md,Y,"# from the grammar or a corpus law from rsc/CALCULUS.md, and a citation is stated if"
 src/test/dev/check/surface.py,1974,comment,rsc/CALCULUS.md,Y,"# G3 IS L5 applied to the surface, so rsc/CALCULUS.md stays the authority for the"
-src/test/dev/check/tree.py,62,comment,src/main/pipeline.schema.json,Y,"is a pipeline, its declaration valid against src/main/pipeline.schema.json, and"
-src/test/dev/check/tree.py,136,comment,src/run_python_script.sh,Y,"Python's import roots are pyrightconfig.json's, which src/run_python_script.sh sets for every"
-src/test/dev/check/tree.py,276,comment,rsc/machine/machines.csv,Y,"rsc/machine/machines.csv are vocabulary, not machine facts (the one exemption)."
-src/test/dev/check/tree.py,351,comment,rsc/test/xref.csv,Y,"The table is computed here, in-process; only render writes rsc/test/xref.csv"
-src/test/dev/check/tree.py,392,comment,src/main/spell.py,Y,src/main/spell.py - the one API that spells a command from its declaration - over every
-src/test/dev/check/tree.py,488,comment,src/main/tier.py,Y,"src/main/tier.py and its shell twin are the one home, and no other script builds a"
-src/test/dev/check/tree.py,577,comment,rsc/layout.csv,Y,corpus-yoga cache offers to remove whatever stands where no row of rsc/layout.csv types it
-src/test/dev/check/tree.py,626,comment,rsc/layout.csv,Y,"A row of rsc/layout.csv declares the path it names, and what lies beneath it only where it"
-src/test/dev/check/tree.py,657,comment,rsc/layout.csv,Y,"Each row of rsc/layout.csv says who holds its path - git, every room or this room - and names"
-src/test/dev/check/tree.py,699,comment,rsc/layout.csv,Y,A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
-src/test/dev/check/tree.py,745,comment,rsc/layout.csv,Y,"Each row of rsc/layout.csv says whether what stands there is a link - always, in a clone or"
-src/test/dev/check/tree.py,172,path_str,src/**/*.py,Y,"@check(tier='code', says=('python.pyright_clean', 'python.pyright_clean_alone'), on=['src/**/*.py', 'pyrightconfig.json'"
-src/test/dev/check/tree.py,237,path_str,src/run_python_script.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
-src/test/dev/check/tree.py,237,path_str,src/import_roots.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
-src/test/dev/check/tree.py,237,path_str,src/main/tier.py,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
-src/test/dev/check/tree.py,384,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
-src/test/dev/check/tree.py,384,path_str,src/test,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
-src/test/dev/check/tree.py,384,path_str,rsc/CALCULUS.md,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
-src/test/dev/check/tree.py,384,path_str,rsc/schema/WORKFLOW.md,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
-src/test/dev/check/tree.py,485,path_str,src/main,Y,"@check(tier='code', says=('tier.paths_from_contract', 'tier.stage_is_one_directory', 'tier.stage_mirrors_the_checkout', "
-src/test/dev/check/tree.py,485,path_str,src/test/dev/run.sh,Y,"@check(tier='code', says=('tier.paths_from_contract', 'tier.stage_is_one_directory', 'tier.stage_mirrors_the_checkout', "
-src/test/dev/check/tree.py,575,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,575,path_str,src/main/cli/cache,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,575,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,624,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,624,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
-src/test/dev/check/tree.py,655,path_str,rsc/layout.csv,Y,"@check(tier='code', says=('layout.each_tier_says_who_holds_it', 'layout.status_says_what_is_on_this_disk'), on=['rsc/lay"
-src/test/dev/check/tree.py,655,path_str,src/main/cli/layout,Y,"@check(tier='code', says=('layout.each_tier_says_who_holds_it', 'layout.status_says_what_is_on_this_disk'), on=['rsc/lay"
-src/test/dev/check/tree.py,697,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
-src/test/dev/check/tree.py,697,path_str,src/test/dev/xref.py,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
-src/test/dev/check/tree.py,743,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/layout', 'src/main/tier.py'])"
-src/test/dev/check/tree.py,743,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/layout', 'src/main/tier.py'])"
-src/test/dev/check/tree.py,743,path_str,src/main/tier.py,Y,"on=['rsc/layout.csv', 'src/main/cli/layout', 'src/main/tier.py'])"
-src/test/dev/check/tree.py,404,path_str,src/main/spell.py,Y,"'src/main/spell.py does not exist: every site types its command', law='G17', check='command.every_spelling_is_declared')"
-src/test/dev/check/tree.py,439,path_str,rsc/CALCULUS.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
-src/test/dev/check/tree.py,439,path_str,rsc/schema/WORKFLOW.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
-src/test/dev/check/tree.py,463,path_str,rsc/test/xref.csv,Y,if rel.parts[0] in xref.IGNORED_ROOTS | {'.git'} or str(rel) == 'rsc/test/xref.csv' or path in GATE_FILES:
-src/test/dev/check/tree.py,124,path_str,src/main,Y,"f'src/main/{name}/{p}/ lacks {"", "".join(absent)} - run.sh calls each by the provider\'s name',"
-src/test/dev/check/tree.py,110,path_str,src/main,Y,(f'src/main/{name}/{p}/ exists and pipeline.json names no provider {p}' if p in placed else
-src/test/dev/check/tree.py,371,comment,src/main/latest.py,Y,"# number written elsewhere is a second home for the family's latest, which src/main/latest.py"
+src/test/dev/check/tree.py,61,comment,src/main/pipeline.schema.json,Y,"is a pipeline, its declaration valid against src/main/pipeline.schema.json, and"
+src/test/dev/check/tree.py,135,comment,src/run_python_script.sh,Y,"Python's import roots are pyrightconfig.json's, which src/run_python_script.sh sets for every"
+src/test/dev/check/tree.py,275,comment,rsc/machine/machines.csv,Y,"rsc/machine/machines.csv are vocabulary, not machine facts (the one exemption)."
+src/test/dev/check/tree.py,350,comment,rsc/test/xref.csv,Y,"The table is computed here, in-process; only render writes rsc/test/xref.csv"
+src/test/dev/check/tree.py,386,comment,src/main/spell.py,Y,src/main/spell.py - the one API that spells a command from its declaration - over every
+src/test/dev/check/tree.py,482,comment,src/main/tier.py,Y,"src/main/tier.py and its shell twin are the one home, and no other script builds a"
+src/test/dev/check/tree.py,571,comment,rsc/layout.csv,Y,corpus-yoga cache offers to remove whatever stands where no row of rsc/layout.csv types it
+src/test/dev/check/tree.py,620,comment,rsc/layout.csv,Y,"A row of rsc/layout.csv declares the path it names, and what lies beneath it only where it"
+src/test/dev/check/tree.py,651,comment,rsc/layout.csv,Y,"Each row of rsc/layout.csv says who holds its path - git, every room or this room - and names"
+src/test/dev/check/tree.py,693,comment,rsc/layout.csv,Y,A checkout's files stand where rsc/layout.csv says (issues/1169): every path a command's
+src/test/dev/check/tree.py,739,comment,rsc/layout.csv,Y,"Each row of rsc/layout.csv says whether what stands there is a link - always, in a clone or"
+src/test/dev/check/tree.py,171,path_str,src/**/*.py,Y,"@check(tier='code', says=('python.pyright_clean', 'python.pyright_clean_alone'), on=['src/**/*.py', 'pyrightconfig.json'"
+src/test/dev/check/tree.py,236,path_str,src/run_python_script.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
+src/test/dev/check/tree.py,236,path_str,src/import_roots.sh,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
+src/test/dev/check/tree.py,236,path_str,src/main/tier.py,Y,"@check(tier='code', says=('structure.root_is_handed',), on=['src/run_python_script.sh', 'src/import_roots.sh', 'src/main"
+src/test/dev/check/tree.py,378,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
+src/test/dev/check/tree.py,378,path_str,src/test,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
+src/test/dev/check/tree.py,378,path_str,rsc/CALCULUS.md,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
+src/test/dev/check/tree.py,378,path_str,rsc/schema/WORKFLOW.md,Y,"@check(tier='code', on=['src/main', 'src/test', 'README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/sch"
+src/test/dev/check/tree.py,479,path_str,src/main,Y,"@check(tier='code', says=('tier.paths_from_contract', 'tier.stage_is_one_directory', 'tier.stage_mirrors_the_checkout', "
+src/test/dev/check/tree.py,479,path_str,src/test/dev/run.sh,Y,"@check(tier='code', says=('tier.paths_from_contract', 'tier.stage_is_one_directory', 'tier.stage_mirrors_the_checkout', "
+src/test/dev/check/tree.py,569,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,569,path_str,src/main/cli/cache,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,569,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/cache', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,618,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,618,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/layout'])"
+src/test/dev/check/tree.py,649,path_str,rsc/layout.csv,Y,"@check(tier='code', says=('layout.each_tier_says_who_holds_it', 'layout.status_says_what_is_on_this_disk'), on=['rsc/lay"
+src/test/dev/check/tree.py,649,path_str,src/main/cli/layout,Y,"@check(tier='code', says=('layout.each_tier_says_who_holds_it', 'layout.status_says_what_is_on_this_disk'), on=['rsc/lay"
+src/test/dev/check/tree.py,691,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
+src/test/dev/check/tree.py,691,path_str,src/test/dev/xref.py,Y,"on=['rsc/layout.csv', '.gitignore', 'src/main/cli', 'src/test/dev/xref.py'])"
+src/test/dev/check/tree.py,737,path_str,rsc/layout.csv,Y,"on=['rsc/layout.csv', 'src/main/cli/layout', 'src/main/tier.py'])"
+src/test/dev/check/tree.py,737,path_str,src/main/cli/layout,Y,"on=['rsc/layout.csv', 'src/main/cli/layout', 'src/main/tier.py'])"
+src/test/dev/check/tree.py,737,path_str,src/main/tier.py,Y,"on=['rsc/layout.csv', 'src/main/cli/layout', 'src/main/tier.py'])"
+src/test/dev/check/tree.py,398,path_str,src/main/spell.py,Y,"'src/main/spell.py does not exist: every site types its command', law='G17', check='command.every_spelling_is_declared')"
+src/test/dev/check/tree.py,433,path_str,rsc/CALCULUS.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
+src/test/dev/check/tree.py,433,path_str,rsc/schema/WORKFLOW.md,Y,"files += [REPO_ROOT / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'rsc/CALCULUS.md', 'rsc/schema/WORK"
+src/test/dev/check/tree.py,457,path_str,rsc/test/xref.csv,Y,if rel.parts[0] in xref.IGNORED_ROOTS | {'.git'} or str(rel) == 'rsc/test/xref.csv' or path in GATE_FILES:
+src/test/dev/check/tree.py,123,path_str,src/main,Y,"f'src/main/{name}/{p}/ lacks {"", "".join(absent)} - run.sh calls each by the provider\'s name',"
+src/test/dev/check/tree.py,109,path_str,src/main,Y,(f'src/main/{name}/{p}/ exists and pipeline.json names no provider {p}' if p in placed else
+src/test/dev/check/tree.py,365,comment,src/main/latest.py,Y,"# number written elsewhere is a second home for the family's latest, which src/main/latest.py"
 src/test/dev/check/unit.py,24,comment,src/main/rehearsal.schema.json,Y,"src/main/rehearsal.schema.json, holds each unit of the extent with its digests and the"
 src/test/dev/check/unit.py,747,comment,rsc/naming/checkout_paths.csv,Y,"A checkout's former paths, rsc/naming/checkout_paths.csv, name one project: an install"
 src/test/dev/check/unit.py,804,comment,rsc/migration/1063.sh,Y,"undo, and rsc/migration/1063.sh strips the merge records a room's memory index holds, its"
@@ -2160,46 +2158,43 @@ src/test/dev/repairs/structure.required_subset_of_properties.py,3,comment,src/te
 src/test/dev/run.py,5,comment,src/test/dev/run.sh,Y,src/test/dev/run.sh
 src/test/dev/run.py,6,comment,src/test/dev/run.sh,Y,src/test/dev/run.sh --fix   # run all fix commands; stages nothing
 src/test/dev/run.py,20,comment,src/test/dev/gate.py,Y,"src/test/dev/check/ (src/test/dev/gate.py's `check`): its tier, the names it reports and"
-src/test/dev/run.py,72,path_str,src/test/dev/run.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
-src/test/dev/run.py,72,path_str,src/test/dev/gate.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
-src/test/dev/run.py,72,path_str,src/test/dev/section.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
-src/test/dev/run.py,72,path_str,src/test/dev/slot.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
-src/test/dev/run.py,73,path_str,src/test/dev/check,Y,"'src/test/dev/check', 'src/test/dev/xref.py',"
-src/test/dev/run.py,73,path_str,src/test/dev/xref.py,Y,"'src/test/dev/check', 'src/test/dev/xref.py',"
-src/test/dev/run.py,74,path_str,rsc/test/xref_expected_score,Y,'rsc/test/xref_expected_score']
-src/test/dev/run.py,75,path_str,rsc/test/run.log,Y,"ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
-src/test/dev/run.py,75,path_str,rsc/test/xref.csv,Y,"ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
-src/test/dev/run.py,79,path_str,rsc/schema,Y,SCHEMA = ['rsc/schema']
-src/test/dev/run.py,80,path_str,rsc/metamodel,Y,"MODEL = ['rsc/metamodel']   # the cross-family model: the table, its schema, the join, its kinds, the rejections"
-src/test/dev/run.py,408,comment,rsc/test/run.log,Y,"'committed' is rsc/test/run.log (code+schema only, byte-identical on any"
-src/test/dev/run.py,614,path_str,rsc/test/run.log,Y,"('rsc/test/run.log', run_result.committed_text, written_committed),"
-src/test/dev/run.py,615,path_str,rsc/test/xref.csv,Y,"('rsc/test/xref.csv', run_result.xref_csv_text, written_xref),"
-src/test/dev/run.py,332,path_str,src/run_python_script.sh,Y,"_add(f'src/run_python_script.sh {repair.relative_to(REPO_ROOT)} {schema_path.relative_to(REPO_ROOT)}', name)"
-src/test/dev/run.py,334,path_str,src/run_python_script.sh,Y,"_add(f'src/run_python_script.sh {diagnostic.relative_to(REPO_ROOT)} {schema_path.relative_to(REPO_ROOT)}', name)"
-src/test/dev/run.py,166,comment,rsc/test/run.log,Y,# Two buffers: the committed rsc/test/run.log renders from results (identical
-src/test/dev/run.py,231,comment,rsc/test/xref.csv,Y,# xref_rows is None. The committed rsc/test/xref.csv is already at that
-src/test/dev/run.py,296,comment,rsc/test/run.log,Y,# any clone; this script writes it to rsc/test/run.log itself) and the
-src/test/dev/run.py,663,comment,rsc/test/run.log,Y,# settle loop above already wrote rsc/test/run.log and rsc/test/xref.csv
-src/test/dev/run.py,663,comment,rsc/test/xref.csv,Y,# settle loop above already wrote rsc/test/run.log and rsc/test/xref.csv
+src/test/dev/run.py,71,path_str,src/test/dev/run.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
+src/test/dev/run.py,71,path_str,src/test/dev/gate.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
+src/test/dev/run.py,71,path_str,src/test/dev/section.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
+src/test/dev/run.py,71,path_str,src/test/dev/slot.py,Y,"GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',"
+src/test/dev/run.py,72,path_str,src/test/dev/check,Y,"'src/test/dev/check', 'src/test/dev/xref.py']"
+src/test/dev/run.py,72,path_str,src/test/dev/xref.py,Y,"'src/test/dev/check', 'src/test/dev/xref.py']"
+src/test/dev/run.py,73,path_str,rsc/test/run.log,Y,"ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score'}"
+src/test/dev/run.py,73,path_str,rsc/test/xref.csv,Y,"ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score'}"
+src/test/dev/run.py,73,path_str,rsc/test/xref_expected_score,Y,"ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score'}"
+src/test/dev/run.py,77,path_str,rsc/schema,Y,SCHEMA = ['rsc/schema']
+src/test/dev/run.py,78,path_str,rsc/metamodel,Y,"MODEL = ['rsc/metamodel']   # the cross-family model: the table, its schema, the join, its kinds, the rejections"
+src/test/dev/run.py,407,comment,rsc/test/run.log,Y,"'committed' is rsc/test/run.log (code+schema only, byte-identical on any"
+src/test/dev/run.py,560,path_str,rsc/test/run.log,Y,"return {'rsc/test/run.log': run.committed_text, 'rsc/test/xref.csv': run.xref_csv_text, 'rsc/test/xref_expected_score': "
+src/test/dev/run.py,560,path_str,rsc/test/xref.csv,Y,"return {'rsc/test/run.log': run.committed_text, 'rsc/test/xref.csv': run.xref_csv_text, 'rsc/test/xref_expected_score': "
+src/test/dev/run.py,560,path_str,rsc/test/xref_expected_score,Y,"return {'rsc/test/run.log': run.committed_text, 'rsc/test/xref.csv': run.xref_csv_text, 'rsc/test/xref_expected_score': "
+src/test/dev/run.py,331,path_str,src/run_python_script.sh,Y,"_add(f'src/run_python_script.sh {repair.relative_to(REPO_ROOT)} {schema_path.relative_to(REPO_ROOT)}', name)"
+src/test/dev/run.py,333,path_str,src/run_python_script.sh,Y,"_add(f'src/run_python_script.sh {diagnostic.relative_to(REPO_ROOT)} {schema_path.relative_to(REPO_ROOT)}', name)"
+src/test/dev/run.py,165,comment,rsc/test/run.log,Y,# Two buffers: the committed rsc/test/run.log renders from results (identical
+src/test/dev/run.py,230,comment,rsc/test/xref.csv,Y,# xref_rows is None. The committed rsc/test/xref.csv is already at that
+src/test/dev/run.py,295,comment,rsc/test/run.log,Y,# any clone; this script writes it to rsc/test/run.log itself) and the
 src/test/dev/run.sh,5,comment,src/test/dev/run.sh,Y,#   src/test/dev/run.sh [--fix]    # --fix runs every fix command; stages nothing
 src/test/dev/run.sh,6,comment,src/test/dev/run.sh,Y,#   src/test/dev/run.sh --fresh     # ignore the section cache: re-run every check
 src/test/dev/run.sh,35,comment,rsc/test/run.log,Y,# git diff rsc/test/run.log
 src/test/dev/run.sh,84,comment,rsc/test/pre-commit-hook.sh,Y,"# The test is EQUALITY with rsc/test/pre-commit-hook.sh, the one authority on what an"
 src/test/dev/run.sh,130,comment,src/test/dev/section.py,Y,# src/test/dev/section.py lays each out.
 src/test/dev/run.sh,131,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
-src/test/dev/run.sh,138,comment,rsc/test/run.log,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
-src/test/dev/run.sh,138,comment,rsc/test/xref.csv,Y,"# memory; the committed artifacts (rsc/test/run.log, rsc/test/xref.csv) are"
 src/test/dev/run.sh,165,comment,src/main/report.sh,Y,# shellcheck source=src/main/report.sh
 src/test/dev/schema_recommendations.py,6,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/test/dev/schema_recommendations.py <instance-file> <schema-file>
 src/test/dev/schema_recommendations.py,6,comment,src/test/dev/schema_recommendations.py,Y,src/run_python_script.sh src/test/dev/schema_recommendations.py <instance-file> <schema-file>
 src/test/dev/section.py,43,comment,src/main/cli/README.md,Y,"# src/main/cli/README.md (G<n>) or a corpus law from rsc/CALCULUS.md (L<n>),"
 src/test/dev/section.py,43,comment,rsc/CALCULUS.md,Y,"# src/main/cli/README.md (G<n>) or a corpus law from rsc/CALCULUS.md (L<n>),"
-src/test/dev/xref.py,3,comment,rsc/test/xref.csv,Y,"rebuilds it, writes rsc/test/xref.csv, and reports; the dev gate rebuilds it on every run and holds its"
+src/test/dev/xref.py,3,comment,rsc/test/xref.csv,Y,"rebuilds it, writes rsc/test/xref.csv, and reports; the dev gate rebuilds it on every run, writes it,"
 src/test/dev/xref.py,6,comment,rsc/test/xref.csv,Y,are the header of rsc/test/xref.csv; exists=N marks a stale reference).
 src/test/dev/xref.py,10,comment,rsc/test/xref.csv,Y,"awk -F, '$5==""N""' rsc/test/xref.csv    # the stale references"
 src/test/dev/xref.py,40,path_str,rsc/test/run.log,Y,"SKIP_FILES = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
 src/test/dev/xref.py,40,path_str,rsc/test/xref.csv,Y,"SKIP_FILES = {'rsc/test/run.log', 'rsc/test/xref.csv'}"
-src/test/dev/xref.py,643,comment,rsc/test/xref.csv,Y,owns the write to rsc/test/xref.csv there (issues/249's check/render/gate
+src/test/dev/xref.py,653,comment,rsc/test/xref.csv,Y,owns the write to rsc/test/xref.csv there (issues/249's check/render/gate
 src/test/dev/xref.py,28,comment,rsc/layout.csv,Y,"# The roots git does not hold, to skip, as rsc/layout.csv declares them - the layout's one home,"
 src/test/dev/xref.py,50,comment,src/requirements.txt,Y,"# The third-party half comes from the DECLARATION, src/requirements.txt. Its hand-written"
 src/test/dev/xref.py,365,comment,src/main/cli/pipeline/pipeline.sh,Y,# trailing /.. hops (src/main/cli/pipeline/pipeline.sh anchors REPO_ROOT at its parent)

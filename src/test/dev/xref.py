@@ -1,7 +1,7 @@
 """
 xref.py — the cross-reference table of the repo. `corpus-yoga test xref`
-rebuilds it, writes rsc/test/xref.csv, and reports; the dev gate rebuilds it on every run and holds its
-counts to rsc/test/xref_expected_score. Every non-generated
+rebuilds it, writes rsc/test/xref.csv, and reports; the dev gate rebuilds it on every run, writes it,
+and writes its counts to rsc/test/xref_expected_score. Every non-generated
 file is scanned for references to other repo files, one CSV row per reference (columns
 are the header of rsc/test/xref.csv; exists=N marks a stale reference).
 
@@ -614,11 +614,21 @@ class XrefCounts:
     unreferenced:   int
 
 
+def missing_files(rows: list[list]) -> list[list]:
+    """Each reference to a file that is not there, history's aside."""
+    return [r for r in rows if r[0] and r[4] == 'N' and '#' not in r[3] and r[2] != 'history']
+
+
+def bad_pointers(rows: list[list]) -> list[list]:
+    """Each reference to a place within a file that the file does not hold, history's aside."""
+    return [r for r in rows if r[0] and r[4] == 'N' and '#' in r[3] and r[2] != 'history']
+
+
 def count(rows: list[list]) -> XrefCounts:
     """Pure: the table's row classes, tallied — the comparable shape both the
     gate's check_xref and the standalone `corpus-yoga test xref` report from."""
-    stale_file    = sum(1 for r in rows if r[0] and r[4] == 'N' and '#' not in r[3] and r[2] != 'history')
-    stale_pointer = sum(1 for r in rows if r[0] and r[4] == 'N' and '#' in r[3] and r[2] != 'history')
+    stale_file    = len(missing_files(rows))
+    stale_pointer = len(bad_pointers(rows))
     self_only     = sum(1 for r in rows if not r[0] and r[2] == 'self_only')
     unreferenced  = sum(1 for r in rows if not r[0] and r[2] != 'self_only')
     live          = len(rows) - stale_file - stale_pointer - self_only - unreferenced
@@ -626,7 +636,7 @@ def count(rows: list[list]) -> XrefCounts:
 
 
 def score_line(counts: XrefCounts) -> str:
-    """The fragment comparable against rsc/test/xref_expected_score — row counts
+    """What rsc/test/xref_expected_score holds — row counts
     only, independent of where the table is being reported from."""
     return (f'{counts.stale_file} missing-file, {counts.stale_pointer} bad-pointer, '
             f'{counts.self_only} self-only, {counts.unreferenced} unreferenced')
