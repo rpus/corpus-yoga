@@ -11,7 +11,7 @@ curl,macos,info,curl --version,,corpus-yoga indexing capture cannot send,nothing
 osascript,macos,info,,,corpus-yoga browser capture cannot drive Safari,the Safari that is open
 open,macos,info,,,corpus-yoga status satisfy cannot start Docker Desktop,the apps that are running
 pkill,macos,info,,,corpus-yoga server stop cannot stop the server,the servers that are running
-cp,macos,info,,,corpus-yoga test copy-data cannot bring a copy,nothing
+cp,macos,info,,,corpus-yoga test prepare --data cannot bring a copy,nothing
 rm,macos,info,,,corpus-yoga status satisfy cannot remove a stale mount,nothing
 pip,venv,,,,,the python environment every checkout shares
 pyright,venv,,,,,nothing

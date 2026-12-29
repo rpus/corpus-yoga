@@ -5,7 +5,7 @@
 #   corpus-yoga test              # status: which checks exist, and whether the hook is installed
 #   corpus-yoga test run [--fix] [--fresh]  # the three-tier suite (--fresh ignores the section cache)
 #   corpus-yoga test xref         # rebuild the cross-reference table, write it, and report
-#   corpus-yoga test copy-data --from <dir>  # a copy of a checkout's data brought into this worktree, for a test to change
+#   corpus-yoga test prepare <pr|branch|commit> --in <dir> [--data]  # a worktree ready for any test, with a copy of this checkout's data where asked
 #   corpus-yoga test install-hook # install the pre-commit and prepare-commit-msg hooks
 #
 # The slot after `test` holds WHICH check, not a verb: `run` is the whole suite, `xref`
@@ -20,6 +20,12 @@ REPO_DIR="${CORPUS_YOGA_ROOT:?the repository root, which corpus-yoga hands every
 source "$REPO_DIR/src/main/cli/parse_argv.sh"
 # shellcheck source=src/main/report.sh
 source "$REPO_DIR/src/main/report.sh"   # effect - what an act reports after its lines (issues/876)
+# shellcheck source=src/main/enact.sh
+source "$REPO_DIR/src/main/enact.sh"
+# shellcheck source=src/main/send.sh
+source "$REPO_DIR/src/main/send.sh"
+# shellcheck source=src/main/worktree.sh
+source "$REPO_DIR/src/main/worktree.sh"
 
 # BOTH hooks this repo owns, because installing one without the other has no reason:
 # they are the same machinery (src/test/), on the same event, and `corpus-yoga status`
@@ -52,6 +58,59 @@ install_hook() {
   effect "$(act test install-hook): DONE - $(phrase "every commit now runs corpus-yoga test run and is stamped with its Signature")"
 }
 
+# prepare <pr|branch|commit> --in <dir> [--data]: a worktree ready for any test, or nothing (issues/1443).
+# The folder is this act's to remove from the moment it is known to be absent until the act is done.
+prepare() {
+  local tree="" folder="" data=0 parent named ref oid said owed
+  while (( $# )); do
+    case "$1" in
+      --in)   folder="$2"; shift 2 ;;
+      --in=*) folder="${1#--in=}"; shift ;;
+      --data) data=1; shift ;;
+      *)      tree="$1"; shift ;;
+    esac
+  done
+  [[ ! -e "$folder" && ! -L "$folder" ]] || refuse test prepare "$(phrase "{folder} stands already" folder="$folder")"
+  parent="$(cd "$(dirname "$folder")" 2>/dev/null && pwd -P)" || refuse test prepare "$(phrase "the folder {folder} would stand in is absent" folder="$folder")"
+  folder="$parent/$(basename "$folder")"
+  [[ "$folder/" != "$(cd "$REPO_DIR" && pwd -P)/"* ]] || refuse test prepare "$(phrase "{folder} is within this checkout" folder="$folder")"
+
+  if [[ "$tree" =~ ^[0-9a-f]{7,40}$ ]] && oid="$(git -C "$REPO_DIR" rev-parse --verify --quiet "$tree^{commit}")"; then
+    named="${oid:0:8}"
+  else
+    if [[ "$tree" =~ ^[0-9]+$ ]]; then ref="refs/pull/$tree/head" named="pull/$tree"
+    else named="${tree#origin/}" ref="refs/heads/${tree#origin/}"; fi
+    oid="$(cd "$REPO_DIR" && send quote tip "$ref")" || refuse test prepare "$(phrase "the forge was not read; the lines above say why")"
+    oid="${oid%%[[:space:]]*}"
+    [[ -n "$oid" ]] || refuse test prepare "$(phrase "the forge holds no {named}" named="$named")"
+    git -C "$REPO_DIR" cat-file -e "$oid^{commit}" 2>/dev/null || (cd "$REPO_DIR" && send enact commit "$oid") \
+      || refuse test prepare "$(phrase "the commit {named} stands at was not fetched; the lines above say why" named="$named")"
+    named="$named at ${oid:0:8}"
+  fi
+
+  PREPARING="$folder"
+  trap '[[ -z "$PREPARING" ]] || close_worktree "$PREPARING"' EXIT
+  open_worktree "$folder" "$oid" || refuse test prepare "$(phrase "no worktree was made; the lines above say why")"
+  if (( data )); then "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/copy_data.py" "$folder"; fi   # it says why where it refuses, and errexit ends the act
+  make_parsers labour "$folder" || refuse test prepare "$(phrase "the parsers of {named} were not generated; the lines above say why" named="$named")"
+  PREPARING=""
+  if (( data )); then
+    # the copy's own code judges what it is owed: another commit may owe what this checkout does not
+    # and names it in the last line, since the launcher prints this checkout's own status just above that
+    said="$(cd "$folder" && ./corpus-yoga pipeline </dev/null)" || said=""
+    owed="$(sed -nE 's/^collate: /corpus-yoga pipeline collate, which /p; s/^    (corpus-yoga .*):$/\1/p' <<< "$said" | paste -sd, - | sed 's/,corpus-yoga/, corpus-yoga/g')"
+    if [[ -n "$owed" ]]; then
+      effect "$(act test prepare): DONE - $(phrase "{folder} holds {named}, its parsers and a copy of this checkout's data, but is not ready for every test - its pipeline is owed {owed}" folder="$folder" named="$named" owed="$owed")"
+    elif grep -q '^now: none' <<< "$said"; then
+      effect "$(act test prepare): DONE - $(phrase "{folder} holds {named}, its parsers and a copy of this checkout's data, and its pipeline is owed nothing; any test may run there" folder="$folder" named="$named")"
+    else
+      effect "$(act test prepare): DONE - $(phrase "{folder} holds {named}, its parsers and a copy of this checkout's data, but is not ready for every test - what its pipeline is owed could not be read" folder="$folder" named="$named")"
+    fi
+  else
+    effect "$(act test prepare): DONE - $(phrase "{folder} holds {named} and its parsers; any test that needs no data may run there" folder="$folder" named="$named")"
+  fi
+}
+
 case "${1-}" in
   '')           exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/cli/test/status.py" ;;
   run)          shift; parse_argv test run "$@"; exec "$REPO_DIR/src/test/dev/run.sh" "$@" ;;
@@ -62,7 +121,7 @@ case "${1-}" in
                 else
                   refuse test xref "$(phrase "the cross-reference table was not rewritten; the lines above name why")"
                 fi ;;
-  copy-data)    shift; exec "$REPO_DIR/src/run_python_script.sh" "$REPO_DIR/src/main/copy_data.py" copy-data "$@" ;;
+  prepare)      shift; parse_argv test prepare "$@"; prepare "$@" ;;
   install-hook) shift; parse_argv test install-hook "$@"; install_hook "$@" ;;
   --help|-h)    awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;;
   *) parse_argv test "$1" ;;

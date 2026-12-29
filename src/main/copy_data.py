@@ -1,15 +1,17 @@
 """
-copy_data.py - `corpus-yoga test copy-data`: a copy of a checkout's data brought into this worktree,
-so that a test that changes data changes nothing outside the worktree (issues/1439).
+copy_data.py <folder> - a copy of this checkout's data brought into a worktree of it, for `corpus-yoga
+test prepare --data`, so that a test that changes data changes nothing outside the worktree
+(issues/1439, issues/1443); and the refusals a worktree meets (`refuse_linked`, `refuse_beyond`).
 
 A checkout's data may be a link to a folder it shares, and a copy of a link writes through it. So
 each root is copied from where it leads, and the copy is kept only where no link within it leads
-outside the worktree. What stands here already is never written over.
+outside the worktree.
 """
 import importlib
 import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,9 +19,8 @@ import beyond
 import facts
 import spell
 import tier
-from declared_parser import command_parser
 
-WHOLE = ('data', 'stage', 'fetch', 'machine-name.txt')   # each copied whole, and refused where it stands here already
+WHOLE = ('data', 'stage', 'fetch', 'machine-name.txt')   # each copied whole
 BY_COMMAND = 'cache'   # copied a command's directory at a time, since a worktree's own gate keeps its cache there
 
 
@@ -41,7 +42,7 @@ def refuse_linked(act: str, declared: dict) -> None:
     paths = [path.rstrip('/') + '/' for key in ('r', 'w', 'consumes') for path in declared.get(key, [])]
     linked = [link for link in links if any(path.startswith(link + '/') or f'{link}/'.startswith(path) for path in paths)]
     if linked:
-        facts.refuse(act, facts.phrase("{names} in this folder is a link, and what is written through it lands outside; remove the link, and {act} brings a copy of a checkout's data", names=', '.join(linked), act=spell.line('test', 'copy-data')))
+        facts.refuse(act, facts.phrase("{names} in this folder is a link, and what is written through it lands outside; {act}, run in the checkout, makes a worktree with a copy of its data", names=', '.join(linked), act=spell.line('test', 'prepare', 'COMMIT', **{'in': 'DIR', 'data': True})))
 
 
 def refuse_beyond(act: str, declared: dict) -> None:
@@ -49,6 +50,10 @@ def refuse_beyond(act: str, declared: dict) -> None:
     places = beyond.refused(declared)
     if places:
         facts.refuse(act, facts.phrase('what it changes stands outside this folder - {places}', places=', '.join(places)))
+
+
+class NotCopied(Exception):
+    """A root that was not copied whole - its name, and the first thing cp said of it."""
 
 
 def leading_outside(top: Path, root: Path) -> list[Path]:
@@ -65,20 +70,6 @@ def sources(checkout: Path, root: Path) -> list[Path]:
             + [Path(BY_COMMAND) / name for name in commands if not os.path.lexists(root / BY_COMMAND / name)])
 
 
-def refusal(checkout: Path, root: Path) -> str | None:
-    """Why nothing may be copied from the checkout into the tree at root; None where it may."""
-    if tier.is_clone(root):
-        return facts.phrase('this is a clone, so what stands here is not a copy')
-    if not (checkout / 'corpus-yoga').is_file() or not (checkout / 'data').is_dir():
-        return facts.phrase('{checkout} is no checkout holding data', checkout=checkout)
-    if checkout.resolve() == root.resolve():
-        return facts.phrase('{checkout} is this folder itself', checkout=checkout)
-    standing = [name for name in (*WHOLE, BY_COMMAND) if os.path.lexists(root / name) and (name != BY_COMMAND or (root / name).is_symlink())]
-    if standing:
-        return facts.phrase('{names} stands here already', names=', '.join(standing))
-    return None
-
-
 def copy(checkout: Path, root: Path) -> tuple[dict[str, str], list[Path]]:
     """Each root copied from where it leads: what was copied, and the links in it that lead outside,
     where any does and nothing is kept."""
@@ -89,9 +80,11 @@ def copy(checkout: Path, root: Path) -> tuple[dict[str, str], list[Path]]:
         for within in sources(checkout, root):
             here = root / within
             here.parent.mkdir(exist_ok=True)
-            copied[within.as_posix()] = facts.phrase('a copy of its own, no link in it leads outside this folder')
+            copied[within.as_posix()] = facts.phrase('a copy of its own, no link in it leads outside the worktree')
             # -c clones the files where the volume can, so the copy takes no room until it is changed
-            subprocess.run(['cp', '-Rc', str((checkout / within).resolve()), str(here)], check=True)
+            done = subprocess.run(['cp', '-Rc', str((checkout / within).resolve()), str(here)], stderr=subprocess.PIPE, text=True)
+            if done.returncode:
+                raise NotCopied(within.as_posix(), (done.stderr.strip().splitlines() or [f'cp exited {done.returncode}'])[0])
             outside += leading_outside(here, root)
         whole = not outside
     finally:
@@ -105,15 +98,19 @@ def copy(checkout: Path, root: Path) -> tuple[dict[str, str], list[Path]]:
 
 
 def main() -> int:
-    checkout = Path(getattr(command_parser('test').parse_args(), 'from')).absolute()
-    act = facts.act('test', 'copy-data')
-    why = refusal(checkout, tier.REPO)
-    if why is not None:
-        facts.refuse(act, why)
-    copied, outside = copy(checkout, tier.REPO)
+    [folder] = sys.argv[1:]
+    act = facts.act('test', 'prepare')
+    root = Path(folder)
+    if not (tier.REPO / 'data').is_dir():
+        facts.refuse(act, facts.phrase('this checkout holds no data to copy'))
+    try:
+        copied, outside = copy(tier.REPO, root)
+    except NotCopied as failed:
+        name, why = failed.args
+        facts.refuse(act, facts.phrase('nothing kept; {name} was not copied whole - {why}', name=name, why=why))
     if outside:
-        facts.refuse(act, facts.phrase('nothing kept; {n} link(s) lead outside this folder, the first {link}', n=len(outside), link=outside[0].relative_to(tier.REPO)))
-    facts.report(Copied(copied), f'{act}: DONE - ' + facts.phrase('a test may change what stands here; {checkout} was only read', checkout=checkout))
+        facts.refuse(act, facts.phrase('nothing kept; {n} link(s) in the data lead outside the copy, the first {link}', n=len(outside), link=outside[0].relative_to(root)))
+    facts.say(Copied(copied))
     return 0
 
 
