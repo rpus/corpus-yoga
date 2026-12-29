@@ -1435,7 +1435,7 @@ def check_reply(run) -> None:
                                              'reply.no_act_refuses_around_the_effect_line'))
 def check_refusals_hand_their_reason_up(run) -> None:
     """An act's refusal says why in its effect line (issues/1365): each refusal of `agent capture`,
-    `agent pull` and a noun's `promote`, and `export capture` where Safari runs no JavaScript, hands its reason up as `<act>: NOT DONE - <why>` and exits 1,
+    `agent copy` and a noun's `promote`, and `export capture` where Safari runs no JavaScript, hands its reason up as `<act>: NOT DONE - <why>` and exits 1,
     so that the launcher's reply never says the verb handed up no effect line. A step or a library
     names no act, and hands its reason up for the act that runs. No exit under src/main is given a
     string, whatever it says, and no script exits with a number but through refuse or halt, or
@@ -1498,10 +1498,10 @@ def check_refusals_hand_their_reason_up(run) -> None:
             ('agent capture', agent, serving(mounted, twin), lambda: agent.capture('aaaa', 'claude')),
             ('agent capture', gemini, {**found, 'live_sessions': lambda _mount: []}, lambda: gemini.capture(empty, empty, empty, 'aaaa')),
             ('agent capture', gemini, {**found, 'live_sessions': lambda _mount: twin}, lambda: gemini.capture(empty, empty, empty, 'aaaa')),
-            ('agent pull', agent, {}, lambda: agent.peer_bundle('no-such-peer')),
-            ('agent pull', agent, {'REPO': root, 'registry': SimpleNamespace(provider=lambda _name: row, mount=lambda _row: root / 'absent')}, agent._claude),
-            ('agent pull', claude, {}, lambda: claude.pick_session(empty, 'aaaa')),
-            ('agent pull', claude, {}, lambda: claude.pick_session(twice, 'aaaa')),
+            ('agent copy', agent, {}, lambda: agent.peer_bundle('no-such-peer')),
+            ('agent copy', agent, {'REPO': root, 'registry': SimpleNamespace(provider=lambda _name: row, mount=lambda _row: root / 'absent')}, agent._claude),
+            ('agent copy', claude, {}, lambda: claude.pick_session(empty, 'aaaa')),
+            ('agent copy', claude, {}, lambda: claude.pick_session(twice, 'aaaa')),
             ('export capture', export, exporting(blocked), lambda: sys.exit(export.main(['--manifest', str(manifest)]))),
             ('export capture', export, exporting(unanswered), lambda: sys.exit(export.main(['--manifest', str(manifest)]))),
             ('agent capture', machine, {'BINDING': REPO_ROOT / 'no-such-binding'}, machine.bound_machine),
@@ -1537,7 +1537,7 @@ def check_refusals_hand_their_reason_up(run) -> None:
                 silent.append(f'{act} (probe {at}) exits {code!r}, handing up {effect!r}')
         if not manifest.is_file() or (root / 'staged').exists():
             silent.append('export capture staged its manifest where Safari ran no JavaScript')
-    run('reply: each refusal of agent capture, agent pull, export capture and promote hands its reason up as the effect line', not silent,
+    run('reply: each refusal of agent capture, agent copy, export capture and promote hands its reason up as the effect line', not silent,
         None if not silent else f'{len(silent)} of {len(probes)} hand up no reason: {"; ".join(silent[:3])}', check='reply.a_refusal_hands_its_reason_up')
 
     asked = [('browser capture', 'src/main/cli/browser/browser.sh', ['capture', '--provider', 'gemini', '--mechanism', 'API'], 'selects nothing to capture'),

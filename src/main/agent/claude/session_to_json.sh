@@ -30,6 +30,12 @@ main() {
   # session.json is tied to the log it was taken over)
   shasum -a 256 "$jsonl" | cut -d' ' -f1 > "$(dirname "$json_out")/source.sha256"
 
+  # a copy of another room's session (issues/1373): what it was copied from, beside the datum, so
+  # that the projection begins where the copy leaves its source
+  local copied="${jsonl%.jsonl}/copied-from.json" beside
+  beside="$(dirname "$json_out")/copied-from.json"
+  if [[ -f "$copied" ]]; then cp "$copied" "$beside"; else rm -f "$beside"; fi
+
   local title_file="$json_out.title"
   if [[ -f "$title_file" ]]; then
     local raw_title; raw_title="$(cat "$title_file")"

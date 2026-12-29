@@ -71,7 +71,7 @@ DAEMON = '/serve_markdown[.]py .*--port '
 
 def daemon_act(running: bool, index: BookIndex | None) -> facts.Would | None:
     """The act the daemon's state allows (issues/960): the stop while it runs; the start while it
-    is down and the book index is current, as site sync waits on site build (issues/1125); none
+    is down and the book index is current, as site publish waits on site build (issues/1125); none
     otherwise, the index's own line saying what it waits on."""
     if running:
         return facts.Would(spell.line('server', 'stop'), {'serve_markdown daemon': 1})
