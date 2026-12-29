@@ -294,7 +294,8 @@ eighth principle or a smell.
   test and removed after it. The copy is made by `corpus-yoga test copy-data
   --from <the user's checkout>`, run in that worktree, and never by hand; its
   answer is read before the command that changes anything is given
-  (issues/1439).
+  (issues/1439). A worktree is refused, and not offered, an act that writes a
+  live store, the home folder or git's hooks.
 - A command that writes asserts its directory first: a scratch worktree can
   vanish between turns, and a failed cd leaves the shell in the user's
   checkout.

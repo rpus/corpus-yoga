@@ -28,20 +28,22 @@ class Copied:
     not_copied: str = facts.phrase('ext - its links lead to the live stores')
 
 
-def is_worktree(root: Path) -> bool:
-    """Whether the tree is a worktree added from a checkout: git keeps a file there, a clone a directory."""
-    return (root / '.git').is_file()
-
-
 def refuse_linked(act: str, declared: dict) -> None:
     """Refuse an act in a worktree where a root its declaration names is a link, through which it would
     write into the checkout the link leads to. A clone's own data may be a link to a folder it shares."""
-    if not is_worktree(tier.REPO):
+    if not tier.is_worktree(tier.REPO):
         return
     named = {path.split('/')[0] for key in ('r', 'w', 'consumes') for path in declared.get(key, [])}
     linked = [root for root in (*WHOLE, BY_COMMAND) if root in named and (tier.REPO / root).is_symlink()]
     if linked:
         facts.refuse(act, facts.phrase("{names} in this worktree leads to another checkout's; once that link is removed, {act} brings a copy", names=', '.join(linked), act=spell.line('test', 'copy-data')))
+
+
+def refuse_beyond(act: str, declared: dict) -> None:
+    """Refuse an act in a worktree that would change what stands outside it, by its own declaration."""
+    beyond = tier.beyond_worktree(declared)
+    if beyond:
+        facts.refuse(act, facts.phrase('what it changes stands outside this worktree - {places}', places=', '.join(beyond)))
 
 
 def leading_outside(top: Path, root: Path) -> list[Path]:
@@ -60,7 +62,7 @@ def sources(checkout: Path, root: Path) -> list[Path]:
 
 def refusal(checkout: Path, root: Path) -> str | None:
     """Why nothing may be copied from the checkout into the tree at root; None where it may."""
-    if not is_worktree(root):
+    if not tier.is_worktree(root):
         return facts.phrase('this is no worktree added from a checkout, so what stands here is not a copy')
     if not (checkout / 'corpus-yoga').is_file() or not (checkout / 'data').is_dir():
         return facts.phrase('{checkout} is no checkout holding data', checkout=checkout)

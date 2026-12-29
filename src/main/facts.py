@@ -431,6 +431,8 @@ def now_of(shape) -> dict:
     out: dict = {}
 
     def walk(node) -> None:
+        if isinstance(node, Would) and tier.beyond_worktree(declared_of(node.line)):
+            return     # the launcher refuses it here (issues/1439)
         if isinstance(node, Would):
             merge(out, {node.modality: node.facts()})
         elif isinstance(node, Acts):

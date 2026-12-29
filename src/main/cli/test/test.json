@@ -25,6 +25,7 @@
     "{checkout} is this worktree itself",
     "{names} stands here already",
     "{names} in this worktree leads to another checkout's; once that link is removed, {act} brings a copy",
+    "what it changes stands outside this worktree - {places}",
     "a copy of its own, no link in it leads outside this worktree",
     "nothing kept; {n} link(s) lead outside this worktree, the first {link}",
     "a test may change what stands here; {checkout} was only read"

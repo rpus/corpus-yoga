@@ -395,14 +395,16 @@ def _number_chats(room: Path) -> None:
                        cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120)
 
 
-@check(tier='code', on=['src/main/copy_data.py', 'src/main/cli/test', 'src/main/cli/cli.py', 'corpus-yoga'],
-       says=('test.copied_data_leads_nowhere_else', 'test.copy_refused_keeps_nothing', 'test.linked_data_is_never_written'))
+@check(tier='code', on=['src/main/copy_data.py', 'src/main/tier.py', 'src/main/facts.py', 'src/main/cli', 'corpus-yoga'],
+       says=('test.copied_data_leads_nowhere_else', 'test.copy_refused_keeps_nothing', 'test.linked_data_is_never_written', 'test.a_worktree_reaches_nothing_outside'))
 def check_copied_data(run) -> None:
     """A test over a copy of a checkout's data changes nothing outside the copy (issues/1439). In a planted
     checkout whose data is a link to a folder it shares, `corpus-yoga test copy-data` brings a worktree
     folders of its own: a file changed, added or removed there leaves the shared folder as it was. It
     keeps nothing where a link within the data leads outside, and refuses a clone and data that
-    stands already. A worktree whose data is a link is refused each act that names data, before it writes."""
+    stands already. A worktree whose data is a link is refused each act that names data, before it writes. And a worktree
+    neither runs nor offers an act that writes a live store's mount, the home folder or git's hooks, which
+    a clone offers."""
     import os
     import shutil
     import tempfile
@@ -462,6 +464,24 @@ def check_copied_data(run) -> None:
         shutil.rmtree(room / 'logs', ignore_errors=True)
         said = ran(str(room / 'corpus-yoga'), 'pipeline', 'collate')
         stopped = said.returncode != 0 and 'pipeline collate: NOT DONE' in said.stdout and 'copy-data' in said.stdout and not (room / 'logs').exists() and standing(shared) == before
+
+        home = room.parent / 'home'
+        home.mkdir()
+
+        def asked(*words: str) -> str:
+            return subprocess.run([str(room / 'corpus-yoga'), *words], cwd=room, env={**_room_environment(room), 'HOME': str(home), 'CORPUS_YOGA_NO_SEND': '1'},
+                                  capture_output=True, text=True, timeout=120).stdout
+        acts = (('completions', 'install'), ('agent', 'mount'), ('test', 'install-hook'))
+        reached = [f'{" ".join(act)} is run' for act in acts if f'{" ".join(act)}: NOT DONE - what it changes stands outside this worktree' not in asked(*act)]
+        reached += [f'{path.name} is written' for path in (home / '.zshrc', room / 'ext') if os.path.lexists(path)]
+        offer = 'corpus-yoga completions install'
+        if offer in asked('completions'):
+            reached.append(f'{offer} is offered')
+        (room / '.git').unlink()
+        if offer not in asked('completions'):
+            reached.append(f'{offer} is not offered in a clone')
+    run('test: a worktree neither runs nor offers an act whose own declaration says it writes outside the checkout', not reached, '; '.join(reached) or None,
+        check='test.a_worktree_reaches_nothing_outside')
     run("test: a copy of a checkout's data holds folders of its own, and a change to it reaches nothing outside", not wrong, '; '.join(wrong) or None,
         check='test.copied_data_leads_nowhere_else')
     run('test: a copy of data is refused in a clone and where a link leads outside, and keeps nothing', not refused, '; '.join(refused) or None,
