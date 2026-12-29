@@ -49,7 +49,7 @@ stale force-push). A session reaches another machine only as a copy (issues/1373
 session of that machine's own, under a new id, its source recorded in its workspace
 as copied-from.json, so that two machines continuing one conversation hold two
 sessions. Sessions two machines hold under one id, from before, are each machine's
-own where each added a turn; a copy that added none is spent, and clean removes it.
+own where each added a turn.
 
     corpus-yoga agent
     corpus-yoga agent list-models
@@ -60,7 +60,6 @@ own where each added a turn; a copy that added none is spent, and clean removes 
     corpus-yoga agent capture --provider <provider>
     corpus-yoga agent copy --id <uuid-prefix> --from <machine|dir>
     corpus-yoga agent capture --all
-    corpus-yoga agent clean                   # remove each held copy whose every turn another room holds
 
 capture takes --provider <name> (every session of one provider), --provider
 <name> --id <uuid-prefix> (one of them, by uuid prefix, exactly one) or --all;
@@ -287,45 +286,6 @@ def peers() -> dict[str, Copyable] | str:
     return held or facts.phrase('none - no peer machine held')
 
 
-@dataclass
-class SpentCopies:
-    """Each held copy of a session that says nothing another room's copy does not, by its path, and the
-    act that removes them (issues/1373)."""
-    copies: dict[str, str]
-    act: facts.Would
-
-    def facts(self) -> dict:
-        return {**self.copies, 'act': self.act}
-
-
-def spent_copies() -> SpentCopies | None:
-    adapter = transport.adapter('claude')
-    found = adapter.spent(transport.store('claude')) if adapter is not None else []
-    if not found:
-        return None
-    return SpentCopies({shown(one.path): facts.phrase('every turn of it stands in {keeper}, which holds more', keeper=shown(one.keeper)) for one in found},
-                       facts.Would(spell.line('agent', 'clean'), {shown(one.path): 1 for one in found}))
-
-
-def clean() -> int:
-    """Remove each held copy that says nothing another room's copy does not, its workspace with it, each
-    said first with its size, its digest and the copy that keeps its turns."""
-    import shutil
-    adapter = transport.adapter('claude')
-    found = adapter.spent(transport.store('claude')) if adapter is not None else []
-    out: dict[str, object] = {}
-    for one in found:
-        out[shown(one.path)] = {'size': facts.phrase('{n} bytes', n=one.size), 'sha256': one.digest, 'its turns stand in': shown(one.keeper)}
-        workspace = one.path.with_suffix('')
-        if workspace.is_dir():
-            shutil.rmtree(workspace)
-        one.path.unlink()
-    facts.report({'removed': out} if out else None, facts.act('agent', 'clean') + ': DONE - ' + (
-        facts.phrase('did remove {n} held session(s) whose every turn another room holds', n=len(found)) if found
-        else facts.phrase('no held session stands spent')))
-    return 0
-
-
 def copy(source: str, uuid8: str) -> int:
     """One peer room's session placed in this machine's Claude Code as a session of its own."""
     import uuid
@@ -346,20 +306,19 @@ class Status:
     drafters: 'drafters.Brief | None'                     # said under its ref and head
     staged: dict[str, corpus.Staged]
     copy: dict[str, Copyable] | str = 'none'         # per peer room held, both ends of a copy (issues/1238)
-    spent: SpentCopies | None = None
     bound: bool = True                                  # whether machine-name.txt binds this room
 
     def facts(self) -> dict:
         brief = self.drafters
         if brief is None and not self.bound:   # no machine binding: the drafters cannot be read against one (issues/758)
             unbound = {'binding': facts.phrase('absent - echo <declared-machine-name> > machine-name.txt binds it, to a name rsc/machine/machines.csv declares')}
-            return {'sessions': self.sessions, 'mounts': self.mounts, 'drafters': unbound, 'staged': self.staged, 'copy': self.copy, 'spent': self.spent}
+            return {'sessions': self.sessions, 'mounts': self.mounts, 'drafters': unbound, 'staged': self.staged, 'copy': self.copy}
         if brief is None:
             import drafters
             return {'sessions': self.sessions, 'mounts': self.mounts, 'drafters': facts.phrase('none - no Signature on {ref} names a session or a machine', ref=drafters.REF),
-                    'staged': self.staged, 'copy': self.copy, 'spent': self.spent}
+                    'staged': self.staged, 'copy': self.copy}
         return {'sessions': self.sessions, 'mounts': self.mounts, f'drafters on {brief.ref} @ {brief.head}': brief, 'staged': self.staged,
-                'copy': self.copy, 'spent': self.spent}
+                'copy': self.copy}
 
 
 def model_census() -> int:
@@ -489,7 +448,7 @@ def main() -> int:
         bound = machine.BINDING.exists()
         brief = drafters.brief() if bound else None     # an unbound room reads what needs no machine (issues/758)
         report = corpus.report_facts('agent')
-        facts.say_standing(Status(census.counts, census.mounts, brief, report.staged, peers(), spent_copies(), bound))
+        facts.say_standing(Status(census.counts, census.mounts, brief, report.staged, peers(), bound))
         return 0
     if args.verb == 'mount':
         return mount()
@@ -506,8 +465,6 @@ def main() -> int:
     if args.verb == 'promote':
         return corpus.promote('agent', corpus.extent('agent', args.provider, args.all, args.id))
 
-    if args.verb == 'clean':
-        return clean()
     return copy(args.source, args.id)
 
 

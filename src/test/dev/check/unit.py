@@ -1361,7 +1361,7 @@ def check_agent_memory_disposed(run) -> None:
             f'memory stands at {left}; sessions at {sessions}', check='migration.agent_memory_is_disposed')
 
 
-@check(tier='code', says=('agent.a_session_continued_apart_is_each_rooms_own', 'agent.a_session_moves_as_a_copy_of_its_own', 'agent.a_spent_copy_is_offered_for_removal'),
+@check(tier='code', says=('agent.a_session_continued_apart_is_each_rooms_own', 'agent.a_session_moves_as_a_copy_of_its_own'),
        on=['src/main/cli/agent', 'src/main/live.py', 'src/main/agent'])
 def check_session_moves_as_a_copy(run) -> None:
     """A session reaches another room as a session of that room's own (issues/1373): a copy writes it
@@ -1369,11 +1369,7 @@ def check_session_moves_as_a_copy(run) -> None:
     id, length and digest, and leaves the source's bytes; its projection begins where it leaves the
     source, which its rendering names. A live session whose every turn another room's held copy has
     is that room's: no capture stages it, and the live reading offers none, whatever records without
-    a turn opening it added (issues/1071). Of the sessions two rooms hold under one id, a copy with no
-    turn of its own is offered for removal with the copy that keeps its turns, and removed with its
-    workspace; two that part are each kept, as is one whose workspace holds a file the other lacks, and as are
-    two one room holds under two projects, which its next capture would write again.
-    Over planted stores under temporary roots."""
+    a turn opening it added (issues/1071). Over planted stores under temporary roots."""
     import hashlib
     import importlib.util
     import tempfile
@@ -1383,7 +1379,7 @@ def check_session_moves_as_a_copy(run) -> None:
     assert harness is not None, 'transport serves no claude adapter'
     project = '-'.join(('', 'Users', 'someone', 'dev', 'project'))   # a project key, as the harness finds them
     ids = {name: f'{letter * 8}-0000-4000-8000-000000000000' for name, letter in
-           (('source', 'a'), ('copy', 'b'), ('spent', 'c'), ('parted', 'd'), ('laden', 'e'), ('thrice', 'f'), ('renamed', '9'))}
+           (('source', 'a'), ('copy', 'b'), ('opened', 'c'))}
 
     def log(session: str, *turns: str, closing: str = '') -> str:
         """A session's log: a turn a word, then a record with no turn where `closing` names one."""
@@ -1405,22 +1401,12 @@ def check_session_moves_as_a_copy(run) -> None:
             return at
         source = plant('there', 'source', log(ids['source'], 'one', 'two'), 'answer')
         whole = source.read_bytes()
-        plant('here', 'spent', log(ids['spent'], 'one', closing='cost-state'), 'answer')
-        plant('there', 'spent', log(ids['spent'], 'one', 'two'), 'answer')
-        for room, own in (('here', 'ours'), ('there', 'theirs')):
-            plant(room, 'parted', log(ids['parted'], 'one', own))
-        plant('here', 'laden', log(ids['laden'], 'one'), 'only here')
-        plant('there', 'laden', log(ids['laden'], 'one', 'two'))
-        former = store / 'here' / f'{project}-former' / f'{ids["renamed"]}.jsonl'     # one room's session, under two of its projects
-        former.parent.mkdir(parents=True)
-        former.write_text(log(ids['renamed'], 'one'))
-        plant('here', 'renamed', log(ids['renamed'], 'one', 'two'))
-        for room, said in (('between', ('one', 'two')), ('here', ('one',)), ('there', ('one', 'two', 'three'))):
-            plant(room, 'thrice', log(ids['thrice'], *said))
+        plant('here', 'opened', log(ids['opened'], 'one', closing='cost-state'), 'answer')
+        plant('there', 'opened', log(ids['opened'], 'one', 'two'), 'answer')
         projects = root / 'live'
-        pulled = projects / project / f'{ids["spent"]}.jsonl'
+        pulled = projects / project / f'{ids["opened"]}.jsonl'
         pulled.parent.mkdir(parents=True)
-        pulled.write_text(log(ids['spent'], 'one', closing='mode'))
+        pulled.write_text(log(ids['opened'], 'one', closing='mode'))
         staged = harness.capture_all(projects, root / 'outbox', store / 'elsewhere')
         rows = live.sessions('claude', harness, projects, {'staged': root / 'stage' / 'elsewhere', 'held': store / 'elsewhere'})
         apart = (not list((root / 'outbox').rglob('*.jsonl')), [row.facts()['act'] for row in rows])
@@ -1449,38 +1435,11 @@ def check_session_moves_as_a_copy(run) -> None:
             found['named'] = f"- Copied from there's session `{ids['source']}`" in rendered.render_session(conversation, recorded)
         except (AttributeError, TypeError, ImportError) as absent:
             found['raised'] = f'{type(absent).__name__}: {absent}'
-        kept = transport.store
-        setattr(transport, 'store', lambda provider: store)
-        try:
-            spent = [(one.path.relative_to(store).as_posix(), one.keeper.relative_to(store).as_posix()) for one in harness.spent(store)]
-            spec = importlib.util.spec_from_file_location('agent_status', SRC / 'main' / 'cli' / 'agent' / 'agent.py')
-            assert spec is not None and spec.loader is not None
-            agent = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(agent)
-            import facts
-            offered = list(facts.now_of(agent.spent_copies()).get('MAY', {}))
-            import contextlib
-            import io
-            with contextlib.redirect_stdout(io.StringIO()):
-                agent.clean()
-            left = sorted(p.relative_to(store).as_posix() for p in (store / 'here').rglob('*') if p.is_file())
-            removal: object = (spent, offered, left)
-        except (AttributeError, TypeError, ImportError) as absent:
-            removal = f'{type(absent).__name__}: {absent}'
-        finally:
-            setattr(transport, 'store', kept)
     want = {'placed': f'{project}/{ids["copy"]}.jsonl', 'ids': [ids['copy']], 'workspace': ['copied-from.json', '/'.join(('tool-results', 'answer.txt'))],
             'recorded': {'room': 'there', 'session': ids['source'], 'bytes': len(whole), 'sha256': hashlib.sha256(whole).hexdigest(), 'records': 2},
             'source left': True, 'turns': ['three'], 'named': True}
     run("agent: a peer's session is copied as a session of its own, its source recorded and left, and read from where it leaves it", found == want,
         None if found == want else f'found {found!r}, where {want!r}', check='agent.a_session_moves_as_a_copy_of_its_own')
-    here = f'here/{project}'
-    fullest = f'there/{project}/{ids["thrice"]}.jsonl'     # the one copy left of three, and so the keeper of both others
-    want_removal = ([(f'between/{project}/{ids["thrice"]}.jsonl', fullest), (f'{here}/{ids["thrice"]}.jsonl', fullest),
-                     (f'{here}/{ids["spent"]}.jsonl', f'there/{project}/{ids["spent"]}.jsonl')], ['corpus-yoga agent clean'],
-                    sorted([f'{here}/{ids["renamed"]}.jsonl', f'{here}-former/{ids["renamed"]}.jsonl', f'{here}/{ids["parted"]}.jsonl', f'{here}/{ids["laden"]}.jsonl', f'{here}/{ids["laden"]}/tool-results/only here.txt']))
-    run('agent: a held copy with no turn of its own is offered for removal and removed, and two copies that part are kept', removal == want_removal,
-        None if removal == want_removal else f'found {removal!r}, where {want_removal!r}', check='agent.a_spent_copy_is_offered_for_removal')
 
 
 @check(tier='code', says=('migration.roots_named_for_what_they_hold',), on=['rsc/migration'])

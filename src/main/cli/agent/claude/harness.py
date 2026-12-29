@@ -12,10 +12,9 @@ the harness-owned projects root, a session of its own.
 import json
 from collections import Counter
 from collections.abc import Iterator
-from dataclasses import dataclass
 from pathlib import Path
 from facts import act, refuse
-from transport import LIVE, STAGED, HELD, Log, Relation, Session, current_key, fact, turns_held_elsewhere, turns, keys_of, may_replace, outcome, place_log, place_tree, relate, strings
+from transport import LIVE, STAGED, HELD, Log, Relation, Session, current_key, fact, turns_held_elsewhere, keys_of, may_replace, outcome, place_log, place_tree, relate, strings
 import tier  # the repository root, which corpus-yoga hands every run (issues/1173)
 
 REPO = tier.REPO
@@ -222,40 +221,3 @@ def copy(session: Path, room: str, dest_root: Path, new: str) -> Path:
         'records': sum(1 for line in data.splitlines() if line.strip())}, indent=1) + '\n')
     log.write_bytes(renamed(data))      # last: a copy that stops earlier leaves no session to continue
     return log
-
-
-@dataclass
-class Spent:
-    """A held copy of a session that says nothing another room's copy does not."""
-    path: Path            # the session's log; its workspace stands beside it
-    keeper: Path          # the other room's copy, which holds every turn of it and more
-    size: int
-    digest: str
-
-
-def spent(store: Path) -> list[Spent]:
-    """Each session a room's store dir holds whose every turn another room's copy of it holds, that
-    copy holding more, and whose workspace files that copy's workspace holds, identical or longer
-    (issues/1373). Two copies of the same turns are neither spent, nor are two that part, nor two one
-    room holds under two of its projects: its next capture would write the removed one again."""
-    import hashlib
-    by_name: dict[str, list[Path]] = {}
-    for log in sorted(store.glob('*/-Users-*/*.jsonl')):
-        by_name.setdefault(log.name, []).append(log)
-    out = []
-    for copies in (copies for copies in by_name.values() if len(copies) > 1):
-        data = {log: log.read_bytes() for log in copies}
-        spoken = {log: turns(held) for log, held in data.items()}
-        for log in copies:
-            keeper = max((other for other in copies if other.parents[1] != log.parents[1] and spoken[log] < spoken[other] and _workspace_held(log, other)), key=lambda other: len(spoken[other]), default=None)
-            if keeper is not None:
-                out.append(Spent(log, keeper, len(data[log]), hashlib.sha256(data[log]).hexdigest()))
-    return out
-
-
-def _workspace_held(log: Path, other: Path) -> bool:
-    """Whether every file of a session's workspace stands in another copy's, identical or longer."""
-    own, theirs = log.with_suffix(''), other.with_suffix('')
-    return all((theirs / path.relative_to(own)).is_file()
-               and relate(path.read_bytes(), (theirs / path.relative_to(own)).read_bytes()) in (Relation.IDENTICAL, Relation.AHEAD)
-               for path in (sorted(own.rglob('*')) if own.is_dir() else []) if path.is_file() and path.name != '.DS_Store')
