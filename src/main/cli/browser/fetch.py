@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import facts
-import send  # every Apple Event is the browser noun's declared safari send (issues/1022)
+import send  # every Apple Event is the verb's declared safari send (issues/1022)
 import account
 from claude.credential import stripped
 from declared_parser import verb_parser

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from gate import (
+    planted_clone,
     GATE_FILES,
     CLI,
     PLAIN_PHRASE_REMEDY,
@@ -1689,11 +1690,8 @@ _corpus-yoga
 
     if zsh is None:
         return
-    clone = Path(tempfile.mkdtemp()).resolve()     # a clone's tree: a worktree is offered no install (issues/1439)
-    shutil.copytree(SRC, clone / 'src', ignore=shutil.ignore_patterns('__pycache__', 'gen'))
-    for name in ('corpus-yoga', 'pyrightconfig.json'):
-        shutil.copy(REPO_ROOT / name, clone / name)
-    (clone / 'rsc').symlink_to(REPO_ROOT / 'rsc')
+    planted_in = Path(tempfile.mkdtemp())
+    clone = planted_clone(planted_in)     # a worktree is offered no install (issues/1439)
     here = [f'fpath=({clone / "src/main/cli/completions"} $fpath)', f"alias corpus-yoga='{clone / 'corpus-yoga'}'"]
     def planted(home: Path, lines: list[str] | None, below: bool) -> None:
         if lines is not None:
@@ -1731,7 +1729,7 @@ _corpus-yoga
             None if same else f'expected tab-completion: {expected} {"with" if owed else "without"} the install owed; corpus-yoga completions says '
             f'{str(said)[:200] if said else "nothing readable - " + (asked.stderr.strip() or asked.stdout.strip())[:200]}',
             check='completions.status_says_one_thing')
-    shutil.rmtree(clone)
+    shutil.rmtree(planted_in)
 
 
 @check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'corpus-yoga'], says=(

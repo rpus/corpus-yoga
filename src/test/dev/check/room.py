@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from gate import (
+    planted_clone,
     planted_environment,
     GATE_FILES,
     CLI,
@@ -17,6 +18,7 @@ from gate import (
     SRC,
     check,
 )
+from beyond import program_of
 from member import members
 import cli
 import send
@@ -49,16 +51,17 @@ def check_missing_requirement(run) -> None:
     import yaml
     found: dict = {}
     with tempfile.TemporaryDirectory() as scratch:
-        venv = _venv_lacking(Path(scratch) / 'venv', 'jsonschema')
-        env = {**os.environ, 'CORPUS_YOGA_NO_SEND': '1', 'CORPUS_YOGA_VENV': str(venv)}
+        venv, clone = _venv_lacking(Path(scratch) / 'venv', 'jsonschema'), planted_clone(Path(scratch))   # a worktree is offered no satisfy (issues/1439)
+        env = {**{name: value for name, value in planted_environment().items() if name != 'PYTHONPATH' and not name.startswith('CORPUS_YOGA_')},
+               'CORPUS_YOGA_NO_SEND': '1', 'CORPUS_YOGA_VENV': str(venv), 'CORPUS_YOGA_ROOT': str(clone)}
         without = Path(scratch) / 'without'
         without.mkdir()
         for folder in os.environ.get('PATH', '').split(os.pathsep):
             for command in sorted(Path(folder).iterdir()) if folder and Path(folder).is_dir() else []:
                 if command.name not in ('java', 'claude') and not (without / command.name).exists():
                     (without / command.name).symlink_to(command)
-        report = subprocess.run([str(REPO_ROOT / 'corpus-yoga'), 'status'], capture_output=True, text=True,
-                                env={**env, 'PATH': str(without)}, cwd=REPO_ROOT, timeout=300).stdout
+        report = subprocess.run([str(clone / 'corpus-yoga'), 'status'], capture_output=True, text=True,
+                                env={**env, 'PATH': str(without)}, cwd=clone, timeout=300).stdout
         try:
             loaded = yaml.safe_load(report)
         except yaml.YAMLError:
@@ -68,8 +71,8 @@ def check_missing_requirement(run) -> None:
         satisfying = (((loaded.get('now') or {}).get('MUST') or {}).get('corpus-yoga status satisfy') or {}).get('would satisfy')
         found['satisfies'] = sorted(satisfying) if isinstance(satisfying, dict) else []
         found['tools'] = sorted(loaded.get('tools') or {})
-        ran = subprocess.run([str(REPO_ROOT / 'corpus-yoga'), 'pipeline', 'run', 'export', 'no-such-item'], capture_output=True, text=True,
-                             env=env, cwd=REPO_ROOT, timeout=300)
+        ran = subprocess.run([str(clone / 'corpus-yoga'), 'pipeline', 'run', 'export', 'no-such-item'], capture_output=True, text=True,
+                             env=env, cwd=clone, timeout=300)
         found['exit'], found['said'] = ran.returncode, ran.stdout + ran.stderr
         found['venv'] = sorted(p.relative_to(venv).as_posix() for p in venv.rglob('*'))
     offered = 'jsonschema' in str(found.get('row')) and 'requirements installed' in found.get('satisfies', [])
@@ -106,22 +109,19 @@ def _programs_declared() -> dict[str, list[str]]:
         named = [entry for entry in declared.get('x') or [] if isinstance(entry, str)]
         named += [send['runs'] for send in sends.values() if isinstance(send, dict) and isinstance(send.get('runs'), str)]
         for entry in named:
-            words = entry.split()
-            while words and words[0] == 'env':
-                words = words[1:]
-                while words and words[0].startswith('-'):
-                    words = words[2:] if words[0] == '-u' else words[1:]
-            if words and re.fullmatch(r'[a-z][a-z0-9-]*', words[0]):
-                out.setdefault(words[0], []).append(path.relative_to(REPO_ROOT).as_posix())
+            program = program_of(entry)
+            if program:
+                out.setdefault(program, []).append(path.relative_to(REPO_ROOT).as_posix())
     return out
 
 
 @check(tier='code', on=['src/main', 'rsc/machine/tool.csv'],
-       says=('tool.each_program_has_a_row', 'tool.each_row_is_run', 'tool.row_is_well_formed'))
+       says=('tool.each_program_has_a_row', 'tool.each_row_is_run', 'tool.row_is_well_formed', 'tool.each_row_says_what_it_disturbs', 'tool.what_disturbs_is_the_verbs_own'))
 def check_tool_table(run) -> None:
     """rsc/machine/tool.csv holds a row for every program a declaration runs, and only for those:
     who provides it, and, for one the machine or macOS provides, what is lost without it and the
-    command a reader types to install it (issues/1293)."""
+    command a reader types to install it (issues/1293); and what each disturbs of what is in use on
+    the machine, or `nothing`, by which a worktree is refused the acts that run it (issues/1439)."""
     held = REPO_ROOT / 'rsc' / 'machine' / 'tool.csv'
     table = list(csv.DictReader(held.open(newline=''))) if held.is_file() else []
     rows = {row['program']: row for row in table}
@@ -146,6 +146,14 @@ def check_tool_table(run) -> None:
             malformed.append(f"{row['program']}: provided by {provided}, it is said nowhere, so holds nothing more")
     run('tool: each row says who provides the program, and what a missing one loses and how to install it', not malformed,
         None if not malformed else '; '.join(malformed), check='tool.row_is_well_formed')
+    unsaid = sorted(row['program'] for row in table if not row.get('disturbs'))
+    run('tool: each row says what the program disturbs of what is in use on the machine, or nothing', bool(table) and not unsaid,
+        None if table and not unsaid else f'{unsaid} say nothing of it, so a worktree would run them', check='tool.each_row_says_what_it_disturbs')
+    disturbing = {row['program'] for row in table if row.get('disturbs') not in (None, '', 'nothing')}
+    shared = sorted(f'{path} runs {program}' for program, paths in declared.items() if program in disturbing
+                    for path in set(paths) if Path(path).stem == Path(path).parent.name)
+    run('tool: a program that disturbs what is in use is declared by each verb that runs it, never by the noun for all its verbs', not shared,
+        None if not shared else f'{"; ".join(shared)}, which no verb is refused for', check='tool.what_disturbs_is_the_verbs_own')
 
 
 @check(tier='code', on=['src/main/cli', 'src/main/source.py', 'src/main/reference/reference.py'],

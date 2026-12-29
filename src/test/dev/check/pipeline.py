@@ -395,7 +395,7 @@ def _number_chats(room: Path) -> None:
                        cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120)
 
 
-@check(tier='code', on=['src/main/copy_data.py', 'src/main/tier.py', 'src/main/facts.py', 'src/main/cli', 'corpus-yoga'],
+@check(tier='code', on=['src/main/copy_data.py', 'src/main/beyond.py', 'rsc/layout.csv', 'rsc/machine/tool.csv', 'src/main/tier.py', 'src/main/facts.py', 'src/main/cli', 'corpus-yoga'],
        says=('test.copied_data_leads_nowhere_else', 'test.copy_refused_keeps_nothing', 'test.linked_data_is_never_written', 'test.a_worktree_reaches_nothing_outside'))
 def check_copied_data(run) -> None:
     """A test over a copy of a checkout's data changes nothing outside the copy (issues/1439). In a planted
@@ -403,8 +403,8 @@ def check_copied_data(run) -> None:
     folders of its own: a file changed, added or removed there leaves the shared folder as it was. It
     keeps nothing where a link within the data leads outside, and refuses a clone and data that
     stands already. A worktree whose data is a link is refused each act that names data, before it writes. And a worktree
-    neither runs nor offers an act that writes a live store's mount, the home folder or git's hooks, which
-    a clone offers."""
+    neither runs nor offers an act that changes what it holds none of its own of - a live store's mount, the
+    home folder, git's hooks, the shared venv, a running server, Safari - which a clone offers."""
     import os
     import shutil
     import tempfile
@@ -471,8 +471,9 @@ def check_copied_data(run) -> None:
         def asked(*words: str) -> str:
             return subprocess.run([str(room / 'corpus-yoga'), *words], cwd=room, env={**_room_environment(room), 'HOME': str(home), 'CORPUS_YOGA_NO_SEND': '1'},
                                   capture_output=True, text=True, timeout=120).stdout
-        acts = (('completions', 'install'), ('agent', 'mount'), ('test', 'install-hook'))
-        reached = [f'{" ".join(act)} is run' for act in acts if f'{" ".join(act)}: NOT DONE - what it changes stands outside this worktree' not in asked(*act)]
+        acts = (('completions', 'install'), ('agent', 'mount'), ('test', 'install-hook'), ('status', 'satisfy'), ('server', 'stop'), ('export', 'capture'),
+                ('browser', 'capture'), ('browser', 'fetch', '--provider', 'claude'))
+        reached = [f'{" ".join(act)} is run' for act in acts if f'{" ".join(act[:2])}: NOT DONE - what it changes stands outside this worktree' not in asked(*act)]
         reached += [f'{path.name} is written' for path in (home / '.zshrc', room / 'ext') if os.path.lexists(path)]
         offer = 'corpus-yoga completions install'
         if offer in asked('completions'):

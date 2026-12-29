@@ -6,8 +6,8 @@ layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.c
                                         # which commands write and read it - and what stands undeclared
 
 rsc/layout.csv is the layout's one home: a row per directory (or file), its tier - who holds it: git,
-every room, through the medium the row names, or this room alone (issues/1239) - what it holds and
-how long it lasts. A row declares the path it names; one ending in ** declares the directory and
+every room, through the medium the row names, or this room alone (issues/1239) - what it holds,
+how long it lasts and, where a worktree of the checkout holds none of its own, what stands there instead. A row declares the path it names; one ending in ** declares the directory and
 anything beneath it, at any depth, and is where the layout does not look (issues/1346). A segment written <command> stands for a command's name, <verb> for one of its
 verbs, and any other <name> for any one segment. Which commands write and read a directory is
 never declared there: it is read from the r, w and consumes rows of src/main/cli/*/*.json, each
@@ -41,6 +41,7 @@ class Row:
     medium: str    # what carries it between the rooms, where every room holds it
     holds: str
     lasts: str
+    outside: str = ''   # what stands there, where a worktree of the checkout holds none of its own
 
     @property
     def segments(self) -> tuple[str, ...]:
@@ -59,7 +60,7 @@ class Row:
 
 def rows() -> list[Row]:
     with DECLARATION.open(newline='') as f:
-        return [Row(r['path'], r['tier'], r['medium'], r['holds'], r['lasts']) for r in csv.DictReader(f)]
+        return [Row(r['path'], r['tier'], r['medium'], r['holds'], r['lasts'], r['outside']) for r in csv.DictReader(f)]
 
 
 def commands() -> dict[str, set[str]]:
@@ -169,6 +170,7 @@ class Directory:
     on_this_disk: str | None = None
     writes: list[str] | None = None
     reads: list[str] | None = None
+    outside_a_worktree: str | None = None
 
 
 @dataclass
@@ -242,7 +244,7 @@ def status_facts() -> Status:
         if row is not None:
             (reads if effect == 'r' else writes).setdefault(row.path, set()).add(f'corpus-yoga {act}')
     directories = {r.path.removesuffix('/'): Directory(_held_by(r), r.holds, r.lasts, _found(r), _on_this_disk(r), sorted(writes.get(r.path, ())) or None,
-                                     sorted(reads.get(r.path, ())) or None) for r in declared}
+                                     sorted(reads.get(r.path, ())) or None, r.outside or None) for r in declared}
     stray = undeclared(declared, named)
     said = facts.phrase('{n} declared, {stray} undeclared', n=len(declared), stray=len(stray)) if stray else facts.phrase('{n} declared', n=len(declared))
     out = Status(said, directories, {path: facts.phrase('no row of rsc/layout.csv names it') for path in stray} or facts.phrase('none'))

@@ -12,6 +12,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+import beyond
 import facts
 import spell
 import tier
@@ -41,9 +42,9 @@ def refuse_linked(act: str, declared: dict) -> None:
 
 def refuse_beyond(act: str, declared: dict) -> None:
     """Refuse an act in a worktree that would change what stands outside it, by its own declaration."""
-    beyond = tier.beyond_worktree(declared)
-    if beyond:
-        facts.refuse(act, facts.phrase('what it changes stands outside this worktree - {places}', places=', '.join(beyond)))
+    places = beyond.refused(declared)
+    if places:
+        facts.refuse(act, facts.phrase('what it changes stands outside this worktree - {places}', places=', '.join(places)))
 
 
 def leading_outside(top: Path, root: Path) -> list[Path]:

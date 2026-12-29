@@ -49,16 +49,6 @@ def is_worktree(root: Path) -> bool:
     return (root / '.git').is_file()
 
 
-def beyond_worktree(declared: dict) -> list[str]:
-    """What an act's declaration says it writes that a worktree does not hold as its own (issues/1439): a
-    live store through its mount, git's hooks, which every worktree of a checkout shares, and the home
-    folder. None in a clone, whose own they are."""
-    if not is_worktree(REPO):
-        return []
-    sent = [send['runs'].split()[-1] for send in (declared.get('sends') or {}).values()]
-    return [path for path in (*declared.get('w', []), *declared.get('consumes', [])) if path.startswith(('ext/mnt', '.git/'))] + [path for path in sent if path.startswith('~/')]
-
-
 def dispatched(act: str) -> bool:
     """Whether the launcher dispatched this act, `<command> <verb>` - the one case in which
     the stamp and the record it names are this verb's own. A verb another verb runs inherits
