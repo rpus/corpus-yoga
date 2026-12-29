@@ -476,7 +476,8 @@ def check_prepared_tree(run) -> None:
     Where the forge holds no such thing, the folder stands already or is within the clone, the parsers fail
     or a link in the data leads outside, it is refused and keeps no folder and no record of a worktree.
     With --data it calls the copy ready for any test only where the copy's own pipeline status owes nothing:
-    a run or a collate owed, a collate that waits, and a status that fails are each said instead."""
+    a run or a collate owed, a collate that waits, and a status that fails are each named in its last
+    line, since the launcher prints this checkout's own status just above that line."""
     import shutil
     import sys
     import tempfile
@@ -539,13 +540,13 @@ def check_prepared_tree(run) -> None:
         for case, body, names in (('a run owed', "printf 'now:\\n  MAY:\\n    corpus-yoga pipeline run browser:\\n'", 'corpus-yoga pipeline run browser'),
                                   ('a collate owed', "printf 'now:\\n  MAY:\\n    corpus-yoga pipeline collate:\\n'", 'corpus-yoga pipeline collate'),
                                   ('a collate that waits', "printf 'collate: waits - a number\\nnow: none - nothing to do\\n'", 'waits - a number'),
-                                  ('a status that fails', 'exit 1', 'could not be read')):
+                                  ('a status that names nothing it knows', "echo 'now: something else'", 'could not be read'), ('a status that fails', 'exit 1', 'could not be read')):
             (source / 'corpus-yoga').write_text(f'#!/bin/sh\n[ "$1" = pipeline ] || exit 0\n{body}\n')
             git(source, 'commit', '-q', '-a', '-m', case)
             git(source, 'push', '-q', str(forge), 'HEAD:refs/heads/owed')
             folder = root / case.replace(' ', '-')
             told = prepared('owed', folder, '--data')
-            if told.returncode or not (folder / 'data').is_dir() or ready in told.stdout or 'not ready for every test' not in told.stdout or names not in told.stdout:
+            if told.returncode or not (folder / 'data').is_dir() or ready in told.stdout or 'not ready for every test' not in told.stdout.splitlines()[-1] or names not in told.stdout.splitlines()[-1]:
                 unsaid.append(f'{case}: it exited {told.returncode}, saying {told.stdout[-300:]!r}')
         trees = git(clone, 'worktree', 'list')
         (root / 'taken').mkdir()
