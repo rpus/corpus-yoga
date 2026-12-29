@@ -395,6 +395,81 @@ def _number_chats(room: Path) -> None:
                        cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120)
 
 
+@check(tier='code', on=['src/main/copy_data.py', 'src/main/cli/test', 'src/main/cli/cli.py', 'corpus-yoga'],
+       says=('test.copied_data_leads_nowhere_else', 'test.copy_refused_keeps_nothing', 'test.linked_data_is_never_written'))
+def check_copied_data(run) -> None:
+    """A test over a copy of a checkout's data changes nothing outside the copy (issues/1439). In a planted
+    checkout whose data is a link to a folder it shares, `corpus-yoga test copy-data` brings a worktree
+    folders of its own: a file changed, added or removed there leaves the shared folder as it was. It
+    keeps nothing where a link within the data leads outside, and refuses a clone and data that
+    stands already. A worktree whose data is a link is refused each act that names data, before it writes."""
+    import os
+    import shutil
+    import tempfile
+
+    def standing(folder: Path) -> dict[str, str]:
+        return {f.relative_to(folder).as_posix(): f.read_text() for f in sorted(folder.rglob('*')) if f.is_file()}
+
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        shutil.copy(REPO_ROOT / 'corpus-yoga', room / 'corpus-yoga')
+        checkout, shared = room.parent / 'checkout', room.parent / 'shared'
+        for file in (shared / 'output' / 'page.md', shared / 'input' / 'unit.json', checkout / 'corpus-yoga',
+                     checkout / 'cache' / 'pipeline' / 'run' / 'facts.json', checkout / 'cache' / 'test' / 'theirs', room / 'cache' / 'test' / 'own'):
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(file.name)
+        (checkout / 'data').symlink_to(shared)
+        before = standing(shared)
+
+        def ran(*words: str) -> subprocess.CompletedProcess:
+            return subprocess.run(words, cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120)
+
+        def copied() -> subprocess.CompletedProcess:
+            return ran(str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'copy_data.py'), 'copy-data', '--from', str(checkout))
+
+        def refuses() -> bool:
+            return 'test copy-data: NOT DONE' in copied().stdout
+
+        def kept() -> list[str]:
+            return [name for name in ('data', 'cache/pipeline') if os.path.lexists(room / name)]
+
+        refused = []
+        if not refuses() or kept():
+            refused.append(f'in a clone it is not refused, or leaves {kept()}')
+        (room / '.git').write_text('gitdir: elsewhere')
+        (shared / 'out').symlink_to(checkout)
+        if not refuses() or kept():
+            refused.append(f'where a link leads outside it is not refused, or leaves {kept()}')
+        (shared / 'out').unlink()
+
+        wrong = []
+        if copied().returncode != 0 or (room / 'data').is_symlink() or kept() != ['data', 'cache/pipeline']:
+            wrong.append(f'the copy left {kept()}, data a link: {(room / "data").is_symlink()}')
+        else:
+            if standing(room / 'cache' / 'test') != {'own': 'own'}:
+                wrong.append("the worktree's own cache was replaced")
+            (room / 'data' / 'output' / 'page.md').write_text('changed')
+            (room / 'data' / 'output' / 'stray.md').write_text('stray')
+            (room / 'data' / 'input' / 'unit.json').unlink()
+            if standing(shared) != before:
+                wrong.append('a change to the copy reached the folder it was copied from')
+            if not refuses() or (room / 'data' / 'output' / 'page.md').read_text() != 'changed':
+                wrong.append('a second copy was made over the first')
+            shutil.rmtree(room / 'data')
+
+        if not os.path.lexists(room / 'data'):
+            (room / 'data').symlink_to(shared)
+        shutil.rmtree(room / 'logs', ignore_errors=True)
+        said = ran(str(room / 'corpus-yoga'), 'pipeline', 'collate')
+        stopped = said.returncode != 0 and 'pipeline collate: NOT DONE' in said.stdout and 'copy-data' in said.stdout and not (room / 'logs').exists() and standing(shared) == before
+    run("test: a copy of a checkout's data holds folders of its own, and a change to it reaches nothing outside", not wrong, '; '.join(wrong) or None,
+        check='test.copied_data_leads_nowhere_else')
+    run('test: a copy of data is refused in a clone and where a link leads outside, and keeps nothing', not refused, '; '.join(refused) or None,
+        check='test.copy_refused_keeps_nothing')
+    run('test: a worktree whose data is a link is refused an act on data before it writes', stopped,
+        None if stopped else f'the collate exited {said.returncode}, saying {(said.stdout + said.stderr)[-300:]!r}', check='test.linked_data_is_never_written')
+
+
 @check(tier='code', on=['src/main/export', 'src/main/corpus.py', 'src/main/markdown_projection.py'], says=(
     'number.issued_once_and_never_changed', 'number.contradiction_is_refused', 'number.contradiction_is_named'))
 def check_chat_numbers(run) -> None:

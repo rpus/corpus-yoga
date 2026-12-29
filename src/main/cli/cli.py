@@ -556,6 +556,9 @@ def dispatch(row: dict, rest: list[str]) -> int:
         return 1  # unreachable
     import time
     verb = rest[0]
+    if not os.environ.get(facts.ACT):   # the merge's own worktree links the roots, and runs within its act
+        from copy_data import refuse_linked
+        refuse_linked(facts.act(row['command'], verb), d)
     stamp = time.strftime('%Y-%m-%dT%H%M%SZ', time.gmtime())
     _log_enacting(row, verb, d, stamp, rest)
     if os.environ.get(facts.ACT):          # an inner launcher: the record is its, the reply the outer's

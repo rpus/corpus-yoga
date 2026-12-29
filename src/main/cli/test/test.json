@@ -18,7 +18,16 @@
     "the {hook} hook at {path} is a copy of rsc/test/{hook}-hook.sh",
     "every commit now runs corpus-yoga test run and is stamped with its Signature",
     "rsc/test/xref.csv rewritten; its summary line stands above",
-    "the cross-reference table was not rewritten; the lines above name why"
+    "the cross-reference table was not rewritten; the lines above name why",
+    "ext - its links lead to the live stores",
+    "this is no worktree added from a checkout, so what stands here is not a copy",
+    "{checkout} is no checkout holding data",
+    "{checkout} is this worktree itself",
+    "{names} stands here already",
+    "{names} in this worktree leads to another checkout's; once that link is removed, {act} brings a copy",
+    "a copy of its own, no link in it leads outside this worktree",
+    "nothing kept; {n} link(s) lead outside this worktree, the first {link}",
+    "a test may change what stands here; {checkout} was only read"
   ],
   "target": "src/main/cli/test/test.sh",
   "calculus": "validate L2",
