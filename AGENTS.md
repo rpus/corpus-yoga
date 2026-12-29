@@ -304,6 +304,16 @@ eighth principle or a smell.
   that need is its result: it is told to the user and written in the PR before
   anything is repaired, and a later pass never replaces it. What neither the
   gate nor a trial has run is said in the PR to be untested (issues/1443).
+- A script an agent writes for itself is disclosed: the message that first
+  relies on it, and any PR whose evidence came through it, says that it
+  exists, why no corpus-yoga command served, and what it changes, repeats or
+  leaves out. Disclosing one is never a fault, and is how a missing command
+  is found: the user is told of the gap, and it is an issue to file. An
+  undisclosed one makes every result that came through it unproven, and those
+  results are said again as such.
+- A gate, a check, a rebase and a merge are judged by the corpus-yoga command
+  itself, and its own output is what is reported: a disclosed script may help
+  to find a fault, and never says that there is none.
 - A command that writes asserts its directory first: a scratch worktree can
   vanish between turns, and a failed cd leaves the shell in the user's
   checkout.
