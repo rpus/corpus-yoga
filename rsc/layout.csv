@@ -1,38 +1,38 @@
-path,tier,medium,holds,lasts,outside,link
-.git/**,this room,,"git's own - the object store, and the hooks corpus-yoga test install-hook installs",as long as the clone,one for a checkout and every worktree of it,never
-src/**,git,,the code,as long as git holds it - clone again,,never
-src/gen/**,this room,,the parsers derived from the committed grammars,until corpus-yoga grammar generate remakes it,,never
-rsc/**,git,,"the declarations, registries and expectations the code reads",as long as git holds it - clone again,,never
-.gitignore,git,,"the roots git does not hold, anchored, and the names git ignores wherever they stand",as long as git holds it - clone again,,never
-.claude/**,this room,,the agent harness's settings for this checkout,as long as the harness keeps them,,never
-machine-name.txt,this room,,"this machine's name for itself, one rsc/machine/machines.csv declares",as long as the machine,,never
-data/,every room,iCloud Drive,"the store and what is written from it",as long as its medium holds it,,in a clone
-data/added/**,every room,iCloud Drive,"what the person adds by hand, which no command writes or reads",as long as its medium holds it,,never
-data/input/**,every room,iCloud Drive,"the store - what the promotes write, the one irreplaceable tier",as long as its medium holds it - each unit's capture or deposit is its one copy,,never
-data/output/**,every room,iCloud Drive,what corpus-yoga pipeline collate and the rebuild write from the store,until deleted - the verbs that write it remake it from the store,,never
-ext/,this room,,what the checkout uses and git does not hold,as its parts say,,never
-ext/lib/**,this room,,the libraries the served pages render with,until corpus-yoga server ensure-assets downloads it again,,never
-ext/mnt/,this room,,what lives outside the checkout and is used at an address within it,as its parts say,,never
-ext/mnt/<provider>/,this room,,one provider's live store,as its parts say,,never
-ext/mnt/<provider>/code/,this room,,"one provider's live store, at the address its units have in data/input",as its parts say,,never
-ext/mnt/<provider>/code/machine-transport/,this room,,"one provider's live store, a machine to each",as long as what each names,the live store,never
-ext/mnt/<provider>/code/machine-transport/<machine>/**,this room,,what the provider's own program writes on this machine,as long as what it names,the live store,always
-ext/mnt/site/**,this room,,"a clone of the site repository, which corpus-yoga site sync pushes to",as long as what it names,the site's clone,always
-fetch/,this room,,what outside sources last returned,until a fetch remakes it,,never
-fetch/<what>/**,this room,,what one outside source last returned,until a fetch remakes it,,never
-stage/,this room,,"what waits for promotion, laid out as the checkout is",until promoted and corpus-yoga stage clean removes it,,never
-stage/data/,this room,,the stage's data,as its parts say,,never
-stage/data/input/**,this room,,what the captures write,until promoted and corpus-yoga stage clean removes it,,never
-stage/data/output/**,this room,,"what the rehearsal's run writes under data/output, laid out as the checkout's",until the next rehearsal replaces it,,never
-stage/cache/**,this room,,"the rehearsal's run, each unit's output at its input address",until the next rehearsal replaces it,,never
-stage/logs/**,this room,,the rehearsal's run's record,until the next rehearsal replaces it,,never
-stage/tmp/**,this room,,"the rehearsal's run's working files",until the run ends,,never
-stage/rehearsal.json,this room,,the rehearsal record - what the last rehearsal saw and judged,until the next rehearsal replaces it,,never
-cache/,this room,,what the commands derive from the committed tree and the store,until each producer rebuilds it,,never
-cache/<command>/,this room,,"what one command's verbs derive, a directory to each",until each verb rebuilds its own,,never
-cache/<command>/<verb>/**,this room,,"what a verb derives from the committed tree and the store, at the verb's own address",until that verb rebuilds it,,never
-cache/pipeline/run/**,this room,,"each unit's run output, at that unit's input address",until corpus-yoga pipeline run rebuilds it,,never
-logs/,this room,,each act's record,until corpus-yoga logs clean removes it,,never
-logs/<command>/**,this room,,"each act's record, stamped - the bare command's here, each verb's in its own directory",until corpus-yoga logs clean removes it,,never
-pycache/**,this room,,"the bytecode of every module a python the launcher starts imports, never beside the sources",until python writes it again,,never
-tmp/**,this room,,"what lasts one run - each working file, directory or worktree a run keeps, empty when nothing runs",until the run ends,,never
+path,tier,medium,holds,lasts,outside,link,beneath
+.git/**,this room,,"git's own - the object store, and the hooks corpus-yoga test install-hook installs",as long as the clone,one for a checkout and every worktree of it,never,inside
+src/**,git,,the code,as long as git holds it - clone again,,never,inside
+src/gen/**,this room,,the parsers derived from the committed grammars,until corpus-yoga grammar generate remakes it,,never,inside
+rsc/**,git,,"the declarations, registries and expectations the code reads",as long as git holds it - clone again,,never,inside
+.gitignore,git,,"the roots git does not hold, anchored, and the names git ignores wherever they stand",as long as git holds it - clone again,,never,
+.claude/**,this room,,the agent harness's settings for this checkout,as long as the harness keeps them,,never,inside
+machine-name.txt,this room,,"this machine's name for itself, one rsc/machine/machines.csv declares",as long as the machine,,never,
+data/,every room,iCloud Drive,"the store and what is written from it",as long as its medium holds it,,in a clone,
+data/added/**,every room,iCloud Drive,"what the person adds by hand, which no command writes or reads",as long as its medium holds it,,never,inside
+data/input/**,every room,iCloud Drive,"the store - what the promotes write, the one irreplaceable tier",as long as its medium holds it - each unit's capture or deposit is its one copy,,never,inside
+data/output/**,every room,iCloud Drive,what corpus-yoga pipeline collate and the rebuild write from the store,until deleted - the verbs that write it remake it from the store,,never,inside
+ext/,this room,,what the checkout uses and git does not hold,as its parts say,,never,
+ext/lib/**,this room,,the libraries the served pages render with,until corpus-yoga server ensure-assets downloads it again,,never,inside
+ext/mnt/,this room,,what lives outside the checkout and is used at an address within it,as its parts say,,never,
+ext/mnt/<provider>/,this room,,one provider's live store,as its parts say,,never,
+ext/mnt/<provider>/code/,this room,,"one provider's live store, at the address its units have in data/input",as its parts say,,never,
+ext/mnt/<provider>/code/machine-transport/,this room,,"one provider's live store, a machine to each",as long as what each names,the live store,never,
+ext/mnt/<provider>/code/machine-transport/<machine>/**,this room,,what the provider's own program writes on this machine,as long as what it names,the live store,always,anywhere
+ext/mnt/site/**,this room,,"a clone of the site repository, which corpus-yoga site sync pushes to",as long as what it names,the site's clone,always,anywhere
+fetch/,this room,,what outside sources last returned,until a fetch remakes it,,never,
+fetch/<what>/**,this room,,what one outside source last returned,until a fetch remakes it,,never,inside
+stage/,this room,,"what waits for promotion, laid out as the checkout is",until promoted and corpus-yoga stage clean removes it,,never,
+stage/data/,this room,,the stage's data,as its parts say,,never,
+stage/data/input/**,this room,,what the captures write,until promoted and corpus-yoga stage clean removes it,,never,inside
+stage/data/output/**,this room,,"what the rehearsal's run writes under data/output, laid out as the checkout's",until the next rehearsal replaces it,,never,inside
+stage/cache/**,this room,,"the rehearsal's run, each unit's output at its input address",until the next rehearsal replaces it,,never,inside
+stage/logs/**,this room,,the rehearsal's run's record,until the next rehearsal replaces it,,never,inside
+stage/tmp/**,this room,,"the rehearsal's run's working files",until the run ends,,never,anywhere
+stage/rehearsal.json,this room,,the rehearsal record - what the last rehearsal saw and judged,until the next rehearsal replaces it,,never,
+cache/,this room,,what the commands derive from the committed tree and the store,until each producer rebuilds it,,never,
+cache/<command>/,this room,,"what one command's verbs derive, a directory to each",until each verb rebuilds its own,,never,
+cache/<command>/<verb>/**,this room,,"what a verb derives from the committed tree and the store, at the verb's own address",until that verb rebuilds it,,never,inside
+cache/pipeline/run/**,this room,,"each unit's run output, at that unit's input address; beside a titled claude session's session.json, a link to it by its title, which src/main/agent/claude/session_to_json.sh makes",until corpus-yoga pipeline run rebuilds it,,never,inside
+logs/,this room,,each act's record,until corpus-yoga logs clean removes it,,never,
+logs/<command>/**,this room,,"each act's record, stamped - the bare command's here, each verb's in its own directory",until corpus-yoga logs clean removes it,,never,inside
+pycache/**,this room,,"the bytecode of every module a python the launcher starts imports, never beside the sources",until python writes it again,,never,inside
+tmp/**,this room,,"what lasts one run - each working file, directory or worktree a run keeps, empty when nothing runs",until the run ends,,never,anywhere

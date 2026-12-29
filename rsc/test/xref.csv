@@ -1144,11 +1144,11 @@ src/main/cli/grammar/grammar.json,22,path_str,rsc/rpus/grammar,Y,"""rsc/rpus/gra
 src/main/cli/indexing/capture.json,34,path_str,rsc/schema/indexing,Y,"""rsc/schema/indexing"","
 src/main/cli/indexing/capture.json,35,path_str,rsc/site/index.template.html,Y,"""rsc/site/index.template.html"""
 src/main/cli/indexing/indexing.json,25,path_str,src/main/indexing/indexing.py,Y,"""target"": ""src/main/indexing/indexing.py"","
-src/main/cli/layout/layout.json,25,path_str,src/main/cli/layout/layout.py,Y,"""target"": ""src/main/cli/layout/layout.py"","
-src/main/cli/layout/layout.json,29,path_str,rsc/layout.csv,Y,"""rsc/layout.csv"","
+src/main/cli/layout/layout.json,26,path_str,src/main/cli/layout/layout.py,Y,"""target"": ""src/main/cli/layout/layout.py"","
+src/main/cli/layout/layout.json,30,path_str,rsc/layout.csv,Y,"""rsc/layout.csv"","
 src/main/cli/layout/layout.py,2,comment,rsc/layout.csv,Y,"layout.py (corpus-yoga layout) - where a checkout's files stand, as rsc/layout.csv declares them"
 src/main/cli/layout/layout.py,8,comment,rsc/layout.csv,Y,"rsc/layout.csv is the layout's one home: a row per directory (or file), its tier - who holds it: git,"
-src/main/cli/layout/layout.py,141,comment,rsc/layout.csv,Y,Whether a repo-relative path stands where rsc/layout.csv says: a row names it or a ** row lies
+src/main/cli/layout/layout.py,143,comment,rsc/layout.csv,Y,Whether a repo-relative path stands where rsc/layout.csv says: a row names it or a ** row lies
 src/main/cli/library/library.json,64,path_str,src/main/cli/library/library.py,Y,"""target"": ""src/main/cli/library/library.py"","
 src/main/cli/library/library.json,87,path_str,rsc/sandbox/sandbox.json,Y,"""rsc/sandbox/sandbox.json"","
 src/main/cli/library/library.json,88,path_str,rsc/naming/sandbox_upload_names.csv,Y,"""rsc/naming/sandbox_upload_names.csv"","
