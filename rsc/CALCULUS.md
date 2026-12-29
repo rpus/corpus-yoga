@@ -320,7 +320,7 @@ the same operations, governed by the same laws. Code is not a second ontology.
 - **committed derivation** — a class the corpus tables did not need:
   regenerable like anything in `cache/`, but COMMITTED as the machine-invariant
   record other clones diff against — `rsc/test/run.log`,
-  `rsc/test/xref.csv`, and the expected-score files beside them. Operations:
+  `rsc/test/xref.csv`, and its counts beside them. Operations:
   re-run to regenerate (L1); drift from the committed state is loud (L6);
   byte-identity on any clone is the invariant (L2). The deletion licence
   inverts: never hand-edited, only ever regenerated-and-recommitted.

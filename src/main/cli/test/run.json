@@ -26,7 +26,8 @@
     "cache/test/run",
     "logs/test",
     "rsc/test/run.log",
-    "rsc/test/xref.csv"
+    "rsc/test/xref.csv",
+    "rsc/test/xref_expected_score"
   ],
   "x": [
     "shellcheck",

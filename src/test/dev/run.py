@@ -63,16 +63,14 @@ declared_checks()
 # ── Incremental sections (issues/68) ────────────────────────────────────────────────
 # A section re-runs only when its SUBJECT — the files it reads — has changed.
 # Subjects are declared conservatively as repo-relative files, directories and globs; 'TREE' means every
-# tracked-or-untracked-unignored file. The two regenerated artifacts are excluded
+# tracked-or-untracked-unignored file. The regenerated artifacts are excluded
 # from every subject (they are outputs; nothing reads them — run.sh's comments are
 # the authority), which is what makes run.sh's second run a total replay. The
-# gate's own sources and the committed expectations are in EVERY subject, so a
-# gate edit or an expectation edit re-runs everything. Escape hatch: --fresh.
+# gate's own sources are in EVERY subject, so a gate edit re-runs everything. Escape hatch: --fresh.
 
 GATE_SOURCES = ['src/test/dev/run.py', 'src/test/dev/gate.py', 'src/test/dev/section.py', 'src/test/dev/slot.py',
-                'src/test/dev/check', 'src/test/dev/xref.py',
-                'rsc/test/xref_expected_score']
-ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv'}
+                'src/test/dev/check', 'src/test/dev/xref.py']
+ARTIFACTS = {'rsc/test/run.log', 'rsc/test/xref.csv', 'rsc/test/xref_expected_score'}
 # the cache's own home: inside cache, which subject scans must skip -
 # without this exclusion every run would dirty the sections that read it
 CACHE_PREFIX = 'cache/test/run'
@@ -141,6 +139,7 @@ class RunOnce:
     that comparison, and the decision whether to write, belong to main() alone."""
     committed_text:      str
     xref_csv_text:       str
+    xref_score_text:     str
     full_text:           str
     terminal_text:       str
     full_fix_lines:      list
@@ -537,6 +536,7 @@ def _run_once(allow_replay: bool) -> RunOnce:
     return RunOnce(
         committed_text=committed_text,
         xref_csv_text=xref_csv_text,
+        xref_score_text=xref.score_line(xref.count(xref_rows)) + '\n',
         full_text=full_text,
         terminal_text=terminal_text,
         full_fix_lines=full_fix_lines,
@@ -545,14 +545,19 @@ def _run_once(allow_replay: bool) -> RunOnce:
     )
 
 
-def _on_disk(path: Path, newline: str | None) -> str | None:
+def _on_disk(path: Path) -> str | None:
     """The committed artifact's current bytes, or None if it does not exist yet —
     a missing file can never equal an in-memory result, so it always takes the
     settle loop's write-and-confirm branch (issues/249)."""
     try:
-        return path.read_text(newline=newline)
+        return path.read_text(newline='')
     except OSError:
         return None
+
+
+def _artifacts(run: RunOnce) -> dict[str, str]:
+    """What the run would have each regenerated artifact hold, by its path."""
+    return {'rsc/test/run.log': run.committed_text, 'rsc/test/xref.csv': run.xref_csv_text, 'rsc/test/xref_expected_score': run.xref_score_text}
 
 
 def main():
@@ -571,9 +576,6 @@ def main():
                     help='ignore the section cache: re-run every check')
     args = ap.parse_args()
 
-    committed_path = RSC / 'test' / 'run.log'
-    xref_path      = RSC / 'test' / 'xref.csv'
-
     # THE SETTLE LOOP (issues/249), one discipline: check and render build every
     # output in memory; a committed artifact is written only when
     # its bytes differ from what is already on disk, and a write is trusted
@@ -586,35 +588,27 @@ def main():
     # that still will not settle after that budget is a fault, not a commit:
     # the run exits non-zero naming the file, and nothing further is written.
     run_result = _run_once(allow_replay=not args.fresh)
-    disk_committed = _on_disk(committed_path, None)
-    disk_xref      = _on_disk(xref_path, '')
+    written = {name: _on_disk(REPO_ROOT / name) for name in ARTIFACTS}
 
     settled_result: RunOnce | None = None
-    written_committed, written_xref = disk_committed, disk_xref
-
-    if run_result.committed_text == disk_committed and run_result.xref_csv_text == disk_xref:
+    if _artifacts(run_result) == written:
         settled_result = run_result
     else:
         pending = run_result
         for _ in range(2):   # at most two confirmation runs
-            committed_path.write_text(pending.committed_text)
-            xref_path.write_text(pending.xref_csv_text, newline='')
-            written_committed, written_xref = pending.committed_text, pending.xref_csv_text
+            written = _artifacts(pending)
+            for name, text in written.items():
+                (REPO_ROOT / name).write_text(text, newline='')
             confirmed = _run_once(allow_replay=False)
-            if confirmed.committed_text == written_committed \
-                    and confirmed.xref_csv_text == written_xref:
+            if _artifacts(confirmed) == written:
                 settled_result = confirmed
                 break
             pending = confirmed
         else:
             run_result = pending   # unsettled — reported below, never staged
 
-    fault_files = [] if settled_result is not None else [
-        name for name, current, written in (
-            ('rsc/test/run.log', run_result.committed_text, written_committed),
-            ('rsc/test/xref.csv', run_result.xref_csv_text, written_xref),
-        ) if current != written
-    ]
+    fault_files = [] if settled_result is not None else sorted(
+        name for name, text in _artifacts(run_result).items() if text != written[name])
     final = settled_result if settled_result is not None else run_result
 
     # The per-check report and the terminal report are per-run emissions —
@@ -660,7 +654,7 @@ def main():
         #
         # This run's own exit code and the artifacts it just wrote are the
         # PRE-fix verdict — checking happens before this loop runs, and the
-        # settle loop above already wrote rsc/test/run.log and rsc/test/xref.csv
+        # settle loop above already wrote the regenerated artifacts
         # from that pre-fix state. A reader who stops at this terminal's exit
         # code sees the failures the fixes just repaired, not the current
         # truth — the prescription below is how they learn there is a truth

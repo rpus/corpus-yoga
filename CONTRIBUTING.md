@@ -108,19 +108,17 @@ opens with the same triad in its header line, so a log names the session that ra
 verb as a commit names the session that drafted it; `src/main/provider.py`'s
 `signature()` is the one derivation, and `src/main/provider.sh` its shell face.
 
-A merge conflict is almost always confined to the check's three regenerated artifacts -
-two derived files and the curated expectation beside one of them:
+A merge conflict is almost always confined to the check's three regenerated artifacts:
 
-- `rsc/test/run.log` (derived)
-- `rsc/test/xref.csv` (derived) and `rsc/test/xref_expected_score` (curated)
+- `rsc/test/run.log`
+- `rsc/test/xref.csv`, and its counts in `rsc/test/xref_expected_score`
 
 Do not hand-merge any of them, and do not compute the counts. Because the dev gate rewrites
-or reports all three, the resolution is **syntactic** — take either side of each conflicted
+all three, the resolution is **syntactic** — take either side of each conflicted
 artifact (`git checkout --theirs -- <artifact>`; the choice cannot matter) to clear the
-markers, then run `./corpus-yoga test run`: it rewrites the two derived files, and its `xref: …`
-line reports the live counts the curated one should hold, `expected X, got Y`. Set the curated
-file to what the check reports, stage what it rewrote, and run once more to confirm the dev gate
-is green. The check computes the merged numbers; your job is to run it. The two hooks beside them
+markers, then run `./corpus-yoga test run`, which rewrites them, and stage what it rewrote.
+A file nothing refers to is a row of the table, so a change in which they are shows by name
+in the diff; a reference to a file that is not there fails the gate. The two hooks beside them
 in `rsc/test/`, `pre-commit-hook.sh` and `prepare-commit-msg-hook.sh`, are code, outside the class:
 a conflict in one is resolved by hand, as one in the source is - and `corpus-yoga forge merge`'s
 relocation halts on it (`SYNTACTIC_CLASS` in `src/main/cli/forge/forge.sh`).
@@ -131,8 +129,8 @@ a schema file), where git makes you look at it, never inside `rsc/test/`. Since 
 artifacts have their own directory now, the two cases are told apart by path: a conflict in
 `rsc/test/` is syntactic; one outside it is real.
 
-When a change's correctness depends on what a *fresh clone* sees — the expectation files
-above, the xref counts, or anything deriving from `.gitignore` (the xref scan's skip-roots
+When a change's correctness depends on what a *fresh clone* sees — the artifacts
+above, or anything deriving from `.gitignore` (the xref scan's skip-roots
 do) — build it in a worktree outside the repo and run the dev gate from there rather than from
 your working checkout. A checkout carries machine-local leftovers the scan can see; a fresh
 worktree carries none, so the counts it reports are what a clone would report and not what

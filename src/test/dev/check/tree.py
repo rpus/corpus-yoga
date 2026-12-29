@@ -41,7 +41,6 @@ def check_required_files(run):
         SRC  / 'main' / 'validate.py',
         SRC  / 'main' / 'metamodel' / 'catalogue.py',
         SRC  / 'main' / 'metamodel' / 'metamodel.py',
-        RSC  / 'test' / 'xref_expected_score',
         SRC  / 'test' / 'dev' / 'schema_recommendations.py',
         SRC  / 'run_python_script.sh',
     ]
@@ -344,26 +343,21 @@ def check_templates(run) -> None:
 
 @check(tier='code', on='TREE', says=(
     'xref.no_bad_pointers',
-    'xref.score_matches_expectation',
+    'xref.no_missing_files',
     'xref.version_named_inside_its_family',
 ))
 def check_xref(run):
     """The table is computed here, in-process; only render writes rsc/test/xref.csv
-    (a check computes, it never writes). `check`
+    (a check computes, it never writes), and the counts beside it, which no check judges: a file nothing
+    refers to is a row of the table, seen by name in the diff (issues/1445). `check`
     stays xref.py's own writing verb for a standalone `corpus-yoga test xref`."""
-    rows   = xref.build_table()
-    counts = xref.count(rows)
-    actual = xref.score_line(counts)
+    rows = xref.build_table()
 
-    score_file = RSC / 'test' / 'xref_expected_score'
-    expected   = score_file.read_text().strip()
-
-    run('xref: no bad pointers', counts.stale_pointer == 0,
-        xref.summary_line(counts, xref.DEFAULT_OUT.relative_to(REPO_ROOT))
-        if counts.stale_pointer else None, check='xref.no_bad_pointers')
-    run(f'xref: {actual}', actual == expected,
-        f'expected: {expected}  →  consider updating {score_file.relative_to(REPO_ROOT)}'
-        if actual != expected else None, law='L9', check='xref.score_matches_expectation')
+    def places(stale: list[list]) -> str | None:
+        return '; '.join(f'{r[0]}:{r[1]} names {r[3]}' for r in stale) or None
+    missing, bad = xref.missing_files(rows), xref.bad_pointers(rows)
+    run('xref: no bad pointers', not bad, places(bad), check='xref.no_bad_pointers')
+    run('xref: every file a file names exists', not missing, places(missing), law='L9', check='xref.no_missing_files')
     # L9 is cited from here, a check that cannot be skipped: a citation inside a network
     # fetch never happens when the fetch fails, and a law must not look unenforced
     # because a request timed out.
