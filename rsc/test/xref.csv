@@ -1869,8 +1869,8 @@ src/test/dev/check/site.py,123,path_str,src/main/cli/site/publish.json,Y,environ
 src/test/dev/check/surface.py,129,comment,rsc/CALCULUS.md,Y,calculus term a row cites is defined in rsc/CALCULUS.md (the vocabulary is
 src/test/dev/check/surface.py,135,comment,src/main/cli/pipeline/pipeline.sh,Y,a declared `step` marks is invoked BY COMMAND AND VERB in the src/main/cli/pipeline/pipeline.sh run --plan
 src/test/dev/check/surface.py,1279,path_str,src/test/dev/section.py,Y,why = 'src/test/dev/section.py is absent'
-src/test/dev/check/surface.py,1881,comment,src/main/cli/README.md,Y,The CLI's grammar (the law list in src/main/cli/README.md) and the checks that enforce
-src/test/dev/check/surface.py,1900,comment,rsc/CALCULUS.md,Y,"surface. The parent must exist in rsc/CALCULUS.md (calculus_terms is the authority),"
+src/test/dev/check/surface.py,1907,comment,src/main/cli/README.md,Y,The CLI's grammar (the law list in src/main/cli/README.md) and the checks that enforce
+src/test/dev/check/surface.py,1926,comment,rsc/CALCULUS.md,Y,"surface. The parent must exist in rsc/CALCULUS.md (calculus_terms is the authority),"
 src/test/dev/check/surface.py,92,path_str,rsc/CALCULUS.md,Y,"@check(tier='code', on=['src', 'rsc/CALCULUS.md', 'corpus-yoga.code-workspace'], says=("
 src/test/dev/check/surface.py,897,path_str,src/declared_parser.py,Y,"@check(tier='code', says=('cli.exclusive_class_parses',), on=['src/main/cli', 'src/declared_parser.py'])"
 src/test/dev/check/surface.py,1125,path_str,src/main/facts.py,Y,"'src/main/facts.py has no Would and no now_of: each noun composes its now: beside its body', check='status.now_is_gather"
@@ -1893,20 +1893,20 @@ src/test/dev/check/surface.py,1549,path_str,src/main/export/run.sh,Y,"('pipeline
 src/test/dev/check/surface.py,1434,path_str,src/main,Y,"@check(tier='code', on=['src/main'], says=('reply.a_refusal_hands_its_reason_up', 'reply.a_shell_refusal_hands_its_reaso"
 src/test/dev/check/surface.py,1603,path_str,src/main,Y,"@check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=("
 src/test/dev/check/surface.py,1603,path_str,src/run_python_script.sh,Y,"@check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=("
-src/test/dev/check/surface.py,1735,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'corpus-yoga'], says=("
+src/test/dev/check/surface.py,1761,path_str,src/main/facts.py,Y,"@check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'corpus-yoga'], says=("
 src/test/dev/check/surface.py,492,path_str,src/main/send.sh,Y,"None if agrees else f'src/main/send.sh SEND_REFUSED and src/main/send.py REFUSED_STATUS differ',"
 src/test/dev/check/surface.py,499,path_str,src/main/cli/forge/merge.json,Y,"handed = {**os.environ, tier_module.DECLARATION: send_module.dispatched('src/main/cli/forge/merge.json'), 'REPO_DIR': ba"
 src/test/dev/check/surface.py,1193,path_str,src/test/dev/gate.py,Y,"None if ok else ('src/test/dev/gate.py writes no check log' if write is None else f'the log read {said!r}'),"
-src/test/dev/check/surface.py,1631,path_str,src/main/cli/completions/_corpus-yoga,Y,"run(offers, False, 'src/main/cli/completions/_corpus-yoga is no file: what zsh loads is a copy of the commands, '"
-src/test/dev/check/surface.py,1634,path_str,src/main/cli/completions/_corpus-yoga,Y,"'src/main/cli/completions/_corpus-yoga is no file', check='completions.says_why_it_offers_nothing')"
-src/test/dev/check/surface.py,1635,path_str,src/main/cli/completions/_corpus-yoga,Y,"run('completions: a terminal that has pressed tab follows a change to what tab does', False, 'src/main/cli/completions/_"
-src/test/dev/check/surface.py,1695,path_str,src/main/cli/completions,Y,"here = [f'fpath=({clone / ""src/main/cli/completions""} $fpath)', f""alias corpus-yoga='{clone / 'corpus-yoga'}'""]"
-src/test/dev/check/surface.py,1847,path_str,rsc/migration/1052.sh,Y,"('a slash within a key is ~1 in its pointer', slashed[0].get('key') == 'rsc/migration/1052.sh' and slashed[0].get('at') "
+src/test/dev/check/surface.py,1635,path_str,src/main/cli/completions/_corpus-yoga,Y,"run(offers, False, 'src/main/cli/completions/_corpus-yoga is no file: what zsh loads is a copy of the commands, '"
+src/test/dev/check/surface.py,1638,path_str,src/main/cli/completions/_corpus-yoga,Y,"'src/main/cli/completions/_corpus-yoga is no file', check='completions.says_why_it_offers_nothing')"
+src/test/dev/check/surface.py,1639,path_str,src/main/cli/completions/_corpus-yoga,Y,"run('completions: a terminal that has pressed tab follows a change to what tab does', False, 'src/main/cli/completions/_"
+src/test/dev/check/surface.py,1699,path_str,src/main/cli/completions,Y,"here = [f'fpath=({clone / ""src/main/cli/completions""} $fpath)', f""alias corpus-yoga='{clone / 'corpus-yoga'}'""]"
+src/test/dev/check/surface.py,1873,path_str,rsc/migration/1052.sh,Y,"('a slash within a key is ~1 in its pointer', slashed[0].get('key') == 'rsc/migration/1052.sh' and slashed[0].get('at') "
 src/test/dev/check/surface.py,1072,path_str,src/test,Y,if (tgt and not tgt.startswith('src/test/')
 src/test/dev/check/surface.py,318,comment,rsc/test/pre-commit-hook.sh,Y,"# src/ AND rsc/: rsc/test/pre-commit-hook.sh is shell that gets installed and run, and"
 src/test/dev/check/surface.py,398,comment,src/main/send.py,Y,"# A send is refusable through one switch, and src/main/send.py is the only place that"
-src/test/dev/check/surface.py,1915,comment,rsc/CALCULUS.md,Y,"# from the grammar or a corpus law from rsc/CALCULUS.md, and a citation is stated if"
-src/test/dev/check/surface.py,1974,comment,rsc/CALCULUS.md,Y,"# G3 IS L5 applied to the surface, so rsc/CALCULUS.md stays the authority for the"
+src/test/dev/check/surface.py,1941,comment,rsc/CALCULUS.md,Y,"# from the grammar or a corpus law from rsc/CALCULUS.md, and a citation is stated if"
+src/test/dev/check/surface.py,2000,comment,rsc/CALCULUS.md,Y,"# G3 IS L5 applied to the surface, so rsc/CALCULUS.md stays the authority for the"
 src/test/dev/check/tree.py,61,comment,src/main/pipeline.schema.json,Y,"is a pipeline, its declaration valid against src/main/pipeline.schema.json, and"
 src/test/dev/check/tree.py,135,comment,src/run_python_script.sh,Y,"Python's import roots are pyrightconfig.json's, which src/run_python_script.sh sets for every"
 src/test/dev/check/tree.py,275,comment,rsc/machine/machines.csv,Y,"rsc/machine/machines.csv are vocabulary, not machine facts (the one exemption)."

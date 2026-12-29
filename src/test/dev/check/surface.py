@@ -1602,6 +1602,7 @@ def check_refusals_hand_their_reason_up(run) -> None:
 
 @check(tier='code', on=['src/main', 'src/run_python_script.sh', 'corpus-yoga'], says=(
     'completions.follows_its_own_change',
+    'completions.leaves_the_terminal_to_its_caller',
     'completions.offers_the_commands_as_they_are',
     'completions.says_why_it_offers_nothing',
     'completions.status_says_one_thing',
@@ -1614,7 +1615,10 @@ def check_completions(run) -> None:
     why it offers nothing; and what tab does is itself read at each tab, since zsh keeps
     the file it loads until the terminal closes. And the status says whether zsh is set up for this
     copy, over a planted home: no lines, this copy's lines, another copy's,
-    a copy that is gone, lines `install` would not write, and lines zsh does not load."""
+    a copy that is gone, lines `install` would not write, and lines zsh does not load. The zsh it
+    asks never controls the terminal the command is run in (issues/1448): over a planted terminal,
+    the zsh says from its ~/.zshrc which process group controls its terminal: the caller's, or
+    none where it has no terminal."""
     import shutil
     import subprocess
     import tempfile
@@ -1729,6 +1733,28 @@ _corpus-yoga
             None if same else f'expected tab-completion: {expected} {"with" if owed else "without"} the install owed; corpus-yoga completions says '
             f'{str(said)[:200] if said else "nothing readable - " + (asked.stderr.strip() or asked.stdout.strip())[:200]}',
             check='completions.status_says_one_thing')
+    with tempfile.TemporaryDirectory() as scratch:
+        home = Path(scratch).resolve()
+        planted(home, here, below=False)
+        with (home / '.zshrc').open('a') as rc:
+            rc.write('ps -o tpgid= -p $$ > ~/controls\n')
+        away = {key: value for key, value in os.environ.items() if key not in ('ZDOTDIR', 'USER_ZDOTDIR')}
+        held, end = os.openpty()
+        try:
+            asked = subprocess.run([sys.executable, '-c', 'import fcntl, os, subprocess, sys, termios; fcntl.ioctl(0, termios.TIOCSCTTY, 0); '
+                                    'print(os.getpgrp(), file=sys.stderr, flush=True); sys.exit(subprocess.run(sys.argv[1:]).returncode)', str(clone / 'corpus-yoga'), 'completions'],
+                                   stdin=end, capture_output=True, text=True, cwd=clone, start_new_session=True, timeout=120,
+                                   env={**away, 'HOME': str(home), 'CORPUS_YOGA_ROOT': str(clone), 'CORPUS_YOGA_VENV': sys.prefix, 'CORPUS_YOGA_NO_SEND': '1'})
+        finally:
+            os.close(held)
+            os.close(end)
+        controls = (home / 'controls').read_text().strip() if (home / 'controls').is_file() else ''
+        caller = (asked.stderr.splitlines() or [''])[0]
+        why = (f'the zsh said nothing of its terminal: {(asked.stderr or asked.stdout).strip()[:200]}' if not controls
+               else "control of the terminal passed from the caller's process group to one the zsh made" if controls not in (caller, '0', '-1')
+               else f'the status no longer says set up: {asked.stdout.strip()[:200]}' if 'tab-completion: set up\n' not in asked.stdout else None)
+        run('completions: the zsh the status asks never controls the terminal the command is run in, and answers as it does without one',
+            why is None, why, check='completions.leaves_the_terminal_to_its_caller')
     shutil.rmtree(planted_in)
 
 
