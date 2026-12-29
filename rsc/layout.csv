@@ -17,7 +17,7 @@ ext/mnt/<provider>/,this room,,one provider's live store,as its parts say,,never
 ext/mnt/<provider>/code/,this room,,"one provider's live store, at the address its units have in data/input",as its parts say,,never,
 ext/mnt/<provider>/code/machine-transport/,this room,,"one provider's live store, a machine to each",as long as what each names,the live store,never,
 ext/mnt/<provider>/code/machine-transport/<machine>/**,this room,,what the provider's own program writes on this machine,as long as what it names,the live store,always,anywhere
-ext/mnt/site/**,this room,,"a clone of the site repository, which corpus-yoga site sync pushes to",as long as what it names,the site's clone,always,anywhere
+ext/mnt/site/**,this room,,"a clone of the site repository, which corpus-yoga site publish pushes to",as long as what it names,the site's clone,always,anywhere
 fetch/,this room,,what outside sources last returned,until a fetch remakes it,,never,
 fetch/<what>/**,this room,,what one outside source last returned,until a fetch remakes it,,never,inside
 stage/,this room,,"what waits for promotion, laid out as the checkout is",until promoted and corpus-yoga stage clean removes it,,never,

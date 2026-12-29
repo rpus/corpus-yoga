@@ -1366,7 +1366,9 @@ def check_agent_memory_disposed(run) -> None:
 def check_session_moves_as_a_copy(run) -> None:
     """A session reaches another room as a session of that room's own (issues/1373): a copy writes it
     under a new id, each record's sessionId that id, its workspace beside it with the source's room,
-    id, length and digest, and leaves the source's bytes; its projection begins where it leaves the
+    id, length and digest, and leaves the source's bytes; each file of its workspace that its logs
+    name stands where they name it, whichever project folder the source's named, and the source's
+    log is read back from the copy's and that record; its projection begins where it leaves the
     source, which its rendering names. A live session whose every turn another room's held copy has
     is that room's: no capture stages it, and the live reading offers none, whatever records without
     a turn opening it added (issues/1071). Over planted stores under temporary roots."""
@@ -1399,7 +1401,13 @@ def check_session_moves_as_a_copy(run) -> None:
                 (at.with_suffix('') / 'tool-results').mkdir(parents=True)
                 (at.with_suffix('') / 'tool-results' / f'{workspace}.txt').write_text(workspace)
             return at
-        source = plant('there', 'source', log(ids['source'], 'one', 'two'), 'answer')
+        former = '-'.join(('', 'Users', 'someone', 'dev', 'former'))
+        saved = [f'{home}/.claude/projects/{key}/{ids["source"]}/tool-results/answer.txt'
+                 for home, key in (('/Users/someone', former), ('/Users/someone', project), ('~', project), ('/Users/someone', former))]
+        source = plant('there', 'source', log(ids['source'], 'one', *saved), 'answer')
+        beneath = source.with_suffix('') / 'subagents' / 'agent.jsonl'
+        beneath.parent.mkdir()
+        beneath.write_text(log(ids['source'], saved[0]))
         whole = source.read_bytes()
         plant('here', 'opened', log(ids['opened'], 'one', closing='cost-state'), 'answer')
         plant('there', 'opened', log(ids['opened'], 'one', 'two'), 'answer')
@@ -1419,7 +1427,15 @@ def check_session_moves_as_a_copy(run) -> None:
             found['ids'] = sorted({json.loads(line)['sessionId'] for line in placed.read_text().splitlines()})
             found['workspace'] = sorted(p.relative_to(placed.with_suffix('')).as_posix() for p in placed.with_suffix('').rglob('*') if p.is_file())
             recorded = json.loads((placed.with_suffix('') / 'copied-from.json').read_text())
+            folders = recorded.pop('folders', [])
             found['recorded'] = recorded
+            named = [json.loads(line)['message']['content'] for path in (placed, placed.with_suffix('') / 'subagents' / 'agent.jsonl')
+                     for line in path.read_text().splitlines()]
+            found['saved files named where they stand'] = [Path(name).is_file() for name in named if name != 'one']
+            back = placed.read_text().replace(f'"sessionId": "{ids["copy"]}"', f'"sessionId": "{ids["source"]}"')
+            for folder in folders:
+                back = back.replace(str(placed.resolve().with_suffix('')) + '/', folder['folder'] + '/', folder['mentions'])
+            found['source read back'] = back.encode() == whole
             found['source left'] = source.read_bytes() == whole
             projection = importlib.util.spec_from_file_location('claude_projection', SRC / 'main' / 'agent' / 'claude' / 'project_conversation.py')
             assert projection is not None and projection.loader is not None
@@ -1435,8 +1451,9 @@ def check_session_moves_as_a_copy(run) -> None:
             found['named'] = f"- Copied from there's session `{ids['source']}`" in rendered.render_session(conversation, recorded)
         except (AttributeError, TypeError, ImportError) as absent:
             found['raised'] = f'{type(absent).__name__}: {absent}'
-    want = {'placed': f'{project}/{ids["copy"]}.jsonl', 'ids': [ids['copy']], 'workspace': ['copied-from.json', '/'.join(('tool-results', 'answer.txt'))],
-            'recorded': {'room': 'there', 'session': ids['source'], 'bytes': len(whole), 'sha256': hashlib.sha256(whole).hexdigest(), 'records': 2},
+    want = {'placed': f'{project}/{ids["copy"]}.jsonl', 'ids': [ids['copy']], 'workspace': ['copied-from.json', '/'.join(('subagents', 'agent.jsonl')), '/'.join(('tool-results', 'answer.txt'))],
+            'recorded': {'room': 'there', 'session': ids['source'], 'bytes': len(whole), 'sha256': hashlib.sha256(whole).hexdigest(), 'records': 5},
+            'saved files named where they stand': [True] * 5, 'source read back': True,
             'source left': True, 'turns': ['three'], 'named': True}
     run("agent: a peer's session is copied as a session of its own, its source recorded and left, and read from where it leaves it", found == want,
         None if found == want else f'found {found!r}, where {want!r}', check='agent.a_session_moves_as_a_copy_of_its_own')

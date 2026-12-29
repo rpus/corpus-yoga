@@ -12,6 +12,7 @@ the harness-owned projects root, a session of its own.
 import json
 from collections import Counter
 from collections.abc import Iterator
+from itertools import groupby
 from pathlib import Path
 from facts import act, refuse
 from transport import LIVE, STAGED, HELD, Log, Relation, Session, current_key, fact, turns_held_elsewhere, keys_of, may_replace, outcome, place_log, place_tree, relate, strings
@@ -190,12 +191,15 @@ COPIED_FROM = 'copied-from.json'   # in a copy's workspace: the session it was c
 
 def copy(session: Path, room: str, dest_root: Path, new: str) -> Path:
     """One session another room holds, placed in the projects root as a session of this room's own
-    (issues/1373): under the id `new`, each record's sessionId that id, its workspace beside it, and
-    COPIED_FROM there - the room and session it was copied from, and the length, digest and records
-    of what was copied, so that the source's own bytes are read back by the one substitution. A
-    last line still being written is left out. The source is read and never written, and a session
-    standing at `new` is refused. A project the room holds under a key a former path of the checkout
-    gave is written under the current key (issues/1058)."""
+    (issues/1373): under the id `new`, each record's sessionId that id, its workspace beside it and
+    named where it stands, and COPIED_FROM there - the room and session it was copied from, the
+    length, digest and records of what was copied, and the folders the source's log named its
+    workspace by, in the log's order, each with how many mentions of it run together. The source's
+    log is read back from the copy's first `records` records: each sessionId put back, then each
+    mention of the copy's workspace put back to the folder recorded for it. A last line still being
+    written is left out. The source is read and never written, and a session standing at `new` is
+    refused. A project the room holds under a key a former path of the checkout gave is written
+    under the current key (issues/1058)."""
     import hashlib
     import re
     old = session.stem
@@ -206,10 +210,14 @@ def copy(session: Path, room: str, dest_root: Path, new: str) -> Path:
     if log.exists() or workspace.exists():
         raise FileExistsError(log)
     own = re.compile(rb'("sessionId"\s*:\s*")' + re.escape(old.encode()) + b'"')
+    # the workspace by its full path, under whichever home and project key the source's room had
+    folder = re.compile(rb'(?:/Users/[^/\s"\\]+|~)/\.claude/projects/[^/\s"\\]+/' + re.escape(old.encode()) + rb'(?=/)')
+    workspace.mkdir(parents=True)
+    placed = json.dumps(str(workspace.resolve()), ensure_ascii=False)[1:-1].encode()
 
     def renamed(held: bytes) -> bytes:
-        return own.sub(lambda found: found.group(1) + new.encode() + b'"', held)
-    workspace.mkdir(parents=True)
+        return folder.sub(lambda _: placed, own.sub(lambda found: found.group(1) + new.encode() + b'"', held))
+    folders = [{'folder': name.decode(), 'mentions': len(list(run))} for name, run in groupby(folder.findall(data))]
     source = session.with_suffix('')
     for path in sorted(source.rglob('*')) if source.is_dir() else []:
         if path.is_file() and path.name not in ('.DS_Store', COPIED_FROM):
@@ -218,6 +226,7 @@ def copy(session: Path, room: str, dest_root: Path, new: str) -> Path:
             target.write_bytes(renamed(path.read_bytes()) if path.suffix == '.jsonl' else path.read_bytes())
     (workspace / COPIED_FROM).write_text(json.dumps({
         'room': room, 'session': old, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
-        'records': sum(1 for line in data.splitlines() if line.strip())}, indent=1) + '\n')
+        'records': sum(1 for line in data.splitlines() if line.strip()),
+        'folders': folders}, indent=1) + '\n')
     log.write_bytes(renamed(data))      # last: a copy that stops earlier leaves no session to continue
     return log
