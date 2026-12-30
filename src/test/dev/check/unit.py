@@ -2434,7 +2434,8 @@ def check_library_rerun_untrusts_a_copy_of_an_untrusted_file(run) -> None:
     in an in-memory sandbox: d.tex written, copied out and handed over; edited where the rerun finds
     no old text, copied out again to the same bytes and handed over; written whole, copied out and
     handed over, trusted again; e.tex edited so before its first copy; f.txt written, then written again the
-    same by a command whose answer differs."""
+    same by a command whose answer differs; g.tex edited where the rerun finds no old text, then changed
+    and copied out by one command; h.tex, trusted, changed and copied out by one command."""
     home, outputs = '/home/claude', '/mnt/user-data/outputs'
     seconds = iter(range(1, 60))
 
@@ -2452,18 +2453,24 @@ def check_library_rerun_untrusts_a_copy_of_an_untrusted_file(run) -> None:
             *call('create_file', path=f'{home}/d.tex', file_text='three'), *call('bash_tool', ran, [(f'{outputs}/d.tex', 'd3')], command='copy d anew'),
             *call('create_file', path=f'{home}/e.tex', file_text='two'), *call('str_replace', path=f'{home}/e.tex', **unfound),
             *call('bash_tool', ran, [(f'{outputs}/e.tex', 'e1')], command='copy e'),
-            *call('create_file', path=f'{home}/f.txt', file_text='four'), *call('bash_tool', ran, [(f'{home}/f.txt', 'f1')], command='make f')]}]}
+            *call('create_file', path=f'{home}/f.txt', file_text='four'), *call('bash_tool', ran, [(f'{home}/f.txt', 'f1')], command='make f'),
+            *call('create_file', path=f'{home}/g.tex', file_text='five'), *call('str_replace', path=f'{home}/g.tex', **unfound),
+            *call('bash_tool', ran, [(f'{outputs}/g.tex', 'g1')], command='change g and copy it'),
+            *call('create_file', path=f'{home}/h.tex', file_text='seven'),
+            *call('bash_tool', ran, [(f'{outputs}/h.tex', 'h1')], command='change h and copy it')]}]}
     try:
         import rerun
         given, _ = rerun.rerun(record, PlantedSandbox({
             'copy d': (rerun.Answer(0, b'', b''), {f'{outputs}/d.tex': b'one'}), 'copy d anew': (rerun.Answer(0, b'', b''), {f'{outputs}/d.tex': b'three'}),
-            'copy e': (rerun.Answer(0, b'', b''), {f'{outputs}/e.tex': b'two'}), 'make f': (rerun.Answer(1, b'', b'no rule\n'), {f'{home}/f.txt': b'four'})}))
+            'copy e': (rerun.Answer(0, b'', b''), {f'{outputs}/e.tex': b'two'}), 'make f': (rerun.Answer(1, b'', b'no rule\n'), {f'{home}/f.txt': b'four'}),
+            'change g and copy it': (rerun.Answer(0, b'', b''), {f'{home}/g.tex': b'six', f'{outputs}/g.tex': b'six'}),
+            'change h and copy it': (rerun.Answer(0, b'', b''), {f'{home}/h.tex': b'eight', f'{outputs}/h.tex': b'eight'})}))
         got = {own: (made.data, made.why) for own, made in given.items()}
     except (ImportError, AttributeError, TypeError, KeyError) as missing:
         got = {'error': repr(missing)}
     edited = 'an edit the rerun finds its old text 0 times for, which the record answers as done'
     want = {'d1': (b'one', None), 'd2': (None, edited), 'd3': (b'three', None), 'e1': (None, edited),
-            'f1': (None, 'a command whose answer differs from the record changed it')}
+            'f1': (None, 'a command whose answer differs from the record changed it'), 'g1': (None, edited), 'h1': (b'eight', None)}
     run('library: the rerun untrusts a copy of an untrusted file, its bytes changed by the copy or not', got == want,
         None if got == want else f'rerun {got!r}, where {want!r}', check='library.rerun_untrusts_a_copy_of_an_untrusted_file')
 

@@ -471,7 +471,9 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
                     tally.matched += 1
                     for path in changed + again:
                         same = sources.get(path, [])
-                        doubted = next((other for other in same if other in state.untrusted), None)
+                        # a file the command changed and then copied held these bytes at no time before it
+                        alike = same or [other for other in changed if other != path and other in after and after[other] == after.get(path)]
+                        doubted = next((other for other in alike if other in state.untrusted), None)
                         if doubted is not None:
                             state.spoil(path, state.untrusted[doubted])
                         elif path in changed and (same or path not in state.untrusted):
