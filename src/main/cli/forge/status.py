@@ -67,6 +67,7 @@ CLEANED = {   # what corpus-yoga forge clean would remove, by a row's state: its
     'deletable': ('local branches whose work is held elsewhere', facts.HERE),
     'server_deletable': ('server branches of closed-unmerged PRs', facts.FORGE),
     'stale': ('stale remote-tracking refs', facts.HERE)}
+OFFERED = {'branches': ('branches of open pull requests', facts.FORGE)}   # what an act a row names would change, by the row's section
 
 
 def _test_status():
@@ -93,7 +94,7 @@ def main() -> int:
             continue
         # a corpus-yoga act is the row's act; a typed command or words are no act, and the row's
         # state says what stands (issues/1034)
-        act = facts.Would(said, facts.on(section, facts.HERE, [cells[2]])) if said.startswith('corpus-yoga ') else None
+        act = facts.Would(said, facts.on(*OFFERED[section], [cells[2]])) if said.startswith('corpus-yoga ') else None
         if section == 'settings' and state == 'drift':
             act = facts.Would(spell.line('forge', 'push'), facts.on('repository settings', facts.FORGE, [cells[2]]))   # the act; the status is its dry run (issues/881)
         if section in ('branches', 'refs') and state in CLEANED:

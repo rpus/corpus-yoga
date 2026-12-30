@@ -479,7 +479,7 @@ def now_of(shape) -> dict:
             for act in node.acts:
                 walk(act)
         elif isinstance(node, Unsettled):
-            merge(out, {'MAY': {f'corpus-yoga {node.noun}': {REPORTS: {node.reading: 1}}}}, once=True)
+            merge(out, {'MAY': {f'corpus-yoga {node.noun}': {REPORTS: [node.reading]}}}, once=True)
         elif is_dataclass(node) and not isinstance(node, type):
             own = getattr(node, 'facts', None)
             if callable(own):

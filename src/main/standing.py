@@ -64,7 +64,7 @@ def fold(nows: dict[str, object]) -> dict:
         if isinstance(now, dict):
             facts.merge(out, now, once=True)   # an act two nouns name over one unit is one act (issues/1028)
         elif isinstance(now, str) and now != facts.phrase('none - nothing to do'):
-            facts.merge(out, {'MAY': {f'corpus-yoga {noun}': {facts.REPORTS: {now: 1}}}}, once=True)
+            facts.merge(out, {'MAY': {f'corpus-yoga {noun}': {facts.REPORTS: [now]}}}, once=True)
     return facts.ordered(out)
 
 

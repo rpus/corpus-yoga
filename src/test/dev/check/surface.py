@@ -1149,11 +1149,13 @@ def check_offer_says_kind_and_place(run) -> None:
     """An act a status offers says, of what it would act on, the kind and where it stands, as groups
     (issues/1242): a group holds a count, or its things by name in a list, so that no thing is ever
     counted 1; an act over anything but a group is refused where it is built, and the names two
-    acts give one group are listed together, each once. And corpus-yoga forge, over planted rows, offers its
-    clean over each of the three kinds it removes, saying which stand on the forge. A link under ext/mnt
-    is a mount and stands in the checkout, in the machine report as in the noun that makes it."""
+    acts give one group are listed together, each once; a reading a status could not settle is named,
+    and not counted either. And corpus-yoga forge, over planted rows, offers its clean over each of the three
+    kinds it removes, saying which stand on the forge, and its rebase over a branch on the forge. A link
+    under ext/mnt is a mount and stands in the checkout, in the machine report as in the noun that makes it."""
     import tempfile
     import facts
+    import standing
     on, would = getattr(facts, 'on', None), facts.Would
     line = 'corpus-yoga logs clean'
     if on is None:
@@ -1168,28 +1170,40 @@ def check_offer_says_kind_and_place(run) -> None:
             why = None if gathered == want else f'gathered {gathered}, where {want}'
             mount = 'ext/mnt/claude/code/machine-transport/planted'
             with tempfile.TemporaryDirectory() as scratch:
-                rows = Path(scratch) / 'rows'
+                clone, rows = planted_clone(Path(scratch)), Path(scratch) / 'rows'     # a worktree is offered no mount (issues/1439)
                 rows.write_text('\t'.join(('live stores', 'todo', f'claude / {mount}', 'absent', 'corpus-yoga agent mount', 'mounts it')) + '\n')
-                told = subprocess.run([sys.executable, str(CLI / 'status' / 'report.py'), 'report', str(rows), '0'], capture_output=True, text=True, cwd=REPO_ROOT,
-                                      env={**os.environ, 'CORPUS_YOGA_VENV': str(Path(scratch) / 'none'), 'PYTHONPATH': str(SRC / 'main')}, timeout=120).stdout
+                told = subprocess.run([sys.executable, str(clone / 'src' / 'main' / 'cli' / 'status' / 'report.py'), 'report', str(rows), '0'], capture_output=True, text=True, cwd=clone,
+                                      env={**os.environ, 'CORPUS_YOGA_ROOT': str(clone), 'CORPUS_YOGA_VENV': str(Path(scratch) / 'none'), 'PYTHONPATH': str(clone / 'src' / 'main')}, timeout=120).stdout
             mounting = {'would mount': {'mounts (this checkout)': [mount]}}
             reported: Any = facts.load(told)
             offered = reported['now']['MUST']['corpus-yoga agent mount'] if why is None else mounting
             why = why if offered == mounting else f'the machine report offers {offered}, where {mounting}'
+    unsettled = facts.now_of(facts.Unsettled('the forge was not asked', 'forge')), standing.fold({'forge': 'the forge was not asked'})
+    named = {'MAY': {'corpus-yoga forge': {facts.REPORTS: ['the forge was not asked']}}}
+    if why is None and unsettled != (named, named):
+        why = f'a reading not settled is said as {unsettled}, where each is {named}'
     run('status: an offer says the kind and place of what it acts on, and counts groups alone', why is None, why, check='facts.an_offer_says_kind_and_place')
     rows = [('refs', 'STALE', 'origin/issue-1', 'the forge no longer has this branch'), ('refs', 'STALE', 'origin/issue-2', 'the forge no longer has this branch'),
-            ('branches', 'SERVER_DELETABLE', 'issue-3', 'its PR closed unmerged'), ('branches', 'DELETABLE', 'issue-4', 'main holds its work')]
-    ran = subprocess.run([str(SRC / 'run_python_script.sh'), str(CLI / 'forge' / 'status.py')], input=''.join('\t'.join(row) + '\n' for row in rows),
-                         capture_output=True, text=True, cwd=REPO_ROOT, timeout=120)
+            ('branches', 'SERVER_DELETABLE', 'issue-3', 'its PR closed unmerged'), ('branches', 'DELETABLE', 'issue-4', 'main holds its work'),
+            ('branches', 'KEPT', 'issue-5', 'pull/5 is OPEN; behind main', 'corpus-yoga forge rebase 5')]
+    with tempfile.TemporaryDirectory() as scratch:
+        clone = planted_clone(Path(scratch))     # a worktree is offered no act of the forge's (issues/1439)
+        ran = subprocess.run([str(clone / 'src' / 'run_python_script.sh'), str(clone / 'src' / 'main' / 'cli' / 'forge' / 'status.py')],
+                             input=''.join('\t'.join(row) + '\n' for row in rows), capture_output=True, text=True, cwd=clone, timeout=120,
+                             env={**os.environ, 'CORPUS_YOGA_ROOT': str(clone), 'CORPUS_YOGA_VENV': sys.prefix})
+    rebasing: Any = None
     try:
         said: Any = facts.load(ran.stdout)
         cleaning = said['now']['MAY']['corpus-yoga forge clean']['would remove']
+        rebasing = said['now']['MAY']['corpus-yoga forge rebase 5']['would rebase']
     except (ValueError, KeyError, TypeError) as error:
         cleaning = f'{type(error).__name__} {error} - {(ran.stderr or ran.stdout).strip()[-200:]}'
     want = {'stale remote-tracking refs (this checkout)': ['origin/issue-1', 'origin/issue-2'], 'server branches of closed-unmerged PRs (on GitHub)': ['issue-3'],
             'local branches whose work is held elsewhere (this checkout)': ['issue-4']}
-    run('forge: its clean is offered over each kind it removes, and where each stands', cleaning == want,
-        None if cleaning == want else f'it would remove {cleaning}, where {want}', check='forge.clean_says_where_each_kind_stands')
+    moved = {'branches of open pull requests (on GitHub)': ['issue-5']}
+    wrong = [f'it would {does} {got}, where {wanted}' for does, got, wanted in (('remove', cleaning, want), ('rebase', rebasing, moved)) if got != wanted]
+    run('forge: its clean and its rebase are offered over each kind they change, and where each stands', not wrong,
+        '; '.join(wrong) or None, check='forge.clean_says_where_each_kind_stands')
 
 
 @check(tier='code', says=('verbs.status_is_the_dry_run',), on=['src/main/cli'])
