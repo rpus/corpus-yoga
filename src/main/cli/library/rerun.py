@@ -7,7 +7,8 @@ sandbox per chat, its uploads in place: a write writes its text, an edit applies
 is found once, a present copies each file to the path its result hands it over at, and a command
 runs at its call's own time, SOURCE_DATE_EPOCH set to it. The record is the oracle, call by call: a
 command whose answer differs from the record's untrusts each file it wrote, its bytes changed or
-not; a file any other command leaves with an untrusted file's bytes is untrusted as its copy; an edit whose outcome
+not; a file any other command leaves with an untrusted file's bytes is untrusted as its copy; what a
+command the record says failed changed here is put back where a later answer says so (undone); an edit whose outcome
 differs from the record's untrusts its file, and a view showing a line the file does not hold
 untrusts the file; a later write of the whole text trusts it again. A file handed over is taken as
 the rerun leaves it, with its evidence: exact where every byte came from the record's own text,
@@ -265,6 +266,21 @@ class Rerun:
     data: bytes | None
     evidence: str | None
     why: str | None
+    rests: tuple[int, ...] = ()   # the calls put back that its bytes rest on, by their place in the order
+
+
+@dataclass(frozen=True)
+class Undone:
+    """One call the record says failed that had further effects here, which were put back, and the later
+    answer that says so: the record's with them put back, and another with them left in."""
+    at: str
+    command: str
+    want: str
+    have: str
+    paths: tuple[str, ...]
+    settled: str
+    answer: str
+    otherwise: str
 
 
 @dataclass
@@ -275,7 +291,9 @@ class Call:
     where the two can be compared."""
     at: str
     writes: set[str] = field(default_factory=set)
+    command: str = ''
     whole: str | None = None   # the file it writes the whole text of
+    further: set[str] = field(default_factory=set)   # the files that stood before it that it changed here, where the record says it failed
     copied: dict[str, str] = field(default_factory=dict)
     hands: dict[str, str] = field(default_factory=dict)
     want: str | None = None
@@ -299,6 +317,7 @@ class State:
     """Each path's standing in the rerun: why its bytes are untrusted, or the evidence for them."""
     untrusted: dict[str, str] = field(default_factory=dict)
     evidence: dict[str, str] = field(default_factory=dict)
+    rests: dict[str, set[int]] = field(default_factory=dict)
 
     def made(self, path: str, evidence: str) -> None:
         self.untrusted.pop(path, None)
@@ -309,6 +328,7 @@ class State:
         self.evidence.pop(path, None)
 
     def follow(self, source: str, target: str) -> None:
+        self.rests[target] = set(self.rests.get(source, ()))
         if source in self.untrusted:
             self.spoil(target, self.untrusted[source])
         else:
@@ -347,10 +367,20 @@ def agrees(want: Answer, have: Answer, how: dict) -> bool:
     return want == have
 
 
-def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plants: dict[int, dict[str, bytes]] | None = None) -> tuple[dict[str, Rerun], Tally]:
+def fails(answer: Answer, how: dict) -> bool:
+    """Whether a recorded answer, in the tool's form, says its command failed."""
+    if how.get('answer') == 'merged':
+        opening, _, closing = how.get('failed', '').partition('{code}')
+        return bool(opening) and re.match(re.escape(opening) + r'[1-9]\d*' + re.escape(closing.rstrip()), answer.out.decode(errors='replace')) is not None
+    return bool(answer.code)
+
+
+def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plants: dict[int, dict[str, bytes]] | None = None,
+          undo: dict[int, set[str]] | None = None) -> tuple[dict[str, Rerun], Tally]:
     """Each file the conversation's record hands over, by the file's uuid, as the rerun in
     `sandbox` leaves it, and what it found of the calls; `plants` is the bytes to put at each path
-    before a call, by the call's place in the order."""
+    before a call, and `undo` the files to put back after one as they stood before it, by the call's
+    place in the order."""
     tools = tools if tools is not None else declared()['tool']
     state, tally, out = State(), Tally(), {}
     for place, (use, block) in enumerate(ordered(conversation)):
@@ -360,12 +390,14 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
         for path, data in (plants or {}).get(place, {}).items():
             sandbox.write(path, data)
             state.made(path, SUGGESTED)
+            state.rests.pop(path, None)
         given, failed = use.get('input') or {}, bool(block.get('is_error'))
         does = how.get('does')
         if does == 'write' and not failed and given.get(how['path']) and isinstance(given.get(how['text']), str):
             path = absolute(given[how['path']])
             sandbox.write(path, given[how['text']].encode())
             state.made(path, EXACT)
+            state.rests.pop(path, None)
             call.writes.add(path)
             call.whole = path
         elif does == 'edit' and given.get(how['path']):
@@ -412,12 +444,18 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
         elif does == 'run' and isinstance(given.get(how['command']), str):
             want = recorded(use, block, how)
             if want is not None:
+                call.command = given[how['command']]
                 before, stood = sandbox.tree(), sandbox.written()
+                kept = {path: sandbox.read(path) for path in (undo or {}).get(place, ())}
                 have = sandbox.run(given[how['command']], epoch(use), how.get('answer') == 'merged')
+                for path, data in kept.items():
+                    if data is not None:
+                        sandbox.write(path, data)
+                        state.rests.setdefault(path, set()).add(place)
                 after, stands = sandbox.tree(), sandbox.written()
                 changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
                 # a copy that leaves a file the bytes it had is a write no comparison of bytes shows
-                again = sorted(path for path in after if after[path] == before.get(path) and stood.get(path) != stands.get(path))
+                again = sorted(path for path in after if after[path] == before.get(path) and stood.get(path) != stands.get(path) and path not in kept)
                 tally.commands += 1
                 sources = {path: same for path in changed + again if path in after
                            for same in [sorted(other for other, digest in before.items() if other != path and digest == after[path])] if same}
@@ -425,6 +463,10 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
                 call.copied.update({path: same[0] for path, same in sources.items()})
                 call.want, call.have = ((want.out + want.err).decode(errors='replace'), (have.out + have.err).decode(errors='replace'))
                 call.agrees = agrees(want, have, how)
+                if fails(want, how) and have.code == 0:
+                    call.further = {path for path in changed if path in before and path in after}
+                for path, same in sources.items():
+                    state.rests[path] = {rested for other in same for rested in state.rests.get(other, ())}
                 if call.agrees:
                     tally.matched += 1
                     for path in changed + again:
@@ -444,8 +486,46 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
                 call.hands[uuid] = path
                 data = sandbox.read(path)
                 why = state.untrusted.get(path) if data is not None else facts.phrase('the rerun leaves no file at its path')
-                out[uuid] = Rerun(path, data if why is None else None, state.evidence.get(path, EXACT) if why is None else None, why)
+                out[uuid] = Rerun(path, data if why is None else None, state.evidence.get(path, EXACT) if why is None else None, why,
+                                  tuple(sorted(state.rests.get(path, ()))))
     return out, tally
+
+
+def undone(run: Callable[[dict[int, set[str]]], tuple[dict[str, Rerun], list[Call]]]) -> tuple[
+        dict[str, Rerun], list[Call], dict[int, set[str]], dict[int, Undone]]:
+    """The rerun with what a call the record says failed changed here put back, for each such call that a
+    later answer settles: the first whose answer turns on it is the record's with the files put back
+    and not with them as the call left them. Where none does they stay as it left them, untrusted. `run`
+    reruns the chat with the files it is given put back. With the calls as rerun, the files put back
+    by call, and each such call with the answer that settles it."""
+    putting: dict[int, set[str]] = {}
+    given, calls = run(putting)
+    found: dict[int, Undone] = {}
+    last = lambda answer: next((line.strip() for line in reversed((answer or '').splitlines()) if line.strip()), '')   # noqa: E731
+    for place in range(len(calls)):
+        call = calls[place]
+        if not call.further:
+            continue
+        trying = {**putting, place: call.further}
+        left, after = run(trying)
+        turns = next((n for n in range(place + 1, len(calls)) if _bearing(calls[n], after[n])), None)
+        if turns is None or not after[turns].agrees or calls[turns].agrees:
+            continue
+        found[place] = Undone(call.at, call.command.strip().split('\n')[0], last(call.want), last(call.have), tuple(sorted(call.further)),
+                              after[turns].at, _line_apart(after[turns].have, calls[turns].have), _line_apart(calls[turns].have, after[turns].have))
+        putting, given, calls = trying, left, after
+    return given, calls, putting, found
+
+
+def replayed(conversation: dict, sandbox: Callable[[], AbstractContextManager[Sandbox]], tools: dict | None = None) -> tuple[dict[str, Rerun], dict[int, Undone]]:
+    """Each file the conversation's record hands over as its rerun leaves it, and each call undone in it,
+    by its place in the order."""
+    def run(undo: dict[int, set[str]]) -> tuple[dict[str, Rerun], list[Call]]:
+        with sandbox() as box:
+            given, tally = rerun(conversation, box, tools, undo=undo)
+        return given, tally.calls
+    given, _, _, found = undone(run)
+    return given, found
 
 
 @dataclass(frozen=True)
@@ -506,20 +586,20 @@ def _misfit(before: list[Call], planted: list[Call], path: str, at: int) -> str 
 
 
 def vetted(conversation: dict, suggested: list[Suggestion], sandbox: Callable[[], AbstractContextManager[Sandbox]],
-           tools: dict | None = None) -> tuple[dict[str, Rerun], dict[str, Verdict]]:
+           tools: dict | None = None) -> tuple[dict[str, Rerun], dict[str, Verdict], dict[int, Undone]]:
     """Each file handed over, as rerun gives it with each accepted suggestion in place, where the rerun
     refuses the file or an answer refuses the rerun's own; and the verdict on each suggestion by its
-    name (issues/1334). A suggestion is planted where
+    name (issues/1334); and each call undone, as replayed gives it. A suggestion is planted where
     the revision's bytes last came to stand: before the first call since the file was last written
     whose answer the rerun does not give as the record does and does give once it is planted, else
     straight after that writing. It is accepted where no call from there until the file is next written
     answers otherwise than the record because of it. That is consistency with the record: it never
     shows the bytes are the ones Claude handed over."""
-    def run(plants: dict[int, dict[str, bytes]]) -> tuple[dict[str, Rerun], list[Call]]:
+    def run(plants: dict[int, dict[str, bytes]], undo: dict[int, set[str]]) -> tuple[dict[str, Rerun], list[Call]]:
         with sandbox() as box:
-            given, tally = rerun(conversation, box, tools, plants)
+            given, tally = rerun(conversation, box, tools, plants, undo)
         return given, tally.calls
-    alone, calls = run({})
+    alone, calls, putting_back, found = undone(lambda undo: run({}, undo))
     given, plants, verdicts = alone, dict[int, dict[str, bytes]](), dict[str, Verdict]()
     spans = windows(conversation)
     handed_at = {uuid: place for place, call in enumerate(calls) for uuid in call.hands}
@@ -540,7 +620,7 @@ def vetted(conversation: dict, suggested: list[Suggestion], sandbox: Callable[[]
         refused: Verdict | None = None
         for at, turns in [*((n, True) for n in range(wrote + 1, before) if not calls[n].agrees), (wrote + 1, False)]:
             putting = {**plants, at: {**plants.get(at, {}), path: suggestion.data}}
-            left, planted = run(putting)
+            left, planted = run(putting, putting_back)
             bears = [n for n in range(at, until + 1) if _bearing(calls[n], planted[n])]
             if turns and at not in bears:
                 continue   # that answer does not turn on this file
@@ -576,4 +656,4 @@ def vetted(conversation: dict, suggested: list[Suggestion], sandbox: Callable[[]
         if stood is not None:
             plants, given, calls = stood
     return {uuid: replace(made, evidence=SUGGESTED) if made.data is not None and made.data != alone[uuid].data else made
-            for uuid, made in given.items()}, verdicts
+            for uuid, made in given.items()}, verdicts, found

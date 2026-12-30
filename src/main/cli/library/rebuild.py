@@ -35,11 +35,15 @@ def main() -> int:
     else:
         reruns, read_inputs = library.chat_reruns(pages[1], sandbox.rerun_chat, image=sandbox.tag(), vet_chat=sandbox.vet_chat)
         why = library.write_reruns(reruns, read_inputs)
-        revisions = [path for path in reruns if not path.name.endswith(library.SUGGESTION)]
+        revisions = [path for path in reruns if not path.name.endswith((library.SUGGESTION, library.WORKING))]
         remade = [path for path in revisions if not path.name.endswith(library.ERROR)]
         said += '; ' + facts.phrase('rerun {n} chat revision(s) in {chats} chat(s) - {remade} remade, {unremade} each at its path with {suffix} appended',
                                     n=len(revisions), chats=len({path.parent for path in revisions}), remade=len(remade),
                                     unremade=len(revisions) - len(remade), suffix=library.ERROR)
+        resting = [path for path in reruns if path.name.endswith(library.WORKING)]
+        if resting:
+            said += '; ' + facts.phrase('{n} remade by undoing what a command that failed in the chat did here, each explained at its path with {suffix} appended',
+                                        n=len(resting), suffix=library.WORKING)
         if why:
             other = sorted(f'{name} ({differs})' for name, differs in why.items() if differs is not None)
             said += '; ' + facts.phrase('against what rebuilt/ held, {same} the same up to the declared latitude, {other} other',

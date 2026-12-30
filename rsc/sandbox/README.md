@@ -47,7 +47,16 @@ edit to a README or a changelog does not.
   record's wrote is untrusted, and so is a file whose edit or view the rerun finds otherwise. A
   file a command leaves with an untrusted file's bytes is its copy, untrusted too, even where it
   held those bytes before: the kernel's status-change time says that it was written.
-  The tree compared is `watched` less `unwatched`.
+- A command that failed in the chat can have further effects here: why is not known, since a chat
+  does not record all a command depended on, such as the folder it ran in, and no such thing is
+  guessed at. The answers decide. The chat is rerun again with each file that command changed put
+  back, and the two reruns are compared at the first later answer that differs between them. Where that
+  is the record's with the files put back, and not with them left in, they are put back
+  (`rerun.undone`). Else they stay as the command left them, untrusted: it may have done in the
+  chat too what it did here, and failed after. A file it newly made is not put back. Each remade file that is one
+  put back, or a copy of one, says so beside it in `.working.txt`; a file that a command made from
+  one does not.
+- The tree compared is `watched` less `unwatched`.
 
 ## why the image is as it is
 

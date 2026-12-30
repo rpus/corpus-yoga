@@ -2284,7 +2284,7 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
             offered = {line: acts for line, acts in status.facts.now_of(facts_of()).get('MAY', {}).items()}
 
             def rebuilt() -> None:
-                reruns, read = status.chat_reruns(dressed, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
+                reruns, read = status.chat_reruns(dressed, lambda record, held: (rerun.rerun(record, PlantedSandbox({}))[0], {}),
                                                   root / 'captures', root / 'exports', captured, output, image='image-a')
                 status.write_reruns(reruns, read, output, inputs)
             rebuilt()
@@ -2538,7 +2538,7 @@ def check_library_vets_suggested_revisions(run) -> None:
                 (chat('download-refusal') / f'{own}.txt').write_text('answered: 404\non: t\n')
             for name, data in {**saved, 'README.md': b'an account'}.items():
                 (chat('suggested-revision') / name).write_bytes(data)
-            out, read = library.chat_reruns({}, lambda *_: {}, root / 'captures', root / 'exports', root / 'data', root / 'output',
+            out, read = library.chat_reruns({}, lambda *_: ({}, {}), root / 'captures', root / 'exports', root / 'data', root / 'output',
                                             vet_chat=lambda chat, _, suggested: rerun.vetted(chat, suggested, PlantedCompiler))
         return ({path.name: data for path, data in out.items()},
                 {name: (verdict.accepted, verdict.defect, verdict.why) for name, verdict in read[uuid].verdicts.items()})
@@ -2569,6 +2569,82 @@ def check_library_vets_suggested_revisions(run) -> None:
         None if fits else f'the verdicts say {later}', check='library.accepted_suggestion_names_the_later_answer_it_does_not_fit')
 
 
+class PlantedPatcher(PlantedCompiler):
+    """An in-memory sandbox whose commands answer by the files they find: `patch <name>` adds a word to a
+    file that lacks it and says so, `count <name>` says how long a file is, `copy <name>` hands it out."""
+
+    def run(self, command: str, epoch: int | None, merged: bool):
+        import rerun
+        verb, name = command.split()
+        path = f'/home/claude/{name}'
+        text = self.files.get(path, b'')
+        if verb == 'patch':
+            self.write('/home/claude/patch.py', b'patch')
+            if text.endswith(b' two'):
+                return rerun.Answer(0, b'Not found.\n', b'')
+            self.write(path, text + b' two')
+            return rerun.Answer(0, b'Done.\n', b'')
+        if verb == 'copy':
+            self.write(f'/mnt/user-data/outputs/{name}', text)
+            return rerun.Answer(0, b'', b'')
+        return rerun.Answer(0, f'{len(text)}\n'.encode(), b'')
+
+
+@check(tier='code', on=['src/main/cli/library', 'src/main/sandbox'], says=('library.rerun_undoes_a_failed_command_where_an_answer_says_so',
+                                                                          'library.file_resting_on_an_undone_command_says_so'))
+def check_library_rerun_undoes_a_failed_command(run) -> None:
+    """A command that failed in the chat and has further effects in the rerun has them undone only where
+    the first later answer that turns on them is the record's with them undone and not with them left in; a
+    file that holds or copies one put back says so beside it, and one written whole since does not. Over a
+    planted chat of files written, then patched by a command the chat answers as failed: a.txt patched again to
+    `Done.`, copied and handed over, then written whole; b.txt counted at the length the patch gives; c.txt never
+    answered for again."""
+    import tempfile
+    from unittest import mock
+    home, outputs, uuid = '/home/claude', '/mnt/user-data/outputs', 'c9cccccc-0000-4000-8000-000000000009'
+    seconds = iter(range(1, 60))
+    ran = lambda out, code=0, err='': json.dumps({'returncode': code, 'stdout': out, 'stderr': err})   # noqa: E731
+
+    def call(name, answer='ok', handed=(), **given):
+        at = next(seconds)
+        return [{'type': 'tool_use', 'id': f'c{at}', 'name': name, 'input': given, 'start_timestamp': f'2026-03-01T00:00:{at:02}Z'},
+                {'type': 'tool_result', 'tool_use_id': f'c{at}', 'is_error': False, 'content': [{'type': 'text', 'text': answer}] + [
+                    {'type': 'local_resource', 'file_path': f'{outputs}/{path}', 'uuid': own} for path, own in handed]}]
+    refused = ran('', 1, "Traceback (most recent call last):\nFileNotFoundError: no such file\n")
+    record = {'uuid': uuid, 'name': 'ninth', 'chat_messages': [{'uuid': 'm', 'sender': 'assistant', 'created_at': '2026-03-01T00:00:00Z', 'content': [
+        *(item for name in 'abc' for item in call('create_file', path=f'{home}/{name}.txt', file_text=f'{name}ne')),
+        *(item for name in 'abc' for item in call('bash_tool', refused, command=f'patch {name}.txt')),
+        *call('bash_tool', ran('Done.\n'), command='patch a.txt'), *call('bash_tool', ran('7\n'), command='count b.txt'),
+        *(item for name in 'abc' for item in call('bash_tool', ran(''), [(f'{name}.txt', f'{name}1')], command=f'copy {name}.txt')),
+        *call('create_file', path=f'{home}/a.txt', file_text='whole'), *call('bash_tool', ran(''), [('a.txt', 'a2')], command='copy a.txt')]}]}
+    try:
+        import library
+        import sandbox
+        with tempfile.TemporaryDirectory() as scratch, mock.patch.object(sandbox, 'Docker', lambda *_: PlantedPatcher()):
+            root = Path(scratch).resolve()
+            refusals = root / 'data' / 'claude' / 'chat' / 'download-refusal' / uuid
+            refusals.mkdir(parents=True)
+            (root / 'captures' / uuid).mkdir(parents=True)
+            (root / 'captures' / uuid / f'{uuid}.json').write_text(json.dumps(record))
+            for own in ('a-v1.txt', 'a-v2.txt', 'b-v1.txt', 'c-v1.txt'):
+                (refusals / f'{own}.txt').write_text('answered: 404\non: t\n')
+            out, _ = library.chat_reruns({}, sandbox.rerun_chat, root / 'captures', root / 'exports', root / 'data', root / 'output')
+        files = {path.name: data.decode() for path, data in out.items()}
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        files = {'error': repr(missing)}
+    said = 'a command whose answer differs from the record changed it\n'
+    given = {name: text for name, text in files.items() if not name.endswith('.working.txt')}
+    want = {'a-v1.txt': 'ane two', 'a-v2.txt': 'whole', 'b-v1.txt.error.txt': said, 'c-v1.txt.error.txt': said}
+    run('library: what a command that failed in the chat did here is undone only where a later answer says so', given == want,
+        None if given == want else f'the rebuild leaves {given}, where {want}', check='library.rerun_undoes_a_failed_command_where_an_answer_says_so')
+    working = {name: text for name, text in files.items() if name.endswith('.working.txt')}
+    note = working.get('a-v1.txt.working.txt', '')
+    shown = list(working) == ['a-v1.txt.working.txt'] and all(part in note for part in (
+        '2026-03-01T00:00:04Z', 'patch a.txt', 'FileNotFoundError: no such file', f'{home}/a.txt', '2026-03-01T00:00:07Z', 'Done.', 'Not found.', 'not known'))
+    run('library: a file that rests on a command undone says so beside it, with the answers that say why', shown,
+        None if shown else f'the notes are {working}', check='library.file_resting_on_an_undone_command_says_so')
+
+
 @check(tier='code', on=['src/main/cli/library'], says=('rebuild.reruns_each_refused_revision',))
 def check_rebuild_reruns_each_refused_revision(run) -> None:
     """corpus-yoga browser rebuild writes, for each revision whose refusal data/input holds, its
@@ -2592,7 +2668,7 @@ def check_rebuild_reruns_each_refused_revision(run) -> None:
             for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
                 (refused / f'{own}.txt').write_text('answered: 404 Missing files\n')
             output = root / 'output'
-            given, _ = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
+            given, _ = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: (rerun.rerun(record, PlantedSandbox({}))[0], {}),
                                            root / 'captures', root / 'exports', root / 'captured', output)
             folder = output / 'chat' / 'rebuilt' / f'001-planted_chat-{conversation[:8]}'
             got = {path.relative_to(folder).as_posix(): data for path, data in given.items()}
