@@ -338,10 +338,16 @@ def on(kind: str, place: str, what: int | list[str] | dict) -> dict[Group, int |
     return {Group(f'{kind} ({place})'): what}
 
 
+def place_of(path: str) -> str:
+    """Where what stands at a path from the repository root is, as rsc/layout.csv holds it: data/ is every
+    room's, a mount leads outside the checkout, and the rest is the checkout's own."""
+    return SHARED if path.split('/', 1)[0] == 'data' else ROOM if path.startswith('ext/mnt/') else HERE
+
+
 def on_path(path: str, what: int | dict) -> dict[Group, int | list[str] | dict]:
-    """What a path from the repository root holds, a glob among them: the path is the kind, and its
-    first directory says where it stands (rsc/layout.csv)."""
-    return on(path, {'data': SHARED, 'ext': ROOM}.get(path.split('/', 1)[0], HERE), what)
+    """What a path from the repository root holds, a glob among them: the path is the kind, and says
+    where it stands."""
+    return on(path, place_of(path), what)
 
 
 def on_paths(counted: dict) -> dict[Group, int | list[str] | dict]:

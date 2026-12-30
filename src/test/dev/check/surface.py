@@ -1206,6 +1206,44 @@ def check_offer_says_kind_and_place(run) -> None:
         '; '.join(wrong) or None, check='forge.clean_says_where_each_kind_stands')
 
 
+@check(tier='code', on=['src/main/facts.py', 'src/main/cli/migration', 'rsc/migration'], says=('migration.apply_says_where_its_steps_act',))
+def check_migration_says_where_its_steps_act(run) -> None:
+    """The apply a migration's status offers says each place its steps change, by the paths they
+    print, and how many of each script's steps change it (issues/1242). Over a planted clone that owes
+    1189.sh a file of data/ and 1069.sh two steps under tmp/, as corpus-yoga migration says it; and over
+    planted steps: one that takes a file from the checkout into data/, whose name holds a space and a
+    slash after it, one through a mount, and one that names no path."""
+    import importlib.util
+    import tempfile
+    import facts
+    with tempfile.TemporaryDirectory() as scratch:
+        clone = planted_clone(Path(scratch))     # what a worktree is offered is not what a clone is (issues/1439)
+        for owed in ('data/output/indexing/accepted-semantic-concepts.txt', 'tmp/forge/raise/planted.md'):
+            (clone / owed).parent.mkdir(parents=True)
+            (clone / owed).write_text('planted\n')
+        ran = subprocess.run([str(clone / 'src' / 'run_python_script.sh'), str(clone / 'src' / 'main' / 'cli' / 'migration' / 'migration.py')],
+                             capture_output=True, text=True, cwd=clone, timeout=120, env={**os.environ, 'CORPUS_YOGA_ROOT': str(clone), 'CORPUS_YOGA_VENV': sys.prefix})
+    here, shared, mounted = 'migration steps (this checkout)', "migration steps (every room's shared data)", 'migration steps (this room, outside the checkout)'
+    said: Any = None
+    try:
+        said = facts.load(ran.stdout)
+        said = said['now']['MUST']['corpus-yoga migration apply']['would apply']
+    except (ValueError, KeyError, TypeError) as error:
+        said = f'{type(error).__name__} {error} - {(ran.stderr or ran.stdout).strip()[-200:]}'
+    spec = importlib.util.spec_from_file_location('migration_places', CLI / 'migration' / 'migration.py')
+    assert spec is not None and spec.loader is not None
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    planted = {'into the store': (0, ['mv stage/a b/c.txt data/input/a b/c.txt']), 'through a mount': (0, ['strip 2 line(s) beginning <!-- merge: from ext/mnt/claude/code/one/MEMORY.md']),
+               'no path': (0, ['tidy up'])}
+    offered = {name: script.act.acts_on for name, script in migration.status_facts(planted).scripts.items()}
+    wanted = {'into the store': {here: {'into the store': 1}, shared: {'into the store': 1}}, 'through a mount': {mounted: {'through a mount': 1}},
+              'no path': {'migration steps (a place its steps do not name)': {'no path': 1}}}
+    want = {here: {'rsc/migration/1069.sh': 2}, shared: {'rsc/migration/1189.sh': 1}}
+    wrong = [f'{over} it is offered over {got}, where {right}' for over, got, right in (('over a planted clone', said, want), ('over planted steps', offered, wanted)) if got != right]
+    run('migration: its apply says each place its steps change', not wrong, '; '.join(wrong) or None, check='migration.apply_says_where_its_steps_act')
+
+
 @check(tier='code', says=('verbs.status_is_the_dry_run',), on=['src/main/cli'])
 def check_status_is_the_dry_run(run) -> None:
     """A verb that takes --apply has no dry rendering of its own: its noun's status says

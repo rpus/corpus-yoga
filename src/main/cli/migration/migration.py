@@ -80,6 +80,18 @@ def survey() -> dict[str, tuple[int, list[str]]]:
     return {script.relative_to(REPO).as_posix(): run(script) for script in scripts()}
 
 
+def places(steps: list[str]) -> dict[str, int]:
+    """Each place the steps change, by the paths their lines name under the roots the apply declares,
+    and how many of them change it: a step that takes a file from one place to another changes both."""
+    roots = facts.declared_of(spell.line('migration', 'apply'))['r']
+    out: dict[str, int] = {}
+    for step in steps:
+        named = [word for word in step.split() if any(word == root or word.startswith(f'{root}/') for root in roots)]
+        for place in dict.fromkeys(map(facts.place_of, named)) or [facts.phrase('a place its steps do not name')]:
+            out[place] = out.get(place, 0) + 1
+    return out
+
+
 def status_facts(seen: dict[str, tuple[int, list[str]]] | None = None) -> Status:
     seen = survey() if seen is None else seen
     out: dict[str, Script | str] = {}
@@ -95,7 +107,8 @@ def status_facts(seen: dict[str, tuple[int, list[str]]] | None = None) -> Status
                                halted=facts.Finding(lines[-1].removeprefix('FAIL: ') if lines else facts.phrase('it exits {code}', code=code)))
         elif lines:
             pending += 1
-            out[name] = Script(steps=lines, act=facts.Would(spell.line('migration', 'apply'), facts.on('migration steps', facts.ROOM, {name: len(lines)})))
+            out[name] = Script(steps=lines, act=facts.Would(spell.line('migration', 'apply'), {
+                group: what for place, n in places(lines).items() for group, what in facts.on('migration steps', place, {name: n}).items()}))
         else:
             out[name] = facts.phrase('none pending')
     return Status(out, facts.phrase('{n} script(s) - {pending} with steps pending, {halted} halted', n=len(out), pending=pending, halted=halted))

@@ -3,6 +3,7 @@
   "standing": true,
   "phrase": [
     "none pending",
+    "a place its steps do not name",
     "it exits {code}",
     "{n} script(s) - {pending} with steps pending, {halted} halted",
     "halted - {words}",
