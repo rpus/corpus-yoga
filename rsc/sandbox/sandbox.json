@@ -14,7 +14,8 @@
   "listing": "/usr/local/lib/sorted_listing.so",
   "watched": ["/home/claude", "/mnt/user-data/outputs", "/tmp"],
   "unwatched": ["/home/claude/.npm-global", "/home/claude/.npm"],
-  "latitude": {".docx": "zip member time", ".xlsx": "zip member time", ".pptx": "zip member time"},
+  "latitude": {".docx": "zip member time", ".xlsx": "zip member time", ".pptx": "zip member time", ".pdf": "date and identifier"},
+  "written_time": {".docx": {"docProps/core.xml": ["dcterms:created", "dcterms:modified"]}},
   "tool": {
     "create_file": {"does": "write", "path": "path", "text": "file_text"},
     "Write": {"does": "write", "path": "file_path", "text": "content"},

@@ -2284,7 +2284,7 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
             offered = {line: acts for line, acts in status.facts.now_of(facts_of()).get('MAY', {}).items()}
 
             def rebuilt() -> None:
-                reruns, read = status.chat_reruns(dressed, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
+                reruns, read = status.chat_reruns(dressed, lambda record, held: (rerun.rerun(record, PlantedSandbox({}))[0], {}),
                                                   root / 'captures', root / 'exports', captured, output, image='image-a')
                 status.write_reruns(reruns, read, output, inputs)
             rebuilt()
@@ -2350,17 +2350,19 @@ class PlantedSandbox:
 
     def __init__(self, scripted: dict) -> None:
         self.files: dict[str, bytes] = {}
+        self.writes: dict[str, str] = {}
         self.scripted = scripted
 
     def write(self, path: str, data: bytes) -> None:
         self.files[path] = data
+        self.writes[path] = str(int(self.writes.get(path, '0')) + 1)
 
     def read(self, path: str) -> bytes | None:
         return self.files.get(path)
 
     def copy(self, source: str, target: str) -> None:
         if source in self.files:
-            self.files[target] = self.files[source]
+            self.write(target, self.files[source])
 
     def run(self, command: str, epoch: int | None, merged: bool):
         answer, leaves = self.scripted[command]
@@ -2368,12 +2370,15 @@ class PlantedSandbox:
             if data is None:
                 self.files.pop(path, None)
             else:
-                self.files[path] = data
+                self.write(path, data)
         return answer
 
     def tree(self) -> dict[str, str]:
         import hashlib
         return {path: hashlib.sha256(data).hexdigest() for path, data in self.files.items()}
+
+    def written(self) -> dict[str, str]:
+        return {path: self.writes[path] for path in self.files}
 
 
 @check(tier='code', on=['src/main/cli/library'], says=('library.rerun_untrusts_what_a_diverging_call_changed',))
@@ -2422,6 +2427,231 @@ def check_library_rerun_untrusts_what_a_diverging_call_changed(run) -> None:
         None if got == want else f'rerun {got!r}, where {want!r}', check='library.rerun_untrusts_what_a_diverging_call_changed')
 
 
+@check(tier='code', on=['src/main/cli/library'], says=('library.rerun_untrusts_a_copy_of_an_untrusted_file',))
+def check_library_rerun_untrusts_a_copy_of_an_untrusted_file(run) -> None:
+    """A file a command copies from an untrusted file is untrusted, whether or not the copy changes its
+    bytes, and so is one a diverging command writes again with the same bytes. Over a planted record
+    in an in-memory sandbox: d.tex written, copied out and handed over; edited where the rerun finds
+    no old text, copied out again to the same bytes and handed over; written whole, copied out and
+    handed over, trusted again; e.tex edited so before its first copy; f.txt written, then written again the
+    same by a command whose answer differs; g.tex edited where the rerun finds no old text, then changed
+    and copied out by one command; h.tex, trusted, changed and copied out by one command."""
+    home, outputs = '/home/claude', '/mnt/user-data/outputs'
+    seconds = iter(range(1, 60))
+
+    def call(name, answer='ok', handed=(), **given):
+        at = next(seconds)
+        return [{'type': 'tool_use', 'id': f'c{at}', 'name': name, 'input': given, 'start_timestamp': f'2026-03-01T00:00:{at:02}Z'},
+                {'type': 'tool_result', 'tool_use_id': f'c{at}', 'is_error': False, 'content': [{'type': 'text', 'text': answer}] + [
+                    {'type': 'local_resource', 'file_path': path, 'uuid': own} for path, own in handed]}]
+    ran = json.dumps({'returncode': 0, 'stdout': '', 'stderr': ''})
+    unfound = {'old_str': 'zzz', 'new_str': 'q'}
+    record = {'uuid': 'c8cccccc-0000-4000-8000-000000000008', 'name': 'eighth', 'chat_messages': [
+        {'uuid': 'a1', 'parent_message_uuid': None, 'sender': 'assistant', 'created_at': '2026-03-01T00:00:00Z', 'content': [
+            *call('create_file', path=f'{home}/d.tex', file_text='one'), *call('bash_tool', ran, [(f'{outputs}/d.tex', 'd1')], command='copy d'),
+            *call('str_replace', path=f'{home}/d.tex', **unfound), *call('bash_tool', ran, [(f'{outputs}/d.tex', 'd2')], command='copy d'),
+            *call('create_file', path=f'{home}/d.tex', file_text='three'), *call('bash_tool', ran, [(f'{outputs}/d.tex', 'd3')], command='copy d anew'),
+            *call('create_file', path=f'{home}/e.tex', file_text='two'), *call('str_replace', path=f'{home}/e.tex', **unfound),
+            *call('bash_tool', ran, [(f'{outputs}/e.tex', 'e1')], command='copy e'),
+            *call('create_file', path=f'{home}/f.txt', file_text='four'), *call('bash_tool', ran, [(f'{home}/f.txt', 'f1')], command='make f'),
+            *call('create_file', path=f'{home}/g.tex', file_text='five'), *call('str_replace', path=f'{home}/g.tex', **unfound),
+            *call('bash_tool', ran, [(f'{outputs}/g.tex', 'g1')], command='change g and copy it'),
+            *call('create_file', path=f'{home}/h.tex', file_text='seven'),
+            *call('bash_tool', ran, [(f'{outputs}/h.tex', 'h1')], command='change h and copy it')]}]}
+    try:
+        import rerun
+        given, _ = rerun.rerun(record, PlantedSandbox({
+            'copy d': (rerun.Answer(0, b'', b''), {f'{outputs}/d.tex': b'one'}), 'copy d anew': (rerun.Answer(0, b'', b''), {f'{outputs}/d.tex': b'three'}),
+            'copy e': (rerun.Answer(0, b'', b''), {f'{outputs}/e.tex': b'two'}), 'make f': (rerun.Answer(1, b'', b'no rule\n'), {f'{home}/f.txt': b'four'}),
+            'change g and copy it': (rerun.Answer(0, b'', b''), {f'{home}/g.tex': b'six', f'{outputs}/g.tex': b'six'}),
+            'change h and copy it': (rerun.Answer(0, b'', b''), {f'{home}/h.tex': b'eight', f'{outputs}/h.tex': b'eight'})}))
+        got = {own: (made.data, made.why) for own, made in given.items()}
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        got = {'error': repr(missing)}
+    edited = 'an edit the rerun finds its old text 0 times for, which the record answers as done'
+    want = {'d1': (b'one', None), 'd2': (None, edited), 'd3': (b'three', None), 'e1': (None, edited),
+            'f1': (None, 'a command whose answer differs from the record changed it'), 'g1': (None, edited), 'h1': (b'eight', None)}
+    run('library: the rerun untrusts a copy of an untrusted file, its bytes changed by the copy or not', got == want,
+        None if got == want else f'rerun {got!r}, where {want!r}', check='library.rerun_untrusts_a_copy_of_an_untrusted_file')
+
+
+
+class PlantedCompiler(PlantedSandbox):
+    """An in-memory sandbox whose `compile` answers with the length of t.tex and leaves t.pdf made
+    from it, and whose `make` leaves n.txt and answers nothing."""
+
+    def __init__(self) -> None:
+        super().__init__({})
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_) -> None:
+        pass
+
+    def run(self, command: str, epoch: int | None, merged: bool):
+        import rerun
+        home = '/home/claude'
+        if command == 'make':
+            self.write(f'{home}/n.txt', b'n')
+            return rerun.Answer(0, b'', b'')
+        text = self.files.get(f'{home}/t.tex', b'')
+        self.write(f'{home}/t.pdf', b'pdf of ' + text)
+        return rerun.Answer(0, f'written {len(text)} bytes\n'.encode(), b'')
+
+
+@check(tier='code', on=['src/main/cli/library'], says=('library.suggested_revision_is_vetted_by_the_record', 'library.accepted_suggestion_stands_among_the_remade',
+                                                          'library.accepted_suggestion_names_the_later_answer_it_does_not_fit'))
+def check_library_vets_suggested_revisions(run) -> None:
+    """A copy the person saved is accepted as the revision they suggest it is only where every answer
+    the record holds that turns on it is answered with it in place (issues/1334). Over a planted chat:
+    t.tex written, compiled and handed over with t.pdf; compiled again to an answer only a longer
+    t.tex gives, both handed over again; n.txt made by a command and handed over. A t-v2.tex of that
+    length is accepted and t.pdf made from it given; one of another length is rejected by that answer;
+    a t-v2.pdf of other bytes than the accepted t.tex makes is rejected; n-v1.txt of other bytes than the rerun's is accepted
+    as well as it, a defect; and README.md is no suggestion. An edit of t.tex answered as done whose old
+    text t-v2.tex does not hold leaves it accepted, that edit named; one of n.txt after it is written
+    whole says nothing of n-v1.txt."""
+    import tempfile
+    uuid, home = 'dacccccc-0000-4000-8000-00000000000d', '/home/claude'
+
+    def call(minute, name, uid, answer, files=(), **inp):
+        at = f'2026-03-01T00:{minute:02}:00Z'
+        return [{'type': 'tool_use', 'id': uid, 'name': name, 'input': inp, 'start_timestamp': at},
+                {'type': 'tool_result', 'tool_use_id': uid, 'is_error': False, 'stop_timestamp': at, 'content': [{'type': 'text', 'text': answer}] + [
+                    {'type': 'local_resource', 'file_path': f'{home}/{file}', 'uuid': own} for file, own in files]}]
+    ran = lambda out: json.dumps({'returncode': 0, 'stdout': out, 'stderr': ''})   # noqa: E731
+    paths = lambda *names: [f'{home}/{name}' for name in names]   # noqa: E731
+    record = {'uuid': uuid, 'name': 'thirteenth', 'chat_messages': [{'uuid': 'm', 'sender': 'assistant', 'created_at': '2026-03-01T00:00:00Z', 'content': [
+        *call(1, 'create_file', 'c1', 'done', path=f'{home}/t.tex', file_text='one'), *call(2, 'bash_tool', 'c2', ran('written 3 bytes\n'), command='compile'),
+        *call(3, 'present_files', 'c3', '', [('t.tex', 'x1'), ('t.pdf', 'p1')], filepaths=paths('t.tex', 't.pdf')),
+        *call(4, 'bash_tool', 'c4', ran('written 5 bytes\n'), command='compile'),
+        *call(5, 'present_files', 'c5', '', [('t.tex', 'x2'), ('t.pdf', 'p2')], filepaths=paths('t.tex', 't.pdf')),
+        *call(6, 'bash_tool', 'c6', ran(''), command='make'), *call(7, 'present_files', 'c7', '', [('n.txt', 'n1')], filepaths=paths('n.txt')),
+        *call(8, 'str_replace', 'c8', 'done', path=f'{home}/t.tex', old_str='zzz', new_str='q'), *call(9, 'create_file', 'c9', 'done', path=f'{home}/n.txt', file_text='whole'),
+        *call(10, 'str_replace', 'c10', 'done', path=f'{home}/n.txt', old_str='zzz', new_str='q')]}]}
+
+    def vetted(saved: dict[str, bytes]) -> tuple[dict, dict]:
+        import library
+        import rerun
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            chat = lambda species: root / 'data' / 'claude' / 'chat' / species / uuid   # noqa: E731
+            for folder in ('download-refusal', 'suggested-revision'):
+                chat(folder).mkdir(parents=True)
+            (root / 'captures' / uuid).mkdir(parents=True)
+            (root / 'captures' / uuid / f'{uuid}.json').write_text(json.dumps(record))
+            for own in ('t-v1.tex', 't-v2.tex', 't-v1.pdf', 't-v2.pdf', 'n-v1.txt'):
+                (chat('download-refusal') / f'{own}.txt').write_text('answered: 404\non: t\n')
+            for name, data in {**saved, 'README.md': b'an account'}.items():
+                (chat('suggested-revision') / name).write_bytes(data)
+            out, read = library.chat_reruns({}, lambda *_: ({}, {}), root / 'captures', root / 'exports', root / 'data', root / 'output',
+                                            vet_chat=lambda chat, _, suggested: rerun.vetted(chat, suggested, PlantedCompiler))
+        return ({path.name: data for path, data in out.items()},
+                {name: (verdict.accepted, verdict.defect, verdict.why) for name, verdict in read[uuid].verdicts.items()})
+    try:
+        files, verdicts = vetted({'t-v2.tex': b'three', 't-v2.pdf': b'pdf of other', 'n-v1.txt': b'm', 't-v1.tex': b'one'})
+        _, other = vetted({'t-v2.tex': b'seven!!'})
+        _, pair = vetted({'t-v2.tex': b'three', 't-v2.pdf': b'pdf of three'})
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        files, verdicts, other, pair = {}, {'error': repr(missing)}, {}, {}
+    says = {name: verdict[:2] if isinstance(verdict, tuple) else verdict for name, verdict in {**verdicts, 'other t-v2.tex': other.get('t-v2.tex')}.items()}
+    want = {'t-v1.tex': (True, False), 't-v2.tex': (True, False), 't-v2.pdf': (False, False), 'n-v1.txt': (True, True), 'other t-v2.tex': (False, False)}
+    named = 'written 5 bytes' in str(verdicts.get('t-v2.tex')) and 'written 7 bytes' in str(other.get('t-v2.tex')) and 'written 5 bytes' in str(other.get('t-v2.tex'))
+    run('library: a suggested revision is accepted only where every answer that turns on it is the record\'s, the answer named', says == want and named,
+        None if says == want and named else f'judged {says}, where {want}; the reasons read {verdicts} and {other}', check='library.suggested_revision_is_vetted_by_the_record')
+    compared = pair.get('t-v2.pdf', (None, None, 'unvetted'))
+    run('library: a suggestion made from another is judged with the other in place, whatever their names', compared == (True, False, 'the rerun gives the same file, up to the declared latitude'),
+        None if compared[2].startswith('the rerun gives the same file') else f'the t-v2.pdf made from the saved t-v2.tex is judged {compared}',
+        check='library.suggested_revision_is_vetted_by_the_record')
+    stands = {name: files.get(name) for name in ('t-v1.tex', 't-v2.tex', 't-v2.pdf', 'n-v1.txt')}
+    due = {'t-v1.tex': b'one', 't-v2.tex': b'three', 't-v2.pdf': b'pdf of three', 'n-v1.txt': b'n'}
+    beside = sorted(name for name in files if name.endswith('.suggestion.txt'))
+    kept = beside == [f'{name}.suggestion.txt' for name in ('n-v1.txt', 't-v1.tex', 't-v2.pdf', 't-v2.tex')]
+    run('library: an accepted suggestion stands where the rerun gives no file, what is made from it after it, and its verdict beside it', stands == due and kept,
+        None if stands == due and kept else f'the rebuild leaves {stands}, where {due}, and the verdicts {beside}', check='library.accepted_suggestion_stands_among_the_remade')
+    later = {name: [line for line in files.get(f'{name}.suggestion.txt', b'').decode().splitlines() if 'does not fit' in line] for name in ('t-v2.tex', 'n-v1.txt')}
+    fits = len(later['t-v2.tex']) == 1 and '2026-03-01T00:08:00Z' in later['t-v2.tex'][0] and not later['n-v1.txt']
+    run('library: an accepted suggestion names the first later answer it does not fit, until its file is written whole', fits,
+        None if fits else f'the verdicts say {later}', check='library.accepted_suggestion_names_the_later_answer_it_does_not_fit')
+
+
+class PlantedPatcher(PlantedCompiler):
+    """An in-memory sandbox whose commands answer by the files they find: `patch <name>` adds a word to a
+    file that lacks it and says so, `count <name>` says how long a file is, `copy <name>` hands it out."""
+
+    def run(self, command: str, epoch: int | None, merged: bool):
+        import rerun
+        verb, name = command.split()
+        path = f'/home/claude/{name}'
+        text = self.files.get(path, b'')
+        if verb == 'patch':
+            self.write('/home/claude/patch.py', b'patch')
+            if text.endswith(b' two'):
+                return rerun.Answer(0, b'Not found.\n', b'')
+            self.write(path, text + b' two')
+            return rerun.Answer(0, b'Done.\n', b'')
+        if verb == 'copy':
+            self.write(f'/mnt/user-data/outputs/{name}', text)
+            return rerun.Answer(0, b'', b'')
+        return rerun.Answer(0, f'{len(text)}\n'.encode(), b'')
+
+
+@check(tier='code', on=['src/main/cli/library', 'src/main/sandbox'], says=('library.rerun_undoes_a_failed_command_where_an_answer_says_so',
+                                                                          'library.file_resting_on_an_undone_command_says_so'))
+def check_library_rerun_undoes_a_failed_command(run) -> None:
+    """A command that failed in the chat and has further effects in the rerun has them undone only where
+    the first later answer that turns on them is the record's with them undone and not with them left in; a
+    file that holds or copies one put back says so beside it, and one written whole since does not. Over a
+    planted chat of files written, then patched by a command the chat answers as failed: a.txt patched again to
+    `Done.`, copied and handed over, then written whole; b.txt counted at the length the patch gives; c.txt never
+    answered for again."""
+    import tempfile
+    from unittest import mock
+    home, outputs, uuid = '/home/claude', '/mnt/user-data/outputs', 'c9cccccc-0000-4000-8000-000000000009'
+    seconds = iter(range(1, 60))
+    ran = lambda out, code=0, err='': json.dumps({'returncode': code, 'stdout': out, 'stderr': err})   # noqa: E731
+
+    def call(name, answer='ok', handed=(), **given):
+        at = next(seconds)
+        return [{'type': 'tool_use', 'id': f'c{at}', 'name': name, 'input': given, 'start_timestamp': f'2026-03-01T00:00:{at:02}Z'},
+                {'type': 'tool_result', 'tool_use_id': f'c{at}', 'is_error': False, 'content': [{'type': 'text', 'text': answer}] + [
+                    {'type': 'local_resource', 'file_path': f'{outputs}/{path}', 'uuid': own} for path, own in handed]}]
+    refused = ran('', 1, "Traceback (most recent call last):\nFileNotFoundError: no such file\n")
+    record = {'uuid': uuid, 'name': 'ninth', 'chat_messages': [{'uuid': 'm', 'sender': 'assistant', 'created_at': '2026-03-01T00:00:00Z', 'content': [
+        *(item for name in 'abc' for item in call('create_file', path=f'{home}/{name}.txt', file_text=f'{name}ne')),
+        *(item for name in 'abc' for item in call('bash_tool', refused, command=f'patch {name}.txt')),
+        *call('bash_tool', ran('Done.\n'), command='patch a.txt'), *call('bash_tool', ran('7\n'), command='count b.txt'),
+        *(item for name in 'abc' for item in call('bash_tool', ran(''), [(f'{name}.txt', f'{name}1')], command=f'copy {name}.txt')),
+        *call('create_file', path=f'{home}/a.txt', file_text='whole'), *call('bash_tool', ran(''), [('a.txt', 'a2')], command='copy a.txt')]}]}
+    try:
+        import library
+        import sandbox
+        with tempfile.TemporaryDirectory() as scratch, mock.patch.object(sandbox, 'Docker', lambda *_: PlantedPatcher()):
+            root = Path(scratch).resolve()
+            refusals = root / 'data' / 'claude' / 'chat' / 'download-refusal' / uuid
+            refusals.mkdir(parents=True)
+            (root / 'captures' / uuid).mkdir(parents=True)
+            (root / 'captures' / uuid / f'{uuid}.json').write_text(json.dumps(record))
+            for own in ('a-v1.txt', 'a-v2.txt', 'b-v1.txt', 'c-v1.txt'):
+                (refusals / f'{own}.txt').write_text('answered: 404\non: t\n')
+            out, _ = library.chat_reruns({}, sandbox.rerun_chat, root / 'captures', root / 'exports', root / 'data', root / 'output')
+        files = {path.name: data.decode() for path, data in out.items()}
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        files = {'error': repr(missing)}
+    said = 'a command whose answer differs from the record changed it\n'
+    given = {name: text for name, text in files.items() if not name.endswith('.working.txt')}
+    want = {'a-v1.txt': 'ane two', 'a-v2.txt': 'whole', 'b-v1.txt.error.txt': said, 'c-v1.txt.error.txt': said}
+    run('library: what a command that failed in the chat did here is undone only where a later answer says so', given == want,
+        None if given == want else f'the rebuild leaves {given}, where {want}', check='library.rerun_undoes_a_failed_command_where_an_answer_says_so')
+    working = {name: text for name, text in files.items() if name.endswith('.working.txt')}
+    note = working.get('a-v1.txt.working.txt', '')
+    shown = list(working) == ['a-v1.txt.working.txt'] and all(part in note for part in (
+        '2026-03-01T00:00:04Z', 'patch a.txt', 'FileNotFoundError: no such file', f'{home}/a.txt', '2026-03-01T00:00:07Z', 'Done.', 'Not found.', 'not known'))
+    run('library: a file that rests on a command undone says so beside it, with the answers that say why', shown,
+        None if shown else f'the notes are {working}', check='library.file_resting_on_an_undone_command_says_so')
+
+
 @check(tier='code', on=['src/main/cli/library'], says=('rebuild.reruns_each_refused_revision',))
 def check_rebuild_reruns_each_refused_revision(run) -> None:
     """corpus-yoga browser rebuild writes, for each revision whose refusal data/input holds, its
@@ -2445,7 +2675,7 @@ def check_rebuild_reruns_each_refused_revision(run) -> None:
             for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
                 (refused / f'{own}.txt').write_text('answered: 404 Missing files\n')
             output = root / 'output'
-            given, _ = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: rerun.rerun(record, PlantedSandbox({}))[0],
+            given, _ = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: (rerun.rerun(record, PlantedSandbox({}))[0], {}),
                                            root / 'captures', root / 'exports', root / 'captured', output)
             folder = output / 'chat' / 'rebuilt' / f'001-planted_chat-{conversation[:8]}'
             got = {path.relative_to(folder).as_posix(): data for path, data in given.items()}
@@ -2516,12 +2746,64 @@ def check_library_offers_each_owed_rerun(run) -> None:
         None if found == want else f'offered {found!r}, where {want!r}', check='library.offers_each_owed_rerun')
 
 
+@check(tier='code', on=['src/main/cli/library', 'src/main/sandbox', 'rsc/sandbox'], says=('library.rerun_clock_is_never_before_the_call', 'library.written_time_is_compared_within_its_call'))
+def check_library_written_time(run) -> None:
+    """The rerun's clock stands at the first whole second at or after a call's start, and a time a
+    command wrote into a .docx's docProps/core.xml is the same as the rerun's where it lies in the
+    interval the record gives the call that wrote it (issues/1337): of four copies a person saved of
+    one revision, the one whose times lie in the call is the same, one before the call and one after
+    its result are named with the time and the interval, and one whose title differs is other. A .pdf is
+    compared so too, by its two dates, its identifier left out. Over a
+    planted record of two calls and planted documents."""
+    import io
+    import tempfile
+    import zipfile
+    began, ended, later = '2026-03-15T14:49:07.585987Z', '2026-03-15T14:50:32.066685Z', '2026-03-15T15:00:00Z'
+    chat = {'uuid': 'c6cccccc-0000-4000-8000-000000000006', 'chat_messages': [{'created_at': began, 'content': [
+        {'type': 'tool_use', 'id': 'one', 'name': 'bash_tool', 'input': {}, 'start_timestamp': began},
+        {'type': 'tool_result', 'tool_use_id': 'one', 'start_timestamp': ended, 'stop_timestamp': ended, 'content': []},
+        {'type': 'tool_use', 'id': 'two', 'name': 'bash_tool', 'input': {}, 'start_timestamp': later},
+        {'type': 'tool_result', 'tool_use_id': 'two', 'start_timestamp': later, 'stop_timestamp': '2026-03-15T15:00:09Z', 'content': []}]}]}
+
+    def document(stamp: str, title: str = 'a') -> bytes:
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, 'w') as archive:
+            archive.writestr(zipfile.ZipInfo('docProps/core.xml'), f'<cp:coreProperties><dc:title>{title}</dc:title>' + ''.join(
+                f'<dcterms:{kind} xsi:type="dcterms:W3CDTF">{stamp}</dcterms:{kind}>' for kind in ('created', 'modified')) + '</cp:coreProperties>')
+        return out.getvalue()
+    clock, made = None, document('2026-03-15T14:49:08.000Z')
+    saved = {'within': document('2026-03-15T14:50:21.972Z'), 'before': document('2026-03-15T14:49:07.000Z'),
+             'after': document('2026-03-15T15:00:03Z'), 'title': document('2026-03-15T14:50:21.972Z', 'b')}
+    def paged(stamp: str, text: str = 'a', own: str = 'AB') -> bytes:
+        return f'%PDF {text} /CreationDate (D:{stamp}Z) /ModDate (D:{stamp}Z) /ID [<{own}> <{own}>]'.encode()
+    papers = {'within': paged('20260315145021', own='CD'), 'started': paged('20260315144907'), 'after': paged('20260315150003'), 'text': paged('20260315145021', 'b')}
+    got: dict[str, object] = {}
+    try:
+        import library
+        import rerun
+        clock = rerun.epoch({'start_timestamp': began}), rerun.epoch({'start_timestamp': later})
+        got = {f'{name}-v1.docx': rerun.difference(data, made, f'{name}-v1.docx', calls=rerun.windows(chat)) for name, data in saved.items()}
+        got.update({f'{name}-v1.pdf': rerun.difference(data, paged('20260315144908'), f'{name}-v1.pdf', calls=rerun.windows(chat)) for name, data in papers.items()})
+    except (ImportError, AttributeError, TypeError, KeyError) as missing:
+        got = {'error': repr(missing)}
+    want_clock = (1773586148, 1773586800)
+    run("library: the rerun's clock stands at the first whole second at or after the call's start", clock == want_clock,
+        None if clock == want_clock else f'the clock stands at {clock}, where {want_clock}', check='library.rerun_clock_is_never_before_the_call')
+    outside = lambda stamp: f'dcterms:created of docProps/core.xml is {stamp}, outside its call - 2026-03-15T14:49:07.585987+00:00 to 2026-03-15T14:50:32.066685+00:00'  # noqa: E731
+    want = {'within-v1.docx': None, 'before-v1.docx': outside('2026-03-15T14:49:07.000Z'), 'after-v1.docx': outside('2026-03-15T15:00:03Z'),
+            'title-v1.docx': 'member docProps/core.xml differs', 'within-v1.pdf': None, 'started-v1.pdf': None, 'text-v1.pdf': 'other bytes',
+            'after-v1.pdf': 'CreationDate of the PDF is 20260315150003, outside its call - 2026-03-15T14:49:07.585987+00:00 to 2026-03-15T14:50:32.066685+00:00'}
+    run('library: a time a command wrote is compared within the interval of the call that wrote it', got == want,
+        None if got == want else f'found {got!r}, where {want!r}', check='library.written_time_is_compared_within_its_call')
+
+
 @check(tier='code', on=['src/main/cli/library', 'src/main/folder.py', 'rsc/sandbox'], says=('library.rerun_differs_beyond_the_declared_latitude',))
 def check_library_rerun_differs_beyond_the_declared_latitude(run) -> None:
     """Two makings of a file are the same up to the latitude rsc/sandbox/sandbox.json declares for
     its kind, and differ by anything else (issues/1318): an .xlsx whose zip members' times alone
     differ is the same, one whose member's content or extra field differs is not, and a .tex
-    whose bytes differ is not; folder.reconcile leaves a held file it is told is the same
+    whose bytes differ is not; one that holds the same members in another order is named so, and one
+    whose member differs too by that member, never by one that only moved; folder.reconcile leaves a held file it is told is the same
     untouched. Over planted zips and a planted folder."""
     import io
     import tempfile
@@ -2534,6 +2816,12 @@ def check_library_rerun_differs_beyond_the_declared_latitude(run) -> None:
             member.extra = extra
             archive.writestr(member, text)
         return out.getvalue()
+    def listed(*members: tuple[str, str]) -> bytes:
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, 'w') as archive:
+            for name, text in members:
+                archive.writestr(zipfile.ZipInfo(name), text)
+        return out.getvalue()
     early, late = (2026, 3, 1, 12, 0, 0), (2026, 12, 21, 14, 2, 48)
     try:
         import folder
@@ -2541,7 +2829,10 @@ def check_library_rerun_differs_beyond_the_declared_latitude(run) -> None:
         got: dict[str, object] = {'times': rerun.difference(zipped(early, 'a'), zipped(late, 'a'), 'w.xlsx'),
                'content': rerun.difference(zipped(early, 'a'), zipped(late, 'b'), 'w.xlsx'),
                'extra': rerun.difference(zipped(early, 'a'), zipped(early, 'a', b'\x55\x54\x01\x00\x00'), 'w.xlsx'),
-               'text': rerun.difference(b'a', b'b', 'x.tex')}
+               'text': rerun.difference(b'a', b'b', 'x.tex'),
+               'moved': rerun.difference(listed(('a', '1'), ('b', '2')), listed(('b', '2'), ('a', '1')), 'w.xlsx'),
+               'moved and changed': rerun.difference(listed(('a', '1'), ('b', '2')), listed(('b', '3'), ('a', '1')), 'w.xlsx'),
+               'renamed': rerun.difference(listed(('a', '1'), ('b', '2')), listed(('a', '1'), ('c', '2')), 'w.xlsx')}
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)
             (root / 'w.xlsx').write_bytes(zipped(early, 'a'))
@@ -2549,7 +2840,8 @@ def check_library_rerun_differs_beyond_the_declared_latitude(run) -> None:
             got['held'] = (root / 'w.xlsx').read_bytes() == zipped(early, 'a')
     except (ImportError, AttributeError, TypeError, KeyError) as missing:
         got = {'error': repr(missing)}
-    want = {'times': None, 'content': 'member xl/sheet1.xml differs', 'extra': 'member xl/sheet1.xml differs', 'text': 'other bytes', 'held': True}
+    want = {'times': None, 'content': 'member xl/sheet1.xml differs', 'extra': 'member xl/sheet1.xml differs', 'text': 'other bytes',
+            'moved': 'the same members in another order', 'moved and changed': 'member b differs', 'renamed': 'other members', 'held': True}
     run('library: two makings are the same up to the declared latitude, and differ by anything else', got == want,
         None if got == want else f'found {got!r}, where {want!r}', check='library.rerun_differs_beyond_the_declared_latitude')
 

@@ -143,17 +143,34 @@ class Docker:
             out[path] = digest
         return out
 
+    def written(self) -> dict[str, str]:
+        """When each file of the tree was last written, as the kernel's status-change time says it: no
+        command sets that one, where `cp -p` and `touch` set the modification time."""
+        pruned = ' '.join(f'-path {path} -prune -o' for path in self.sandbox['unwatched'])
+        got = self._exec(['sh', '-c', f"find {' '.join(self.sandbox['watched'])} -xdev {pruned} -type f -printf '%C@ %p\\n' 2>/dev/null"])
+        return {path: at for at, _, path in (line.partition(' ') for line in got.stdout.decode(errors='surrogateescape').splitlines())}
 
-def rerun_chat(record: dict, held: Path) -> dict[str, rerun.Rerun]:
-    """One chat's calls rerun in a fresh sandbox, its uploads - held under `held` - staged in a
-    folder of their own and mounted read-only; the folder goes when the sandbox does."""
+
+def rerun_chat(record: dict, held: Path) -> tuple[dict[str, rerun.Rerun], dict[int, rerun.Undone]]:
+    """One chat's calls rerun, each time in a fresh sandbox (rerun.replayed), its uploads - held under `held` - staged in a
+    folder of their own and mounted read-only; the folder goes when the last sandbox does."""
     import os
     import tempfile
     with tempfile.TemporaryDirectory(prefix='corpus-yoga-uploads-') as staged:
         os.chmod(staged, 0o755)
         rerun.uploads(record, held, Path(staged))
-        with Docker(Path(staged)) as box:
-            return rerun.rerun(record, box)[0]
+        return rerun.replayed(record, lambda: Docker(Path(staged)))
+
+
+def vet_chat(record: dict, held: Path, suggested: list[rerun.Suggestion]) -> tuple[dict[str, rerun.Rerun], dict[str, rerun.Verdict], dict[int, rerun.Undone]]:
+    """One chat's calls rerun with the revisions the person suggests, each vetted in a fresh sandbox
+    over the same uploads (rerun.vetted)."""
+    import os
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='corpus-yoga-uploads-') as staged:
+        os.chmod(staged, 0o755)
+        rerun.uploads(record, held, Path(staged))
+        return rerun.vetted(record, suggested, lambda: Docker(Path(staged)))
 
 
 def held() -> list[str]:
