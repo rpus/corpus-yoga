@@ -217,11 +217,14 @@ def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | N
     written = declared()['written_time'].get(Path(name).suffix.lower(), {})
     try:
         with zipfile.ZipFile(io.BytesIO(held)) as before, zipfile.ZipFile(io.BytesIO(made)) as after:
-            members = list(zip(before.infolist(), after.infolist()))
-            if len(before.infolist()) != len(after.infolist()) or before.comment != after.comment:
+            theirs, ours = before.infolist(), after.infolist()
+            names = [member.filename for member in theirs], [member.filename for member in ours]
+            if sorted(names[0]) != sorted(names[1]) or before.comment != after.comment:
                 return facts.phrase('other members')
+            moved = names[0] != names[1]
+            members = list(zip(*(sorted(side, key=lambda member: member.filename) if moved else side for side in (theirs, ours))))
             for old, new in members:
-                fields = ('filename', 'compress_type', 'external_attr', 'extra', 'comment')
+                fields = ('compress_type', 'external_attr', 'extra', 'comment')
                 if any(getattr(old, field) != getattr(new, field) for field in fields):
                     return facts.phrase('member {member} differs', member=old.filename)
                 was, now = before.read(old), after.read(new)
@@ -230,6 +233,8 @@ def difference(held: bytes, made: bytes, name: str, latitude: dict[str, str] | N
                              else facts.phrase('member {member} differs', member=old.filename))
                     if apart is not None:
                         return apart
+            if moved:
+                return facts.phrase('the same members in another order')
     except (zipfile.BadZipFile, OSError):
         return facts.phrase('other bytes')
     return None

@@ -55,6 +55,7 @@
     "a command whose answer differs from the record changed it",
     "the rerun leaves no file at its path",
     "other members",
+    "the same members in another order",
     "member {member} differs",
     "{element} of {member} is {time}, outside its call - {start} to {end}",
     "never rerun here",

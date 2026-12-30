@@ -2719,7 +2719,8 @@ def check_library_rerun_differs_beyond_the_declared_latitude(run) -> None:
     """Two makings of a file are the same up to the latitude rsc/sandbox/sandbox.json declares for
     its kind, and differ by anything else (issues/1318): an .xlsx whose zip members' times alone
     differ is the same, one whose member's content or extra field differs is not, and a .tex
-    whose bytes differ is not; folder.reconcile leaves a held file it is told is the same
+    whose bytes differ is not; one that holds the same members in another order is named so, and one
+    whose member differs too by that member, never by one that only moved; folder.reconcile leaves a held file it is told is the same
     untouched. Over planted zips and a planted folder."""
     import io
     import tempfile
@@ -2732,6 +2733,12 @@ def check_library_rerun_differs_beyond_the_declared_latitude(run) -> None:
             member.extra = extra
             archive.writestr(member, text)
         return out.getvalue()
+    def listed(*members: tuple[str, str]) -> bytes:
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, 'w') as archive:
+            for name, text in members:
+                archive.writestr(zipfile.ZipInfo(name), text)
+        return out.getvalue()
     early, late = (2026, 3, 1, 12, 0, 0), (2026, 12, 21, 14, 2, 48)
     try:
         import folder
@@ -2739,7 +2746,10 @@ def check_library_rerun_differs_beyond_the_declared_latitude(run) -> None:
         got: dict[str, object] = {'times': rerun.difference(zipped(early, 'a'), zipped(late, 'a'), 'w.xlsx'),
                'content': rerun.difference(zipped(early, 'a'), zipped(late, 'b'), 'w.xlsx'),
                'extra': rerun.difference(zipped(early, 'a'), zipped(early, 'a', b'\x55\x54\x01\x00\x00'), 'w.xlsx'),
-               'text': rerun.difference(b'a', b'b', 'x.tex')}
+               'text': rerun.difference(b'a', b'b', 'x.tex'),
+               'moved': rerun.difference(listed(('a', '1'), ('b', '2')), listed(('b', '2'), ('a', '1')), 'w.xlsx'),
+               'moved and changed': rerun.difference(listed(('a', '1'), ('b', '2')), listed(('b', '3'), ('a', '1')), 'w.xlsx'),
+               'renamed': rerun.difference(listed(('a', '1'), ('b', '2')), listed(('a', '1'), ('c', '2')), 'w.xlsx')}
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)
             (root / 'w.xlsx').write_bytes(zipped(early, 'a'))
@@ -2747,7 +2757,8 @@ def check_library_rerun_differs_beyond_the_declared_latitude(run) -> None:
             got['held'] = (root / 'w.xlsx').read_bytes() == zipped(early, 'a')
     except (ImportError, AttributeError, TypeError, KeyError) as missing:
         got = {'error': repr(missing)}
-    want = {'times': None, 'content': 'member xl/sheet1.xml differs', 'extra': 'member xl/sheet1.xml differs', 'text': 'other bytes', 'held': True}
+    want = {'times': None, 'content': 'member xl/sheet1.xml differs', 'extra': 'member xl/sheet1.xml differs', 'text': 'other bytes',
+            'moved': 'the same members in another order', 'moved and changed': 'member b differs', 'renamed': 'other members', 'held': True}
     run('library: two makings are the same up to the declared latitude, and differ by anything else', got == want,
         None if got == want else f'found {got!r}, where {want!r}', check='library.rerun_differs_beyond_the_declared_latitude')
 
