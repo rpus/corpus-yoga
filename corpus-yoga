@@ -5,8 +5,8 @@
 # the table; `corpus-yoga <command> --help` asks the target itself.
 #
 # Every python here runs in the venv (issues/478): the launcher refuses without it,
-# naming the mint — ./corpus-yoga status satisfy, which runs before the venv does,
-# the one place the name python3 survives. cli.py stays stdlib-only, so the
+# naming the mint - ./corpus-yoga status satisfy. The machine report, the mint and the walk
+# run before the venv does, on the python3 of the PATH. cli.py stays stdlib-only, so the
 # surface never depends on what pip installed; the venv supplies the
 # interpreter, never imports.
 #

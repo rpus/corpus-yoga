@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """
 reference.py - the upstream reference artefacts under rsc/reference (issues/572, issues/587):
 one project per upstream, one directory per lineage upstream publishes, every

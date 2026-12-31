@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """
 walkthrough.py - `corpus-yoga walkthrough`: the room's state as one tree, walked by the
 reader (issues/766). The walk starts on the top, which holds the commands, the machine report

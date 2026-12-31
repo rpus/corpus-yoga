@@ -86,15 +86,15 @@ todo()   { _row todo "$@"; }
 bad()    { _row missing "$@"; }
 graft()  { _rows+=("corpus-yoga $1"$'\t'"graft"$'\t'"$1"$'\t'"$2"$'\t'"${3-}"); }   # <noun> <pointer> [standing]: the section is the command, its content what stands at the pointer
 
+# The python the report runs: the venv's where it stands, the PATH's before it is minted.
+report_python() { if [[ -x "$CORPUS_YOGA_VENV/bin/python" ]]; then echo "$CORPUS_YOGA_VENV/bin/python"; else command -v python3; fi; }
+
 # The rows said through report.py: the report (`report`), or the acts it says the room MUST
 # run, as rows of their own - command \t what it does \t where it stands (`must`).
-# Under the venv's python where it exists, under python3 before the venv is minted, and as
-# the bare rows where neither runs (a row above says so).
+# As the bare rows where no python runs (a row above says so).
 _say() {
   local mode="$1" python
-  if [[ -x "$CORPUS_YOGA_VENV/bin/python" ]]; then python="$CORPUS_YOGA_VENV/bin/python"
-  elif command -v python3 &>/dev/null; then python="$(command -v python3)"
-  else
+  if ! python="$(report_python)"; then
     [[ "$mode" == report ]] || return 0
     local r
     for r in ${_rows[@]+"${_rows[@]}"}; do echo "$r"; done
@@ -158,11 +158,11 @@ check_tools() {
   # socket the CLI's context names, never through docker itself: a status is a read, and the
   # CLI with its plugins may start what it reports on.
   if which docker &>/dev/null; then
-    local docker_sock docker_answer docker_version docker_platform
+    local docker_sock docker_answer docker_version docker_platform python
     docker_sock="$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null)"; docker_sock="${docker_sock#unix://}"
     docker_answer=""
-    if [[ -S "$docker_sock" ]] && command -v curl &>/dev/null && command -v python3 &>/dev/null; then
-      docker_answer="$(curl -s --max-time 3 --unix-socket "$docker_sock" http://localhost/version 2>/dev/null | python3 -c 'import json, sys
+    if [[ -S "$docker_sock" ]] && command -v curl &>/dev/null && python="$(report_python)"; then
+      docker_answer="$(curl -s --max-time 3 --unix-socket "$docker_sock" http://localhost/version 2>/dev/null | "$python" -c 'import json, sys
 try:
     d = json.load(sys.stdin)
 except ValueError:
