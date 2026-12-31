@@ -151,7 +151,7 @@ class Docker:
         return {path: at for at, _, path in (line.partition(' ') for line in got.stdout.decode(errors='surrogateescape').splitlines())}
 
 
-def rerun_chat(record: dict, held: Path) -> tuple[dict[str, rerun.Rerun], dict[int, rerun.Undone]]:
+def rerun_chat(record: dict, held: Path) -> tuple[dict[str, rerun.Rerun], dict[int, rerun.Undone], list[rerun.Call]]:
     """One chat's calls rerun, each time in a fresh sandbox (rerun.replayed), its uploads - held under `held` - staged in a
     folder of their own and mounted read-only; the folder goes when the last sandbox does."""
     import os
@@ -162,7 +162,7 @@ def rerun_chat(record: dict, held: Path) -> tuple[dict[str, rerun.Rerun], dict[i
         return rerun.replayed(record, lambda: Docker(Path(staged)))
 
 
-def vet_chat(record: dict, held: Path, suggested: list[rerun.Suggestion]) -> tuple[dict[str, rerun.Rerun], dict[str, rerun.Verdict], dict[int, rerun.Undone]]:
+def vet_chat(record: dict, held: Path, suggested: list[rerun.Suggestion]) -> tuple[dict[str, rerun.Rerun], dict[str, rerun.Verdict], dict[int, rerun.Undone], list[rerun.Call]]:
     """One chat's calls rerun with the revisions the person suggests, each vetted in a fresh sandbox
     over the same uploads (rerun.vetted)."""
     import os

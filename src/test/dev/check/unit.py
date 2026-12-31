@@ -1842,7 +1842,8 @@ def check_library_handed_over(run) -> None:
     want_offered = {capture_line(first): {f'{presented}/{first}/a-v1.pdf': 1, f'{presented}/{first}/b-v1.pdf': 1},
                     capture_line(second): {f'{presented}/{second}/c-v1.txt': 1}}
     unorganized_offered = sorted(line for line in status.facts.now_of(unorganized).get('MAY', {}) if line != spell.line('pipeline', 'collate'))
-    offers = offered == want_offered and unorganized_offered == [fetch_line] and plain(unorganized) == want
+    rebuild_line = spell.line('browser', 'rebuild')
+    offers = offered == want_offered and unorganized_offered == [fetch_line, rebuild_line] and plain(unorganized) == want
     run('library: the capture of each conversation lacking a revision is offered with the names it writes, and with no organization recorded, the fetch that records it', offers,
         None if offers else f'now: offered {offered!r}, where {want_offered!r}; with no organization {unorganized_offered!r} and {plain(unorganized)!r}',
         check='library.names_every_file_handed_over')
@@ -1851,10 +1852,12 @@ def check_library_handed_over(run) -> None:
                                                         'address': address(uuid), 'standing': standing}
     want_asked = {
         'first': {'conversation': 'c1aaaaaa first', 'folder': f'{root}/output/chat/rebuilt/{first[:8]}/',
+                  'histories': f'{root}/output/chat/file-history/{first[:8]}/',
                   'lacking': {'u1': revision('a.pdf', 1, 2, 't1', 'u1', {'a-v1.pdf': phrase('nothing'), 'a.pdf': phrase('held, which revision unknown')}),
                               'u3': revision('b.pdf', 1, 1, 't2', 'u3', {'b-v1.pdf': phrase('nothing'), 'b.pdf': phrase('nothing')})},
                   'unexplained': ['upload.png']},
         'second': {'conversation': 'c2bbbbbb second', 'folder': f'{root}/output/chat/rebuilt/{second[:8]}/',
+                   'histories': f'{root}/output/chat/file-history/{second[:8]}/',
                    'lacking': {'u4': revision('c.txt', 1, 1, 't3', 'u4', {'c-v1.txt': phrase('nothing'), 'c.txt': phrase('nothing')})}}}
     got_asked = {key: plain(asked[key]) for key in ('first', 'second')}
     unaddressed = plain(asked['unorganized'])
@@ -2284,9 +2287,10 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
             offered = {line: acts for line, acts in status.facts.now_of(facts_of()).get('MAY', {}).items()}
 
             def rebuilt() -> None:
-                reruns, read = status.chat_reruns(dressed, lambda record, held: (rerun.rerun(record, PlantedSandbox({}))[0], {}),
+                reruns, read = status.chat_reruns(dressed, planted_rerun({}),
                                                   root / 'captures', root / 'exports', captured, output, image='image-a')
                 status.write_reruns(reruns, read, output, inputs)
+                status.write_histories(status.file_histories(dressed, 'image-a', root / 'captures', root / 'exports', captured, output, inputs), output)
             rebuilt()
             found['written'] = {p.relative_to(folder).as_posix(): p.read_text() for p in sorted(folder.rglob('*')) if p.is_file()}
             rebuilt()
@@ -2306,7 +2310,7 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
     want_written = {'x-v1.pdf.error.txt': 'the rerun leaves no file at its path\n', 'x-v1.tex': 'a\nb\n',
                     'x-v4.tex.error.txt': 'an edit the rerun finds its old text 0 times for, which the record answers as done\n'}
     whole = (counts == want_counts and found.get('written') == want_written and found.get('again') == want_written
-             and found.get('unnamed') is False and found.get('beside') == ['rebuilt'] and rebuild_line not in found.get('offered after', []))
+             and found.get('unnamed') is False and found.get('beside') == ['file-history', 'rebuilt'] and rebuild_line not in found.get('offered after', []))
     run('rebuild: its folders are remade whole by the rerun alone, and offered by content', whole,
         None if whole else f'offered {got_offer!r}, where {want_counts!r}; found {found!r}, where written {want_written!r}',
         check='rebuild.remakes_its_folders_from_data_input')
@@ -2379,6 +2383,15 @@ class PlantedSandbox:
 
     def written(self) -> dict[str, str]:
         return {path: self.writes[path] for path in self.files}
+
+
+def planted_rerun(scripted: dict):
+    """What reruns a chat for the rebuild, in a sandbox held in memory."""
+    def rerun_chat(record: dict, _):
+        import rerun
+        given, tally = rerun.rerun(record, PlantedSandbox(scripted))
+        return given, {}, tally.calls
+    return rerun_chat
 
 
 @check(tier='code', on=['src/main/cli/library'], says=('library.rerun_untrusts_what_a_diverging_call_changed',))
@@ -2545,7 +2558,7 @@ def check_library_vets_suggested_revisions(run) -> None:
                 (chat('download-refusal') / f'{own}.txt').write_text('answered: 404\non: t\n')
             for name, data in {**saved, 'README.md': b'an account'}.items():
                 (chat('suggested-revision') / name).write_bytes(data)
-            out, read = library.chat_reruns({}, lambda *_: ({}, {}), root / 'captures', root / 'exports', root / 'data', root / 'output',
+            out, read = library.chat_reruns({}, lambda *_: ({}, {}, []), root / 'captures', root / 'exports', root / 'data', root / 'output',
                                             vet_chat=lambda chat, _, suggested: rerun.vetted(chat, suggested, PlantedCompiler))
         return ({path.name: data for path, data in out.items()},
                 {name: (verdict.accepted, verdict.defect, verdict.why) for name, verdict in read[uuid].verdicts.items()})
@@ -2675,7 +2688,7 @@ def check_rebuild_reruns_each_refused_revision(run) -> None:
             for own in ('x-v1.tex', 'x-v4.tex', 'x-v1.pdf'):
                 (refused / f'{own}.txt').write_text('answered: 404 Missing files\n')
             output = root / 'output'
-            given, _ = library.chat_reruns({conversation: '001-planted_chat'}, lambda record, held: (rerun.rerun(record, PlantedSandbox({}))[0], {}),
+            given, _ = library.chat_reruns({conversation: '001-planted_chat'}, planted_rerun({}),
                                            root / 'captures', root / 'exports', root / 'captured', output)
             folder = output / 'chat' / 'rebuilt' / f'001-planted_chat-{conversation[:8]}'
             got = {path.relative_to(folder).as_posix(): data for path, data in given.items()}
@@ -2685,6 +2698,110 @@ def check_rebuild_reruns_each_refused_revision(run) -> None:
             'x-v1.pdf.error.txt': b'the rerun leaves no file at its path\n'}
     run('rebuild: each refused revision is rerun into rebuilt/<chat>/', got == want,
         None if got == want else f'rerun {got!r}, where {want!r}', check='rebuild.reruns_each_refused_revision')
+
+
+@check(tier='code', on=['src/main/cli/library', 'src/main/export/files_from_output.py'], says=(
+    'history.each_version_cites_its_stretch_and_its_calls', 'history.an_unrebuilt_version_names_the_answer_that_differs',
+    'history.a_change_the_record_lacks_is_a_possible_gap', 'history.a_commit_is_found_by_its_bytes', 'history.stands_where_it_cannot_be_made'))
+def check_history(run) -> None:
+    """Each file a chat handed over has a history (issues/1450): each version with the messages since the
+    one before it, linked where the chat's markdown holds them, the calls that changed the file - a copy
+    of it no change - and what is held for it and against it. Over a planted chat, rerun in memory: x.md
+    written and handed over; copied and counted at a length no call gives it, edited, copied back and
+    handed over; compiled to an answer the rerun does not give and handed over; y.md made by a command
+    that differs, and z.md counted beside it to another answer, which says nothing of z.md. A commit
+    holds the first version's bytes. A second chat, owed no rerun, says its commands were not rerun, and
+    hands one name over from two folders, then again unchanged from the first;
+    with no image, the first chat's histories stand as they were."""
+    import importlib
+    import tempfile
+    from unittest import mock
+    home, outputs = '/home/claude', '/mnt/user-data/outputs'
+    first, second = 'cbcccccc-0000-4000-8000-00000000000b', 'ceeeeeee-0000-4000-8000-00000000000e'
+    ran = lambda out: json.dumps({'returncode': 0, 'stdout': out, 'stderr': ''})   # noqa: E731
+
+    def call(minute, name, answer='ok', handed=(), **given):
+        at = f'2026-03-01T00:{minute:02}:00Z'
+        return [{'type': 'tool_use', 'id': f'c{minute}', 'name': name, 'input': given, 'start_timestamp': at},
+                {'type': 'tool_result', 'tool_use_id': f'c{minute}', 'is_error': False, 'content': [{'type': 'text', 'text': answer}] + [
+                    {'type': 'local_resource', 'file_path': path, 'uuid': own} for path, own in handed]}]
+    message = lambda uuid, minute, sender, *calls: {'uuid': uuid, 'sender': sender, 'created_at': f'2026-03-01T00:{minute:02}:00Z',   # noqa: E731
+                                                    'content': [block for made in calls for block in made]}
+    x, copy, y, z = f'{outputs}/x.md', f'{home}/x.md', f'{home}/y.md', f'{home}/z.md'
+    record = {'uuid': first, 'name': 'eleventh', 'chat_messages': [
+        message('m1', 1, 'human'),
+        message('m2', 2, 'assistant', call(2, 'create_file', path=x, file_text='one\n', description='Write x'), call(3, 'present_files', handed=[(x, 'x1')], filepaths=[x])),
+        message('m3', 4, 'human'), message('m4', 5, 'human'),
+        message('m5', 6, 'assistant', call(6, 'bash_tool', ran('9 x.md\n'), command=f'cp {x} {copy}; wc -l {copy}'),
+                call(7, 'str_replace', path=copy, old_str='one', new_str='two', description='Say two'),
+                call(8, 'bash_tool', ran(''), [(x, 'x2')], command=f'cp {copy} {x}')),
+        message('m6', 9, 'assistant', call(9, 'bash_tool', ran('made\n'), [(x, 'x3')], command=f'make {x}')),
+        message('m7', 10, 'assistant', call(10, 'create_file', path=z, file_text='z\n'), call(11, 'bash_tool', ran('made\n'), [(y, 'y1')], command='make y'),
+                call(12, 'bash_tool', ran('7\n'), [(z, 'z1')], command='count y.md z.md'))]}
+    other = {'uuid': second, 'name': 'twelfth', 'chat_messages': [message(
+        'n1', 1, 'assistant', *(call(minute, 'create_file', path=f'{outputs}/{at}/x.md', file_text=at) for minute, at in ((1, 'a'), (2, 'b'))),
+        call(3, 'bash_tool', ran(''), [(f'{outputs}/{at}/x.md', f'w{at}') for at in 'ab'], command='touch x.md'),
+        call(4, 'present_files', handed=[(f'{outputs}/a/x.md', 'wa2')], filepaths=[f'{outputs}/a/x.md']))]}
+    got: dict[str, str] = {}
+    stood = offered = None
+    try:
+        library, history, rerun = (importlib.import_module(name) for name in ('library', 'history', 'rerun'))
+        said = lambda out: rerun.Answer(0, out, b'')   # noqa: E731
+        script = {f'cp {x} {copy}; wc -l {copy}': (said(b'1 x.md\n'), {copy: b'one\n'}), f'cp {copy} {x}': (said(b''), {x: b'two\n'}),
+                  f'make {x}': (said(b'failed\n'), {x: b'three\n'}), 'make y': (said(b'failed\n'), {y: b'y\n'}), 'count y.md z.md': (said(b'2\n'), {})}
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            for chat in (record, other):
+                (root / 'captures' / chat['uuid']).mkdir(parents=True)
+                (root / 'captures' / chat['uuid'] / f'{chat["uuid"]}.json').write_text(json.dumps(chat))
+            refused = root / 'data' / 'claude' / 'chat' / 'download-refusal' / first
+            refused.mkdir(parents=True)
+            for own in ('x-v1.md', 'x-v2.md', 'x-v3.md', 'y-v1.md', 'z-v1.md'):
+                (refused / f'{own}.txt').write_text('answered: 404\non: t\n')
+            markdown = root / 'markdown' / 'claude' / 'chat' / 'conversations'
+            markdown.mkdir(parents=True)
+            (markdown / f'001-planted-{first[:8]}.md').write_text(''.join(f'## Human (1) <a id="m{n}"></a>\n' for n in range(1, 7)))
+            dressed, output, inputs = {first: '001-planted'}, root / 'output', root / 'inputs'
+            where = (root / 'captures', root / 'exports', root / 'data', output, inputs)
+            with (mock.patch.object(history, 'commits', lambda: {history.blob(b'one\n'): history.Commit('abcdef0123456789', '2026-03-02', 'x.md')})):
+                reruns, read = library.chat_reruns(dressed, planted_rerun(script), root / 'captures', root / 'exports', root / 'data', output, image='image-a')
+                library.write_reruns(reruns, read, output, inputs)
+                made, _ = history.histories(dressed, 'image-a', *where, root / 'markdown')
+                library.write_histories(made, output)
+                got = {f'{path.parent.name[-8:]}/{path.name}': text for path, text in made.items()}
+                left = library.file_histories(dressed, None, *where)
+                stood = {path for path, text in left.items() if made.get(path) != text}
+                offered = library.rebuild_act(left, output)
+    except (ImportError, AttributeError, TypeError, KeyError, ValueError) as missing:
+        got = {'error': repr(missing)}
+    text = got.get(f'{first[:8]}/x.md.history.md', '')
+    parts = {part.split('\n', 1)[0]: part for part in text.split('\n## ')[1:]}
+    version = {n: next((part for title, part in parts.items() if title.startswith(f'version {n} ')), '') for n in (1, 2, 3)}
+    link = lambda uuid: f'conversations/001-planted-{first[:8]}.md#{uuid})'   # noqa: E731
+    changed = {n: version[n].split('- evidence:')[0] for n in version}
+    unchanged = got.get(f'{second[:8]}/x.md.history.md', '').split('## version 3')[-1]
+    cited = (link('m1') in version[1] and link('m2') in version[1] and '2 message(s), everything since the chat began' in version[1]
+             and link('m3') in version[2] and link('m5') in version[2] and '3 message(s), everything since version 1' in version[2]
+             and 'c2]' in version[1] and 'Write x' in version[1] and 'c7]' in changed[2] and 'Say two' in changed[2]
+             and 'c6]' not in changed[2] and 'c8]' not in version[2] and 'changed by no call the record holds since version 1' in unchanged and "every byte from the record's own text" in version[1])
+    run('history: each version cites the messages since the one before it and the calls that changed the file, a copy no change', cited,
+        None if cited else f'the histories are {got!r}', check='history.each_version_cites_its_stretch_and_its_calls')
+    differs = 'against - not rebuilt' in version[3] and 'c9]' in version[3] and 'the chat has `made`, where the rerun has `failed`' in version[3] and 'for - rebuilt' not in version[3]
+    run('history: a version that cannot be rebuilt names the answer that says so, and what each side says', differs,
+        None if differs else f'version 3 reads {version[3]!r}', check='history.an_unrebuilt_version_names_the_answer_that_differs')
+    gaps = [part for title, part in parts.items() if title.startswith('possible gap')]
+    beside = got.get(f'{first[:8]}/z.md.history.md', 'none')
+    gapped = (len(gaps) == 1 and 'c6]' in gaps[0] and 'since ' in gaps[0] and 'c2]' in gaps[0] and '`9 x.md`' in gaps[0] and '`1 x.md`' in gaps[0]
+              and list(parts).index(next(title for title in parts if title.startswith('possible gap'))) == 1 and 'version 1' in beside and 'possible gap' not in beside)
+    run('history: an answer that differs about a trusted file no call had changed is a possible gap, one an untrusted file may explain is not', gapped,
+        None if gapped else f'the gaps are {gaps!r} in {list(parts)}, and z.md reads {beside!r}', check='history.a_change_the_record_lacks_is_a_possible_gap')
+    committed = 'commit abcdef0123 of 2026-03-02' in version[1] and '`x.md`' in version[1] and 'commit' not in version[2] + version[3]
+    run('history: a commit is cited for the version whose bytes it holds, and for no other', committed,
+        None if committed else f'the versions read {version!r}', check='history.a_commit_is_found_by_its_bytes')
+    unrerun = 'were not rerun' in got.get(f'{second[:8]}/x.md.history.md', '') and 'were not rerun' not in text
+    kept = unrerun and stood == set() and offered is None
+    run("history: a chat owed no rerun says its commands were not rerun, and one that cannot be rerun here keeps the histories that stand", kept,
+        None if kept else f'the histories are {sorted(got)}, {stood} would change, and the rebuild is offered as {offered}', check='history.stands_where_it_cannot_be_made')
 
 
 @check(tier='code', on=['src/main/cli/library'], says=('library.offers_each_owed_rerun',))
@@ -2726,11 +2843,11 @@ def check_library_offers_each_owed_rerun(run) -> None:
             folder.mkdir(parents=True)
             (folder / 'x-v1.tex').write_text('a\nb\n')
             (folder / 'x-v4.tex.error.txt').write_text('why\n')
-            library.record_rerun(conversation, read, folder, inputs)
+            library.record_rerun(conversation, read, folder, inputs, '{"calls": [], "endings": {}}')
             found['absent'] = offered('image-a')
             found['other image'] = offered('image-b')
             (folder / 'x-v1.pdf.error.txt').write_text('why\n')
-            library.record_rerun(conversation, read, folder, inputs)
+            library.record_rerun(conversation, read, folder, inputs, '{"calls": [], "endings": {}}')
             found['as left'] = offered('image-a')
             folder.rename(folder.with_name(f'7-a_former_title-{conversation[:8]}'))
             found['renamed'] = offered('image-a'), offered(None)

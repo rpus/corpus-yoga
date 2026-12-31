@@ -2,7 +2,7 @@
 files_from_output.py
 
 Produces the data-files JSON table, one row per name per chat, from what data/output/claude/chat
-holds for each chat: every folder beneath it - each file store's copy (issues/1348), the rerun's
+holds for each chat: every folder beneath it but the histories of its files - each file store's copy (issues/1348), the rerun's
 rebuilt/, each Doc's exported-doc/ - holds one folder per chat, <ordinal>-<slug>-<uuid8>
 (src/main/cli/library/library.py). Used by present.sh and present_corpus.py to drive the
 index.html tooltip.
@@ -30,6 +30,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 from facts import halt
+from history import HISTORY
 
 REVISION = re.compile(r'-v\d+$')
 
@@ -69,7 +70,7 @@ def main() -> None:
 
     held: dict[int, dict[str, tuple[set[str], list[str]]]] = defaultdict(dict)
     for kind in sorted(output.iterdir()) if output.is_dir() else []:
-        for chat_dir in sorted(kind.iterdir()) if kind.is_dir() else []:
+        for chat_dir in sorted(kind.iterdir()) if kind.is_dir() and kind.name != HISTORY else []:
             if not chat_dir.is_dir():
                 continue
             ordinal = ordinal_by_uuid8.get(chat_dir.name.rsplit('-', 1)[-1])

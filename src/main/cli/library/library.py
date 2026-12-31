@@ -722,9 +722,12 @@ def rerun_left(folder: Path) -> str:
     return digest.hexdigest()
 
 
-def record_rerun(uuid: str, read: str, folder: Path, inputs: Path = RERUN_INPUTS) -> None:
-    """Record what a chat's rerun here read, and what its folder of rebuilt/ held after it."""
+def record_rerun(uuid: str, read: str, folder: Path, inputs: Path, trace: str) -> None:
+    """Record what a chat's rerun here read, what its folder of rebuilt/ held after it, and what the
+    rerun found of each call, which its files' histories are made from (issues/1450)."""
+    import history
     inputs.mkdir(parents=True, exist_ok=True)
+    history.trace_path(uuid, inputs).write_text(trace)
     (inputs / uuid).write_text(f'{read}\n{rerun_left(folder)}\n')
 
 
@@ -732,10 +735,11 @@ def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, 
                output: Path = OUTPUT, inputs: Path = RERUN_INPUTS, only: str | None = None) -> dict[Path, dict[str, int]]:
     """Each chat folder the rerun owes - of the chat `only` names, where it names one - with how
     many of its refused revisions, and why: never rerun here, where no rerun has recorded what it
-    read; rerun from other inputs, where the image, the record or an upload has changed since;
+    read and what it found of the calls; rerun from other inputs, where the image, the record or an upload has changed since;
     not standing, each whose file and .error.txt are both absent; else not what the last rerun here
     left, where the folder holds other files or bytes than it recorded; and each folder holding a
     file no refused revision names, with how many, as no longer rebuilt."""
+    import history
     out: dict[Path, dict[str, int]] = {}
     root = rebuilt_root(output, 'chat')
     named: set[Path] = set()
@@ -750,7 +754,7 @@ def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, 
         stands = folder if folder.is_dir() else dressed_otherwise(uuid, root) or folder   # by another name, until the rebuild renames it
         named.update(path for placing in wanted for path in (stands / placing.own, stands / (placing.own + ERROR), stands / (placing.own + WORKING)))
         named.update(stands / (name + SUGGESTION) for name in suggestions(uuid, captured))
-        recorded = (inputs / uuid).read_text().split() if (inputs / uuid).is_file() else None
+        recorded = (inputs / uuid).read_text().split() if (inputs / uuid).is_file() and history.trace_path(uuid, inputs).is_file() else None
         absent = sum(1 for placing in wanted if not (stands / placing.own).is_file() and not (stands / (placing.own + ERROR)).is_file())
         if recorded is None:
             out[folder] = {facts.phrase('never rerun here'): len(wanted)}
@@ -770,10 +774,12 @@ def rerun_owed(dressing: dict[str, str], image: str, captures: Path = CAPTURES, 
 
 class RerunRead(NamedTuple):
     """What a chat's rerun read: the digest of its inputs, the chat's folder of rebuilt/, and the
-    interval the record gives each call; with its verdict on each suggested revision, by name."""
+    interval the record gives each call; with what it found of each call, as its cache keeps it, and
+    its verdict on each suggested revision, by name."""
     digest: str
     folder: Path
     calls: tuple
+    trace: str
     verdicts: dict[str, 'rerun.Verdict'] = {}
 
 
@@ -821,6 +827,7 @@ def chat_reruns(dressing: dict[str, str], rerun_chat, captures: Path = CAPTURES,
     a time, and `vet_chat` one that holds suggested revisions, with its verdict on each, which stands
     at the revision's path with .suggestion.txt appended; each gives the calls undone too, and a remade
     revision that rests on one says so at its path with .working.txt appended; with each chat rerun, by its uuid, what it read."""
+    import history
     import rerun
     out: dict[Path, bytes] = {}
     read_inputs: dict[str, RerunRead] = {}
@@ -831,18 +838,20 @@ def chat_reruns(dressing: dict[str, str], rerun_chat, captures: Path = CAPTURES,
         given: dict[str, rerun.Rerun] = {}
         verdicts: dict[str, rerun.Verdict] = {}
         found: dict[int, rerun.Undone] = {}
+        calls: list[rerun.Call] = []
         saved = suggestions(uuid, captured) if vet_chat is not None and record is not None else {}
         if saved and vet_chat is not None:
             uuids = {placing.own: placing.handing.uuid for placing in read.placings() if placing.handing.uuid}
-            given, verdicts, found = vet_chat(record, species_dir(captured, UPLOADED, uuid),
+            given, verdicts, found, calls = vet_chat(record, species_dir(captured, UPLOADED, uuid),
                                        [rerun.Suggestion(name, uuids[name], path.read_bytes()) for name, path in saved.items() if name in uuids])
             verdicts.update({name: rerun.Verdict(False, facts.phrase('the record hands over no revision of that name')) for name in saved if name not in uuids})
             for name, verdict in verdicts.items():
                 out[rebuilt_root(output, 'chat') / folder_name(uuid, dressing) / (name + SUGGESTION)] = suggestion_record(saved[name], verdict).encode()
         elif record is not None:
-            given, found = rerun_chat(record, species_dir(captured, UPLOADED, uuid))
+            given, found, calls = rerun_chat(record, species_dir(captured, UPLOADED, uuid))
         if record is not None:
-            read_inputs[uuid] = RerunRead(rerun_inputs(uuid, image, captures, captured, exports), rebuilt_root(output, 'chat') / folder_name(uuid, dressing), rerun.windows(record), verdicts)
+            read_inputs[uuid] = RerunRead(rerun_inputs(uuid, image, captures, captured, exports), rebuilt_root(output, 'chat') / folder_name(uuid, dressing), rerun.windows(record),
+                                          history.kept(calls, given), verdicts)
         for placing in wanted:
             got = given.get(placing.handing.uuid) if placing.handing.uuid else None
             data = got.data if got is not None else None
@@ -871,7 +880,7 @@ def write_reruns(reruns: dict[Path, bytes], read_inputs: dict[str, RerunRead], o
     if files or root.is_dir():
         folder.reconcile(root, files, same=lambda name, held_bytes, data: differs(name, held_bytes, data) is None)
     for uuid, read in read_inputs.items():
-        record_rerun(uuid, read.digest, read.folder, inputs)
+        record_rerun(uuid, read.digest, read.folder, inputs, read.trace)
     return why
 
 
@@ -889,7 +898,7 @@ def rebuild_act(tree: dict[Path, str], output: Path = OUTPUT, within: Path | Non
                 owed: dict[Path, dict[str, int]] | None = None) -> facts.Would | None:
     """The rebuild over each folder of its output - or of `within` alone - whose files would change,
     read by content: how many it would write that are not standing or stand with other bytes, and how many
-    standing there it no longer rebuilds; and each rerun folder `owed` names, with why."""
+    standing there it no longer rebuilds - its histories among them, where `tree` holds those; and each rerun folder `owed` names, with why."""
     changes: dict[str, dict[str, int]] = {held.shown(folder): dict(why) for folder, why in (owed or {}).items()}
 
     def note(path: Path, change: str) -> None:
@@ -902,8 +911,8 @@ def rebuild_act(tree: dict[Path, str], output: Path = OUTPUT, within: Path | Non
             note(path, facts.phrase('not standing'))
         elif path.read_bytes() != text.encode():
             note(path, facts.phrase('other bytes'))
-    root = rebuilt_root(output, 'code')
-    for path in sorted(root.rglob('*')) if root.is_dir() else []:
+    import history
+    for path in (path for root in (rebuilt_root(output, 'code'), history.root(output)) if root.is_dir() for path in sorted(root.rglob('*'))):
         if path.is_file() and path.name != '.DS_Store' and path not in tree and (within is None or path.is_relative_to(within)):
             note(path, facts.phrase('no longer rebuilt'))
     return facts.Would(spell.line('browser', 'rebuild'), changes) if changes else None
@@ -918,6 +927,25 @@ def write_rebuilds(tree: dict[Path, str], output: Path = OUTPUT) -> None:
     files = {path.relative_to(root).as_posix(): text for path, text in tree.items() if path.is_relative_to(root)}
     if files or root.is_dir():
         folder.reconcile(root, files)
+
+
+def file_histories(dressing: dict[str, str], image: str | None, captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT,
+                   output: Path = OUTPUT, inputs: Path = RERUN_INPUTS, only: str | None = None) -> dict[Path, str]:
+    """What the folder of histories should hold, by path: each one made now, and each standing one of a
+    chat whose histories cannot be made here (issues/1450)."""
+    import history
+    made, left = history.histories(dressing, image, captures, exports, captured, output, inputs, only=only)
+    return {**history.standing(output, left), **made}
+
+
+def write_histories(tree: dict[Path, str], output: Path = OUTPUT) -> int:
+    """Make the folder of histories hold exactly the tree, in place; how many were written."""
+    import history
+    base = history.root(output)
+    if not tree and not base.is_dir():
+        return 0
+    written, _, _, _ = folder.reconcile(base, {path.relative_to(base).as_posix(): text for path, text in tree.items()})
+    return written
 
 
 def unaddressed(read: Reading, org: str | None) -> bool:
@@ -1013,6 +1041,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
     owed = rerun_owed(dressed, image, captures, exports, captured, output, inputs) if image else {}
     for folder in misnamed(dressed, rebuilt_root(output, 'chat')).values():
         owed.setdefault(folder, {})[facts.phrase('under another name')] = 1
+    tree.update(file_histories(dressed, image, captures, exports, captured, output, inputs))
     rebuilding = rebuild_act(tree, output, owed=owed)
     if rebuilding is not None:
         acts.append(rebuilding)
@@ -1029,6 +1058,7 @@ class Conversation:
     explains; and the capture that fetches what it lacks, or the fetch that addresses it."""
     conversation: str
     folder: str
+    histories: str
     lacking: dict[str, Revision] | str
     uncapturable: dict[str, Revision] | None = None
     identified: dict[str, str] | None = None
@@ -1046,7 +1076,8 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
                        captured: Path = INPUT, staged: Path = tier.STAGE_INPUT,
                        output: Path = OUTPUT, dressed: dict[str, str] | None = None, image: str | None = None,
                        inputs: Path = RERUN_INPUTS) -> Conversation | Unresolved:
-    """One conversation's revisions; `dressed` names the rebuild's folders, the room's where none is given."""
+    """One conversation's revisions, and where the histories of its files stand; `dressed` names the rebuild's folders, the room's where none is given."""
+    import history
     held_conversations = conversations(captures, exports)
     named = [uuid for uuid in held_conversations if uuid.startswith(prefix)]
     if len(named) != 1:
@@ -1065,7 +1096,7 @@ def conversation_facts(prefix: str, captures: Path = CAPTURES, exports: Path = E
                             rebuild_act({}, output, folder, rerun_owed(dressed, image, captures, exports, captured, output, inputs, named[0]) if image else None))
             if act is not None]
     act = acts[0] if len(acts) == 1 else facts.Acts(tuple(acts)) if acts else None
-    return Conversation(read.key, held.shown(read.folder), revisions or facts.phrase('none'), refused or None, known or None,
+    return Conversation(read.key, held.shown(read.folder), held.shown(history.root(output) / folder.name), revisions or facts.phrase('none'), refused or None, known or None,
                         read.unexplained() or None, act)
 
 

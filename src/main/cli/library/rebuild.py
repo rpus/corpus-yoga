@@ -1,7 +1,7 @@
 """
 rebuild.py - corpus-yoga browser rebuild: each chat revision claude.ai refused, remade by rerunning
-the chat's calls (rerun.py), and each page version claude.ai no longer serves, rebuilt from its
-Claude Code session's record (publish.py).
+the chat's calls (rerun.py), each page version claude.ai no longer serves, rebuilt from its
+Claude Code session's record (publish.py), and the history of each file a chat handed over (history.py).
 """
 import sys
 
@@ -26,14 +26,15 @@ def main() -> int:
         said += '; ' + facts.phrase('named {n} the record cannot rebuild, each at its path with {suffix} appended', n=len(named), suffix=library.ERROR)
     if (renamed := library.redress(pages[1], library.rebuilt_root(library.OUTPUT, 'chat'))):
         said += '; ' + facts.phrase("renamed {n} folder(s) to their chats' names", n=renamed)
+    image: str | None = None
     if not sandbox.answers():
         said += '; ' + facts.phrase('no rerun - no docker daemon answers here')
     elif not sandbox.stands():
         said += '; ' + facts.phrase('no rerun - the sandbox image is not built here') + ' - ' + spell.line('sandbox', 'build')
-    elif not library.rerun_owed(pages[1], sandbox.tag()):
+    elif not library.rerun_owed(pages[1], image := sandbox.tag()):
         said += '; ' + facts.phrase('no rerun - each chat folder holds what its last rerun here left')
     else:
-        reruns, read_inputs = library.chat_reruns(pages[1], sandbox.rerun_chat, image=sandbox.tag(), vet_chat=sandbox.vet_chat)
+        reruns, read_inputs = library.chat_reruns(pages[1], sandbox.rerun_chat, image=image, vet_chat=sandbox.vet_chat)
         why = library.write_reruns(reruns, read_inputs)
         revisions = [path for path in reruns if not path.name.endswith((library.SUGGESTION, library.WORKING))]
         remade = [path for path in revisions if not path.name.endswith(library.ERROR)]
@@ -59,6 +60,8 @@ def main() -> int:
             defects = [name for name, verdict in verdicts.items() if verdict.defect]
             if defects:
                 said += '; ' + facts.phrase('a defect of the acceptance - two candidates that differ are both consistent with the record') + ' - ' + ', '.join(defects)
+    histories = library.file_histories(pages[1], image)
+    said += '; ' + facts.phrase('{n} history(ies) of the files the chats handed over, {written} written', n=len(histories), written=library.write_histories(histories))
     facts.report(None, facts.act('browser', 'rebuild') + ': DONE - ' + said)
     return 0
 

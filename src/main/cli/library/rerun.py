@@ -267,6 +267,7 @@ class Rerun:
     evidence: str | None
     why: str | None
     rests: tuple[int, ...] = ()   # the calls put back that its bytes rest on, by their place in the order
+    against: int | None = None   # where `why` is given, the call that says so, by its place in the order
 
 
 @dataclass(frozen=True)
@@ -290,6 +291,7 @@ class Call:
     of; each file it hands over, by uuid; and what the record answers beside what the rerun does,
     where the two can be compared."""
     at: str
+    id: str = ''
     writes: set[str] = field(default_factory=set)
     command: str = ''
     whole: str | None = None   # the file it writes the whole text of
@@ -299,6 +301,18 @@ class Call:
     want: str | None = None
     have: str | None = None
     agrees: bool = True
+    ran: bool = True   # whether it did what it was asked in the chat and here
+    about: dict[str, bool] = field(default_factory=dict)   # each file it names that stood before it, with whether the rerun trusted it then
+
+
+def names(command: str, path: str) -> bool:
+    """Whether a command's text names a file: by its whole path, or by an ending of it, which a
+    command run from another folder writes."""
+    for found in re.finditer(r'[\w./~-]*' + re.escape(posixpath.basename(path)) + r'(?![\w-]|\.\w)', command):
+        word = found.group().replace('~', HOME, 1) if found.group().startswith('~/') else found.group()
+        if word == path or not word.startswith('/') and path.endswith('/' + word.removeprefix('./')):
+            return True
+    return False
 
 
 @dataclass
@@ -316,6 +330,7 @@ class Tally:
 class State:
     """Each path's standing in the rerun: why its bytes are untrusted, or the evidence for them."""
     untrusted: dict[str, str] = field(default_factory=dict)
+    against: dict[str, int] = field(default_factory=dict)   # the call that untrusted each, by its place in the order
     evidence: dict[str, str] = field(default_factory=dict)
     rests: dict[str, set[int]] = field(default_factory=dict)
 
@@ -323,14 +338,15 @@ class State:
         self.untrusted.pop(path, None)
         self.evidence[path] = evidence
 
-    def spoil(self, path: str, why: str) -> None:
+    def spoil(self, path: str, why: str, against: int) -> None:
         self.untrusted[path] = why
+        self.against[path] = against
         self.evidence.pop(path, None)
 
     def follow(self, source: str, target: str) -> None:
         self.rests[target] = set(self.rests.get(source, ()))
         if source in self.untrusted:
-            self.spoil(target, self.untrusted[source])
+            self.spoil(target, self.untrusted[source], self.against[source])
         else:
             self.made(target, self.evidence.get(source, EXACT))
 
@@ -385,7 +401,7 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
     state, tally, out = State(), Tally(), {}
     for place, (use, block) in enumerate(ordered(conversation)):
         how: dict = tools.get(use.get('name') or '') or {}
-        call = Call(use.get('start_timestamp') or '')
+        call = Call(use.get('start_timestamp') or '', use.get('id') or '')
         tally.calls.append(call)
         for path, data in (plants or {}).get(place, {}).items():
             sandbox.write(path, data)
@@ -417,18 +433,19 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
             elif applies == failed:
                 tally.edits_otherwise += 1
                 state.spoil(path, facts.phrase('an edit the rerun finds its old text {n} times for, which the record answers as {answered}',
-                                               n=found, answered=facts.phrase('failed') if failed else facts.phrase('done')))
+                                               n=found, answered=facts.phrase('failed') if failed else facts.phrase('done')), place)
         elif does == 'view' and not failed and given.get(how['path']):
             path = absolute(given[how['path']])
             held = sandbox.read(path)
             if held is not None:
+                call.about[path] = path not in state.untrusted
                 lines = held.decode(errors='replace').split('\n')
                 for shown in filter(None, (VIEWED.match(line) for line in said(block).splitlines())):
                     n, text = int(shown.group(1)), shown.group(2)
                     if n > len(lines) or lines[n - 1] != text:
                         call.want, call.have, call.agrees = f'{n}\t{text}', f'{n}\t{lines[n - 1]}' if n <= len(lines) else '', False
                         tally.views_otherwise += 1
-                        state.spoil(path, facts.phrase('a view the record holds shows line {n} other than the rerun', n=n))
+                        state.spoil(path, facts.phrase('a view the record holds shows line {n} other than the rerun', n=n), place)
                         break
         elif does == 'present' and not failed:
             sources = [path for path in given.get(how['paths']) or [] if isinstance(path, str)]
@@ -463,6 +480,8 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
                 call.copied.update({path: same[0] for path, same in sources.items()})
                 call.want, call.have = ((want.out + want.err).decode(errors='replace'), (have.out + have.err).decode(errors='replace'))
                 call.agrees = agrees(want, have, how)
+                call.ran = have.code == 0 and not fails(want, how)
+                call.about = {path: path not in state.untrusted for path in before if names(call.command, path)}
                 if fails(want, how) and have.code == 0:
                     call.further = {path for path in changed if path in before and path in after}
                 for path, same in sources.items():
@@ -475,13 +494,13 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
                         alike = same or [other for other in changed if other != path and other in after and after[other] == after.get(path)]
                         doubted = next((other for other in alike if other in state.untrusted), None)
                         if doubted is not None:
-                            state.spoil(path, state.untrusted[doubted])
+                            state.spoil(path, state.untrusted[doubted], state.against[doubted])
                         elif path in changed and (same or path not in state.untrusted):
                             state.made(path, CONSISTENT)
                 elif changed or again:
                     tally.untrusting += 1
                     for path in changed + again:
-                        state.spoil(path, facts.phrase('a command whose answer differs from the record changed it'))
+                        state.spoil(path, facts.phrase('a command whose answer differs from the record changed it'), place)
         for path, uuid in handed(block):
             if uuid:
                 path = absolute(path)
@@ -489,7 +508,7 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
                 data = sandbox.read(path)
                 why = state.untrusted.get(path) if data is not None else facts.phrase('the rerun leaves no file at its path')
                 out[uuid] = Rerun(path, data if why is None else None, state.evidence.get(path, EXACT) if why is None else None, why,
-                                  tuple(sorted(state.rests.get(path, ()))))
+                                  tuple(sorted(state.rests.get(path, ()))), state.against.get(path) if why is not None and data is not None else None)
     return out, tally
 
 
@@ -514,20 +533,20 @@ def undone(run: Callable[[dict[int, set[str]]], tuple[dict[str, Rerun], list[Cal
         if turns is None or not after[turns].agrees or calls[turns].agrees:
             continue
         found[place] = Undone(call.at, call.command.strip().split('\n')[0], last(call.want), last(call.have), tuple(sorted(call.further)),
-                              after[turns].at, _line_apart(after[turns].have, calls[turns].have), _line_apart(calls[turns].have, after[turns].have))
+                              after[turns].at, line_apart(after[turns].have, calls[turns].have), line_apart(calls[turns].have, after[turns].have))
         putting, given, calls = trying, left, after
     return given, calls, putting, found
 
 
-def replayed(conversation: dict, sandbox: Callable[[], AbstractContextManager[Sandbox]], tools: dict | None = None) -> tuple[dict[str, Rerun], dict[int, Undone]]:
-    """Each file the conversation's record hands over as its rerun leaves it, and each call undone in it,
-    by its place in the order."""
+def replayed(conversation: dict, sandbox: Callable[[], AbstractContextManager[Sandbox]], tools: dict | None = None) -> tuple[dict[str, Rerun], dict[int, Undone], list[Call]]:
+    """Each file the conversation's record hands over as its rerun leaves it, each call undone in it,
+    by its place in the order, and the calls as rerun."""
     def run(undo: dict[int, set[str]]) -> tuple[dict[str, Rerun], list[Call]]:
         with sandbox() as box:
             given, tally = rerun(conversation, box, tools, undo=undo)
         return given, tally.calls
-    given, _, _, found = undone(run)
-    return given, found
+    given, calls, _, found = undone(run)
+    return given, found, calls
 
 
 @dataclass(frozen=True)
@@ -552,7 +571,7 @@ class Verdict:
     later: str | None = None
 
 
-def _line_apart(said_by: str | None, other: str | None) -> str:
+def line_apart(said_by: str | None, other: str | None) -> str:
     """The first line one answer holds that the other does not."""
     lines = set((other or '').splitlines())
     return next((line.strip() for line in (said_by or '').splitlines() if line not in lines), (said_by or '').strip().split('\n')[0])
@@ -583,15 +602,15 @@ def _misfit(before: list[Call], planted: list[Call], path: str, at: int) -> str 
             return None
         if not planted[n].agrees and (path in planted[n].writes or _bearing(before[n], planted[n])):
             return facts.phrase('a later answer does not fit it - the call at {at} answers "{have}", where the record answers "{want}"; either this copy is wrong or the record lacks a change made between them',
-                                at=planted[n].at, have=_line_apart(planted[n].have, planted[n].want), want=_line_apart(planted[n].want, planted[n].have))
+                                at=planted[n].at, have=line_apart(planted[n].have, planted[n].want), want=line_apart(planted[n].want, planted[n].have))
     return None
 
 
 def vetted(conversation: dict, suggested: list[Suggestion], sandbox: Callable[[], AbstractContextManager[Sandbox]],
-           tools: dict | None = None) -> tuple[dict[str, Rerun], dict[str, Verdict], dict[int, Undone]]:
+           tools: dict | None = None) -> tuple[dict[str, Rerun], dict[str, Verdict], dict[int, Undone], list[Call]]:
     """Each file handed over, as rerun gives it with each accepted suggestion in place, where the rerun
     refuses the file or an answer refuses the rerun's own; and the verdict on each suggestion by its
-    name (issues/1334); and each call undone, as replayed gives it. A suggestion is planted where
+    name (issues/1334); and each call undone and the calls as rerun, as replayed gives them. A suggestion is planted where
     the revision's bytes last came to stand: before the first call since the file was last written
     whose answer the rerun does not give as the record does and does give once it is planted, else
     straight after that writing. It is accepted where no call from there until the file is next written
@@ -629,8 +648,8 @@ def vetted(conversation: dict, suggested: list[Suggestion], sandbox: Callable[[]
             against = next((n for n in bears if not planted[n].agrees), None)
             if against is not None:
                 refusal = Verdict(False, facts.phrase('the call at {at} answers "{have}", where the record answers "{want}"', at=planted[against].at,
-                                                   have=_line_apart(planted[against].have, planted[against].want),
-                                                   want=_line_apart(planted[against].want, planted[against].have)))
+                                                   have=line_apart(planted[against].have, planted[against].want),
+                                                   want=line_apart(planted[against].want, planted[against].have)))
                 if turns and against == at:
                     refused = refused or refusal   # it may have come to stand at a later call
                     continue
@@ -640,7 +659,7 @@ def vetted(conversation: dict, suggested: list[Suggestion], sandbox: Callable[[]
                 return Verdict(False, facts.phrase('the calls after it leave other bytes where it is handed over')), None
             agreed = bears[0] if bears else None
             why = (facts.phrase('the call at {at} answers "{want}", as the record does', at=planted[agreed].at,
-                                want=_line_apart(planted[agreed].want, calls[agreed].have))
+                                want=line_apart(planted[agreed].want, calls[agreed].have))
                    if agreed is not None else facts.phrase('no answer the record holds turns on it'))
             settles = agreed is not None and not calls[agreed].agrees
             if apart is not None and not settles:
@@ -658,4 +677,4 @@ def vetted(conversation: dict, suggested: list[Suggestion], sandbox: Callable[[]
         if stood is not None:
             plants, given, calls = stood
     return {uuid: replace(made, evidence=SUGGESTED) if made.data is not None and made.data != alone[uuid].data else made
-            for uuid, made in given.items()}, verdicts, found
+            for uuid, made in given.items()}, verdicts, found, calls
