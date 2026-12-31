@@ -1164,6 +1164,7 @@ def check_settle_gates_the_relocated_tree(run) -> None:
     'forge.anchor_names_the_machine',
     'forge.a_mention_is_never_refused',
     'forge.a_raised_pr_closes_nothing',
+    'forge.a_pr_says_its_intent_and_extent',
     'forge.an_anchor_says_its_kind',
     'forge.default_branch_refuses_a_force_push',
     'forge.merge_names_its_issues',
@@ -1315,7 +1316,7 @@ def check_forge_aim(run) -> None:
     asked = types.SimpleNamespace(issue=['5'], head='a-branch', title=None, blocked_by=None, blocks=None, supersedes=None)
     def raisable(text: str) -> bool:
         try:
-            raising.check_pr(asked, f'## what\n\n- a feature.\n\n## how\n\n{text}\n')
+            raising.check_pr(asked, f'## what\n\n### intent\n\na result.\n\n### extent\n\n- a feature.\n\n## how\n\n{text}\n')
         except raising.Refused:
             return False
         return True
@@ -1328,6 +1329,30 @@ def check_forge_aim(run) -> None:
     run('forge: a PR is raised with no word GitHub closes on before a reference, and with any reference besides', not passed and not turned_away,
         None if not passed and not turned_away else f'it would raise {passed!r}; it refuses {turned_away!r}',
         check='forge.a_raised_pr_closes_nothing')
+
+    # A PR's what says its intent, then its extent (issues/1451), as the template shows them.
+    def says_both(text: str) -> bool:
+        try:
+            raising.check_pr(asked, text)
+        except raising.Refused:
+            return False
+        return True
+    whole = '## what\n\n### intent\n\n```\na result\n```\n\n### extent\n\n- a feature.\n\n## how\n\na reason.\n'
+    template = (REPO_ROOT / '.github' / 'PULL_REQUEST_TEMPLATE.md').read_text()
+    kept = {'both parts, the intent a fenced block': whole, "the template's own sections": template[template.index('\n## what'):]}
+    lacking = {'neither part': '## what\n\n- a feature.\n\n## how\n\na reason.\n',
+               'no intent': whole.replace('### intent\n\n', ''),
+               'no extent': whole.replace('### extent\n\n', ''),
+               'an empty intent': whole.replace('```\na result\n```\n', ''),
+               'an intent that is a comment alone': whole.replace('```\na result\n```', '<!-- a result -->'),
+               'an empty extent': whole.replace('- a feature.\n', ''),
+               'the extent first': '## what\n\n### extent\n\n- a feature.\n\n### intent\n\na result.\n',
+               'both parts under how': '## what\n\n- a feature.\n\n## how\n\n### intent\n\na result.\n\n### extent\n\na reason.\n',
+               'the parts in a fenced block': '## what\n\n```\n### intent\n\na result.\n\n### extent\n\n- a feature.\n```\n'}
+    raises, refused = [what for what, text in lacking.items() if says_both(text)], [what for what, text in kept.items() if not says_both(text)]
+    run("forge: a PR is raised only where its what says its intent and then its extent, as the template shows them", not raises and not refused,
+        None if not raises and not refused else f'it would raise a body with {raises!r}; it refuses one with {refused!r}',
+        check='forge.a_pr_says_its_intent_and_extent')
 
     # Issues and pull requests share one sequence: the raise runs whole over a stub forge that
     # holds 12 as an issue and 13 as a pull request, and what it creates is what it let through.
@@ -1348,7 +1373,7 @@ def check_forge_aim(run) -> None:
             for name, stub in (('send', KindedForge), ('RECORD', Path(tmp) / 'record')):
                 setattr(raising, name, stub)
             drafted = Path(tmp) / 'body.md'
-            drafted.write_text(f'## what\n\n- {text}\n' if kind == 'pr' else f'## currently\n\n### as is\n\n- {text}\n\n## but, in future\n\n- a should.\n')
+            drafted.write_text(f'## what\n\n### intent\n\na result.\n\n### extent\n\n- {text}\n' if kind == 'pr' else f'## currently\n\n### as is\n\n- {text}\n\n## but, in future\n\n- a should.\n')
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
                     raising.main(['pr', '5', '--head', 'a-branch', '--body', str(drafted)] if kind == 'pr'

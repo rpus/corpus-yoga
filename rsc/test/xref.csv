@@ -10,12 +10,12 @@ AGENTS.md,70,doc,rsc/schema/WORKFLOW.md,Y,- rsc/CALCULUS.md holds the laws; rsc/
 AGENTS.md,71,doc,rsc/naming,Y,"process, changelog grammar included; rsc/naming/ holds the grammars of"
 AGENTS.md,73,doc,rsc/migration,Y,comments or if-chains; rsc/migration/ holds the moves a rename owes the
 AGENTS.md,75,doc,rsc/test,Y,"- CONTRIBUTING.md is the merge authority: the forge commands, the rsc/test/"
-AGENTS.md,225,doc,src/main/cli/forge/merge.json,Y,words. Its declaration (src/main/cli/forge/merge.json) is the authority
-AGENTS.md,229,doc,rsc/test,Y,merged work; a conflict outside rsc/test/'s regenerated artifacts is settled by hand. The forge's declared squash settin
-AGENTS.md,231,doc,src/main/cli/forge/forge.csv,Y,"COMMIT_MESSAGES, rows of src/main/cli/forge/forge.csv, explained in"
-AGENTS.md,278,doc,src/main/provider.py,Y,from the session's own record (src/main/provider.py's signature()). A
-AGENTS.md,298,doc,rsc/layout.csv,Y,"not hold as its own, as rsc/layout.csv and rsc/machine/tool.csv say."
-AGENTS.md,298,doc,rsc/machine/tool.csv,Y,"not hold as its own, as rsc/layout.csv and rsc/machine/tool.csv say."
+AGENTS.md,226,doc,src/main/cli/forge/merge.json,Y,words. Its declaration (src/main/cli/forge/merge.json) is the authority
+AGENTS.md,230,doc,rsc/test,Y,merged work; a conflict outside rsc/test/'s regenerated artifacts is settled by hand. The forge's declared squash settin
+AGENTS.md,232,doc,src/main/cli/forge/forge.csv,Y,"COMMIT_MESSAGES, rows of src/main/cli/forge/forge.csv, explained in"
+AGENTS.md,279,doc,src/main/provider.py,Y,from the session's own record (src/main/provider.py's signature()). A
+AGENTS.md,299,doc,rsc/layout.csv,Y,"not hold as its own, as rsc/layout.csv and rsc/machine/tool.csv say."
+AGENTS.md,299,doc,rsc/machine/tool.csv,Y,"not hold as its own, as rsc/layout.csv and rsc/machine/tool.csv say."
 CONTRIBUTING.md,18,doc,src/main/cli/forge/rebase.json,Y,"merged work (issues/1147, `src/main/cli/forge/rebase.json`): the merge's own refusals and"
 CONTRIBUTING.md,20,doc,rsc/test,Y,"conflicts in `rsc/test/`'s regenerated artifacts taken by the syntactic rule below, any other halting with the branch an"
 CONTRIBUTING.md,32,doc,src/main/cli/forge/forge.csv,Y,"declared settings (`src/main/cli/forge/forge.csv`, reconciled by `corpus-yoga forge` and"
@@ -1814,12 +1814,12 @@ src/test/dev/check/room.py,897,path_str,rsc/provider/providers.csv,Y,"None if de
 src/test/dev/check/room.py,950,path_str,src/main/cli/forge/raise.py,Y,"for verb, script, words in (('raise', 'src/main/cli/forge/raise.py', ['issue', '--title', 'a thing should hold', '--body"
 src/test/dev/check/room.py,951,path_str,src/main/cli/forge/forge.sh,Y,"('merge', 'src/main/cli/forge/forge.sh', ['merge', '7']), ('rebase', 'src/main/cli/forge/forge.sh', ['rebase', '7'])):"
 src/test/dev/check/room.py,1119,path_str,src/main/cli/forge/rebase.json,Y,tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}
-src/test/dev/check/room.py,1186,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
-src/test/dev/check/room.py,1211,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
+src/test/dev/check/room.py,1187,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
+src/test/dev/check/room.py,1212,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
 src/test/dev/check/room.py,953,path_str,src/run_python_script.sh,Y,"command = [str(room / 'src/run_python_script.sh'), str(room / script), *words] if script.endswith('.py') else ['bash', s"
 src/test/dev/check/room.py,955,path_str,src/main/cli/forge,Y,"env={**environment, tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')})"
-src/test/dev/check/room.py,1401,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
-src/test/dev/check/room.py,1431,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
+src/test/dev/check/room.py,1426,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
+src/test/dev/check/room.py,1456,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"
 src/test/dev/check/schema.py,30,comment,rsc/provider/providers.csv,Y,segment that is a row of rsc/provider/providers.csv or a lineage the reference holds under
 src/test/dev/check/schema.py,61,comment,rsc/rpus/grammar/JSONSchema/draft04.g4,Y,"(rsc/rpus/grammar/JSONSchema/draft04.g4), annotation or restriction - $ref, a JSON"
 src/test/dev/check/schema.py,105,comment,rsc/reference/JSONSchema/draft-04/schema.json,Y,"(rsc/reference/JSONSchema/draft-04/schema.json), the dialect every one of them"
