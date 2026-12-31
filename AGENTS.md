@@ -420,6 +420,11 @@ eighth principle or a smell.
   Both em-dash forms are wrong.
 - The Signature is the only attribution: no generated-with footers, no
   co-author lines, anywhere.
+- A post to the forge - an issue, a pull request, a comment or a commit
+  message - calls the maintainer "the maintainer", never by name. A pasted
+  path, a command's output and a title are data, and stay as they are. The
+  summary an agent writes at a compaction calls the maintainer the same: the
+  rest of the session takes its words from there (issues/1459).
 - Write plainly: state the one fact, shortest path. Delete documentation
   that restates behavior rather than polishing it. Communication is for the
   other person - name branches, rooms, agents, and dates; no deixis, no
