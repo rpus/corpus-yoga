@@ -70,6 +70,19 @@ def record(uuid: str, captures: Path, exports: Path) -> dict | None:
     return choose(captured_one(uuid, captures), ([(own, held) for own, held in exported(batch) if own == uuid] for batch in batches(exports))).get(uuid)
 
 
+def address(uuid: str, captures: Path, exports: Path) -> tuple[Path, str] | None:
+    """Where the record of one chat that record() gives stands: its file, and the JSON pointer to it
+    there - the whole of a capture's, one entry of an export's; None where nothing held is a record of it."""
+    if captured_one(uuid, captures):
+        return captures / uuid / f'{uuid}.json', ''
+    for batch in batches(exports):
+        path = batch / 'conversations.json'
+        for n, conversation in enumerate(json.loads(path.read_text())):
+            if isinstance(conversation, dict) and conversation.get('uuid') == uuid:
+                return path, f'/{n}'
+    return None
+
+
 def captured_one(uuid: str, captures: Path) -> list[tuple[str, dict]]:
     path = captures / uuid / f'{uuid}.json'
     held = json.loads(path.read_text()) if path.is_file() else None

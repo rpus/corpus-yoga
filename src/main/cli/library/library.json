@@ -107,6 +107,9 @@
     "handed over {n} time(s) in {chat}",
     "made by {act} from what is held, never by hand; each time is in UTC",
     "the chat's commands were not rerun, so a change a command made is not listed",
+    "To show a call, give its pointer to this, from the root of the checkout",
+    "To show an answer, give its pointer to this",
+    "To show one line of an answer that numbers its lines, here line {n}, give its pointer and the number to this",
     "possible gap - before {at}",
     "a call that names the file answers otherwise here, and no call the record holds changed the file since {since} - the record may lack a change, or the call may answer otherwise here for another cause",
     "the chat began",
@@ -120,7 +123,8 @@
     "changed by no call the record holds",
     "changed by no call the record holds since version {n}",
     "evidence",
-    "{n} history(ies) of the files the chats handed over, {written} written"
+    "{n} history(ies) of the files the chats handed over, {written} written",
+    "{n} possible gap(s) in what the chats record, each said in the history of its file"
   ],
   "target": "src/main/cli/library/library.py",
   "calculus": "project",

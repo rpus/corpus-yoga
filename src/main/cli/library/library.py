@@ -930,12 +930,13 @@ def write_rebuilds(tree: dict[Path, str], output: Path = OUTPUT) -> None:
 
 
 def file_histories(dressing: dict[str, str], image: str | None, captures: Path = CAPTURES, exports: Path = EXPORTS, captured: Path = INPUT,
-                   output: Path = OUTPUT, inputs: Path = RERUN_INPUTS, only: str | None = None) -> dict[Path, str]:
+                   output: Path = OUTPUT, inputs: Path = RERUN_INPUTS, only: str | None = None) -> tuple[dict[Path, str], dict[Path, list[str]]]:
     """What the folder of histories should hold, by path: each one made now, and each standing one of a
-    chat whose histories cannot be made here (issues/1450)."""
+    chat whose histories cannot be made here (issues/1450); and each one made now that holds a possible
+    gap, with when each was met."""
     import history
-    made, left = history.histories(dressing, image, captures, exports, captured, output, inputs, only=only)
-    return {**history.standing(output, left), **made}
+    made, left, gaps = history.histories(dressing, image, captures, exports, captured, output, inputs, only=only)
+    return {**history.standing(output, left), **made}, gaps
 
 
 def write_histories(tree: dict[Path, str], output: Path = OUTPUT) -> int:
@@ -1041,7 +1042,7 @@ def status_facts(captures: Path = CAPTURES, exports: Path = EXPORTS, org: str | 
     owed = rerun_owed(dressed, image, captures, exports, captured, output, inputs) if image else {}
     for folder in misnamed(dressed, rebuilt_root(output, 'chat')).values():
         owed.setdefault(folder, {})[facts.phrase('under another name')] = 1
-    tree.update(file_histories(dressed, image, captures, exports, captured, output, inputs))
+    tree.update(file_histories(dressed, image, captures, exports, captured, output, inputs)[0])
     rebuilding = rebuild_act(tree, output, owed=owed)
     if rebuilding is not None:
         acts.append(rebuilding)

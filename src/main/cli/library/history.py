@@ -8,7 +8,8 @@ Each version cites the stretch of the conversation it came out of, the calls in 
 file, and the evidence for it and against it. An answer that differs from the rerun's, to a call that
 names a file the rerun trusted and none it did not, stands as an entry of its own: a possible gap, a
 change the record lacks, since the call may answer otherwise here for another cause. A message is cited by its uuid, a call by its id, with a link to its message's place in the
-chat's markdown.
+chat's markdown, and a JSON pointer (RFC 6901) to it in the chat's record, which the jq commands at a
+history's top take.
 
 A command's changes are known by rerunning it alone. So a chat with a revision the rerun owes has
 its histories made only where a trace of the current inputs stands here, and what stands is left
@@ -20,6 +21,8 @@ import datetime
 import functools
 import json
 import os
+import re
+import shlex
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -195,7 +198,17 @@ class Chat:
     """One chat as its histories cite it: its messages in the order they were made, the calls each
     holds, and the markdown the corpus gives it."""
 
-    def __init__(self, record: dict, folder: Path, markdown: Path) -> None:
+    def __init__(self, record: dict, address: tuple[Path, str], folder: Path, markdown: Path) -> None:
+        self.record, within = address
+        self.asked: dict[str, str] = {}      # the pointer to each call in the record, by the call's id
+        self.answered: dict[str, str] = {}   # and to its answer
+        for n, message in enumerate(record.get('chat_messages') or []):
+            for m, block in enumerate(message.get('content') or []):
+                pointer = f'{within}/chat_messages/{n}/content/{m}'
+                if block.get('type') == 'tool_use':
+                    self.asked[block.get('id') or ''] = pointer
+                elif block.get('type') == 'tool_result':
+                    self.answered[block.get('tool_use_id') or ''] = pointer
         messages = sorted(enumerate(record.get('chat_messages') or []), key=lambda each: (each[1].get('created_at') or '', each[0]))
         self.messages = [message for _, message in messages]
         self.folder, self.markdown = folder, markdown
@@ -223,8 +236,13 @@ class Chat:
         said = f'{when(message.get("created_at") or "")} {uuid}'
         return f'[{said}]({quote(os.path.relpath(self.markdown, self.folder))}#{uuid})' if uuid in self.anchored else said
 
-    def call(self, call: rerun.Call) -> str:
-        """A call, by its id and when it was made, linked to the message that holds it."""
+    def call(self, call: rerun.Call, answer: bool = False) -> str:
+        """A call, by its id and when it was made, linked to the message that holds it, with the pointer
+        to it in the record, or to its answer."""
+        pointer = (self.answered if answer else self.asked).get(call.id)
+        return self._linked(call) + (f' `{pointer}`' if pointer else '')
+
+    def _linked(self, call: rerun.Call) -> str:
         n, _ = self.uses.get(call.id, (None, {}))
         said = f'{when(call.at)} {call.id}'.strip()
         uuid = self.messages[n].get('uuid') if n is not None else None
@@ -236,6 +254,25 @@ class Chat:
         given = use.get('input') or {}
         said = given.get('description') or use.get('message') or next(iter((given.get('command') or '').strip().splitlines()), '')
         return f'{use.get("name") or ""} {quoted(said)}' if said else use.get('name') or ''
+
+
+def _shown(chat: Chat, asked: rerun.Call | None, answered: rerun.Call | None) -> list[str]:
+    """The commands that show a call and an answer the history cites, each with the pointer of one it
+    does: for an answer whose line it quotes by number, that line alone."""
+    at = lambda pointer: f'getpath("{pointer}" | split("/")[1:] | map(tonumber? // .))'   # noqa: E731
+    typed = lambda flag, program: '    ' + f'jq {flag}{shlex.quote(program)} {shlex.quote(held.shown(chat.record, folder=False))}'   # noqa: E731
+    out: list[str] = []
+    if asked is not None and asked.id in chat.asked:
+        out += ['', facts.phrase('To show a call, give its pointer to this, from the root of the checkout'), '', typed('', at(chat.asked[asked.id]) + ' | .input')]
+    if answered is not None and answered.id in chat.answered:
+        text = at(chat.answered[answered.id]) + ' | .content[].text? // empty | (fromjson | .stdout + .stderr)? // .'
+        numbered = re.match(r'\s*(\d+)[\t:]', answered.want or '') if not answered.agrees else None
+        said = facts.phrase('To show an answer, give its pointer to this')
+        if numbered is not None:
+            text += f' | split("\\n")[] | select(test("^\\\\s*{numbered[1]}[\\\\t:]"))'
+            said = facts.phrase('To show one line of an answer that numbers its lines, here line {n}, give its pointer and the number to this', n=numbered[1])
+        out += ['', said, '', typed('-r ', text)]
+    return out
 
 
 def _gap(trace: Trace, changed: Changed, after: int) -> tuple[int, int | None] | None:
@@ -286,7 +323,7 @@ def _evidence(chat: Chat, trace: Trace, read: library.Reading, placing: library.
         if ending is not None and ending.against is not None:
             call = trace.calls[ending.against]
             out.append(facts.phrase('the answer that says so - at {call} the chat has {want}, where the rerun has {have}',
-                                    call=chat.call(call), want=quoted(call.want or ''), have=quoted(call.have or '')))
+                                    call=chat.call(call, answer=True), want=quoted(call.want or ''), have=quoted(call.have or '')))
     verdict = read.folder / (placing.own + library.SUGGESTION)
     if verdict.is_file():
         out.append(facts.phrase('a copy the person saved, {verdict} - {file}', verdict=quoted(verdict.read_text().splitlines()[0]), file=chat.file(verdict)))
@@ -295,15 +332,15 @@ def _evidence(chat: Chat, trace: Trace, read: library.Reading, placing: library.
         agree = [trace.calls[n] for n in sorted(changed.stood) if n > since and trace.calls[n].agrees and trace.calls[n].about.get(changed.stood[n])
                  and (trace.calls[n].want or not trace.calls[n].command)]   # a command that answers nothing says nothing of the file
         if agree:
-            out.append(facts.phrase('for - each answer about it before it was handed over is the same here - {calls}', calls=', '.join(map(chat.call, agree))))
+            out.append(facts.phrase('for - each answer about it before it was handed over is the same here - {calls}', calls=', '.join(chat.call(call, answer=True) for call in agree)))
     same = commits().get(blob(data)) if data else None
     if same is not None:
         out.append(facts.phrase('for - commit {sha} of {on} is the first to hold these bytes, at {path}', sha=same.sha[:10], on=same.on, path=quoted(same.path)))
     return out or [facts.phrase('none held')]
 
 
-def history(name: str, title: str, chat: Chat, trace: Trace, read: library.Reading) -> str:
-    """The history of one file of a chat, as markdown."""
+def history(name: str, title: str, chat: Chat, trace: Trace, read: library.Reading) -> tuple[str, list[str]]:
+    """The history of one file of a chat, as markdown, and when each possible gap in it was met."""
     placings = read.by_name[name]
     link = f'[{title or read.uuid}]({quote(os.path.relpath(chat.markdown, chat.folder))})' if chat.markdown.is_file() else title or read.uuid
     out = [f'# {name}', '',
@@ -311,9 +348,13 @@ def history(name: str, title: str, chat: Chat, trace: Trace, read: library.Readi
            '- ' + facts.phrase('made by {act} from what is held, never by hand; each time is in UTC', act=spell.line('browser', 'rebuild'))]
     if not trace.whole and any(call.command for call in trace.calls):
         out.append('- ' + facts.phrase("the chat's commands were not rerun, so a change a command made is not listed"))
+    top = len(out)
+    cited: list[rerun.Call] = []
+    differing: list[rerun.Call] = []
     place = {uuid: n for n, call in enumerate(trace.calls) for uuid in call.hands}
     before: int | None = None   # the message that handed over the version before
     paths = {placing.handing.path for placing in placings}
+    gaps: list[str] = []
     earlier: dict[str, tuple[int, set[int], int]] = {}   # the version last handed over from each path, the calls that made it, and its handover's place
     for placing in placings:
         uuid = placing.handing.uuid or ''
@@ -324,10 +365,12 @@ def history(name: str, title: str, chat: Chat, trace: Trace, read: library.Readi
         gap = _gap(trace, made, last)
         if gap is not None:
             call, since = trace.calls[gap[0]], gap[1]
+            gaps.append(when(call.at))
+            differing.append(call)
             out += ['', '## ' + facts.phrase('possible gap - before {at}', at=when(call.at)), '',
                     '- ' + facts.phrase('a call that names the file answers otherwise here, and no call the record holds changed the file since {since} - the record may lack a change, or the call may answer otherwise here for another cause',
                                         since=chat.call(trace.calls[since]) if since is not None else facts.phrase('the chat began')),
-                    '- ' + facts.phrase('at {call} the chat has {want}, where the rerun has {have}', call=chat.call(call), want=quoted(call.want or ''), have=quoted(call.have or ''))]
+                    '- ' + facts.phrase('at {call} the chat has {want}, where the rerun has {have}', call=chat.call(call, answer=True), want=quoted(call.want or ''), have=quoted(call.have or ''))]
         out += ['', '## ' + facts.phrase('version {n} - {at}', n=placing.n, at=when(trace.calls[place[uuid]].at if uuid in place else placing.handing.at)), '']
         if len(paths) > 1:
             out.append('- ' + facts.phrase('at {path}, one of the {n} paths the chat handed this name over from', path=quoted(path), n=len(paths)))
@@ -340,14 +383,19 @@ def history(name: str, title: str, chat: Chat, trace: Trace, read: library.Readi
                                                last=chat.message(at), n=at - begins + 1,
                                                since=facts.phrase('the chat began') if before is None else facts.phrase('version {n}', n=placing.n - 1)))
             before = max(at, before if before is not None else -1)
+        ending = trace.endings.get(uuid)
+        differing += [trace.calls[ending.against]] if ending is not None and ending.against is not None else []
         new = [n for n in made.calls if n not in known]
         out.append('- ' + (facts.phrase('changed by') + ':' if new else facts.phrase('changed by no call the record holds') if since_version is None
                            else facts.phrase('changed by no call the record holds since version {n}', n=since_version)))
         out += [f'  - {chat.call(trace.calls[n])} {chat.does(trace.calls[n])}' for n in new]
+        cited += [trace.calls[n] for n in new]
         out.append('- ' + facts.phrase('evidence') + ':')
         out += [f'  - {line}' for line in _evidence(chat, trace, read, placing, made)]
         earlier[path] = placing.n, set(made.calls), place.get(uuid, last)
-    return '\n'.join(out) + '\n'
+    numbering = [call for call in differing if re.match(r'\s*\d+[\t:]', call.want or '')]
+    out[top:top] = _shown(chat, next(iter(cited), None), next((call for call in numbering + differing + cited if call.want or not call.command), None))
+    return '\n'.join(out) + '\n', gaps
 
 
 def root(output: Path) -> Path:
@@ -357,11 +405,13 @@ def root(output: Path) -> Path:
 
 def histories(dressing: dict[str, str], image: str | None, captures: Path = library.CAPTURES, exports: Path = library.EXPORTS, captured: Path = library.INPUT,
               output: Path = library.OUTPUT, inputs: Path = library.RERUN_INPUTS, markdown: Path = library.MARKDOWN,
-              only: str | None = None) -> tuple[dict[Path, str], set[str]]:
-    """Each history as it is made now, by its path - of the chat `only` names, where it names one - and
+              only: str | None = None) -> tuple[dict[Path, str], set[str], dict[Path, list[str]]]:
+    """Each history as it is made now, by its path - of the chat `only` names, where it names one -
     the chats whose histories cannot be made here, by the first 8 characters of their uuids: each with
-    a revision the rerun owes and no trace here of what is now held."""
+    a revision the rerun owes and no trace here of what is now held; and each history that holds a
+    possible gap, with when each was met."""
     out: dict[Path, str] = {}
+    gaps: dict[Path, list[str]] = {}
     left: set[str] = set()
     for uuid, (title, handings) in sorted(library.conversations(captures, exports).items()):
         if not handings or only is not None and uuid != only:
@@ -381,11 +431,16 @@ def histories(dressing: dict[str, str], image: str | None, captures: Path = libr
         else:
             record = chat_record.record(uuid, captures, exports)
             trace = recorded(record) if record is not None else Trace()
-        if record is None:
+        address = chat_record.address(uuid, captures, exports)
+        if record is None or address is None:
             continue
-        chat = Chat(record, root(output) / named, markdown / 'claude' / 'chat' / 'conversations' / f'{named}.md')
-        out.update({chat.folder / f'{name}{SUFFIX}': history(name, title, chat, trace, read) for name in read.by_name})
-    return out, left
+        chat = Chat(record, address, root(output) / named, markdown / 'claude' / 'chat' / 'conversations' / f'{named}.md')
+        for name in read.by_name:
+            path = chat.folder / f'{name}{SUFFIX}'
+            out[path], met = history(name, title, chat, trace, read)
+            if met:
+                gaps[path] = met
+    return out, left, gaps
 
 
 def standing(output: Path, left: set[str]) -> dict[Path, str]:

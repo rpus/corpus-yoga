@@ -2290,7 +2290,7 @@ def check_rebuild_remakes_its_folders_from_data_input(run) -> None:
                 reruns, read = status.chat_reruns(dressed, planted_rerun({}),
                                                   root / 'captures', root / 'exports', captured, output, image='image-a')
                 status.write_reruns(reruns, read, output, inputs)
-                status.write_histories(status.file_histories(dressed, 'image-a', root / 'captures', root / 'exports', captured, output, inputs), output)
+                status.write_histories(status.file_histories(dressed, 'image-a', root / 'captures', root / 'exports', captured, output, inputs)[0], output)
             rebuilt()
             found['written'] = {p.relative_to(folder).as_posix(): p.read_text() for p in sorted(folder.rglob('*')) if p.is_file()}
             rebuilt()
@@ -2702,19 +2702,21 @@ def check_rebuild_reruns_each_refused_revision(run) -> None:
 
 @check(tier='code', on=['src/main/cli/library', 'src/main/export/files_from_output.py'], says=(
     'history.each_version_cites_its_stretch_and_its_calls', 'history.an_unrebuilt_version_names_the_answer_that_differs',
-    'history.a_change_the_record_lacks_is_a_possible_gap', 'history.a_commit_is_found_by_its_bytes', 'history.stands_where_it_cannot_be_made'))
+    'history.a_change_the_record_lacks_is_a_possible_gap', 'history.each_cited_call_is_found_by_its_pointer', 'history.a_commit_is_found_by_its_bytes', 'history.stands_where_it_cannot_be_made'))
 def check_history(run) -> None:
     """Each file a chat handed over has a history (issues/1450): each version with the messages since the
     one before it, linked where the chat's markdown holds them, the calls that changed the file - a copy
     of it no change - and what is held for it and against it. Over a planted chat, rerun in memory: x.md
-    written and handed over; copied and counted at a length no call gives it, edited, copied back and
+    written and handed over; copied and searched, its word found on a line no call puts it on, edited, copied back and
     handed over; compiled to an answer the rerun does not give and handed over; y.md made by a command
     that differs, and z.md counted beside it to another answer, which says nothing of z.md. A commit
     holds the first version's bytes. A second chat, owed no rerun, says its commands were not rerun, and
     hands one name over from two folders, then again unchanged from the first;
     with no image, the first chat's histories stand as they were."""
     import importlib
+    import re
     import tempfile
+    from typing import Any, cast
     from unittest import mock
     home, outputs = '/home/claude', '/mnt/user-data/outputs'
     first, second = 'cbcccccc-0000-4000-8000-00000000000b', 'ceeeeeee-0000-4000-8000-00000000000e'
@@ -2732,7 +2734,7 @@ def check_history(run) -> None:
         message('m1', 1, 'human'),
         message('m2', 2, 'assistant', call(2, 'create_file', path=x, file_text='one\n', description='Write x'), call(3, 'present_files', handed=[(x, 'x1')], filepaths=[x])),
         message('m3', 4, 'human'), message('m4', 5, 'human'),
-        message('m5', 6, 'assistant', call(6, 'bash_tool', ran('9 x.md\n'), command=f'cp {x} {copy}; wc -l {copy}'),
+        message('m5', 6, 'assistant', call(6, 'bash_tool', ran('9:one\n'), command=f'cp {x} {copy}; grep -n one {copy}'),
                 call(7, 'str_replace', path=copy, old_str='one', new_str='two', description='Say two'),
                 call(8, 'bash_tool', ran(''), [(x, 'x2')], command=f'cp {copy} {x}')),
         message('m6', 9, 'assistant', call(9, 'bash_tool', ran('made\n'), [(x, 'x3')], command=f'make {x}')),
@@ -2744,10 +2746,11 @@ def check_history(run) -> None:
         call(4, 'present_files', handed=[(f'{outputs}/a/x.md', 'wa2')], filepaths=[f'{outputs}/a/x.md']))]}
     got: dict[str, str] = {}
     stood = offered = None
+    met: dict = {}
     try:
         library, history, rerun = (importlib.import_module(name) for name in ('library', 'history', 'rerun'))
         said = lambda out: rerun.Answer(0, out, b'')   # noqa: E731
-        script = {f'cp {x} {copy}; wc -l {copy}': (said(b'1 x.md\n'), {copy: b'one\n'}), f'cp {copy} {x}': (said(b''), {x: b'two\n'}),
+        script = {f'cp {x} {copy}; grep -n one {copy}': (said(b'1:one\n'), {copy: b'one\n'}), f'cp {copy} {x}': (said(b''), {x: b'two\n'}),
                   f'make {x}': (said(b'failed\n'), {x: b'three\n'}), 'make y': (said(b'failed\n'), {y: b'y\n'}), 'count y.md z.md': (said(b'2\n'), {})}
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch).resolve()
@@ -2766,10 +2769,10 @@ def check_history(run) -> None:
             with (mock.patch.object(history, 'commits', lambda: {history.blob(b'one\n'): history.Commit('abcdef0123456789', '2026-03-02', 'x.md')})):
                 reruns, read = library.chat_reruns(dressed, planted_rerun(script), root / 'captures', root / 'exports', root / 'data', output, image='image-a')
                 library.write_reruns(reruns, read, output, inputs)
-                made, _ = history.histories(dressed, 'image-a', *where, root / 'markdown')
+                made, _, met = history.histories(dressed, 'image-a', *where, root / 'markdown')
                 library.write_histories(made, output)
                 got = {f'{path.parent.name[-8:]}/{path.name}': text for path, text in made.items()}
-                left = library.file_histories(dressed, None, *where)
+                left, _ = library.file_histories(dressed, None, *where)
                 stood = {path for path, text in left.items() if made.get(path) != text}
                 offered = library.rebuild_act(left, output)
     except (ImportError, AttributeError, TypeError, KeyError, ValueError) as missing:
@@ -2786,15 +2789,25 @@ def check_history(run) -> None:
              and 'c6]' not in changed[2] and 'c8]' not in version[2] and 'changed by no call the record holds since version 1' in unchanged and "every byte from the record's own text" in version[1])
     run('history: each version cites the messages since the one before it and the calls that changed the file, a copy no change', cited,
         None if cited else f'the histories are {got!r}', check='history.each_version_cites_its_stretch_and_its_calls')
+    def pointed(pointer: str):
+        import functools
+        return functools.reduce(lambda node, step: node[int(step) if isinstance(node, list) else step], pointer.split('/')[1:], cast(Any, record))
+    called = [(own, pointed(pointer)) for own, pointer in re.findall(r' (c\d+)\](?:\([^)]*\))? `(/[^`]*)`', text)]
+    top = text.split('\n## ')[0]
+    points = (len(called) >= 5 and all(isinstance(block, dict) and own in (block.get('id'), block.get('tool_use_id')) for own, block in called)
+              and '/chat_messages/1/content/0' in top and '/chat_messages/4/content/1' in top and 'line 9' in top and top.count('    jq ') == 2 and f'{first}.json' in top)
+    run('history: each cited call or answer is found in the record by its pointer, and the top shows how', points,
+        None if points else f'the pointers lead to {called!r}, and the top reads {top!r}', check='history.each_cited_call_is_found_by_its_pointer')
     differs = 'against - not rebuilt' in version[3] and 'c9]' in version[3] and 'the chat has `made`, where the rerun has `failed`' in version[3] and 'for - rebuilt' not in version[3]
     run('history: a version that cannot be rebuilt names the answer that says so, and what each side says', differs,
         None if differs else f'version 3 reads {version[3]!r}', check='history.an_unrebuilt_version_names_the_answer_that_differs')
     gaps = [part for title, part in parts.items() if title.startswith('possible gap')]
     beside = got.get(f'{first[:8]}/z.md.history.md', 'none')
-    gapped = (len(gaps) == 1 and 'c6]' in gaps[0] and 'since ' in gaps[0] and 'c2]' in gaps[0] and '`9 x.md`' in gaps[0] and '`1 x.md`' in gaps[0]
-              and list(parts).index(next(title for title in parts if title.startswith('possible gap'))) == 1 and 'version 1' in beside and 'possible gap' not in beside)
+    gapped = (len(gaps) == 1 and 'c6]' in gaps[0] and 'since ' in gaps[0] and 'c2]' in gaps[0] and '`9:one`' in gaps[0] and '`1:one`' in gaps[0]
+              and list(parts).index(next(title for title in parts if title.startswith('possible gap'))) == 1 and 'version 1' in beside and 'possible gap' not in beside
+              and {path.name: times for path, times in met.items()} == {'x.md.history.md': ['2026-03-01 00:06:00']})
     run('history: an answer that differs about a trusted file no call had changed is a possible gap, one an untrusted file may explain is not', gapped,
-        None if gapped else f'the gaps are {gaps!r} in {list(parts)}, and z.md reads {beside!r}', check='history.a_change_the_record_lacks_is_a_possible_gap')
+        None if gapped else f'the gaps are {gaps!r}, told as {met!r}, in {list(parts)}, and z.md reads {beside!r}', check='history.a_change_the_record_lacks_is_a_possible_gap')
     committed = 'commit abcdef0123 of 2026-03-02' in version[1] and '`x.md`' in version[1] and 'commit' not in version[2] + version[3]
     run('history: a commit is cited for the version whose bytes it holds, and for no other', committed,
         None if committed else f'the versions read {version!r}', check='history.a_commit_is_found_by_its_bytes')

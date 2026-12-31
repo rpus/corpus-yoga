@@ -60,8 +60,11 @@ def main() -> int:
             defects = [name for name, verdict in verdicts.items() if verdict.defect]
             if defects:
                 said += '; ' + facts.phrase('a defect of the acceptance - two candidates that differ are both consistent with the record') + ' - ' + ', '.join(defects)
-    histories = library.file_histories(pages[1], image)
+    histories, gaps = library.file_histories(pages[1], image)
     said += '; ' + facts.phrase('{n} history(ies) of the files the chats handed over, {written} written', n=len(histories), written=library.write_histories(histories))
+    if gaps:
+        said += '; ' + facts.phrase('{n} possible gap(s) in what the chats record, each said in the history of its file', n=sum(map(len, gaps.values())))
+        said += ' - ' + ', '.join(f'{path.parent.name}/{path.name} ({", ".join(met)})' for path, met in sorted(gaps.items()))
     facts.report(None, facts.act('browser', 'rebuild') + ': DONE - ' + said)
     return 0
 
