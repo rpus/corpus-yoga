@@ -27,6 +27,8 @@ import send  # every gh call below is a send the declaration names (issues/1022)
 
 REPO = tier.REPO
 
+PARTS = ('### intent', '### extent')   # a PR's what, in this order
+
 RECORD = tier.LOGS_ROOT / 'forge' / 'raise'
 FOOTER = ('Generated with', 'Co-Authored-By')
 KINDS = ('pr', 'issue')
@@ -107,6 +109,28 @@ def number_of(url: str) -> int:
     return int(url.rstrip('/').rsplit('/', 1)[-1])
 
 
+def check_what(text: str) -> None:
+    """A PR's what says its intent, then its extent (issues/1451): each heading outside a fenced block,
+    in that order, with something beneath it that is no comment."""
+    held: dict[str, list[str]] = {}
+    section = part = ''
+    fenced = False
+    for line in re.sub(r'<!--.*?-->', '', text, flags=re.S).splitlines():
+        fence = line.lstrip().startswith('```')
+        if not fenced and line.startswith('## '):
+            section, part = line.strip(), ''
+        elif not fenced and section == '## what' and line.startswith('### '):
+            part = line.strip()
+            held.setdefault(part, [])
+        elif part and line.strip() and not fence:
+            held[part].append(line)
+        fenced ^= fence
+    if lacking := [part for part in PARTS if not held.get(part)]:
+        raise Refused(f"the body's '## what' lacks {' and '.join(lacking)}, or says nothing beneath it")
+    if [part for part in held if part in PARTS] != list(PARTS):
+        raise Refused("the body's '## what' says its extent before its intent")
+
+
 def check_pr(args, text: str) -> None:
     """What the pr face refuses before any send."""
     if not args.issue:
@@ -122,6 +146,7 @@ def check_pr(args, text: str) -> None:
         raise Refused("the body carries '## why', which the forge writes")
     if closing := aim.closing(text):
         raise Refused(f'the body carries {", ".join(map(repr, closing))}, which GitHub would close on; the merge alone may')
+    check_what(text)
 
 
 def check_issue(args, text: str) -> None:

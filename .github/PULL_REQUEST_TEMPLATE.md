@@ -58,6 +58,14 @@ Signature: <machine>/<provider>/<session>
 
 ## what
 
+### intent
+
+<what the issues ask for that is not yet true of main at <sha> - the result, in a real case, in a few lines>
+
+### extent
+
+<everything that differs from that main once this is merged - first what is not part of the intent, and why it happens; then any part of the intent that is not met>
+
 - **fractures** — <a name or meaning the surface loses; who breaks>
   - None.
 - **features** — <what the surface gains>
@@ -65,7 +73,16 @@ Signature: <machine>/<provider>/<session>
 - **fixes** — <what is repaired under an unchanged surface>
   - None.
 
-<!-- All three lists stay present; "None." is a statement, not an omission.
+<!-- The intent is what this PR is FOR: the actual files, commands or output, as the reader
+     will find them, and never the issue's title again. An issue describes main as it was
+     when it was written, so the intent is read against main as it stands, and worked out
+     again when main moves in a way that changes what is left to do.
+
+     The extent is everything the PR DOES, meant or not. Where the PR changes what a command
+     produces, it comes from a real run, and says what is still uncertain. The raise refuses
+     a body that lacks either part, or holds nothing beneath it.
+
+     All three lists stay present; "None." is a statement, not an omission.
      Name-first rendering: every item leads with the name it is about, nested by
      containment (command → verbs, file → findings); description after the dash. -->
 
@@ -98,7 +115,7 @@ Signature: <machine>/<provider>/<session>
 
 <!-- The test line is WHAT THE REVIEWER TYPES (issues/695): a numbered list of commands, from
      the branch checkout, in the order they are typed, each followed by the line it
-     prints. The first is the fetch that brings the checkout level with the branch.
+     prints. The first is the fetch and the switch that put the checkout on the branch.
      Then the commands that exercise THIS change, and no others - the machine report
      or the command table only where the change makes them say something. Every line that
      says what a command prints is pasted from a run, never composed. The author's own
@@ -108,7 +125,7 @@ Signature: <machine>/<provider>/<session>
      defect of the PR, as an issue a reader cannot understand is of the issue. -->
 
 - **test** — <arbiter: which gate(s) arbitrate this change — then the list:
-  1. `git fetch origin && git reset --hard origin/<branch>` — the checkout level
+  1. `git fetch origin && git switch -C <branch> origin/<branch>` — the checkout stands on the branch; `main` is not moved, and uncommitted work is kept or the switch is refused
   2. `corpus-yoga <command>` — <the line it prints, pasted from a run>
   ... then the author's evidence, beneath the list>
 - **use** — <per flow the PR changes, two columns — the commands typed on main beside the

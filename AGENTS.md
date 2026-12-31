@@ -209,7 +209,8 @@ eighth principle or a smell.
   --body <file>` (issues/884): its title and its aim lines - one per issue,
   "aims to complete #N" until the merge - are generated from the issues,
   never written by hand, and the Signature is stamped by the forge; the
-  body file carries the what, how and to sections. The PR aims at every OPEN blocker of what it aims at
+  body file carries the what, how and to sections, the what as its intent and
+  then its extent. The PR aims at every OPEN blocker of what it aims at
   (issues/482; the raise and the merge refuse otherwise). The merge, on the reviewer's word only, is
   `corpus-yoga forge merge <pr>` - the one act (issues/483): it refuses a non-copy
   title (issues/479), relocates a moved base - the lifetime's one rebase, in a
@@ -384,9 +385,9 @@ eighth principle or a smell.
 - Declarations: `r`, `w` and `consumes` hold repo-relative file path
   prefixes only - `consumes` the prefixes a verb removes after reading, a
   dequeue from another command's `w`; anything reaching outside the tree is a
-  send or x by definition. What is
-  intent, how is extent: prose says what a verb is FOR; its effects render
-  from the declaration and are never restated by hand.
+  send or x by definition. A verb's
+  help says its intent; its declared effects are its extent, rendered from
+  the declaration and never restated by hand.
 - The repository root is found once, by the launcher standing at it, and
   handed to every run as CORPUS_YOGA_ROOT; what the launcher does not start is
   handed it by what starts it - git, for a hook. No script derives its root
