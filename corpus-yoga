@@ -41,6 +41,14 @@ else
   exit 1
 fi
 
+# The Mac stays awake until the command ends, and its screen may still turn off (issues/1461).
+# exec keeps this process, so the process caffeinate waits on is the command itself, however it
+# ends. It is started apart, holding none of the command's streams: a reader of the command's
+# output would otherwise wait on it, and an act that ends all it started would count it.
+if command -v caffeinate >/dev/null; then
+  (caffeinate -i -w "$$" </dev/null >/dev/null 2>&1 &)
+fi
+
 # Nothing sits between the reader and the command it is reading: stdout is the command's
 # own, whether a terminal or a program is reading it, and the entrypoint outlives nothing.
 # A coda belongs to a verb that MOVED the checkout — forge merge ends with git status for

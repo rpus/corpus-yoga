@@ -255,6 +255,54 @@ def check_status_claude_cli(run) -> None:
         None if whole else f'it says {said}, where {want}', check='status.claude_cli_said_as_a_tool')
 
 
+@check(tier='code', on=['corpus-yoga'], says=(
+    'cli.a_command_keeps_the_mac_awake',
+))
+def check_command_keeps_awake(run) -> None:
+    """A command keeps the Mac awake from its start to its end, and the screen free to turn off
+    (issues/1461): the launcher starts caffeinate -i on the very process the command becomes, so
+    that however it ends the hold ends with it. Held with a stand-in caffeinate first on the path,
+    which says the arguments and the streams it was given, and the process it was to wait on; and
+    with a path that holds none, where the command says the same and ends the same."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as scratch:
+        room, said = Path(scratch), Path(scratch) / 'said'
+        standing, without = room / 'standing', room / 'without'
+        interpreter = room / 'venv' / 'bin' / 'python'
+        for folder in (standing, without, interpreter.parent):
+            folder.mkdir(parents=True)
+        for folder in os.environ.get('PATH', '').split(os.pathsep):
+            for command in sorted(Path(folder).iterdir()) if folder and Path(folder).is_dir() else []:
+                if command.name != 'caffeinate' and not (without / command.name).exists():
+                    (without / command.name).symlink_to(command)
+        stand_in = standing / 'caffeinate'
+        stand_in.write_text('#!/bin/bash\nheld=apart\nfor stream in 0 1 2; do [[ /dev/fd/$stream -ef /dev/null ]] || held=shared; done\n'
+                            f'echo "$* $held" > {said}.part && mv {said}.part {said}\n')
+        # the venv's python stands in too: it says its shell's process, which the launcher became, waits
+        # for the hold to have been said, and ends at a status of its own
+        interpreter.write_text(f'#!/bin/bash\necho "ran $PPID"\nif [[ -d {room}/hold ]]; then\n'
+                               f'  for ((i = 0; i < 100; i++)); do [[ -f {said} ]] && break; sleep 0.05; done\nfi\nexit 7\n')
+        for script in (stand_in, interpreter):
+            script.chmod(0o755)
+        why = []
+        for case, path in (('held', f'{standing}{os.pathsep}{os.environ.get("PATH", "")}'), ('unheld', str(without))):
+            if case == 'held':
+                (room / 'hold').mkdir()
+            env = {**os.environ, 'CORPUS_YOGA_VENV': str(room / 'venv'), 'PATH': path}
+            with subprocess.Popen([str(REPO_ROOT / 'corpus-yoga'), 'status'], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  text=True, env=env, cwd=REPO_ROOT) as process:
+                out, err = process.communicate(timeout=60)
+            if (out, err, process.returncode) != (f'ran {process.pid}\n', '', 7):
+                why.append(f'{case}: it says {(out + err).strip()[:160]!r} and exits {process.returncode}, where the command says ran {process.pid} and exits 7')
+            if case == 'held':
+                (room / 'hold').rmdir()
+                hold, want = said.read_text().strip() if said.is_file() else 'nothing', f'-i -w {process.pid} apart'
+                if hold != want:
+                    why.append(f'caffeinate was given {hold!r}, where {want!r} holds the Mac for the command and none of its streams')
+    run('cli: a command keeps the Mac awake until it ends, and runs the same where nothing can', not why,
+        '; '.join(why) or None, check='cli.a_command_keeps_the_mac_awake')
+
+
 @check(tier='code', on=['src/main/cli', 'src/main/facts.py', 'src/main/standing.py', 'src/main/corpus.py', 'src/main/metamodel/metamodel.py', 'src/main/browser/audit.py'], says=(
     'cli.bare_suggests_and_runs_nothing',
     'cli.no_send_flag',
