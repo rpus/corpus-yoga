@@ -2,8 +2,7 @@
 Literal word frequency extraction from conversations.json.
 Run locally: python word_freq_literal.py conversations.json > literal_freq.json
 
-Produces JSON with three arrays: human, assistant, both.
-Each array: [{"word": "...", "count": N}, ...] sorted by count descending, top 120.
+Produces the page's table of words, word_table's: a row per provider, channel, side and word.
 """
 import sys
 import json
@@ -31,32 +30,40 @@ STOPS = {
     'redacted','claude','message','conversation','chat','response','user','assistant',
 }
 
+BOTH = 'both'   # a selector's choice of every value, as the page names it
+PROVIDERS, CHANNELS, SIDES = ('claude', 'gemini'), ('chat', 'code'), ('human', 'assistant')   # the page's selectors, and its literal cloud's
+SHOWN = 120     # words a cloud holds
+
+
 def words_from(text):
     return re.findall(r"[a-z][a-z''\-]{2,}", text.lower())
 
 def filtered(words):
     return [w for w in words if w not in STOPS and len(w) > 2]
 
-def top_n(counter, n=120):
-    return [{'word': w, 'count': c} for w, c in counter.most_common(n)]
+Spoken = dict[tuple[str, str], dict[str, list[str]]]   # {(provider, channel): {'human' | 'assistant': words}}
 
-def tables(human_words, assistant_words):
-    """The three sub-tables from raw word lists — shared with present_corpus.py,
-    whose word lists come from projected markdown rather than conversations.json."""
-    hf = Counter(human_words)
-    af = Counter(assistant_words)
-    return {
-        'human':     top_n(hf),
-        'assistant': top_n(af),
-        'both':      top_n(hf + af),
-    }
+
+def word_table(spoken: Spoken) -> dict:
+    """The page's table of words: for each choice its two selectors offer - a provider or both, a
+    channel or both - and each side or both, the commonest words of the conversations chosen, with
+    their counts there. Each choice is counted from every word of its conversations, since the
+    commonest of all do not hold the commonest of a part (issues/1465)."""
+    rows = []
+    for provider in (*PROVIDERS, BOTH):
+        for channel in (*CHANNELS, BOTH):
+            counts = {side: Counter(word for (of, through), said in spoken.items()
+                                    if provider in (of, BOTH) and channel in (through, BOTH) for word in said[side]) for side in SIDES}
+            for side, counted in (*counts.items(), (BOTH, counts['human'] + counts['assistant'])):
+                rows += [[provider, channel, side, word, count] for word, count in counted.most_common(SHOWN)]
+    return {'columns': ['provider', 'channel', 'side', 'word', 'count'], 'rows': rows}
 
 
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else 'conversations.json'
     data = json.load(open(path))
 
-    human_words, assistant_words = [], []
+    said = {'human': [], 'assistant': []}
 
     for conv in data:
         for msg in conv['chat_messages']:
@@ -64,13 +71,9 @@ def main():
                 b['text'] for b in msg['content']
                 if b.get('type') == 'text' and b.get('text')
             )
-            ws = filtered(words_from(text))
-            if msg['sender'] == 'human':
-                human_words += ws
-            else:
-                assistant_words += ws
+            said['human' if msg['sender'] == 'human' else 'assistant'] += filtered(words_from(text))
 
-    print(json.dumps(tables(human_words, assistant_words), indent=2))
+    print(json.dumps(word_table({('claude', 'chat'): said}), indent=2))   # an export holds claude's chats alone
 
 
 if __name__ == '__main__':

@@ -41,7 +41,7 @@ import tier  # the tiers, one home (issues/702)
 import facts
 from markdown_projection import corpus_index, turn_seq  # the format authority owns the parsers
 from page_declaration import declared_of, turn_instants  # the one reading of what a conversation declares and when its turns were (issues/1000, issues/1007)
-from word_freq_literal import words_from, filtered, tables  # one tokenizer for both presenters
+from word_freq_literal import word_table, words_from, filtered  # one tokenizer for both presenters
 from library import OUTPUT  # data/output/claude, whose chat folders the tooltip lists (issues/1315)
 
 REPO = tier.REPO
@@ -93,15 +93,16 @@ def write_table(out_dir: Path, key: str, table: dict, html: Path) -> None:
 
 
 def concept_table(index: dict) -> dict:
-    """The page's concept table from the index: each located headword, weighted by
-    the turns it is found in, with the provider(s) those turns are in."""
+    """The page's concept table from the index: each located headword, with the turns it is found
+    in, by the provider and channel of their conversations - counts the page adds over those its
+    selectors choose (issues/1465)."""
     rows = []
     for head, _aliases, locators in index['rows']:
         if not locators:
             continue
-        providers = sorted({rel.split('/', 1)[0] for rel, _role, _n, _anchor in locators})
-        rows.append([head, len(locators), providers[0] if len(providers) == 1 else 'both'])
-    return {'columns': ['word', 'count', 'provider'], 'rows': rows}
+        found = Counter(tuple(rel.split('/', 2)[:2]) for rel, _role, _n, _anchor in locators)
+        rows += [[head, provider, channel, count] for (provider, channel), count in sorted(found.items())]
+    return {'columns': ['word', 'provider', 'channel', 'count'], 'rows': rows}
 
 
 def built_from(index_file: Path, categories_file: Path) -> str:
@@ -139,8 +140,7 @@ def main() -> int:
     shutil.copy(TEMPLATE, html)
 
     chats_rows, span_rows = [], []
-    human_words, assistant_words = [], []
-    spoken = {'H': human_words, 'A': assistant_words}   # what Claude Code wrote itself is neither's
+    spoken: dict[tuple[str, str], dict[str, list[str]]] = {}   # the words of each provider's channel, by who said them
     by_dir = Counter()
     all_times: list[datetime] = []
     for n, stem, title, cid in entries:
@@ -163,10 +163,9 @@ def main() -> int:
         chats_rows.append([n, file_ord, title, dormant, cid, provider, channel, said['human'], said['assistant'], said['bytes']])
 
         for role, body in turn_seq(md):
-            if role in spoken:
-                spoken[role].append(filtered(words_from(body)))
-    human_words = [w for ws in human_words for w in ws]
-    assistant_words = [w for ws in assistant_words for w in ws]
+            side = {'H': 'human', 'A': 'assistant'}.get(role)   # what Claude Code wrote itself is neither's
+            if side:
+                spoken.setdefault((provider, channel), {'human': [], 'assistant': []})[side] += filtered(words_from(body))
 
     print(f'presenting the corpus: {len(entries)} conversations '
           f'({", ".join(f"{v} {k}" for k, v in sorted(by_dir.items()))}) → {out_dir.relative_to(REPO)}')
@@ -180,16 +179,12 @@ def main() -> int:
     files_json = run_helper(CHAT_PIPELINE / 'files_from_output.py', [str(OUTPUT / 'chat'), str(out_dir / 'data-chats.json')])
     write_table(out_dir, 'data-files', json.loads(files_json), html)
 
-    # columnarise each sub-table into the template's {columns, rows} shape —
-    # the same reshaping present.sh's jq_literal does for the batch page
-    lit = {k: {'columns': ['word', 'count'], 'rows': [[d['word'], d['count']] for d in v]}
-           for k, v in tables(human_words, assistant_words).items()}
-    write_table(out_dir, 'data-literal-words', lit, html)
+    write_table(out_dir, 'data-literal-words', word_table(spoken), html)
 
     index_file = dash / 'indexed-semantic-concepts.json'
     categories_file = dash / 'inferred-chat-categories.json'
-    note = ('The headwords - each concept of the capture in use that a turn phrases - each weighted by the turns it is found in and tagged with the '
-            'provider(s) of those turns, from the index (data/output/indexing/indexed-semantic-concepts.json); '
+    note = ('The headwords - each concept of the capture in use that a turn phrases - each with the turns it is found in by their '
+            'provider and channel, from the index (data/output/indexing/indexed-semantic-concepts.json); '
             'corpus-yoga indexing build refreshes it.')
     table = (dict(concept_table(json.loads(index_file.read_text())), note=note) if index_file.is_file()
              else {'columns': [], 'rows': [], 'note': f'Not built yet — run `corpus-yoga indexing build`. {note}'})
