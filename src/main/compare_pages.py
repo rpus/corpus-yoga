@@ -31,7 +31,7 @@ IDENTITY = {
     'data-chat-categories': ('chat',),
     'data-files': ('chat', 'file'),
     'data-categories': ('category',),
-    'data-semantic-concepts': ('word',),
+    'data-semantic-concepts': ('word', 'provider', 'channel'),
 }
 # the columns that measure a row's content, per table (issues/1028): a change in them is the one
 # to hold against expectation, so each such row is listed with them; a change elsewhere alone -
@@ -63,7 +63,7 @@ def keyed(name: str, table: dict, uuid_of: dict) -> dict:
     out = {}
     for row in table['rows']:
         record = dict(zip(columns, row))
-        key = tuple(uuid_of.get(record[c], f'chat {record[c]}') if c == 'chat' else record[c]
+        key = tuple(uuid_of.get(record[c], f'chat {record[c]}') if c == 'chat' else record.get(c, '')
                     for c in IDENTITY[name])
         out[key] = record
     return out
@@ -171,19 +171,32 @@ def compare_table(name: str, old: dict, new: dict, uuid_old: dict, uuid_new: dic
 
 
 def size(table: dict) -> str:
-    """A table's extent in its own terms: rows, or for the words table words per side."""
+    """A table's extent in its own terms: rows, or for a words table with one table per side, words per side."""
     if 'rows' in table:
         return facts.phrase('{n} rows', n=len(table['rows']))
     return ', '.join(facts.phrase('{side} {n} words', side=side, n=len(t.get('rows', []))) for side, t in table.items())
 
 
+def whole_words(table: dict) -> dict[str, dict[str, int]]:
+    """{side: {word: count}} over the whole corpus, from either shape a page carries: a row per
+    provider, channel, side and word, or, before issues/1465, one table per side."""
+    if 'rows' not in table:
+        return {side: dict(of_side['rows']) for side, of_side in table.items()}
+    out: dict[str, dict[str, int]] = {}
+    for provider, channel, side, word, count in table['rows']:
+        if provider == channel == 'both':
+            out.setdefault(side, {})[word] = count
+    return out
+
+
 def compare_words(old: dict, new: dict) -> list[Fact]:
-    """data-literal-words: one table per side (human, assistant, both), keyed by word; nothing
-    where nothing changes."""
+    """data-literal-words: the words of the whole corpus by side (human, assistant, both), keyed by
+    word; the choices of a part of it move as the whole does, and are not said. Nothing where
+    nothing changes."""
     parts = []
-    for side in new:
-        a = dict(old.get(side, {}).get('rows', [])) if side in old else {}
-        b = dict(new[side]['rows'])
+    before, after = whole_words(old), whole_words(new)
+    for side in after:
+        a, b = before.get(side, {}), after[side]
         added = [w for w in b if w not in a]
         removed = [w for w in a if w not in b]
         moved = [w for w in b if w in a and a[w] != b[w]]

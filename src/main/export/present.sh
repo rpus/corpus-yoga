@@ -36,12 +36,6 @@ files_from_output() {
   "$REPO_DIR/src/run_python_script.sh" "$FILES_FROM_OUTPUT_SCRIPT" "$CHAT_OUTPUT_DIR" "$1"
 }
 
-jq_literal() { jq '{
-  human:     {columns: ["word","count"], rows: [.human[]     | [.word,.count]]},
-  assistant: {columns: ["word","count"], rows: [.assistant[] | [.word,.count]]},
-  both:      {columns: ["word","count"], rows: [.both[]      | [.word,.count]]}
-}'; }
-
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 # format_table: reads JSON from stdin, writes aligned table JSON to stdout.
@@ -129,9 +123,9 @@ present_export() {
     printf '%s\n' "$json" > "$out_dir/data-files.json"
     echo "  ✓ data-files"
 
-    # data-literal-words: word frequency (Python) then columnarise (jq)
+    # data-literal-words: word frequency
     if [[ -f "$WORD_FREQ_SCRIPT" ]]; then
-      json="$("$REPO_DIR/src/run_python_script.sh" "$WORD_FREQ_SCRIPT" "$conv" | jq_literal | format_table)"
+      json="$("$REPO_DIR/src/run_python_script.sh" "$WORD_FREQ_SCRIPT" "$conv" | format_table)"
       inject "$out" "data-literal-words" "$json"
       printf '%s\n' "$json" > "$out_dir/data-literal-words.json"
       echo "  ✓ data-literal-words"

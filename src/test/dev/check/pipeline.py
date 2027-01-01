@@ -3381,6 +3381,132 @@ def check_human_turns_are_a_persons(run) -> None:
         None if counted else f'it counts {unsaid!r}, where one is read as a person\'s and one as the harness\'s', check='markdown.unsaid_author_is_reported')
 
 
+# What a browser gives the corpus page, and no more: the elements its script reads, the buttons of
+# its selectors, and the clouds it draws into. It presses each pair of provider and channel, and each
+# side, and prints the words each cloud then holds.
+_PAGE_PRESSED = r"""
+var TABLES = __TABLES__;
+var made = {};
+function element(dataset) {
+  var self = {dataset: dataset || {}, style: {}, children: [], textContent: '', pressed: null,
+              classList: {add: function () {}, remove: function () {}}, replaceWith: function () {},
+              cloneNode: function () { return self; }, appendChild: function (child) { self.children.push(child); },
+              addEventListener: function (_kind, act) { self.pressed = act; }};
+  Object.defineProperty(self, 'innerHTML', {set: function () { self.children = []; }, get: function () { return ''; }});
+  return self;
+}
+var buttons = {'#provider-toggle': ['claude', 'gemini', 'both'].map(function (v) { return element({provider: v}); }),
+               '#channel-toggle': ['chat', 'code', 'both'].map(function (v) { return element({channel: v}); }),
+               '#literal-mode': ['human', 'assistant', 'both'].map(function (v) { return element({mode: v}); })};
+var document = {
+  getElementById: function (id) {
+    if (!made[id]) { made[id] = element(); if (TABLES[id]) made[id].textContent = TABLES[id]; }
+    return made[id];
+  },
+  createElement: function () { return element(); },
+  querySelector: function () { return null; },
+  querySelectorAll: function (wanted) { return buttons[wanted.split(' ')[0]] || []; }
+};
+__SCRIPT__
+function held(id) {
+  return document.getElementById(id).children.map(function (child) {
+    var count = /^count: (\d+)/.exec(child.title || ''); return count ? child.textContent + ' ' + count[1] : 'says: ' + child.textContent; }).sort();
+}
+var out = {};
+buttons['#provider-toggle'].forEach(function (provider) { buttons['#channel-toggle'].forEach(function (channel) {
+  provider.pressed(); channel.pressed();
+  var at = provider.dataset.provider + '/' + channel.dataset.channel;
+  out[at] = {semantic: held('semantic-cloud')};
+  buttons['#literal-mode'].forEach(function (mode) { mode.pressed(); out[at][mode.dataset.mode] = held('literal-cloud'); });
+}); });
+JSON.stringify(out);
+"""
+
+
+@check(tier='code', says=('page.selectors_filter_the_literal_cloud', 'page.selectors_filter_the_semantic_cloud', 'page.empty_cloud_says_why'),
+       on=['src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'rsc/site/index.template.html'])
+def check_selectors_filter_clouds(run) -> None:
+    """The corpus page's provider and channel selectors choose the conversations both word clouds
+    are drawn from, as they do the timeline's (issues/1465): each word and each concept with its
+    count within those conversations, whichever side is chosen; and where a cloud has nothing to
+    show it says so, and for code sessions that they are not indexed. Held over the page built
+    from a planted corpus, its own script run and its own buttons pressed, by the JavaScript that
+    macOS carries; a machine without it says that it was not held."""
+    import json
+    import re
+    import shutil
+    import tempfile
+    held = {'page.selectors_filter_the_literal_cloud': 'the literal cloud shows the words of the conversations the two selectors choose',
+            'page.selectors_filter_the_semantic_cloud': 'the semantic cloud shows the concepts of the conversations the two selectors choose',
+            'page.empty_cloud_says_why': 'a cloud with nothing to show says why'}
+    runner = shutil.which('osascript')
+    if runner is None:
+        for check_id, property_held in held.items():
+            run(f'page: {property_held} - not held here, this machine having no osascript to run the page with', True, None, check=check_id)
+        return
+    # the conversations, by provider and channel: each turn's heading, and its words
+    spoken = {('claude', 'chat'): [('Human', 'apple apple plum'), ('Claude', 'pear apple')],
+              ('claude', 'code'): [('Human', 'plum'), ('Claude Code', 'notice'), ('Claude', 'quince quince')],
+              ('gemini', 'chat'): [('Human', 'apple cherry'), ('Gemini', 'pear')]}
+    concepts = {'orchard': {('claude', 'chat'): 2, ('gemini', 'chat'): 1}, 'blossom': {('gemini', 'chat'): 1}}
+    side = {'Human': 'human', 'Claude': 'assistant', 'Gemini': 'assistant', 'Claude Code': 'harness'}
+    with tempfile.TemporaryDirectory() as scratch:
+        room = _scratch_room(Path(scratch))
+        at: dict[tuple[str, str], str] = {}
+        for (provider, channel), turns in spoken.items():
+            folder = room / 'data' / 'output' / 'markdown' / provider / channel / 'conversations'
+            folder.mkdir(parents=True)
+            number: dict[str, int] = {}
+            body = ''
+            for heading, words in turns:
+                number[heading] = number.get(heading, 0) + 1
+                body += f'## {heading} ({number[heading]}) <a id="{heading[0].lower()}{number[heading]}"></a>\n\n{words}\n\n---\n\n'
+            sides = [side[heading] for heading, _words in turns]
+            uuid = f'{len(at)}a1b2c3d-0000-4000-8000-000000000000'
+            (folder / '1-fruit.md').write_text(f'---\nuuid: {uuid}\nhuman: {sides.count("human")}\nassistant: {sides.count("assistant")}\n'
+                                               f'harness: {sides.count("harness")}\nlast_activity: 2026-11-09T00:00:00Z\n---\n\n# fruit\n\n{body}')
+            at[provider, channel] = f'{provider}/{channel}/conversations/1-fruit.md'
+        indexing = room / 'data' / 'output' / 'indexing'
+        indexing.mkdir(parents=True)
+        (indexing / 'indexed-semantic-concepts.json').write_text(json.dumps(
+            {'columns': ['headword', 'aliases', 'locators'], 'conversations': 2, 'built_from': 'sha256:x',
+             'rows': [[word, [], [[at[cell], 'H', n + 1, f'h{n + 1}'] for cell, count in cells.items() for n in range(count)]] for word, cells in concepts.items()]}))
+        built = subprocess.run([str(room / 'src' / 'run_python_script.sh'), str(room / 'src' / 'main' / 'present_corpus.py')],
+                               cwd=room, env=_room_environment(room), capture_output=True, text=True, timeout=120)
+        page = room / 'data' / 'output' / 'site' / 'index.html'
+        found: dict = {}
+        said = (built.stdout + built.stderr)[-400:]
+        if page.is_file():
+            html = page.read_text()
+            tables = dict(re.findall(r'<script id="(data-[a-z-]+)" type="application/json">(.*?)</script>', html, re.S))
+            script = re.findall(r'<script>(.*?)</script>', html, re.S)[-1]
+            program = Path(scratch) / 'page.js'
+            program.write_text(_PAGE_PRESSED.replace('__TABLES__', json.dumps(tables)).replace('__SCRIPT__', script))
+            pressed = subprocess.run([runner, '-l', 'JavaScript', str(program)], capture_output=True, text=True, timeout=60)
+            said = (pressed.stdout + pressed.stderr)[-400:]
+            found = json.loads(pressed.stdout) if pressed.returncode == 0 and pressed.stdout.startswith('{') else {}
+
+    def chosen(cell: tuple[str, str], view: str) -> bool:
+        return all(want in ('both', have) for want, have in zip(view.split('/'), cell))
+    literal, semantic, empty = [], [], []
+    views = [f'{provider}/{channel}' for provider in ('claude', 'gemini', 'both') for channel in ('chat', 'code', 'both')]
+    for view in views:
+        for mode in ('human', 'assistant', 'both'):
+            words = [word for cell, turns in spoken.items() if chosen(cell, view) for heading, text in turns
+                     if side[heading] == mode or mode == 'both' and side[heading] != 'harness' for word in text.split()]
+            want = sorted(f'{word} {words.count(word)}' for word in set(words)) or ['says: No words in these conversations.']
+            have = found.get(view, {}).get(mode)
+            if have != want:
+                (literal if words else empty).append(f'{view}, {mode}: {have}, where {want}')
+        weights = {word: sum(n for cell, n in cells.items() if chosen(cell, view)) for word, cells in concepts.items()}
+        want = sorted(f'{word} {n}' for word, n in weights.items() if n) or ['says: Code sessions are not indexed for concepts.']
+        have = found.get(view, {}).get('semantic')
+        if have != want:
+            (semantic if any(weights.values()) else empty).append(f'{view}: {have}, where {want}')
+    for (check_id, property_held), wrong in zip(held.items(), (literal, semantic, empty)):
+        run(f'page: {property_held}', bool(found) and not wrong, None if found and not wrong else '; '.join(wrong[:3]) if found else f'the page did not run: {said}', check=check_id)
+
+
 @check(tier='code', says=('page.placed_in_its_publishing_session', 'page.unpublished_placed_nowhere', 'page.placing_again_changes_nothing'),
        on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])
 def check_page_placed(run) -> None:

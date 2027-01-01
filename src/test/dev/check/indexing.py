@@ -178,8 +178,8 @@ def check_index_order(run) -> None:
             None if ok else f'wrote {text[-400:]!r}', check='server.book_index_is_written_from_the_index')
         present = importlib.import_module('present_corpus')
         table = present.concept_table(index)
-        want_table = {'columns': ['word', 'count', 'provider'], 'rows': [['quasiparticles', 2, 'both']]}
-        run('site: the page\'s concepts are the index - each located headword by its turns and their providers',
+        want_table = {'columns': ['word', 'provider', 'channel', 'count'], 'rows': [['quasiparticles', 'claude', 'chat', 1], ['quasiparticles', 'gemini', 'chat', 1]]}
+        run('site: the page\'s concepts are the index - each located headword by its turns, in each provider\'s channel',
             table == want_table, None if table == want_table else f'the table was {table!r}', check='site.concepts_are_the_index')
 
     plan = ''.join(subprocess.run([str(SRC / 'main' / 'cli' / 'pipeline' / 'pipeline.sh'), verb, '--plan'],

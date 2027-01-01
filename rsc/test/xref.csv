@@ -1343,7 +1343,7 @@ src/main/export/present.sh,20,path_str,src/main/export/timeline.py,Y,"TIMELINE_S
 src/main/export/present.sh,21,path_str,src/main/export/files_from_output.py,Y,"FILES_FROM_OUTPUT_SCRIPT=""$SCRIPT_DIR/files_from_output.py"""
 src/main/export/present.sh,30,call,src/main/export/timeline.py,Y,"timeline() { ""$REPO_DIR/src/run_python_script.sh"" ""$TIMELINE_SCRIPT"" ""$1"" --table ""$2""; }"
 src/main/export/present.sh,36,call,src/main/export/files_from_output.py,Y,"""$REPO_DIR/src/run_python_script.sh"" ""$FILES_FROM_OUTPUT_SCRIPT"" ""$CHAT_OUTPUT_DIR"" ""$1"""
-src/main/export/present.sh,76,call,src/main/export/update_title.py,Y,"""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/update_title.py"" ""$1"" ""$2"""
+src/main/export/present.sh,70,call,src/main/export/update_title.py,Y,"""$REPO_DIR/src/run_python_script.sh"" ""$SCRIPT_DIR/update_title.py"" ""$1"" ""$2"""
 src/main/export/render.py,7,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/export/render.py --bulk-export data/input/claude/chat/bulk-export/<batch>
 src/main/export/render.py,7,comment,src/main/export/render.py,Y,src/run_python_script.sh src/main/export/render.py --bulk-export data/input/claude/chat/bulk-export/<batch>
 src/main/export/run.sh,5,comment,src/main/export/run.sh,Y,#   src/main/export/run.sh --item  data/input/claude/chat/bulk-export/data-<...>
@@ -1743,17 +1743,20 @@ src/test/dev/check/pipeline.py,3286,path_str,src/main/compare_pages.py,Y,"@check
 src/test/dev/check/pipeline.py,3327,path_str,src/main/agent,Y,"on=['src/main/agent', 'src/main/markdown_projection.py', 'src/main/page_declaration.py'])"
 src/test/dev/check/pipeline.py,3327,path_str,src/main/markdown_projection.py,Y,"on=['src/main/agent', 'src/main/markdown_projection.py', 'src/main/page_declaration.py'])"
 src/test/dev/check/pipeline.py,3327,path_str,src/main/page_declaration.py,Y,"on=['src/main/agent', 'src/main/markdown_projection.py', 'src/main/page_declaration.py'])"
-src/test/dev/check/pipeline.py,3385,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,3385,path_str,src/main/browser/run.sh,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,3385,path_str,src/main/cli/library/library.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,3497,path_str,src/main/cli/library/publish.py,Y,on=['src/main/cli/library/publish.py'])
-src/test/dev/check/pipeline.py,3530,path_str,src/main/cli/library/publish.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,3530,path_str,src/main/cli/browser/capture.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,3530,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,3688,path_str,src/main/cli/library/revision.py,Y,on=['src/main/cli/library/revision.py'])
-src/test/dev/check/pipeline.py,3719,path_str,src/main/cli/library/revision.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
-src/test/dev/check/pipeline.py,3719,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
-src/test/dev/check/pipeline.py,3719,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
+src/test/dev/check/pipeline.py,3427,path_str,src/main/present_corpus.py,Y,"on=['src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'rsc/site/index.template.html'])"
+src/test/dev/check/pipeline.py,3427,path_str,src/main/word_freq_literal.py,Y,"on=['src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'rsc/site/index.template.html'])"
+src/test/dev/check/pipeline.py,3427,path_str,rsc/site/index.template.html,Y,"on=['src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'rsc/site/index.template.html'])"
+src/test/dev/check/pipeline.py,3511,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,3511,path_str,src/main/browser/run.sh,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,3511,path_str,src/main/cli/library/library.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,3623,path_str,src/main/cli/library/publish.py,Y,on=['src/main/cli/library/publish.py'])
+src/test/dev/check/pipeline.py,3656,path_str,src/main/cli/library/publish.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,3656,path_str,src/main/cli/browser/capture.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,3656,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,3814,path_str,src/main/cli/library/revision.py,Y,on=['src/main/cli/library/revision.py'])
+src/test/dev/check/pipeline.py,3845,path_str,src/main/cli/library/revision.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
+src/test/dev/check/pipeline.py,3845,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
+src/test/dev/check/pipeline.py,3845,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
 src/test/dev/check/pipeline.py,2493,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
 src/test/dev/check/pipeline.py,2804,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
 src/test/dev/check/pipeline.py,515,path_str,src/main/cli/test/prepare.json,Y,"handed = {'CORPUS_YOGA_ROOT': str(clone), 'CORPUS_YOGA_VENV': sys.prefix, tier.DECLARATION: send.dispatched('src/main/cl"
@@ -2414,7 +2417,6 @@ src/validation_matrix.py,11,comment,src/main/validation_audit.py,Y,src/main/vali
 ,,self_only,src/main/schema_occurrences.py,Y,
 ,,self_only,src/main/schema_path.py,Y,
 ,,,src/main/update_export_tooltip.py,Y,
-,,,src/main/word_freq_literal.py,Y,
 ,,,src/test/dev/check/__init__.py,Y,
 ,,,src/test/dev/check/indexing.py,Y,
 ,,,src/test/dev/check/join.py,Y,
