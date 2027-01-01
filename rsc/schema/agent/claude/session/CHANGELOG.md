@@ -6,6 +6,50 @@ and git-ignored: each datum directory under `tmp/cache/` carries a `matrix.md` b
 
 ---
 
+## v41
+
+Claude Code writes three shapes v40 did not admit. The two sessions reading-room staged with
+`corpus-yoga agent capture` on 2027-01-01 are refused at v40 by the rehearsal of
+2027-01-01T174653Z (issues/1471). Surveyed whole - each of their 12,023 records validated on its
+own - v40 refuses 9:
+
+- four `data-flow-records` records of 3d41e95a, holding six entries of two calls that wrote a
+  memory, `mcp__memory__memory_write` and `mcp__memory__memory_str_replace`: `touched` with the
+  action `write`, and `created` or `previous_version`;
+- a record type of its own, `data-flow-incomplete`, two records of aceb73fa, a session begun in
+  July 2026 under Claude Code 2.1.201 and continued on 2026-12-29 under 2.1.352;
+- three `data-flow-records` records of aceb73fa, each response entry with a `mark_sent_by`, the
+  session's own id.
+
+What the codes of `data-flow-incomplete` mean, and what `mark_sent_by` means, is stated nowhere
+the corpus holds. That the record marks a session whose data flow cannot be known whole is a
+reading of one session, and its description says what would contradict it.
+
+Validated on reading-room, 2027-01-01, over the staged sessions: v41 refuses none of the 12,023
+records. v41 adds a record type, an enum value and optional keys, narrowing nothing, so every
+datum v40 admits, v41 admits.
+
+### Replaces
+
+v40
+
+#### Restricted
+
+None.
+
+#### Relaxed
+
+- `Record`: gains the branch `DataFlowIncompleteRecord` - `type` "data-flow-incomplete", `v`,
+  `sessionId` and `codes`, all required; no other key; `codes` closed over 9 and 24.
+- `DataFlowToolUseEntry`: `touched.action` gains the value "write".
+- `DataFlowToolUseEntry`: `touched` admits an optional `created`, closed over true.
+- `DataFlowToolUseEntry`: `touched` admits an optional `previous_version`, a `MemoryVersionId`.
+- `DataFlowResponseEntry`: admits an optional `mark_sent_by`, a `UuidV4`.
+
+#### Refactored
+
+None.
+
 ## v40
 
 Claude Code writes three shapes v39 did not admit. The three sessions reading-room staged with
