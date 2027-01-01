@@ -81,7 +81,7 @@
     }
   },
   "Message": {
-    "description": "A conversation message whose sender/role speaks the one corpus role vocabulary, human|assistant - the bulk export's Message (sender), the session projection's Message (role; user records map to human), and the markdown projection's MarkdownMessage (role) (join row 142).",
+    "description": "A conversation message whose sender/role speaks the one corpus role vocabulary, human|assistant - the bulk export's Message (sender), the session projection's Message (role; a user record maps to human, or to harness where the harness wrote it), and the markdown projection's MarkdownMessage (role) (join row 142).",
     "occurrences": {
       "export/claude/conversations": [
         "#/0/chat_messages/0"

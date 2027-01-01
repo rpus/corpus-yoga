@@ -6,6 +6,45 @@ and git-ignored: each datum directory under `tmp/cache/` carries a `matrix.md` b
 
 ---
 
+## v3
+
+Minted 2027-01-01 in reading-room so that a turn no person wrote is not called human
+(issues/1464).
+
+Evidence, reading-room's 63 session logs, held and live, on 2027-01-01, each user record that
+projects a turn counted once:
+
+- 7401 have an `origin`: 6548 of kind `human` and 853 of kind `task-notification`. Every turn
+  that begins as a task's notice has the second.
+- 116 have `isCompactSummary` true: 83 summaries of a long session, and 33 that begin with
+  artifact content.
+- 1874 have neither. 1682 of these have a `permissionMode`, and none of those begins as a note
+  of Claude Code's own; 1671 are from before 2.1.210, the first version seen to write an
+  `origin`, and 11 are later. 192 have no `permissionMode`, of every version: 150 that begin
+  `[Request interrupted`, 23 that hold a slash command and 19 its output.
+
+That `permissionMode` marks a submitted prompt is a reading of those records. A prompt a
+person submitted that has no `permissionMode`, or a note of Claude Code's own with one and no
+`origin`, would contradict it.
+
+### Replaces
+
+v2
+
+#### Restricted
+
+- `SessionConversation` requires `unattributed`, how many turns have a record that does not
+  say who wrote them, by the role each was read as. Every projection is rewritten by its
+  provider's `project_conversation.py` on the run that brings this version.
+
+#### Relaxed
+
+- `Message.role` admits `harness`, for a turn the harness wrote itself.
+
+#### Refactored
+
+- The family description and `Message.role` say what each role is. No validation effect.
+
 ## v2
 
 Minted 2026-09-17 on home-room so that a gemini code session projects into this family

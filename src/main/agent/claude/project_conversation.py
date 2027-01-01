@@ -10,8 +10,9 @@ the harness returning a tool's output, not the user speaking) — each reduced
 to its visible text: text blocks joined; thinking, tool_use and tool_result
 blocks are working, not talk, and remain in session.json. A record whose
 projection is empty (a pure tool step) contributes no turn. Roles use the
-corpus vocabulary: a user record projects as 'human', matching the
-markdownConversation projection the corpus already renders.
+corpus vocabulary, as the markdownConversation projection does, and a third: a user
+record projects as 'human' where a person wrote it and as 'harness' where Claude Code
+did - a background task's notice, the summary of a long session (issues/1464).
 
 The title is the LAST ai-title record's aiTitle (the same dressing authority
 agent.py's census uses); '' where the session never received one. created /
@@ -43,11 +44,25 @@ def turn_text(message):
     return '\n\n'.join(p for p in (s.strip() for s in parts) if p)
 
 
+def author(record) -> tuple[str, bool]:
+    """Who wrote a user record, 'human' or 'harness', and whether the record says so: its
+    origin, or the mark of a summary. Claude Code records an origin from 2.1.210. A record
+    without one is read by its permission mode, which every prompt submitted carries and
+    Claude Code's own notes do not."""
+    if record.get('isCompactSummary'):
+        return 'harness', True
+    kind = (record.get('origin') or {}).get('kind')
+    if kind:
+        return ('human' if kind == 'human' else 'harness'), True
+    return ('human' if 'permissionMode' in record else 'harness'), False
+
+
 def project_session(records, session_id, project, copied=0):
     """One session's records -> the sessionConversation dict, the first `copied` of them another
     session's: they give a title where no later record does, and nothing else."""
     title = next((r['aiTitle'] for r in reversed(records[:copied]) if r.get('type') == 'ai-title' and r.get('aiTitle')), '')
     messages = []
+    unattributed = {'human': 0, 'harness': 0}
     own = records[copied:]
     times = sorted(r['timestamp'] for r in own if r.get('timestamp')) or sorted(r['timestamp'] for r in records if r.get('timestamp'))[-1:]
     for r in own:
@@ -64,8 +79,11 @@ def project_session(records, session_id, project, copied=0):
         text = turn_text(r.get('message') or {})
         if not text:
             continue
+        role, said = author(r) if kind == 'user' else ('assistant', True)
+        if not said:
+            unattributed[role] += 1
         messages.append({'uuid': r['uuid'],
-                         'role': 'human' if kind == 'user' else 'assistant',
+                         'role': role,
                          'timestamp': r['timestamp'],
                          'content': text})
     return {'provider': 'claude',
@@ -75,6 +93,7 @@ def project_session(records, session_id, project, copied=0):
             'session_id': session_id,
             'created': times[0] if times else '',
             'last_activity': times[-1] if times else '',
+            'unattributed': unattributed,
             'messages': messages}
 
 

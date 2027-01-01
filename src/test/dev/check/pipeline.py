@@ -3323,6 +3323,59 @@ def check_turn_count_one_home(run) -> None:
         None if home else f'the frontmatter reads {head.splitlines()[1:]!r} and the page declares {said!r}', check='markdown.turn_count_in_frontmatter')
 
 
+@check(tier='code', says=('markdown.human_heads_what_a_person_wrote', 'markdown.no_turn_is_lost', 'markdown.unsaid_author_is_reported'),
+       on=['src/main/agent', 'src/main/markdown_projection.py', 'src/main/page_declaration.py'])
+def check_human_turns_are_a_persons(run) -> None:
+    """In a Claude Code session "Human" heads what a person wrote and nothing else (issues/1464): a
+    background task's notice and the summary of a long session, which their records say are not a
+    person's, stand under the harness's own name, in their place and whole, and are in neither the
+    human count nor the human turns a reader parses. A record with no origin is read by whether it
+    was submitted as a prompt, and the conversation counts each turn read so. Held over planted
+    records through the projection, the render and the parse."""
+    import importlib.util
+    import markdown_projection as projection
+    import page_declaration as declaration
+
+    def loaded(name: str, path: Path):
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    projecting = loaded('claude_projection', SRC / 'main' / 'agent' / 'claude' / 'project_conversation.py')
+    rendering = loaded('agent_render', SRC / 'main' / 'agent' / 'render.py')
+    planted = [('typed', {'origin': {'kind': 'human'}, 'permissionMode': 'default'}),
+               ('a task ended', {'origin': {'kind': 'task-notification'}, 'permissionMode': 'default'}),
+               ('a long session, summarised', {'isCompactSummary': True}),
+               ('typed before origins were recorded', {'permissionMode': 'default'}),
+               ('a note of the harness, before origins were recorded', {})]
+    records = [{'type': 'user', 'uuid': f'0a1b2c3d-0000-4000-8000-00000000000{n}', 'timestamp': f'2026-11-09T00:00:0{n}Z', **marks,
+                'message': {'role': 'user', 'content': said}} for n, (said, marks) in enumerate(planted)]
+    records.append({'type': 'assistant', 'uuid': '0a1b2c3d-0000-4000-8000-000000000009', 'timestamp': '2026-11-09T00:00:09Z',
+                    'message': {'role': 'assistant', 'content': 'answered'}})
+    try:
+        conversation = projecting.project_session(records, '0a1b2c3d-0000-4000-8000-00000000000a', 'p')
+        md = rendering.render_session(conversation)
+        found = [(turn.role, turn.body.strip().removesuffix('---').strip()) for turn in projection.turns(md)]
+        humans = [body for role, body in projection.turn_seq(md) if role == 'H']
+        declared, disagrees = declaration.declared_of(md), projection.disagreement(md)
+        unsaid = conversation.get('unattributed')
+    except Exception as error:   # noqa: BLE001 - the failure IS the finding
+        found, humans, declared, disagrees, unsaid = [('raised', f'{type(error).__name__}: {error}')], [], {}, None, None
+    want = [planted[0][0], planted[3][0]]
+    whole = humans == want and declared.get('human') == 2 and declared.get('assistant') == 1 and disagrees is None
+    run('markdown: Human heads what a person wrote, and nothing else', whole,
+        None if whole else f'the human turns are {humans!r}, where a person wrote {want!r}; the page declares {declared!r}; {disagrees or "the counts and the headings agree"}',
+        check='markdown.human_heads_what_a_person_wrote')
+    heads = ['Human', 'Claude Code', 'Claude Code', 'Human', 'Claude Code', 'Claude']
+    kept = found == list(zip(heads, [said for said, _marks in planted] + ['answered']))
+    run('markdown: a turn no person wrote is kept, in its place, under the name of what wrote it', kept,
+        None if kept else f'the turns are {found!r}, where the headings are {heads!r}', check='markdown.no_turn_is_lost')
+    counted = unsaid == {'human': 1, 'harness': 1}
+    run('markdown: a conversation counts the turns whose record does not say who wrote them', counted,
+        None if counted else f'it counts {unsaid!r}, where one is read as a person\'s and one as the harness\'s', check='markdown.unsaid_author_is_reported')
+
+
 @check(tier='code', says=('page.placed_in_its_publishing_session', 'page.unpublished_placed_nowhere', 'page.placing_again_changes_nothing'),
        on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])
 def check_page_placed(run) -> None:

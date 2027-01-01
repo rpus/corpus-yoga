@@ -39,9 +39,10 @@ def turn_instants(md: str) -> list[datetime]:
 
 
 def declared_of(md: str) -> dict[str, int]:
-    """A rendered conversation's declaration: its turns by role, from their one home, the
+    """A rendered conversation's declaration: its human and assistant turns, from their one home, the
     frontmatter the projection writes (issues/1001), and its bytes."""
-    return {**turn_counts(md), 'bytes': len(md.encode())}
+    measured = {**turn_counts(md), 'bytes': len(md.encode())}
+    return {metric: measured[metric] for metric in METRICS}
 
 
 def corpus_declarations(md_root: Path) -> dict[str, dict[str, int]]:
