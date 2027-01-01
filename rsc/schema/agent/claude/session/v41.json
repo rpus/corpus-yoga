@@ -113,6 +113,9 @@
         },
         {
           "$ref": "#/definitions/CuriousSproutRecord"
+        },
+        {
+          "$ref": "#/definitions/DataFlowIncompleteRecord"
         }
       ]
     },
@@ -1286,6 +1289,49 @@
         }
       }
     },
+    "DataFlowIncompleteRecord": {
+      "title": "DataFlowIncompleteRecord",
+      "description": "A list of codes: two records of reading-room's session aceb73fa, staged 2027-01-01, one after the session's last record of July 2026 and one directly before its first data-flow-records record. The session began under Claude Code 2.1.201 and was continued on 2026-12-29 under 2.1.352. Read as saying that the session's data flow cannot be known whole, since it began before one was recorded - a reading of one session, which such a record in a session that recorded its data flow from the start would contradict. Undeclared before v41.",
+      "type": "object",
+      "required": [
+        "type",
+        "v",
+        "sessionId",
+        "codes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "data-flow-incomplete"
+          ],
+          "description": "(discriminator)"
+        },
+        "v": {
+          "type": "integer",
+          "enum": [
+            1
+          ],
+          "description": "The version of the record's own shape, 1 on both records; a record of another version is refused, so that a new shape asks for a new version of this family."
+        },
+        "sessionId": {
+          "$ref": "#/definitions/UuidV4"
+        },
+        "codes": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "enum": [
+              9,
+              24
+            ],
+            "description": "Observed values: 9 and 24. Likely an open set: closed here so that a new code fails by name."
+          },
+          "description": "9 and 24, in that order, on both records. What a code means is stated nowhere the corpus holds."
+        }
+      }
+    },
     "TurnBase": {
       "title": "TurnBase",
       "description": "Fields shared by all turn-like records: user, assistant, attachment, and system. Carries the session envelope \u2014 context about the environment in which the turn occurred. No additionalProperties: false because this schema is used in allOf alongside subtype schemas that add further properties; in draft-4, additionalProperties on a base schema does not see properties defined in sibling allOf/oneOf schemas.",
@@ -2097,7 +2143,7 @@
           "$ref": "#/definitions/McpServer"
         },
         "touched": {
-          "description": "What the call touched. Observed on 32 entries of reading-room's session c47d8eb9, staged 2026-12-22, each an MCP tool's: action \"read\", kind \"artifact\", id a version-4 uuid. A reading, which a touched on a call that names no artifact would contradict. Undeclared before v36. On two entries of reading-room's session 3d41e95a, staged 2026-12-26, both calls of mcp__memory__memory_read, it names a memory: kind \"memory\", a mem_ id, and version and resource_kind beside them (undeclared before v40).",
+          "description": "What the call touched. Observed on 32 entries of reading-room's session c47d8eb9, staged 2026-12-22, each an MCP tool's: action \"read\", kind \"artifact\", id a version-4 uuid. A reading, which a touched on a call that names no artifact would contradict. Undeclared before v36. On two entries of reading-room's session 3d41e95a, staged 2026-12-26, both calls of mcp__memory__memory_read, it names a memory: kind \"memory\", a mem_ id, and version and resource_kind beside them (undeclared before v40). On six entries of the same session, staged 2027-01-01, it names a memory the call wrote (undeclared before v41).",
           "type": "object",
           "required": [
             "action",
@@ -2109,9 +2155,10 @@
             "action": {
               "type": "string",
               "enum": [
-                "read"
+                "read",
+                "write"
               ],
-              "description": "Observed value: \"read\". Closed so that a new action fails by name."
+              "description": "Observed values: \"read\"; and \"write\", on the calls of mcp__memory__memory_write and mcp__memory__memory_str_replace alone (undeclared before v41). Likely an open set: closed here so that a new action fails by name."
             },
             "kind": {
               "type": "string",
@@ -2134,14 +2181,25 @@
             },
             "version": {
               "$ref": "#/definitions/MemoryVersionId",
-              "description": "On the two entries whose kind is \"memory\", and on no other. Read as the version of the memory the call read. Undeclared before v40."
+              "description": "Where kind is \"memory\", and on no other. Read as the version of the memory the call read, or the one its write made. Undeclared before v40."
             },
             "resource_kind": {
               "type": "string",
               "enum": [
                 "memory"
               ],
-              "description": "Observed value: \"memory\", on the two entries whose kind is \"memory\", and on no other. Closed so that a new value fails by name. Undeclared before v40."
+              "description": "Observed value: \"memory\", where kind is \"memory\", and on no other. Closed so that a new value fails by name. Undeclared before v40."
+            },
+            "created": {
+              "type": "boolean",
+              "enum": [
+                true
+              ],
+              "description": "Observed value: true, on the three entries of one call of mcp__memory__memory_write in reading-room's session 3d41e95a, staged 2027-01-01, and on no other. Read as the write having made the memory - a reading of one call, which a created on a write to a memory touched before would contradict. Undeclared before v41."
+            },
+            "previous_version": {
+              "$ref": "#/definitions/MemoryVersionId",
+              "description": "On the three entries of one call of mcp__memory__memory_str_replace in reading-room's session 3d41e95a, staged 2027-01-01, and on no other: the version last seen for the memory in the entries before. Read as the version the write replaced - a reading of one call, which a previous_version other than the last the session holds for the memory would contradict. Undeclared before v41."
             }
           }
         }
@@ -2642,6 +2700,10 @@
           "items": {
             "$ref": "#/definitions/ResponseId"
           }
+        },
+        "mark_sent_by": {
+          "$ref": "#/definitions/UuidV4",
+          "description": "The session's own id, on the three response entries of reading-room's session aceb73fa, staged 2027-01-01, which are all it holds, under Claude Code 2.1.352; on no entry of another session. What it means is stated nowhere the corpus holds. Undeclared before v41."
         }
       }
     },
