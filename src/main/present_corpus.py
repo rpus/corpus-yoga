@@ -39,6 +39,7 @@ from datetime import datetime
 from pathlib import Path
 import tier  # the tiers, one home (issues/702)
 import facts
+import maintainer
 from markdown_projection import corpus_index, turn_seq  # the format authority owns the parsers
 from page_declaration import declared_of, turn_instants  # the one reading of what a conversation declares and when its turns were (issues/1000, issues/1007)
 from word_freq_literal import word_table, words_from, filtered  # one tokenizer for both presenters
@@ -140,6 +141,8 @@ def main() -> int:
     shutil.copy(TEMPLATE, html)
 
     chats_rows, span_rows = [], []
+    called = maintainer.called()
+    own = maintainer.words(**called)
     spoken: dict[tuple[str, str], dict[str, list[str]]] = {}   # the words of each provider's channel, by who said them
     by_dir = Counter()
     all_times: list[datetime] = []
@@ -165,7 +168,7 @@ def main() -> int:
         for role, body in turn_seq(md):
             side = {'H': 'human', 'A': 'assistant'}.get(role)   # what Claude Code wrote itself is neither's
             if side:
-                spoken.setdefault((provider, channel), {'human': [], 'assistant': []})[side] += filtered(words_from(body))
+                spoken.setdefault((provider, channel), {'human': [], 'assistant': []})[side] += filtered(words_from(body), own)
 
     print(f'presenting the corpus: {len(entries)} conversations '
           f'({", ".join(f"{v} {k}" for k, v in sorted(by_dir.items()))}) → {out_dir.relative_to(REPO)}')
@@ -180,6 +183,9 @@ def main() -> int:
     write_table(out_dir, 'data-files', json.loads(files_json), html)
 
     write_table(out_dir, 'data-literal-words', word_table(spoken), html)
+    unread = maintainer.unread(**called)
+    if unread:
+        print('  ' + facts.phrase("the maintainer's {kinds} could not be read here, so the word cloud may hold it", kinds=', '.join(unread)))
 
     index_file = dash / 'indexed-semantic-concepts.json'
     categories_file = dash / 'inferred-chat-categories.json'

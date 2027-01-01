@@ -882,8 +882,9 @@ rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,120,history,src/main/mcp/gener
 rsc/schema/mcp/2026-07-28/mcpMessage/CHANGELOG.md,126,history,rsc/schema/mcp/mcpMessage,N,"`rsc/schema/mcp/mcpMessage/`, the layout by writer that moved the family beside"
 rsc/site/README.md,1,doc,rsc/site,Y,"# rsc/site - the rpus.co web surface, as authored"
 rsc/site/README.md,10,doc,rsc/site/corpus-yoga.html,Y,"naming the page, where a page's source has left. `rsc/site/corpus-yoga.html` is the corpus-yoga landing, served at"
-rsc/site/README.md,37,doc,src/main/compare_pages.py,Y,"(`src/main/compare_pages.py`, issues/652), since a line diff of two renders"
-rsc/site/README.md,39,doc,rsc/site,Y,"never deletes one, so a page that left rsc/site/ would stay on rpus.co unseen;"
+rsc/site/README.md,26,doc,src/main,Y,"begins at one, as `src/main` does, is a path, and no part of a path is counted."
+rsc/site/README.md,41,doc,src/main/compare_pages.py,Y,"(`src/main/compare_pages.py`, issues/652), since a line diff of two renders"
+rsc/site/README.md,43,doc,rsc/site,Y,"never deletes one, so a page that left rsc/site/ would stay on rpus.co unseen;"
 rsc/test/prepare-commit-msg-hook.sh,6,comment,src/main/stamp_signature.sh,Y,# worktree runs the worktree's own src/main/stamp_signature.sh (issues/1216). A tree that holds no
 src/declared_parser.py,121,comment,src/main/tier.py,Y,"A declared repo-relative path under the tiers in force (src/main/tier.py, issues/702): a"
 src/main/agent/claude/list_sessions.sh,6,comment,src/main/agent/claude/list_sessions.sh,Y,#   src/main/agent/claude/list_sessions.sh <store>/<machine>/<project>
@@ -1234,8 +1235,8 @@ src/main/cli/server/start.json,28,path_str,src/main/cli/server/serve_assets.txt,
 src/main/cli/site/build.json,7,path_str,rsc/site,Y,"""rsc/site"","
 src/main/cli/site/landing.sh,4,comment,src/main/cli/site/site.sh,Y,# against the clone's files as they last stood. Sourced by src/main/cli/site/site.sh after
 src/main/cli/site/landing.sh,75,comment,src/main/compare_pages.py,Y,"# removals), the corpus page in the page's own terms (src/main/compare_pages.py, issues/652),"
-src/main/cli/site/site.json,81,path_str,src/main/cli/site/site.sh,Y,"""target"": ""src/main/cli/site/site.sh"","
-src/main/cli/site/site.json,95,path_str,rsc/site,Y,"""rsc/site"","
+src/main/cli/site/site.json,82,path_str,src/main/cli/site/site.sh,Y,"""target"": ""src/main/cli/site/site.sh"","
+src/main/cli/site/site.json,96,path_str,rsc/site,Y,"""rsc/site"","
 src/main/cli/site/site.sh,12,comment,rsc/site/index.template.html,Y,"# rsc/site/index.template.html, the one file under rsc/site/ that is not a page."
 src/main/cli/site/site.sh,18,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/cli/site/site.sh,20,comment,src/main/send.sh,Y,# shellcheck source=src/main/send.sh
@@ -1746,17 +1747,20 @@ src/test/dev/check/pipeline.py,3327,path_str,src/main/page_declaration.py,Y,"on=
 src/test/dev/check/pipeline.py,3427,path_str,src/main/present_corpus.py,Y,"on=['src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'rsc/site/index.template.html'])"
 src/test/dev/check/pipeline.py,3427,path_str,src/main/word_freq_literal.py,Y,"on=['src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'rsc/site/index.template.html'])"
 src/test/dev/check/pipeline.py,3427,path_str,rsc/site/index.template.html,Y,"on=['src/main/present_corpus.py', 'src/main/word_freq_literal.py', 'rsc/site/index.template.html'])"
-src/test/dev/check/pipeline.py,3511,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,3511,path_str,src/main/browser/run.sh,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,3511,path_str,src/main/cli/library/library.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
-src/test/dev/check/pipeline.py,3623,path_str,src/main/cli/library/publish.py,Y,on=['src/main/cli/library/publish.py'])
-src/test/dev/check/pipeline.py,3656,path_str,src/main/cli/library/publish.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,3656,path_str,src/main/cli/browser/capture.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,3656,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
-src/test/dev/check/pipeline.py,3814,path_str,src/main/cli/library/revision.py,Y,on=['src/main/cli/library/revision.py'])
-src/test/dev/check/pipeline.py,3845,path_str,src/main/cli/library/revision.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
-src/test/dev/check/pipeline.py,3845,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
-src/test/dev/check/pipeline.py,3845,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
+src/test/dev/check/pipeline.py,3511,path_str,src/main/word_freq_literal.py,Y,"on=['src/main/word_freq_literal.py', 'src/main/maintainer.py', 'rsc/site/skipped_words.csv'])"
+src/test/dev/check/pipeline.py,3511,path_str,src/main/maintainer.py,Y,"on=['src/main/word_freq_literal.py', 'src/main/maintainer.py', 'rsc/site/skipped_words.csv'])"
+src/test/dev/check/pipeline.py,3511,path_str,rsc/site/skipped_words.csv,Y,"on=['src/main/word_freq_literal.py', 'src/main/maintainer.py', 'rsc/site/skipped_words.csv'])"
+src/test/dev/check/pipeline.py,3560,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,3560,path_str,src/main/browser/run.sh,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,3560,path_str,src/main/cli/library/library.py,Y,"on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])"
+src/test/dev/check/pipeline.py,3672,path_str,src/main/cli/library/publish.py,Y,on=['src/main/cli/library/publish.py'])
+src/test/dev/check/pipeline.py,3705,path_str,src/main/cli/library/publish.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,3705,path_str,src/main/cli/browser/capture.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,3705,path_str,src/main/cli/library/rebuild.py,Y,"on=['src/main/cli/library/publish.py', 'src/main/cli/browser/capture.py', 'src/main/cli/library/rebuild.py'])"
+src/test/dev/check/pipeline.py,3863,path_str,src/main/cli/library/revision.py,Y,on=['src/main/cli/library/revision.py'])
+src/test/dev/check/pipeline.py,3894,path_str,src/main/cli/library/revision.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
+src/test/dev/check/pipeline.py,3894,path_str,src/main/cli/library/library.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
+src/test/dev/check/pipeline.py,3894,path_str,src/main/browser/claude/place_artifact.py,Y,"on=['src/main/cli/library/revision.py', 'src/main/cli/library/library.py', 'src/main/browser/claude/place_artifact.py'])"
 src/test/dev/check/pipeline.py,2493,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
 src/test/dev/check/pipeline.py,2804,path_str,src/main/cli/browser/promote.json,Y,"None if reached else f'src/main/cli/browser/promote.json reads {declared.get(""r"")} and writes {declared.get(""w"")}, '"
 src/test/dev/check/pipeline.py,515,path_str,src/main/cli/test/prepare.json,Y,"handed = {'CORPUS_YOGA_ROOT': str(clone), 'CORPUS_YOGA_VENV': sys.prefix, tier.DECLARATION: send.dispatched('src/main/cl"
