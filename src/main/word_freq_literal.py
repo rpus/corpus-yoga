@@ -27,8 +27,6 @@ STOPS, FOLDERS = _skipped()
 BOTH = 'both'   # a selector's choice of every value, as the page names it
 PROVIDERS, CHANNELS, SIDES = ('claude', 'gemini'), ('chat', 'code'), ('human', 'assistant')   # the page's selectors, and its literal cloud's
 SHOWN = 120     # words a cloud holds
-
-
 RUN = re.compile(r'''[^\s`"'<>()\[\]{}|,;*]+''')   # what stands between spaces, quotes and brackets
 SESSION_FOLDER = re.compile(r'-?(?:Users|home|private|var)-\w[\w.]*-\S+')   # a path as Claude Code names a folder for it
 
@@ -52,6 +50,7 @@ def filtered(words, own=frozenset()):
     """The words that say something: none skipped for being everywhere, and none that holds a word
     of `own`, what the maintainer is called."""
     return [w for w in words if w not in STOPS and own.isdisjoint(part.removesuffix("'s").strip("'") for part in w.split('-'))]
+
 
 Spoken = dict[tuple[str, str], dict[str, list[str]]]   # {(provider, channel): {'human' | 'assistant': words}}
 
