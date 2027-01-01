@@ -3328,7 +3328,7 @@ def check_turn_count_one_home(run) -> None:
 def check_human_turns_are_a_persons(run) -> None:
     """In a Claude Code session "Human" heads what a person wrote and nothing else (issues/1464): a
     background task's notice and the summary of a long session, which their records say are not a
-    person's, stand under the harness's own name, in their place and whole, and are in neither the
+    person's, and the note it puts beside a prompt of what the editor holds, stand under the harness's own name, in their place and whole, and are in neither the
     human count nor the human turns a reader parses. A record with no origin is read by whether it
     was submitted as a prompt, and the conversation counts each turn read so. Held over planted
     records through the projection, the render and the parse."""
@@ -3351,6 +3351,10 @@ def check_human_turns_are_a_persons(run) -> None:
                ('a note of the harness, before origins were recorded', {})]
     records = [{'type': 'user', 'uuid': f'0a1b2c3d-0000-4000-8000-00000000000{n}', 'timestamp': f'2026-11-09T00:00:0{n}Z', **marks,
                 'message': {'role': 'user', 'content': said}} for n, (said, marks) in enumerate(planted)]
+    note, beside = '<ide_opened_file>The user opened a file.</ide_opened_file>', 'typed with a file open'
+    records.append({'type': 'user', 'uuid': '0a1b2c3d-0000-4000-8000-000000000008', 'timestamp': '2026-11-09T00:00:08Z',
+                    'origin': {'kind': 'human'}, 'permissionMode': 'default',
+                    'message': {'role': 'user', 'content': [{'type': 'text', 'text': note}, {'type': 'text', 'text': beside}]}})
     records.append({'type': 'assistant', 'uuid': '0a1b2c3d-0000-4000-8000-000000000009', 'timestamp': '2026-11-09T00:00:09Z',
                     'message': {'role': 'assistant', 'content': 'answered'}})
     try:
@@ -3360,17 +3364,18 @@ def check_human_turns_are_a_persons(run) -> None:
         humans = [body for role, body in projection.turn_seq(md) if role == 'H']
         declared, disagrees = declaration.declared_of(md), projection.disagreement(md)
         unsaid = conversation.get('unattributed')
+        anchors = [turn.anchor for turn in projection.turns(md)]
     except Exception as error:   # noqa: BLE001 - the failure IS the finding
-        found, humans, declared, disagrees, unsaid = [('raised', f'{type(error).__name__}: {error}')], [], {}, None, None
-    want = [planted[0][0], planted[3][0]]
-    whole = humans == want and declared.get('human') == 2 and declared.get('assistant') == 1 and disagrees is None
+        found, humans, declared, disagrees, unsaid, anchors = [('raised', f'{type(error).__name__}: {error}')], [], {}, None, None, []
+    want = [planted[0][0], planted[3][0], beside]
+    whole = humans == want and declared.get('human') == 3 and declared.get('assistant') == 1 and disagrees is None
     run('markdown: Human heads what a person wrote, and nothing else', whole,
         None if whole else f'the human turns are {humans!r}, where a person wrote {want!r}; the page declares {declared!r}; {disagrees or "the counts and the headings agree"}',
         check='markdown.human_heads_what_a_person_wrote')
-    heads = ['Human', 'Claude Code', 'Claude Code', 'Human', 'Claude Code', 'Claude']
-    kept = found == list(zip(heads, [said for said, _marks in planted] + ['answered']))
+    heads = ['Human', 'Claude Code', 'Claude Code', 'Human', 'Claude Code', 'Claude Code', 'Human', 'Claude']
+    kept = len(set(anchors)) == len(heads) and not any(' ' in (anchor or ' ') for anchor in anchors) and found == list(zip(heads, [said for said, _marks in planted] + [note, beside, 'answered']))
     run('markdown: a turn no person wrote is kept, in its place, under the name of what wrote it', kept,
-        None if kept else f'the turns are {found!r}, where the headings are {heads!r}', check='markdown.no_turn_is_lost')
+        None if kept else f'the turns are {found!r}, anchored {anchors!r}, where the headings are {heads!r}, each with an anchor of its own', check='markdown.no_turn_is_lost')
     counted = unsaid == {'human': 1, 'harness': 1}
     run('markdown: a conversation counts the turns whose record does not say who wrote them', counted,
         None if counted else f'it counts {unsaid!r}, where one is read as a person\'s and one as the harness\'s', check='markdown.unsaid_author_is_reported')

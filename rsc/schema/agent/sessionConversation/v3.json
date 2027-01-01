@@ -103,7 +103,7 @@
    "additionalProperties": false,
    "properties": {
     "uuid": {
-     "description": "The source user/assistant record's uuid — addresses the turn durably across corpus renumberings. Absent where the provider's record carries no identity of its own (a gemini step): the corpus then anchors the turn by role and count.",
+     "description": "The source user/assistant record's uuid — addresses the turn durably across corpus renumberings. Absent where the provider's record carries no identity of its own (a gemini step), and on a note the harness put in a person's record, whose uuid is the prompt's: the corpus then anchors the turn by role and count.",
      "$ref": "#/definitions/UuidV4"
     },
     "role": {

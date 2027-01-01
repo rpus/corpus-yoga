@@ -18,6 +18,10 @@ projects a turn counted once:
   that begins as a task's notice has the second.
 - 116 have `isCompactSummary` true: 83 summaries of a long session, and 33 that begin with
   artifact content.
+- 456 prompts of a person's hold, beside what was typed, a text block that is whole an element
+  named `ide_opened_file`, 406, or `ide_selection`, 50: what the editor held, which Claude Code
+  writes. None holds such an element within another block. Each is a turn of the harness's,
+  before the prompt's, and has no uuid, the record's being the prompt's.
 - 1874 have neither. 1682 of these have a `permissionMode`, and none of those begins as a note
   of Claude Code's own; 1671 are from before 2.1.210, the first version seen to write an
   `origin`, and 11 are later. 192 have no `permissionMode`, of every version: 150 that begin

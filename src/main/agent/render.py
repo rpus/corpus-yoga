@@ -47,7 +47,7 @@ def render_session(conv, copied=None):
            '']
     for m in conv['messages']:
         count[m['role']] += 1
-        anchor = m.get('uuid') or f"{label[m['role']].lower()}-{count[m['role']]}"
+        anchor = m.get('uuid') or f"{label[m['role']].lower().replace(' ', '-')}-{count[m['role']]}"
         at = f' data-at="{m["timestamp"][:19]}Z"' if m.get('timestamp') else ''   # second precision, as dormant_from
         out += [f"## {label[m['role']]} ({count[m['role']]}) <a id=\"{anchor}\"{at}></a>",
                 '', m['content'], '', '---', '']
