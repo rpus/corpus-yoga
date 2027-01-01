@@ -192,6 +192,12 @@ eighth principle or a smell.
 
 ## issues and PRs
 
+- An agent posts to the forge by corpus-yoga's commands alone: `corpus-yoga
+  forge raise`, `corpus-yoga forge comment <number> --body <file>` for a thread,
+  `corpus-yoga forge amend <number> --body <file>` for the body of an issue or a
+  PR. Each refuses prose that calls the maintainer by name, and so do the merge
+  and the commit hook; a title or an output that holds the name stands in
+  backticks (issues/1466).
 - An issue's record is body PLUS comments: `gh issue view <n> --json
   body,comments` before building it.
 - A should-title is one plain clause - a named actor, "should", a verb a

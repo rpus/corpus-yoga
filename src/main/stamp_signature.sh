@@ -71,6 +71,21 @@ triad="$(provider_signature "$repo")" || refuse "the Signature could not be deri
 unsigned="$(provider_unsigned "$repo")" || refuse "the machine binding could not be read - the line above says why"
 [[ -z "$unsigned" ]] || refuse "$unsigned"
 signature="Signature: $triad"
+
+# A message handed to git by -m or -F is refused where its prose calls the maintainer by name
+# (issues/1466). One written in the editor does not exist yet when this hook runs, and one that a
+# rebase replays stands already: refusing it would halt the rebase.
+if [[ "$source_type" == message && ! -d "$(git rev-parse --git-path rebase-merge)" && ! -d "$(git rev-parse --git-path rebase-apply)" ]]; then
+  checked=0
+  places="$("$repo/src/run_python_script.sh" "$repo/src/main/cli/forge/post.py" < "$msg_file")" || checked=$?
+  case "$checked" in
+    0) ;;
+    3) echo "prepare-commit-msg: the message was not checked for the maintainer's name, which nothing here says" >&2 ;;
+    *) [[ -n "$places" ]] || refuse "the message could not be checked for the maintainer's name - the line above says why"
+       refuse "the message calls the maintainer by name at ${places//$'\n'/; }" ;;
+  esac
+fi
+
 # The registry's rows, rendered one per line with the fields separated by the ASCII unit
 # separator, so this hook parses no csv: the bot co-author patterns to strip.
 rows="$("$repo/src/run_python_script.sh" -c 'import provider; print(provider.lines())')" \
