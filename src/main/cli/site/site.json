@@ -7,6 +7,7 @@
     "none - current with the corpus ({n} conversation(s))",
     "WARN - regressed from {old} to {new}",
     "{old} to {new}",
+    "the maintainer's {kinds} could not be read here, so the word cloud may hold it",
     "absent from the page",
     "gone from the corpus",
     "nothing to land - rpus.co holds the tree as assembled",

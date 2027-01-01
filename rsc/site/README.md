@@ -20,6 +20,10 @@ all of it, and each file here says by its name what the build does with it (issu
   workshop under `cache/pipeline/run/claude/chat/bulk-export/<batch>/presentation/`. A finished page
   fetches nothing at runtime: this repo only ever projects the corpus as it
   stands in `data/input/`.
+- **`skipped_words.csv`** - the words the corpus page's literal cloud leaves out,
+  for being everywhere: `english`, `page`, the words of the chat pages themselves, and
+  `command`, those of commands and tools. A `folder` is no such word: a run of text that
+  begins at one, as `src/main` does, is a path, and no part of a path is counted.
 
 Every `<name>.html` added here is published by the next `site build` and `site publish`. Pages are
 self-contained by construction (no external fonts, scripts, or images),

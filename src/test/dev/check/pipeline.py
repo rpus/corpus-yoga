@@ -3507,6 +3507,55 @@ def check_selectors_filter_clouds(run) -> None:
         run(f'page: {property_held}', bool(found) and not wrong, None if found and not wrong else '; '.join(wrong[:3]) if found else f'the page did not run: {said}', check=check_id)
 
 
+@check(tier='code', says=('words.no_path_or_address_counts', 'words.no_word_names_the_maintainer', 'words.skipped_are_data'),
+       on=['src/main/word_freq_literal.py', 'src/main/maintainer.py', 'rsc/site/skipped_words.csv'])
+def check_words_say_something(run) -> None:
+    """The literal cloud counts the words that say something about the conversations (issues/1424):
+    of a path, a web address or a session's folder name it counts no part, while words joined by a
+    slash are words; no part of the maintainer's name, login or email address is counted, with or
+    without 's, each read from the machine as the page is built, and a kind it cannot read is said;
+    and the words skipped for being everywhere stand in a data file. Held over planted text, and
+    over a planted maintainer."""
+    import csv
+    import importlib
+    import word_freq_literal
+    try:
+        own = importlib.import_module('maintainer').words(names=['Zzfirst Zzlast'], login='zzlogin', emails=['zz.mail@example.org'])
+    except ModuleNotFoundError:
+        own = None
+
+    def counted(text: str) -> list[str]:
+        found = word_freq_literal.words_from(text)
+        return word_freq_literal.filtered(found) if own is None else word_freq_literal.filtered(found, own)
+    home = '/'.join(['', 'Users', 'zzuser', 'dev', 'github', 'zz', 'repo'])   # built, since the tree holds no home path
+    said = {f'open `{home}/src/main/cli.py` and https://example.org/docs/index.html': ['open'],
+            'see src/main/cli, rsc/site/ and example.org/docs.': [],
+            f'the folder {home.replace("/", "-")} holds sessions': ['folder', 'holds', 'sessions'],
+            'and/or/maybe, client-side/server-side': ['maybe', 'client-side', 'server-side'],
+            'o\u2019clock stops': ["o'clock", 'stops']}
+    wrong = [f'{text!r} counts {counted(text)!r}, where {want!r}' for text, want in said.items() if counted(text) != want]
+    run('words: a path, a web address or a session folder counts as no word, and words joined by a slash as words', not wrong, '; '.join(wrong) or None,
+        check='words.no_path_or_address_counts')
+    text = "Zzfirst Zzlast, zzfirst's zzlogin and zzlogin's zzlogin-laptop wrote to zz.mail@example.org about mathematics"
+    have = counted(text)
+    absent: object = None
+    if own is not None:
+        module = importlib.import_module('maintainer')
+        absent = module.unread(names=[], login='zzlogin', emails=[])
+    named = have == ['wrote', 'mathematics'] and absent == ['name', 'email']
+    run('words: no part of the maintainer\'s name, login or email address is counted, and a kind not read is said', named,
+        None if named else f'{text!r} counts {have!r}; with no name and no email it says {absent!r}', check='words.no_word_names_the_maintainer')
+    file = REPO_ROOT / 'rsc' / 'site' / 'skipped_words.csv'
+    rows = list(csv.DictReader(file.open(encoding='utf-8'))) if file.is_file() else []
+    faults = [f'{row}' for row in rows if set(row) != {'word', 'kind'} or row['kind'] not in ('english', 'page', 'command', 'folder') or row['word'] != row['word'].strip().lower()]
+    faults += [f'{word} stands twice' for word in {row['word'] for row in rows if row['kind'] != 'folder'}
+               if sum(row['word'] == word for row in rows if row['kind'] != 'folder') > 1]
+    faults += [f'{row["word"]} is counted' for row in rows if row['kind'] != 'folder' and word_freq_literal.filtered([row['word']])]
+    data = bool(rows) and not faults
+    run('words: what is skipped for being everywhere is a row of rsc/site/skipped_words.csv', data,
+        None if data else '; '.join(faults[:5]) or f'{file.relative_to(REPO_ROOT)} holds no row', check='words.skipped_are_data')
+
+
 @check(tier='code', says=('page.placed_in_its_publishing_session', 'page.unpublished_placed_nowhere', 'page.placing_again_changes_nothing'),
        on=['src/main/browser/claude/place_artifact.py', 'src/main/browser/run.sh', 'src/main/cli/library/library.py'])
 def check_page_placed(run) -> None:
