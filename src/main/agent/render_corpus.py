@@ -78,6 +78,12 @@ def render_provider(provider: str, cache: Path, out: Path) -> int:
         files[f'{i:0{width}d}-{name}.md'] = (c['at'] / RENDERED).read_text()
     deposit(out, files, f'{provider}/code: {len(files)} session(s)', refuses=disagreement,
             because='its session left the store')
+    unsaid = [c for c in convs if any(c['unattributed'].values())]
+    if unsaid:
+        read = {role: sum(c['unattributed'][role] for c in unsaid) for role in ('human', 'harness')}
+        print(f"{provider}/code: {sum(read.values())} user turn(s) in {len(unsaid)} session(s) do not say who wrote them - "
+              f"{read['human']} read as a person's, submitted as a prompt, and {read['harness']} as the harness's: "
+              + ', '.join(c['session_id'][:8] for c in unsaid))
     return len(files)
 
 

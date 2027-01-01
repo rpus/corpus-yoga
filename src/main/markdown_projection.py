@@ -232,8 +232,9 @@ def strip_frontmatter(md):
     return md
 
 
-TURN_HEADING = re.compile(r'^## (Human|Claude|Gemini) \((\d+)\)(?: <a id="([^"]+)"(?: data-at="([^"]+)")?></a>)?[ \t]*$', re.M)
-ROLES = ('human', 'assistant')   # the roles a turn count is kept by, as the frontmatter names them
+TURN_HEADING = re.compile(r'^## (Human|Claude Code|Claude|Gemini) \((\d+)\)(?: <a id="([^"]+)"(?: data-at="([^"]+)")?></a>)?[ \t]*$', re.M)
+ROLES = ('human', 'assistant', 'harness')   # the roles a turn count is kept by, as the frontmatter names them
+ROLE_OF = {'Human': 'human', 'Claude Code': 'harness'}   # by heading word; any other heads the assistant's turns
 
 
 @dataclass(frozen=True)
@@ -249,13 +250,13 @@ class Turn:
 
 def turns(md):
     """The turns of a rendered markdown, in order (issues/1001). A heading is one the projection
-    wrote when its number is the next for its role - human, or the assistant, Claude or
-    Gemini - so a message that quotes a rendered conversation's headings adds no turn. The
+    wrote when its number is the next for its role - human, the assistant, Claude or
+    Gemini, or the harness, Claude Code - so a message that quotes a rendered conversation's headings adds no turn. The
     one reading of the format's turns: every count, split and anchor derives from it."""
-    count = {'H': 0, 'A': 0}
+    count: dict[str, int] = dict.fromkeys(ROLES, 0)
     heads = []
     for m in TURN_HEADING.finditer(md):
-        side = 'H' if m[1] == 'Human' else 'A'
+        side = ROLE_OF.get(m[1], 'assistant')
         if int(m[2]) == count[side] + 1:
             count[side] += 1
             heads.append(m)
@@ -264,14 +265,14 @@ def turns(md):
 
 
 def turn_seq(md):
-    """Ordered [(role, normalized_body)] - role 'H' (Human) or 'A' (Claude/Gemini) - of a
-    rendered markdown string, from turns(). The trailing --- turn divider is not part of the
+    """Ordered [(role, normalized_body)] - role 'H' (Human), 'A' (Claude/Gemini) or 'C' (Claude
+    Code, what the harness wrote itself) - of a rendered markdown string, from turns(). The trailing --- turn divider is not part of the
     turn's content: an empty turn must normalize to ''."""
     seq = []
     for turn in turns(md):
         body = re.sub(r'\s+', ' ', turn.body).strip()
         body = re.sub(r'\s*---$', '', body)
-        seq.append(('H' if turn.role == 'Human' else 'A', body))
+        seq.append(({'human': 'H', 'harness': 'C'}.get(ROLE_OF.get(turn.role, ''), 'A'), body))
     return seq
 
 
@@ -285,16 +286,17 @@ def frontmatter(md) -> dict[str, str]:
 
 def turn_counts(md) -> dict[str, int]:
     """A rendered conversation's turns by role, from the one home the projection writes them
-    in, its frontmatter (issues/1001); KeyError where the render predates it."""
-    items = frontmatter(md)
+    in, its frontmatter (issues/1001); KeyError where the render predates it. A chat has no
+    harness's turn and declares none."""
+    items = {'harness': '0', **frontmatter(md)}
     return {role: int(items[role]) for role in ROLES}
 
 
 def counted(md) -> dict[str, int]:
     """The turns a rendered markdown holds by role, as its headings say them - what the
     projection counts as it writes, and what its frontmatter is held to."""
-    roles = [turn.role for turn in turns(md)]
-    return {'human': roles.count('Human'), 'assistant': len(roles) - roles.count('Human')}
+    roles = [ROLE_OF.get(turn.role, 'assistant') for turn in turns(md)]
+    return {role: roles.count(role) for role in ROLES}
 
 
 def disagreement(md) -> str | None:

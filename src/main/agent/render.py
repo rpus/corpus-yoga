@@ -13,7 +13,7 @@ Usage:
 import json
 import sys
 from pathlib import Path
-from markdown_projection import FACTS, MD033_PRAGMA, RENDERED, write_if_changed
+from markdown_projection import FACTS, MD033_PRAGMA, RENDERED, ROLES, write_if_changed
 
 
 
@@ -27,8 +27,8 @@ def render_session(conv, copied=None):
     are v4 and carry none, and the corpus page draws a conversation's bars from its turns'
     instants. `copied` names the session this one is a copy of (issues/1373), which holds the talk
     before its first turn."""
-    label = {'human': 'Human', 'assistant': conv['provider'].capitalize()}
-    count = {'human': 0, 'assistant': 0}
+    label = {'human': 'Human', 'assistant': conv['provider'].capitalize(), 'harness': conv['harness']}
+    count: dict[str, int] = dict.fromkeys(ROLES, 0)
     roles = [m['role'] for m in conv['messages']]
     out = ['---',
            'source: code-session',
@@ -36,6 +36,7 @@ def render_session(conv, copied=None):
            f"uuid: {conv['session_id']}",
            f"human: {roles.count('human')}",               # the turn count's one home, by role (issues/1001)
            f"assistant: {roles.count('assistant')}",
+           f"harness: {roles.count('harness')}",
            f"last_activity: {conv['last_activity']}",
            '---', '',
            f"# {conv['title'] or 'Session ' + conv['session_id'][:8]}", '',
@@ -46,7 +47,7 @@ def render_session(conv, copied=None):
            '']
     for m in conv['messages']:
         count[m['role']] += 1
-        anchor = m.get('uuid') or f"{label[m['role']].lower()}-{count[m['role']]}"
+        anchor = m.get('uuid') or f"{label[m['role']].lower().replace(' ', '-')}-{count[m['role']]}"
         at = f' data-at="{m["timestamp"][:19]}Z"' if m.get('timestamp') else ''   # second precision, as dormant_from
         out += [f"## {label[m['role']]} ({count[m['role']]}) <a id=\"{anchor}\"{at}></a>",
                 '', m['content'], '', '---', '']
@@ -55,9 +56,11 @@ def render_session(conv, copied=None):
 
 def facts(conv):
     """What the collate places a session by: its identity, its title, its span, and its turns,
-    by which the maximal copy across machines is chosen."""
+    by which the maximal copy across machines is chosen; and, for the collate to say, how many
+    turns' records do not say who wrote them."""
     return {'provider': conv['provider'], 'session_id': conv['session_id'], 'title': conv['title'],
-            'created': conv['created'], 'last_activity': conv['last_activity'], 'turns': len(conv['messages'])}
+            'created': conv['created'], 'last_activity': conv['last_activity'], 'turns': len(conv['messages']),
+            'unattributed': conv['unattributed']}
 
 
 def main() -> int:

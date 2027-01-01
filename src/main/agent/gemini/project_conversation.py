@@ -56,6 +56,7 @@ def project_session(steps, summary, session_id, project):
             'session_id': session_id,
             'created': min(times) if times else '',
             'last_activity': max(times) if times else '',
+            'unattributed': {'human': 0, 'harness': 0},   # a step's type says who wrote it
             'messages': messages}
 
 

@@ -140,6 +140,7 @@ def main() -> int:
 
     chats_rows, span_rows = [], []
     human_words, assistant_words = [], []
+    spoken = {'H': human_words, 'A': assistant_words}   # what Claude Code wrote itself is neither's
     by_dir = Counter()
     all_times: list[datetime] = []
     for n, stem, title, cid in entries:
@@ -162,8 +163,8 @@ def main() -> int:
         chats_rows.append([n, file_ord, title, dormant, cid, provider, channel, said['human'], said['assistant'], said['bytes']])
 
         for role, body in turn_seq(md):
-            ws = filtered(words_from(body))
-            (human_words if role == 'H' else assistant_words).append(ws)
+            if role in spoken:
+                spoken[role].append(filtered(words_from(body)))
     human_words = [w for ws in human_words for w in ws]
     assistant_words = [w for ws in assistant_words for w in ws]
 
