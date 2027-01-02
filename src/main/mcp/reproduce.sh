@@ -34,8 +34,9 @@
 #   5. diff the committed schema.json against the regenerated one: the diff, if any,
 #      then one verdict line
 #
-# Exit status: 0 when the bytes are identical, 1 when they are not, 75 when an input the cache
-# lacks could not be fetched whole, or was refused, so that nothing was compared.
+# Exit status: 0 when the bytes are identical, 1 when they are not or when which packages are
+# missing could not be read, 75 when an input the cache lacks could not be fetched whole, or was
+# refused, so that nothing was compared.
 #
 # Reading the output: the generator prints one line per lineage in upstream's
 # schema/ directory (it generates them all); only the pinned lineage's file is
@@ -51,8 +52,7 @@
 # Effects (declared in src/main/cli/mcp/reproduce.json): the three fetches, each a send, and what
 # they leave under cache/mcp/reproduce/; the working copy is removed on exit. CORPUS_YOGA_NO_SEND=1
 # refuses a fetch (src/main/send.sh), and a run whose inputs are held needs none.
-# Needs git, docker with its daemon running, and python3 (to read the provenance
-# rows).
+# Needs git, and docker with its daemon running.
 
 set -euo pipefail
 
@@ -67,16 +67,17 @@ source "$REPO_DIR/src/main/enact.sh"
 source "$REPO_DIR/src/main/send.sh"
 
 PROJECT="$REPO_DIR/rsc/reference/mcp"
+PYTHON="$REPO_DIR/src/run_python_script.sh"
 
 # The pin: the newest lineage's schema.json row of provenance.csv names the lineage and
 # the upstream commit; reference.json names the upstream repository.
-read -r LINEAGE PIN < <(python3 -c '
+read -r LINEAGE PIN < <("$PYTHON" -c '
 import csv, sys
 rows = [r for r in csv.DictReader(open(sys.argv[1], newline="")) if r["file"] == "schema.json"]
 row = max(rows, key=lambda r: r["lineage"])
 print(row["lineage"], row["pin"])
 ' "$PROJECT/provenance.csv")
-UPSTREAM="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["upstream"])' "$PROJECT/reference.json")"
+UPSTREAM="$("$PYTHON" -c 'import json, sys; print(json.load(open(sys.argv[1]))["upstream"])' "$PROJECT/reference.json")"
 
 echo "reproduce: $UPSTREAM @ $PIN, lineage $LINEAGE"
 
@@ -104,7 +105,7 @@ not_run() {
 # run placed the same input first, that one stands: mv would put this one inside it.
 keep() {
   mkdir -p "${2%/*}"
-  python3 -c '
+  "$PYTHON" -c '
 import os, sys
 try:
     os.rename(sys.argv[1], sys.argv[2])
@@ -140,7 +141,13 @@ lacking() {
   local platform
   platform="$(docker image inspect --format '{{.Os}} {{.Architecture}}' "$IMAGE")" || return
   # shellcheck disable=SC2086   # the image's system and architecture, two words
-  python3 "$REPO_DIR/src/main/mcp/missing_package.py" "$1" $platform | paste -sd' ' -
+  "$PYTHON" "$REPO_DIR/src/main/mcp/missing_package.py" "$1" $platform | paste -sd' ' -
+}
+
+# unread: the act's effect where lacking failed, whose empty answer would read as none missing.
+unread() {
+  effect "$(act mcp reproduce): NOT DONE - nothing was compared: which packages are missing could not be read"
+  exit 1
 }
 
 fetch_packages() {
@@ -148,7 +155,7 @@ fetch_packages() {
   cp "$READ/package.json" "$READ/package-lock.json" "$WORK/packages/"
   send labour packages -v "$WORK/packages:/work" -w /work "$IMAGE" \
     npm ci --ignore-scripts --no-audit --no-fund --loglevel=error --fetch-retries=1 --fetch-timeout=30000 || return
-  LACKING="$(lacking "$WORK/packages")" || return
+  LACKING="$(lacking "$WORK/packages")" || unread
   [[ -z "$LACKING" ]] || return 1
   keep "$WORK/packages" "$1"
 }
@@ -161,8 +168,11 @@ IMAGE="$(cat "$HELD/image/$NODE")"
 docker image inspect "$IMAGE" > /dev/null 2>&1 || send labour image "$IMAGE" || not_run "$IMAGE"
 PACKAGES="$HELD/packages/$NODE/$(shasum -a 256 "$READ/package-lock.json" | cut -d' ' -f1)"
 LACKING=""
-# A set an earlier run kept without a package this platform needs is no use to any run.
-[[ ! -d "$PACKAGES" || -z "$(lacking "$PACKAGES")" ]] || mv "$PACKAGES" "$WORK/incomplete"
+if [[ -d "$PACKAGES" ]]; then
+  held_lacks="$(lacking "$PACKAGES")" || unread
+  # A set an earlier run kept without a package this platform needs is no use to any run.
+  [[ -z "$held_lacks" ]] || mv "$PACKAGES" "$WORK/incomplete"
+fi
 [[ -d "$PACKAGES" ]] || fetch_packages "$PACKAGES" || not_run "what upstream's package-lock.json locks"
 
 # The committed schema.ts stands in for upstream's, so the generation is over our bytes.

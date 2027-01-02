@@ -59,7 +59,7 @@
     },
     "tools": {
       "jq": "every pipeline's json work runs through it",
-      "python3": "the one python3 that survives (issues/478) - it mints the venv, and everything else runs the venv's python",
+      "python3": "it mints the venv (issues/478), and before that runs the machine report and the walkthrough; everything else runs the venv's python",
       "shellcheck": "corpus-yoga test run lints every src/**/*.sh with it",
       "docker": "corpus-yoga test run reproduces the mcp snapshot through upstream's generator (mcp.reproducible); corpus-yoga mcp reproduce runs it alone",
       "java": "the machine's java, found by which - antlr4-tools, a python requirement, runs its tool jar on it, so corpus-yoga grammar generate generates the parsers and corpus-yoga test run holds them current (grammar.parser_current); macOS stands a stub at /usr/bin/java whatever is installed, which says so where java -version is asked",

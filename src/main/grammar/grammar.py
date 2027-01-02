@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """
 grammar.py - the parsers generated from the house grammars (issues/597): for every
 project under rsc/rpus/grammar/<project>/ (its top-level .g4 files, with

@@ -978,19 +978,21 @@ def check_screen_and_scratch(run) -> None:
 
 
 @check(tier='code', says=('command.a_moved_verb_is_a_fault', 'reference.pointer_reads_the_declared_lineage', 'migration.raise_bodies_stand_with_the_record',
-                          'python.a_shebang_is_executable', 'requirements.only_the_parser_runtime_is_pinned'),
-       on=['src', 'rsc/migration', 'pyrightconfig.json'])
+                          'python.no_file_names_its_interpreter', 'python.the_venv_runs_every_script', 'requirements.only_the_parser_runtime_is_pinned'),
+       on=['src', 'corpus-yoga', 'rsc/migration', 'pyrightconfig.json'])
 def check_sweep(run) -> None:
     """What the reading of 2026-11-12 found (issues/1069), held: a word after a declared noun that
     is another noun's verb is a spelling fault; a pointer into a reference project resolves
     against the lineage its derivation declares; a raise keeps its body beside the act's record,
-    and rsc/migration/1069.sh moves a room's bodies there; a python file with a shebang is
-    executable; and no requirement is pinned but the antlr runtime, which the generated parsers
+    and rsc/migration/1069.sh moves a room's bodies there; no python file opens with a shebang or is
+    executable, which would start it outside the venv, and no shell script runs a python of the PATH, but
+    where no venv need stand (issues/1449); and no requirement is pinned but the antlr runtime, which the generated parsers
     are generated for - every other takes the latest release, and its fixes with it. The
     migration's fixture is synthetic."""
     import importlib
     import importlib.util
     import os
+    import re
     import shutil
     import subprocess
     import tempfile
@@ -1040,11 +1042,31 @@ def check_sweep(run) -> None:
         kept and moved_bodies, None if kept and moved_bodies else f'a raise keeps its body under {raising.RECORD}; bare said {bare.stdout!r} {bare.stderr!r}; '
         f'applied said {applied.stdout!r} {applied.stderr!r}; again said {again.stdout!r}; the record holds {stands}', check='migration.raise_bodies_stand_with_the_record')
 
-    listed = subprocess.run(['git', 'ls-files', '-s', '--', '*.py'], capture_output=True, text=True, cwd=REPO_ROOT, timeout=60).stdout.splitlines()
-    idle = sorted(row.split('\t', 1)[1] for row in listed if not row.startswith('100755')
-                  and (REPO_ROOT / row.split('\t', 1)[1]).is_file() and (REPO_ROOT / row.split('\t', 1)[1]).read_bytes()[:2] == b'#!')
-    run('python: a python file that opens with a shebang is executable', not idle,
-        None if not idle else f'{len(idle)} file(s) open with a shebang and are not executable - {", ".join(idle[:5])}', check='python.a_shebang_is_executable')
+    listed = [row.split('\t', 1) for row in subprocess.run(['git', 'ls-files', '-s', '--', 'src', 'rsc/migration', 'corpus-yoga'], capture_output=True, text=True, cwd=REPO_ROOT, timeout=60).stdout.splitlines()]
+    held = {name: mode.startswith('100755') for mode, name in listed if (REPO_ROOT / name).is_file()}
+    direct = sorted(name for name, executable in held.items() if name.endswith('.py') and (executable or (REPO_ROOT / name).read_bytes()[:2] == b'#!'))
+    run('python: no python file opens with a shebang or is executable - src/run_python_script.sh starts each', not direct,
+        None if not direct else f'{len(direct)} file(s) could be started outside the venv - {", ".join(direct[:5])}', check='python.no_file_names_its_interpreter')
+
+    # each line of a shell script that names python3, by a part of it, and why it may
+    before_the_venv = {
+        ('corpus-yoga', '== walkthrough ]] && command -v python3'): 'whether the walk can run where no venv stands',
+        ('corpus-yoga', 'set -- python3 '): 'the walk, where no venv stands',
+        ('src/main/cli/status/status.sh', 'else command -v python3; fi'): 'the report, where no venv stands',
+        ('src/main/cli/status/status.sh', 'if command -v python3 &>/dev/null; then'): 'the report says whether it is there',
+        ('src/main/cli/status/status.sh', 'ok python3 "'): 'the report says its version',
+        ('src/main/cli/status/status.sh', 'bad "python3 / installed"'): 'the report says it is not there',
+        ('src/main/cli/status/status.sh', 'python3 -m venv '): 'the mint',
+    }
+    of_the_path = re.compile(r"""python3|(?<![\w./$"-])python(?=\s+(?:["'$./]|-[cm]\b))""")
+    named = [(name, number, line.strip()) for name in held if name.endswith('.sh') or name == 'corpus-yoga'
+             for number, line in enumerate((REPO_ROOT / name).read_text().splitlines(), 1)
+             if not line.lstrip().startswith('#') and of_the_path.search(line)]
+    unruled = [f'{name}:{number}' for name, number, line in named if not any(at == name and part in line for at, part in before_the_venv)]
+    stale = [f'{at}: {part}' for at, part in before_the_venv if sum(name == at and part in line for name, _number, line in named) != 1]
+    run('python: every shell script runs the python of the venv, but where no venv need stand', not unruled and not stale,
+        None if not unruled and not stale else f'{len(unruled)} line(s) name the python of the PATH - {", ".join(unruled)}; {len(stale)} exception(s) match no one line - {"; ".join(stale)}',
+        check='python.the_venv_runs_every_script')
 
     required = [line.strip() for line in (SRC / 'requirements.txt').read_text().splitlines() if line.strip() and not line.startswith('#')]
     pinned = sorted(line.split('==')[0] for line in required if '==' in line)

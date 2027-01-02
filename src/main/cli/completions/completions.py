@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """
 completions.py (corpus-yoga completions) — whether zsh completes `corpus-yoga`, and the lines
 in ~/.zshrc that make it. What tab offers is src/main/cli/completions/offer.py's, asked by

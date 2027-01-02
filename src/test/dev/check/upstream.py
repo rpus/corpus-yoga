@@ -217,13 +217,15 @@ def check_mcp_reproducible(run) -> None:
         check='mcp.reproducible')
 
 
-@check(tier='schema', says=('mcp.reproduction_fetches_once', 'mcp.reproduction_says_it_did_not_run', 'mcp.reproduction_keeps_the_first_placed', 'mcp.reproduction_keeps_only_whole_packages', 'mcp.status_says_what_reproduces'), on=['rsc/reference/mcp', 'src/main/mcp', 'src/main/send.sh', 'src/main/enact.sh'])
+@check(tier='schema', says=('mcp.reproduction_fetches_once', 'mcp.reproduction_says_it_did_not_run', 'mcp.reproduction_keeps_the_first_placed', 'mcp.reproduction_keeps_only_whole_packages', 'mcp.reproduction_says_it_could_not_tell', 'mcp.status_says_what_reproduces'), on=['rsc/reference/mcp', 'src/main/mcp', 'src/main/send.sh', 'src/main/enact.sh'])
 def check_mcp_reproduction_inputs(run) -> None:
     """The reproduction fetches each pinned input once, into cache/mcp/reproduce, and sends nothing
     once it holds them; where it lacks one and cannot fetch it, it says it did not run and exits 75, as
     a refused send does, and the next run fetches (issues/1298); and a set of packages that lacks one
-    this platform needs is named, not kept and fetched again (issues/1442). Held with a planted git and docker
-    that record what they are asked, over a cache of the check's own: nothing is sent. The noun's
+    this platform needs is named, not kept and fetched again (issues/1442). Where it cannot tell which are
+    missing it says so, and compares nothing. Held with a planted git and docker that record what they are
+    asked, and a python3 first on the PATH that cannot run, since every python here is the venv's
+    (issues/1449), over a cache of the check's own: nothing is sent. The noun's
     status says which node, image and packages the cache holds, and where it holds none says so."""
     import tempfile
     script = REPO_ROOT / 'src' / 'main' / 'mcp' / 'reproduce.sh'
@@ -247,7 +249,7 @@ case "$1" in
       cp "$COMMITTED" "$at/schema/$LINEAGE/"
     fi ;;
 esac
-"""}
+""", 'python3': "#!/bin/bash\necho 'the python3 of the PATH was run' >&2\nexit 1\n"}
     lineage = max(p.name for p in (REPO_ROOT / 'rsc' / 'reference' / 'mcp').iterdir() if (p / 'schema.json').is_file())
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch).resolve()
@@ -280,6 +282,9 @@ esac
         for build in (root / 'whole/cache/mcp/reproduce/packages').glob('*/*/node_modules/tool-arm64'):
             build.rmdir()       # as an earlier run may have kept it
         mended = reproduced('whole', lock=lock, installed='tool tool-arm64')
+        for held in (root / 'whole/cache/mcp/reproduce/packages').glob('*/*/package-lock.json'):
+            held.write_text('no json')
+        untold_of = [reproduced('whole', lock=lock, installed='tool tool-arm64'), reproduced('unread', lock='no json')]
         # another run places the same packages, under the node and the lock file they are of, while this one fetches them
         packages = root / 'raced/cache/mcp/reproduce/packages/24.2.0' / hashlib.sha256(b'{"locked": 1}\n').hexdigest()
         raced = reproduced('raced', placed=str(packages))
@@ -300,6 +305,10 @@ esac
     run('mcp: the packages are kept only where none this platform needs is missing, and a set that lacks one is fetched again', only_whole,
         None if only_whole else f'lacking one it exited {lacking[0]} saying {lacking[2].strip().splitlines()[-1:]} and kept {len(kept)} set(s); the runs after asked {refetched[:2]} and '
         f'{settled[:2]}, and over a held set that lacks one {mended[:2]}', check='mcp.reproduction_keeps_only_whole_packages')
+    could_not = all(status == 1 and 'NOT DONE - nothing was compared: which packages are missing could not be read' in said for status, _asked, said in untold_of)
+    run('mcp: where the reproduction cannot tell which packages are missing, it says so and compares nothing', could_not,
+        None if could_not else f'over held packages, then over fetched ones, it exited {[(status, said.strip().splitlines()[-1:]) for status, _asked, said in untold_of]}',
+        check='mcp.reproduction_says_it_could_not_tell')
     whole = raced[0] == 0 and beneath == [(packages / 'node_modules').relative_to(root / 'raced').as_posix()]
     run('mcp: where two reproductions fetch one input at once, the first placed stands and nothing is left inside it', whole,
         None if whole else f'it exited {raced[0]}, and packages holds {beneath}', check='mcp.reproduction_keeps_the_first_placed')

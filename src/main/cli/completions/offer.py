@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """
 offer.py - prints the zsh statements that complete `corpus-yoga`, derived from the
 declarations under src/main/cli/ as they stand when it runs.
