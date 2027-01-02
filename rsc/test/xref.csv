@@ -1113,8 +1113,8 @@ src/main/cli/export/export.sh,13,comment,src/main/cli/parse_argv.sh,Y,# shellche
 src/main/cli/forge/capture.py,41,comment,src/run_python_script.sh,Y,src/run_python_script.sh src/main/cli/forge/capture.py <stamp>
 src/main/cli/forge/capture.py,41,comment,src/main/cli/forge/capture.py,Y,src/run_python_script.sh src/main/cli/forge/capture.py <stamp>
 src/main/cli/forge/capture.py,96,comment,src/main/cli/forge/review-counts.graphql,Y,"(src/main/cli/forge/review-counts.graphql), pages flattened to the nodes."
-src/main/cli/forge/forge.json,136,path_str,src/main/cli/forge/forge.sh,Y,"""target"": ""src/main/cli/forge/forge.sh"","
-src/main/cli/forge/forge.json,219,path_str,rsc/test/pre-commit-hook.sh,Y,"""rsc/test/pre-commit-hook.sh"""
+src/main/cli/forge/forge.json,135,path_str,src/main/cli/forge/forge.sh,Y,"""target"": ""src/main/cli/forge/forge.sh"","
+src/main/cli/forge/forge.json,218,path_str,rsc/test/pre-commit-hook.sh,Y,"""rsc/test/pre-commit-hook.sh"""
 src/main/cli/forge/forge.sh,6,comment,src/main/cli/forge/forge.csv,Y,#   corpus-yoga forge push            # make the forge agree with src/main/cli/forge/forge.csv; what it would set is the
 src/main/cli/forge/forge.sh,20,comment,src/main/tier.sh,Y,# shellcheck source=src/main/tier.sh
 src/main/cli/forge/forge.sh,23,comment,src/main/send.sh,Y,# shellcheck source=src/main/send.sh
@@ -1126,15 +1126,14 @@ src/main/cli/forge/forge.sh,33,comment,src/main/report.sh,Y,# shellcheck source=
 src/main/cli/forge/forge.sh,87,comment,src/main/cli/forge/superseded-heads.graphql,Y,# src/main/cli/forge/superseded-heads.graphql
 src/main/cli/forge/forge.sh,307,comment,src/main/cleaner.py,Y,"# count <n> <singular> <plural>: a verdict's count of one kind, as src/main/cleaner.py says it."
 src/main/cli/forge/forge.sh,314,comment,src/main/cleaner.py,Y,"# every clean verb prints (src/main/cleaner.py): will remove: over the entries, did or"
-src/main/cli/forge/forge.sh,432,comment,src/main/cli/forge/superseded-heads.graphql,Y,# timeline's beforeCommits (src/main/cli/forge/superseded-heads.graphql). A stacked
-src/main/cli/forge/forge.sh,590,comment,src/test/dev/run.sh,Y,"# and the settle runs FROM there, handed the worktree as its root: src/test/dev/run.sh refuses a root"
-src/main/cli/forge/forge.sh,601,comment,rsc/test/run.log,Y,"# (issues/1147) - the worktree's rsc/test/run.log, which names each failing check, and the newest"
-src/main/cli/forge/forge.sh,641,comment,rsc/test/run.log,Y,"# usually a red gate's own findings in rsc/test/run.log, evidence left where the gate wrote it,"
-src/main/cli/forge/forge.sh,827,comment,src/main/cli/forge/aim.py,Y,"# The aimed set is read in the aim's one grammar (src/main/cli/forge/aim.py, issues/884): one"
-src/main/cli/forge/forge.sh,1012,comment,src/main/cli/forge/capture.py,Y,# The capture is src/main/cli/forge/capture.py's; this face only stamps the deposit.
-src/main/cli/forge/merge.json,97,path_str,rsc/test/run.log,Y,"""rsc/test/run.log"","
-src/main/cli/forge/merge.json,98,path_str,rsc/test/xref.csv,Y,"""rsc/test/xref.csv"","
-src/main/cli/forge/merge.json,99,path_str,rsc/test/xref_expected_score,Y,"""rsc/test/xref_expected_score"","
+src/main/cli/forge/forge.sh,589,comment,src/test/dev/run.sh,Y,"# and the settle runs FROM there, handed the worktree as its root: src/test/dev/run.sh refuses a root"
+src/main/cli/forge/forge.sh,600,comment,rsc/test/run.log,Y,"# (issues/1147) - the worktree's rsc/test/run.log, which names each failing check, and the newest"
+src/main/cli/forge/forge.sh,640,comment,rsc/test/run.log,Y,"# usually a red gate's own findings in rsc/test/run.log, evidence left where the gate wrote it,"
+src/main/cli/forge/forge.sh,834,comment,src/main/cli/forge/aim.py,Y,"# The aimed set is read in the aim's one grammar (src/main/cli/forge/aim.py, issues/884): one"
+src/main/cli/forge/forge.sh,1019,comment,src/main/cli/forge/capture.py,Y,# The capture is src/main/cli/forge/capture.py's; this face only stamps the deposit.
+src/main/cli/forge/merge.json,98,path_str,rsc/test/run.log,Y,"""rsc/test/run.log"","
+src/main/cli/forge/merge.json,99,path_str,rsc/test/xref.csv,Y,"""rsc/test/xref.csv"","
+src/main/cli/forge/merge.json,100,path_str,rsc/test/xref_expected_score,Y,"""rsc/test/xref_expected_score"","
 src/main/cli/forge/raise.py,4,comment,src/main/cli/forge/aim.py,Y,"per issue, in src/main/cli/forge/aim.py's grammar; every open blocker of an aimed issue is"
 src/main/cli/forge/raise.py,6,comment,src/main/cli/forge/should.py,Y,held to src/main/cli/forge/should.py's grammar; the as-at anchor is derived from the
 src/main/cli/forge/raise.py,10,comment,src/main/provider.py,Y,"uses (src/main/provider.py), and take the drafter's sections from the body file, which"
@@ -1821,14 +1820,17 @@ src/test/dev/check/room.py,1139,path_str,src/main/cli/forge/forge.sh,Y,"@check(t
 src/test/dev/check/room.py,1139,path_str,src/test/dev/run.sh,Y,"@check(tier='code', on=['src/main/cli/forge/forge.sh', 'src/test/dev/run.sh'], says=("
 src/test/dev/check/room.py,1210,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
 src/test/dev/check/room.py,1210,path_str,src/test,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/test'], says=("
-src/test/dev/check/room.py,1614,path_str,src/main/maintainer.py,Y,"@check(tier='code', on=['src/main/maintainer.py', 'src/main/word_freq_literal.py', 'rsc/site/skipped_words.csv', 'src/ma"
-src/test/dev/check/room.py,1614,path_str,src/main/word_freq_literal.py,Y,"@check(tier='code', on=['src/main/maintainer.py', 'src/main/word_freq_literal.py', 'rsc/site/skipped_words.csv', 'src/ma"
-src/test/dev/check/room.py,1614,path_str,rsc/site/skipped_words.csv,Y,"@check(tier='code', on=['src/main/maintainer.py', 'src/main/word_freq_literal.py', 'rsc/site/skipped_words.csv', 'src/ma"
-src/test/dev/check/room.py,1614,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/maintainer.py', 'src/main/word_freq_literal.py', 'rsc/site/skipped_words.csv', 'src/ma"
-src/test/dev/check/room.py,1614,path_str,src/main/stamp_signature.sh,Y,"@check(tier='code', on=['src/main/maintainer.py', 'src/main/word_freq_literal.py', 'rsc/site/skipped_words.csv', 'src/ma"
-src/test/dev/check/room.py,1615,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"'rsc/test/prepare-commit-msg-hook.sh', 'src/main/send.py', 'src/main/send.sh'],"
-src/test/dev/check/room.py,1615,path_str,src/main/send.py,Y,"'rsc/test/prepare-commit-msg-hook.sh', 'src/main/send.py', 'src/main/send.sh'],"
-src/test/dev/check/room.py,1615,path_str,src/main/send.sh,Y,"'rsc/test/prepare-commit-msg-hook.sh', 'src/main/send.py', 'src/main/send.sh'],"
+src/test/dev/check/room.py,1614,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/main/worktree.sh', 'src/main/enact.sh'], says=("
+src/test/dev/check/room.py,1614,path_str,src/main/worktree.sh,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/main/worktree.sh', 'src/main/enact.sh'], says=("
+src/test/dev/check/room.py,1614,path_str,src/main/enact.sh,Y,"@check(tier='code', on=['src/main/cli/forge', 'src/main/worktree.sh', 'src/main/enact.sh'], says=("
+src/test/dev/check/room.py,1754,path_str,src/main/maintainer.py,Y,"@check(tier='code', on=['src/main/maintainer.py', 'src/main/word_freq_literal.py', 'rsc/site/skipped_words.csv', 'src/ma"
+src/test/dev/check/room.py,1754,path_str,src/main/word_freq_literal.py,Y,"@check(tier='code', on=['src/main/maintainer.py', 'src/main/word_freq_literal.py', 'rsc/site/skipped_words.csv', 'src/ma"
+src/test/dev/check/room.py,1754,path_str,rsc/site/skipped_words.csv,Y,"@check(tier='code', on=['src/main/maintainer.py', 'src/main/word_freq_literal.py', 'rsc/site/skipped_words.csv', 'src/ma"
+src/test/dev/check/room.py,1754,path_str,src/main/cli/forge,Y,"@check(tier='code', on=['src/main/maintainer.py', 'src/main/word_freq_literal.py', 'rsc/site/skipped_words.csv', 'src/ma"
+src/test/dev/check/room.py,1754,path_str,src/main/stamp_signature.sh,Y,"@check(tier='code', on=['src/main/maintainer.py', 'src/main/word_freq_literal.py', 'rsc/site/skipped_words.csv', 'src/ma"
+src/test/dev/check/room.py,1755,path_str,rsc/test/prepare-commit-msg-hook.sh,Y,"'rsc/test/prepare-commit-msg-hook.sh', 'src/main/send.py', 'src/main/send.sh'],"
+src/test/dev/check/room.py,1755,path_str,src/main/send.py,Y,"'rsc/test/prepare-commit-msg-hook.sh', 'src/main/send.py', 'src/main/send.sh'],"
+src/test/dev/check/room.py,1755,path_str,src/main/send.sh,Y,"'rsc/test/prepare-commit-msg-hook.sh', 'src/main/send.py', 'src/main/send.sh'],"
 src/test/dev/check/room.py,544,path_str,src/main/standing.py,Y,None if same else 'src/main/standing.py has no failing(said)' if gather is None
 src/test/dev/check/room.py,771,path_str,src/main,Y,"'src/main has no printer of facts: every status prints prose of its own', check='facts.lines_are_yaml')"
 src/test/dev/check/room.py,945,path_str,rsc/provider/providers.csv,Y,"None if declared else 'rsc/provider/providers.csv declares no provider', check='provider.registry_parses')"
@@ -1838,8 +1840,9 @@ src/test/dev/check/room.py,1000,path_str,src/main/cli/forge/forge.sh,Y,"('merge'
 src/test/dev/check/room.py,1168,path_str,src/main/cli/forge/rebase.json,Y,tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}
 src/test/dev/check/room.py,1236,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no aim grammar: the merge reads aims by a regex over prose', check='forge.aim_one_line_per_issue"
 src/test/dev/check/room.py,1261,path_str,src/main/cli/forge,Y,"'src/main/cli/forge has no issue grammar: the title and the relations are checked by review alone', check='forge.issue_i"
+src/test/dev/check/room.py,1665,path_str,src/main/cli/forge/rebase.json,Y,"'PATH': f'{stub}:{planted[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}"
 src/test/dev/check/room.py,1002,path_str,src/run_python_script.sh,Y,"command = [str(room / 'src/run_python_script.sh'), str(room / script), *words] if script.endswith('.py') else ['bash', s"
-src/test/dev/check/room.py,1769,path_str,src/main/cli/forge/forge.sh,Y,"script = (f'source {shlex.quote(str(room / ""src/main/cli/forge/forge.sh""))}\n'"
+src/test/dev/check/room.py,1909,path_str,src/main/cli/forge/forge.sh,Y,"script = (f'source {shlex.quote(str(room / ""src/main/cli/forge/forge.sh""))}\n'"
 src/test/dev/check/room.py,1004,path_str,src/main/cli/forge,Y,"env={**environment, tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')})"
 src/test/dev/check/room.py,1481,path_str,src/main/cli/forge/merge.json,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/merge.json')},"
 src/test/dev/check/room.py,1511,path_str,src/main/cli/forge,Y,"'PATH': f'{stub}:{os.environ[""PATH""]}', tier.DECLARATION: send.dispatched(f'src/main/cli/forge/{verb}.json')},"

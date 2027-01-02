@@ -65,8 +65,8 @@ commits — the squash keeps every one of their messages and signatures. The fli
 STEP of the merge, not a command (issues/483): `corpus-yoga forge merge <pr>` refuses first (a
 non-OPEN PR, a body with nothing to flip, a title that copies no aimed issue — issues/479 —
 an unaimed open blocker — issues/482 — an aim line outside the aim's grammar — issues/884 — or refuse-class drift), relocates a moved base -
-replaying only the commits the base does not already hold, tree for tree, so a
-stacked branch sheds its merged parent (issues/585) - and resyncs a held checkout, then flips "aims to complete #N" to `closes #N` as the last
+replaying only the commits the base does not already hold, alone or squashed with others, so a
+stacked branch sheds its merged parents (issues/585, issues/1475) - and resyncs a held checkout, then flips "aims to complete #N" to `closes #N` as the last
 edit before the squash — a refused squash restores the body as found
 (.github/PULL_REQUEST_TEMPLATE.md holds that grammar) — reads the PR's closing
 references back from the forge and refuses, restoring the body, where they are not the
