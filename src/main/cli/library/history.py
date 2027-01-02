@@ -103,6 +103,9 @@ class Recorded:
     def run(self, command: str, epoch: int | None, merged: bool) -> rerun.Answer:
         return rerun.Answer(1, b'', b'')
 
+    def dated(self, epoch: int | None) -> None:
+        pass
+
     def tree(self) -> dict[str, str]:
         return {}
 

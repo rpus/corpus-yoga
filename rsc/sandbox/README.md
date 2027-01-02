@@ -16,9 +16,11 @@ edit to a README or a changelog does not.
 - Each command runs under `/bin/sh` - the records' errors read `/bin/sh: 1:` - at the call's own
   `start_timestamp`, in the whole second at or after it, never one before the call:
   `SOURCE_DATE_EPOCH` set to it for the tools that read it (pdfTeX), and the
-  clock held there by libfaketime for those that ask the clock (the docx library, `date`). A
-  file's modification time stays the kernel's, and a zip writer that stamps a member with it
-  (openpyxl, the docx skill's `pack.py`) may make the same file with other bytes on another run.
+  clock held there by libfaketime for those that ask the clock (the docx library, `date`).
+- Each file or folder a call makes or changes has that call's time (`check_sandbox_files_have_their_calls_time`).
+  The kernel stamps a file by the real clock, so `file_time.c`, built into the image and preloaded
+  into every command, gives such a stamp as the call's time, and after the call the file is set to it
+  (`dated`). A time a command sets itself stays.
 - Each command lists every folder in the order of its entries' names: `sorted_listing.c`, built
   into the image and preloaded into every command, sorts what readdir hands out. A disk lists a
   folder in an order of its own - each room's Docker disk by a hash of its own - and a command that
@@ -77,7 +79,8 @@ The evidence is the held records of 2026-12-21 (reading-room):
 | skills | `rsc/reference/skills`, held at the last upstream commit holding `rsc/reference/skills/docx/scripts/office/unpack.py` and its `pack.py`, which 9a680e8c and a4c93d29 run |
 | no LibreOffice, no mermaid | the one call needing LibreOffice (1b5157dd's `recalc.py`) failed in the sandbox; no record calls mermaid |
 | faketime | without it the docx library stamps the rerun's own time, and a4c93d29's and 9a680e8c's 13 .docx come out with other bytes each run; with it they repeat |
-| latitude | across two reruns on 2026-12-21 (reading-room), the clock held, 12 files differed - a4c93d29's 10 .docx made by `pack.py` and 1b5157dd's 2 .xlsx - each in its zip members' times alone |
+| file time | in reading-room on 2027-01-02, 1ded5137's answer at 2026-06-09T21:26:57, the listing of a zip, differed from the rerun's in its ten times alone, and its zip was given up for that |
+| latitude | before a file had its call's time, across two reruns on 2026-12-21 (reading-room), the clock held, 12 files differed - a4c93d29's 10 .docx made by `pack.py` and 1b5157dd's 2 .xlsx - each in its zip members' times alone |
 | written time | in reading-room on 2026-12-21 a saved copy of `arithmetic_universes_v4-v1.docx` (issues/1337) and the rerun's held 16 zip members, 15 the same; `docProps/core.xml` differed in `dcterms:created` and `dcterms:modified` alone, the saved copy's 2026-03-15T14:50:21.972Z between the call's 14:49:07.586 and its result's 14:50:32.067 |
 | PDF date and identifier | in home-room on 2026-12-29 the person's `dialogue-v12.pdf` and the one the rerun compiles from the person's `dialogue-v12.tex` were 165287 bytes each and differed in 68, all in `CreationDate`, `ModDate` and `/ID`; the saved one's date, 14:18:40, lies in its call, which began at 14:18:38.894 |
 | npm offline | without network npm retried past the 180s limit (a4c93d29's `npm install -g docx`); offline it answers from the image's cache at once |
