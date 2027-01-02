@@ -9,8 +9,11 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <limits.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 _Static_assert(sizeof(struct stat) == sizeof(struct stat64), "stat64 is stat on this ABI");
 
@@ -65,13 +68,30 @@ static void dated_x(struct statx_timestamp *time) {
     }
 }
 
+static void all_dated_x(struct statx *of) {
+    dated_x(&of->stx_atime);
+    dated_x(&of->stx_btime);
+    dated_x(&of->stx_mtime);
+    dated_x(&of->stx_ctime);
+}
+
 int statx(int folder, const char *restrict path, int flags, unsigned int mask, struct statx *restrict of) {
     int got = NEXT(statx)(folder, path, flags, mask, of);
-    if (got == 0) {
-        dated_x(&of->stx_atime);
-        dated_x(&of->stx_btime);
-        dated_x(&of->stx_mtime);
-        dated_x(&of->stx_ctime);
-    }
+    if (got == 0)
+        all_dated_x(of);
+    return got;
+}
+
+/* node asks for statx by its number. Every system call has six arguments at most. */
+long syscall(long number, ...) {
+    long given[6];
+    va_list rest;
+    va_start(rest, number);
+    for (int n = 0; n < 6; n++)
+        given[n] = va_arg(rest, long);
+    va_end(rest);
+    long got = NEXT(syscall)(number, given[0], given[1], given[2], given[3], given[4], given[5]);
+    if (number == SYS_statx && got == 0)
+        all_dated_x((struct statx *)given[4]);
     return got;
 }

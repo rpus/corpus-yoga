@@ -3130,17 +3130,19 @@ def check_sandbox_files_have_their_calls_time(run) -> None:
     in that call or a later one, and a time a command sets itself stays (issues/1477): a planted chat
     whose first call writes one file with a tool, whose second sets the time of another, and whose
     third, a day later, makes a third file and reads the time of each and of their folder - by
-    coreutils' statx, by python's stat of a name, of an open file and of a folder's entry - is
-    rerun in the listing stage."""
+    coreutils' statx, by python's stat of a name, of an open file and of a folder's entry, and by
+    the system call itself, as node asks - is rerun in the listing stage."""
     import datetime
     at = [datetime.datetime(2026, 3, day, 10, 0, tzinfo=datetime.timezone.utc) for day in (1, 2, 3)]
     first, _, third = (int(each.timestamp()) for each in at)
     folder = '/home/claude/dated'
     asked = (f"cd {folder} && echo three > three && stat -c '%Y %n' one two three . && python3 -c \"import os; "
              "print([int(os.stat(n).st_mtime) for n in ('one', 'two', 'three')], int(os.fstat(os.open('three', os.O_RDONLY)).st_mtime), "
-             "sorted(int(e.stat(follow_symlinks=False).st_mtime) for e in os.scandir('.')))\"")
+             "sorted(int(e.stat(follow_symlinks=False).st_mtime) for e in os.scandir('.')))\" && python3 -c \"import ctypes, platform; "
+             "of = ctypes.create_string_buffer(256); number = {'x86_64': 332, 'aarch64': 291}[platform.machine()]; "
+             "ctypes.CDLL(None).syscall(number, -100, b'three', 0, 0x7ff, of); print(int.from_bytes(of[112:120], 'little'))\"")
     want = (f'{first} one\n1000000000 two\n{third} three\n{third} .\n'
-            f'{[first, 1000000000, third]} {third} {sorted([first, 1000000000, third])}\n')
+            f'{[first, 1000000000, third]} {third} {sorted([first, 1000000000, third])}\n{third}\n')
     answered = lambda out: [{'type': 'text', 'text': json.dumps({'returncode': 0, 'stdout': out, 'stderr': ''})}]   # noqa: E731
     calls = [('create_file', {'path': f'{folder}/one', 'file_text': 'one'}, [{'type': 'text', 'text': 'File created'}]),
              ('bash_tool', {'command': f'echo two > {folder}/two && touch -d @1000000000 {folder}/two'}, answered('')),
