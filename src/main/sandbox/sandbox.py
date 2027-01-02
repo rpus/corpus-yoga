@@ -94,9 +94,12 @@ class Docker:
     def __init__(self, uploads: Path, declaration: dict | None = None, image: str | None = None) -> None:
         self.sandbox = declaration if declaration is not None else rerun.declared()
         self.uploads, self.image, self.container = uploads, image, ''
+        self.began = 0   # by the real clock: no file of an earlier time was made or staged for this rerun
 
     def __enter__(self) -> Docker:
         self.container = subprocess.run(started(self.uploads, self.sandbox, self.image), capture_output=True, text=True, check=True).stdout.strip()
+        staged = self._exec(['sh', '-c', 'date +%s; find "$1" -printf "%Ts\\n"', 'sh', self.sandbox['uploads']])
+        self.began = min(int(each) for each in staged.stdout.split())
         return self
 
     def __exit__(self, *_) -> None:
@@ -120,19 +123,29 @@ class Docker:
         self._exec(['sh', '-c', 'mkdir -p "$(dirname "$2")" && cp "$1" "$2"', 'sh', source, target])
 
     def run(self, command: str, epoch: int | None, merged: bool) -> rerun.Answer:
-        """The command with each folder listed in the order of its names, and at its call's own
-        time where the record holds it: SOURCE_DATE_EPOCH for the tools that read it, and the
-        clock itself held there for those that ask it - the monotonic clock left running, so a
-        sleep or a timer still ends."""
-        environment = {'LD_PRELOAD': self.sandbox['listing']}
+        """The command with each folder listed in the order of its names and each python set in one
+        order, and at its call's own time where the record holds it: SOURCE_DATE_EPOCH for the tools
+        that read it, and the clock itself held there for those that ask it - the monotonic clock left
+        running, so a sleep or a timer still ends - and each file it makes or changes read as of that
+        time."""
+        environment = {'PYTHONHASHSEED': '0', 'LD_PRELOAD': self.sandbox['listing']}
         if epoch is not None:
-            environment = {'SOURCE_DATE_EPOCH': str(epoch), 'LD_PRELOAD': f"{self.sandbox['listing']} {self.sandbox['clock']}",
-                           'DONT_FAKE_MONOTONIC': '1', 'FAKETIME': time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(epoch))}
+            environment |= {'SOURCE_DATE_EPOCH': str(epoch), 'LD_PRELOAD': f"{self.sandbox['listing']} {self.sandbox['file_time']} {self.sandbox['clock']}",
+                            'FILE_TIME_BEGAN': str(self.began), 'FILE_TIME_NOW': str(epoch),
+                            'DONT_FAKE_MONOTONIC': '1', 'FAKETIME': time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(epoch))}
         try:
             got = self._exec([self.sandbox['shell'], '-c', command], None, environment, merged)
         except subprocess.TimeoutExpired:
             return rerun.Answer(None, b'', b'')
         return rerun.Answer(got.returncode, got.stdout, got.stderr or b'')
+
+    def dated(self, epoch: int | None) -> None:
+        """Each file and folder the rerun has stamped with the real clock takes a call's time, as its own."""
+        if epoch is None:
+            return
+        pruned = ' '.join(f'-path {path} -prune -o' for path in self.sandbox['unwatched'])
+        self._exec(['sh', '-c', f"find {' '.join(self.sandbox['watched'])} -xdev {pruned} -newermt @{self.began} -print0 2>/dev/null"
+                                f' | xargs -0 -r touch --no-dereference --date=@{epoch}'])
 
     def tree(self) -> dict[str, str]:
         pruned = ' '.join(f'-path {path} -prune -o' for path in self.sandbox['unwatched'])

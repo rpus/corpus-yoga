@@ -5,7 +5,8 @@ rerun.py - each file Claude handed over in a chat, as its own sandbox calls make
 A chat's calls - in the order they were made, one sandbox for every branch - are rerun in a fresh
 sandbox per chat, its uploads in place: a write writes its text, an edit applies where its old text
 is found once, a present copies each file to the path its result hands it over at, and a command
-runs at its call's own time, SOURCE_DATE_EPOCH set to it. The record is the oracle, call by call: a
+runs at its call's own time, SOURCE_DATE_EPOCH set to it, and what a call makes or changes has that
+time after it. The record is the oracle, call by call: a
 command whose answer differs from the record's untrusts each file it wrote, its bytes changed or
 not; a file any other command leaves with an untrusted file's bytes is untrusted as its copy; what a
 command the record says failed changed here is put back where a later answer says so (undone); an edit whose outcome
@@ -254,6 +255,7 @@ class Sandbox(Protocol):
     def read(self, path: str) -> bytes | None: ...
     def copy(self, source: str, target: str) -> None: ...
     def run(self, command: str, epoch: int | None, merged: bool) -> Answer: ...
+    def dated(self, epoch: int | None) -> None: ...
     def tree(self) -> dict[str, str]: ...
     def written(self) -> dict[str, str]: ...
 
@@ -501,6 +503,8 @@ def rerun(conversation: dict, sandbox: Sandbox, tools: dict | None = None, plant
                     tally.untrusting += 1
                     for path in changed + again:
                         state.spoil(path, facts.phrase('a command whose answer differs from the record changed it'), place)
+        if call.writes or call.command or place in (plants or {}):
+            sandbox.dated(epoch(use))
         for path, uuid in handed(block):
             if uuid:
                 path = absolute(path)

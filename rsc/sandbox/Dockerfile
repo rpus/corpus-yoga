@@ -14,6 +14,9 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 COPY sorted_listing.c /usr/local/src/sorted_listing.c
 RUN gcc -shared -fPIC -O2 -o /usr/local/lib/sorted_listing.so /usr/local/src/sorted_listing.c -ldl -lpthread
+# The library that gives a file's time as the chat's (file_time.c).
+COPY file_time.c /usr/local/src/file_time.c
+RUN gcc -shared -fPIC -O2 -o /usr/local/lib/file_time.so /usr/local/src/file_time.c -ldl
 WORKDIR /home/claude
 
 # Ubuntu 24.04: the records' TeX Live 2023/Debian, python 3.12 and paths are its. The digest, not
@@ -60,3 +63,6 @@ RUN npm install -g docx@9.5.3
 # A rerun has no network: npm answers from its cache at once, rather than retrying past the
 # rerun's time limit before failing.
 ENV NPM_CONFIG_OFFLINE=true
+
+# Last, so that a room which holds the layers above keeps them, and the packages in them.
+COPY --from=listing /usr/local/lib/file_time.so /usr/local/lib/file_time.so

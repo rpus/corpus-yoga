@@ -2244,24 +2244,24 @@ def planted_session() -> dict:
 
     out = '/mnt/user-data/outputs/x.tex'
     return {'uuid': 'c5cccccc-0000-4000-8000-000000000005', 'name': 'fifth', 'chat_messages': [
-        {'uuid': 'h1', 'parent_message_uuid': None, 'sender': 'human', 'created_at': 't00', 'content': []},
-        {'uuid': 'a1', 'parent_message_uuid': 'h1', 'sender': 'assistant', 'created_at': 't01', 'content': [
-            use('t01', 'create_file', 'c1', path=out, file_text='a\nb\n'), done('c1'),
-            use('t02', 'present_files', 'p1', filepaths=[out]), done('p1', handed=[(out, 'u1')]),
-            use('t03', 'str_replace', 'r1', path=out, old_str='b', new_str='c'), done('r1'),
-            use('t04', 'view', 'v1', path=out), done('v1', '     1\ta\n     2\tc\n     3\t'),
-            use('t05', 'present_files', 'p2', filepaths=[out]), done('p2', handed=[(out, 'u2')])]},
-        {'uuid': 'h2', 'parent_message_uuid': 'a1', 'sender': 'human', 'created_at': 't06', 'content': []},
-        {'uuid': 'a3', 'parent_message_uuid': 'h3', 'sender': 'assistant', 'created_at': 't09', 'content': [
-            use('t09', 'present_files', 'p3', filepaths=[out]), done('p3', handed=[(out, 'u3')]),
-            use('t10', 'bash_tool', 'b1', command="cat > /home/claude/y.tex << 'EOF'\nfresh\nEOF\ncp /home/claude/y.tex /mnt/user-data/outputs/y.tex"), done('b1'),
-            use('t11', 'present_files', 'p4', filepaths=['/mnt/user-data/outputs/y.tex']), done('p4', handed=[('/mnt/user-data/outputs/y.tex', 'u4')]),
-            use('t12', 'str_replace', 'r3', path=out, old_str='zzz', new_str='q'), done('r3'),
-            use('t13', 'present_files', 'p5', filepaths=[out, '/mnt/user-data/outputs/x.pdf']),
+        {'uuid': 'h1', 'parent_message_uuid': None, 'sender': 'human', 'created_at': '2026-03-01T00:00:00Z', 'content': []},
+        {'uuid': 'a1', 'parent_message_uuid': 'h1', 'sender': 'assistant', 'created_at': '2026-03-01T00:00:01Z', 'content': [
+            use('2026-03-01T00:00:01Z', 'create_file', 'c1', path=out, file_text='a\nb\n'), done('c1'),
+            use('2026-03-01T00:00:02Z', 'present_files', 'p1', filepaths=[out]), done('p1', handed=[(out, 'u1')]),
+            use('2026-03-01T00:00:03Z', 'str_replace', 'r1', path=out, old_str='b', new_str='c'), done('r1'),
+            use('2026-03-01T00:00:04Z', 'view', 'v1', path=out), done('v1', '     1\ta\n     2\tc\n     3\t'),
+            use('2026-03-01T00:00:05Z', 'present_files', 'p2', filepaths=[out]), done('p2', handed=[(out, 'u2')])]},
+        {'uuid': 'h2', 'parent_message_uuid': 'a1', 'sender': 'human', 'created_at': '2026-03-01T00:00:06Z', 'content': []},
+        {'uuid': 'a3', 'parent_message_uuid': 'h3', 'sender': 'assistant', 'created_at': '2026-03-01T00:00:09Z', 'content': [
+            use('2026-03-01T00:00:09Z', 'present_files', 'p3', filepaths=[out]), done('p3', handed=[(out, 'u3')]),
+            use('2026-03-01T00:00:10Z', 'bash_tool', 'b1', command="cat > /home/claude/y.tex << 'EOF'\nfresh\nEOF\ncp /home/claude/y.tex /mnt/user-data/outputs/y.tex"), done('b1'),
+            use('2026-03-01T00:00:11Z', 'present_files', 'p4', filepaths=['/mnt/user-data/outputs/y.tex']), done('p4', handed=[('/mnt/user-data/outputs/y.tex', 'u4')]),
+            use('2026-03-01T00:00:12Z', 'str_replace', 'r3', path=out, old_str='zzz', new_str='q'), done('r3'),
+            use('2026-03-01T00:00:13Z', 'present_files', 'p5', filepaths=[out, '/mnt/user-data/outputs/x.pdf']),
             done('p5', handed=[(out, 'u5'), ('/mnt/user-data/outputs/x.pdf', 'u6')])]},
-        {'uuid': 'h3', 'parent_message_uuid': 'a1', 'sender': 'human', 'created_at': 't07', 'content': []},
-        {'uuid': 'a2', 'parent_message_uuid': 'h2', 'sender': 'assistant', 'created_at': 't08', 'content': [
-            use('t08', 'str_replace', 'r2', path=out, old_str='c', new_str='d'), done('r2')]}]}
+        {'uuid': 'h3', 'parent_message_uuid': 'a1', 'sender': 'human', 'created_at': '2026-03-01T00:00:07Z', 'content': []},
+        {'uuid': 'a2', 'parent_message_uuid': 'h2', 'sender': 'assistant', 'created_at': '2026-03-01T00:00:08Z', 'content': [
+            use('2026-03-01T00:00:08Z', 'str_replace', 'r2', path=out, old_str='c', new_str='d'), done('r2')]}]}
 
 
 @check(tier='code', on=['src/main/cli/library', 'src/main/cli/browser/rebuild.json'], says=('rebuild.remakes_its_folders_from_data_input',))
@@ -2398,6 +2398,9 @@ class PlantedSandbox:
             else:
                 self.write(path, data)
         return answer
+
+    def dated(self, epoch: int | None) -> None:
+        pass
 
     def tree(self) -> dict[str, str]:
         import hashlib
@@ -3051,26 +3054,56 @@ def check_sandbox_sends_nothing(run) -> None:
         None if not problems else f'the container is started with {", ".join(problems)}', check='sandbox.sends_nothing')
 
 
+def rerun_in_listing_stage(chat: dict, judged) -> tuple[bool, str | None]:
+    """A planted chat rerun through sandbox.Docker in the Dockerfile's listing stage, which holds no
+    clock library, and what `judged` says of the files it gives and its calls. The stage's build is
+    sandbox build's image-build send, so CORPUS_YOGA_NO_SEND=1 skips the run, as does a machine whose
+    docker daemon does not answer: it passes where the run did not happen."""
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    import tier
+    import send
+    import rerun
+    import sandbox
+    docker = shutil.which('docker') or ''
+    if not docker or subprocess.run([docker, 'info'], capture_output=True).returncode != 0:
+        return True, None
+    declared = {**rerun.declared(), 'clock': ''}
+    image = f'{declared["image"]}-listing:check-{os.getpid()}'
+    kept = os.environ.get(tier.DECLARATION)
+    os.environ[tier.DECLARATION] = send.dispatched('src/main/cli/sandbox/build.json')
+    try:
+        with tempfile.TemporaryDirectory(prefix='corpus-yoga-skills-') as skills:
+            built = send.process('image-build', '--platform', declared['platform'], '--target', 'listing', '--tag', image,
+                                 '--build-context', f'skills={skills}', str(sandbox.SANDBOX), capture_output=True, text=True, timeout=None)
+        if built.returncode != 0:
+            return False, f'the listing stage did not build: {(built.stdout + built.stderr).strip().splitlines()[-1:]}'
+        with tempfile.TemporaryDirectory(prefix='corpus-yoga-uploads-') as uploads:
+            os.chmod(uploads, 0o755)
+            with sandbox.Docker(Path(uploads), declared, image) as box:
+                given, tally = rerun.rerun(chat, box)
+        return judged(given, tally.calls)
+    except send.SendRefused:
+        return True, None
+    finally:
+        if kept is None:
+            os.environ.pop(tier.DECLARATION, None)
+        else:
+            os.environ[tier.DECLARATION] = kept
+        subprocess.run([docker, 'image', 'rm', image], capture_output=True)
+
+
 @check(tier='code', on=['src/main/sandbox', 'rsc/sandbox', 'src/main/cli/library/rerun.py'], says=('sandbox.lists_by_name',))
 def check_sandbox_lists_by_name(run) -> None:
     """Every command the rerun runs lists each folder in the order of its entries' names, whatever
     order the room's disk keeps them in (issues/1367): a planted chat whose one command writes twelve
     files in reverse order of their names and zips the folder in the order it lists, as the docx
-    skill's pack.py does, is rerun through sandbox.Docker in the Dockerfile's listing stage, and the
-    zip's members stand in the order of their names. The stage's build is sandbox build's
-    image-build send, so CORPUS_YOGA_NO_SEND=1 skips the check, as does a machine whose docker
-    daemon does not answer: the label is constant and the result passes where the run did not
-    happen."""
+    skill's pack.py does, is rerun in the listing stage (rerun_in_listing_stage), and the zip's
+    members stand in the order of their names."""
     import io
-    import os
-    import shutil
-    import subprocess
-    import tempfile
     import zipfile
-    import tier
-    import send
-    import rerun
-    import sandbox
     names = ['lima', 'kilo', 'juliet', 'india', 'hotel', 'golf', 'foxtrot', 'echo', 'delta', 'charlie', 'bravo', 'alpha']
     command = ('mkdir -p /home/claude/listed /mnt/user-data/outputs && cd /home/claude/listed && for n in '
                + ' '.join(names) + '; do echo $n > $n; done && python3 -c "import pathlib, zipfile; '
@@ -3082,37 +3115,64 @@ def check_sandbox_lists_by_name(run) -> None:
         {'type': 'tool_use', 'id': 'toolu_presented', 'name': 'present_files', 'input': {'filepaths': ['/mnt/user-data/outputs/listed.zip']}},
         {'type': 'tool_result', 'tool_use_id': 'toolu_presented', 'content': [{'type': 'local_resource', 'file_path': '/mnt/user-data/outputs/listed.zip', 'uuid': 'listed'}]},
     ]}]}
-    docker = shutil.which('docker') or ''
-    daemon = bool(docker) and subprocess.run([docker, 'info'], capture_output=True).returncode == 0
-    ok, detail = True, None
-    if daemon:
-        declared = rerun.declared()
-        image = f'{declared["image"]}-listing:check'
-        kept = os.environ.get(tier.DECLARATION)
-        os.environ[tier.DECLARATION] = send.dispatched('src/main/cli/sandbox/build.json')
-        try:
-            with tempfile.TemporaryDirectory(prefix='corpus-yoga-skills-') as skills:
-                built = send.process('image-build', '--platform', declared['platform'], '--target', 'listing', '--tag', image,
-                                     '--build-context', f'skills={skills}', str(sandbox.SANDBOX), capture_output=True, text=True, timeout=None)
-            if built.returncode != 0:
-                ok, detail = False, f'the listing stage did not build: {(built.stdout + built.stderr).strip().splitlines()[-1:]}'
-            else:
-                with tempfile.TemporaryDirectory(prefix='corpus-yoga-uploads-') as uploads:
-                    os.chmod(uploads, 0o755)
-                    with sandbox.Docker(Path(uploads), image=image) as box:
-                        made = rerun.rerun(chat, box)[0].get('listed')
-                listed = [member.filename for member in zipfile.ZipFile(io.BytesIO(made.data)).infolist()] if made and made.data else None
-                ok = listed == sorted(names)
-                detail = None if ok else (f'the zip lists {listed!r}' if listed is not None else f'the rerun made no zip: {made.why if made else "nothing handed over"}')
-        except send.SendRefused:
-            ok, detail = True, None
-        finally:
-            if kept is None:
-                os.environ.pop(tier.DECLARATION, None)
-            else:
-                os.environ[tier.DECLARATION] = kept
-            subprocess.run([docker, 'image', 'rm', image], capture_output=True)
+    def judged(given: dict, _) -> tuple[bool, str | None]:
+        made = given.get('listed')
+        listed = [member.filename for member in zipfile.ZipFile(io.BytesIO(made.data)).infolist()] if made and made.data else None
+        return listed == sorted(names), (None if listed == sorted(names) else f'the zip lists {listed!r}' if listed is not None
+                                         else f'the rerun made no zip: {made.why if made else "nothing handed over"}')
+    ok, detail = rerun_in_listing_stage(chat, judged)
     run('sandbox: a command the rerun runs lists each folder in the order of its names', ok, detail, check='sandbox.lists_by_name')
+
+
+@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox', 'src/main/cli/library/rerun.py'], says=('sandbox.files_have_their_calls_time',))
+def check_sandbox_files_have_their_calls_time(run) -> None:
+    """A file or folder a call makes or changes has that call's time, to each command that reads it,
+    in that call or a later one, and a time a command sets itself stays (issues/1477): a planted chat
+    whose first call writes one file with a tool, whose second sets the time of another, and whose
+    third, a day later, makes a third file and reads the time of each and of their folder - by
+    coreutils' statx, by python's stat of a name, of an open file and of a folder's entry, and by
+    the system call itself, as node asks - is rerun in the listing stage."""
+    import datetime
+    at = [datetime.datetime(2026, 3, day, 10, 0, tzinfo=datetime.timezone.utc) for day in (1, 2, 3)]
+    first, _, third = (int(each.timestamp()) for each in at)
+    folder = '/home/claude/dated'
+    asked = (f"cd {folder} && echo three > three && stat -c '%Y %n' one two three . && python3 -c \"import os; "
+             "print([int(os.stat(n).st_mtime) for n in ('one', 'two', 'three')], int(os.fstat(os.open('three', os.O_RDONLY)).st_mtime), "
+             "sorted(int(e.stat(follow_symlinks=False).st_mtime) for e in os.scandir('.')))\" && python3 -c \"import ctypes, platform; "
+             "of = ctypes.create_string_buffer(256); number = {'x86_64': 332, 'aarch64': 291}[platform.machine()]; "
+             "ctypes.CDLL(None).syscall(number, -100, b'three', 0, 0x7ff, of); print(int.from_bytes(of[112:120], 'little'))\"")
+    want = (f'{first} one\n1000000000 two\n{third} three\n{third} .\n'
+            f'{[first, 1000000000, third]} {third} {sorted([first, 1000000000, third])}\n{third}\n')
+    answered = lambda out: [{'type': 'text', 'text': json.dumps({'returncode': 0, 'stdout': out, 'stderr': ''})}]   # noqa: E731
+    calls = [('create_file', {'path': f'{folder}/one', 'file_text': 'one'}, [{'type': 'text', 'text': 'File created'}]),
+             ('bash_tool', {'command': f'echo two > {folder}/two && touch -d @1000000000 {folder}/two'}, answered('')),
+             ('bash_tool', {'command': asked}, answered(want))]
+    chat = {'chat_messages': [{'created_at': '', 'content': [block for n, (name, given, content) in enumerate(calls) for block in (
+        {'type': 'tool_use', 'id': f'toolu_{n}', 'name': name, 'input': given, 'start_timestamp': at[n].isoformat()},
+        {'type': 'tool_result', 'tool_use_id': f'toolu_{n}', 'content': content})]}]}
+
+    def judged(_, made: list) -> tuple[bool, str | None]:
+        return made[-1].agrees, None if made[-1].agrees else f'the times read are {made[-1].have!r}, where {want!r}'
+    ok, detail = rerun_in_listing_stage(chat, judged)
+    run('sandbox: a file has the time of the call that made it', ok, detail, check='sandbox.files_have_their_calls_time')
+
+
+@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox', 'src/main/cli/library/rerun.py'], says=('sandbox.orders_a_set_the_same_again',))
+def check_sandbox_orders_a_set_the_same_again(run) -> None:
+    """Two commands that print one set in python print it in one order (issues/1477): a planted
+    chat that prints a set of twenty words twice is rerun in the listing stage."""
+    command = "python3 -c \"print(*{f'word{n}' for n in range(20)})\""
+    chat = {'chat_messages': [{'created_at': '', 'content': [block for n in range(2) for block in (
+        {'type': 'tool_use', 'id': f'toolu_{n}', 'name': 'bash_tool', 'input': {'command': command}, 'start_timestamp': f'2026-03-01T00:00:0{n}Z'},
+        {'type': 'tool_result', 'tool_use_id': f'toolu_{n}', 'content': [
+            {'type': 'text', 'text': json.dumps({'returncode': 0, 'stdout': '', 'stderr': ''})}]})]}]}
+
+    def judged(_, made: list) -> tuple[bool, str | None]:
+        once, again = (call.have for call in made)
+        same = once == again and 'word19' in (once or '')
+        return same, None if same else f'printed {once!r}, then {again!r}'
+    ok, detail = rerun_in_listing_stage(chat, judged)
+    run('sandbox: a set is printed in one order each time', ok, detail, check='sandbox.orders_a_set_the_same_again')
 
 
 @check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_is_rendered',))
