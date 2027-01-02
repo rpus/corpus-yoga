@@ -1,4 +1,4 @@
-run.py: code+schema 2687/2687
+run.py: code+schema 2694/2694
 
 
 check_reply_without_text: |
@@ -520,7 +520,7 @@ check_cli_surface: |
   ✓ effects.send_faces_agree
   ✓ effects.sends_are_dispatched
   ✓ output.plan_lines_name_their_target  (116/116)
-  ✓ structure.file_at_level_of_subject  (64/64)
+  ✓ structure.file_at_level_of_subject  (65/65)
   ✓ structure.cli_declaration_mirrors_the_api  (29/29)
   ✓ structure.cli_declaration_validates  (91/91)
   ✓ cli.every_form_listed  (28/28)
@@ -834,6 +834,14 @@ check_library_rerun_undoes_a_failed_command: |
 
 check_rebuild_reruns_each_refused_revision: |
   ✓ rebuild.reruns_each_refused_revision
+
+check_history: |
+  ✓ history.each_version_cites_its_stretch_and_its_calls
+  ✓ history.each_cited_call_is_found_by_its_pointer
+  ✓ history.an_unrebuilt_version_names_the_answer_that_differs
+  ✓ history.a_change_the_record_lacks_is_a_possible_gap
+  ✓ history.a_commit_is_found_by_its_bytes
+  ✓ history.stands_where_it_cannot_be_made
 
 check_library_offers_each_owed_rerun: |
   ✓ library.offers_each_owed_rerun
@@ -1483,7 +1491,7 @@ stages:
     tier: code
     line: "496"
   check_cli_surface:
-    passes: 691
+    passes: 692
     failures: 0
     tier: code
     line: "500"
@@ -1862,109 +1870,114 @@ stages:
     failures: 0
     tier: code
     line: "835"
+  check_history:
+    passes: 6
+    failures: 0
+    tier: code
+    line: "838"
   check_library_offers_each_owed_rerun:
     passes: 1
     failures: 0
     tier: code
-    line: "838"
+    line: "846"
   check_library_written_time:
     passes: 2
     failures: 0
     tier: code
-    line: "841"
+    line: "849"
   check_library_rerun_differs_beyond_the_declared_latitude:
     passes: 1
     failures: 0
     tier: code
-    line: "845"
+    line: "853"
   check_library_rerun_names_uploads_as_the_sandbox:
     passes: 1
     failures: 0
     tier: code
-    line: "848"
+    line: "856"
   check_sandbox_names_each_orphaned_image:
     passes: 1
     failures: 0
     tier: code
-    line: "851"
+    line: "859"
   check_sandbox_sends_nothing:
     passes: 1
     failures: 0
     tier: code
-    line: "854"
+    line: "862"
   check_sandbox_lists_by_name:
     passes: 1
     failures: 0
     tier: code
-    line: "857"
+    line: "865"
   check_memories_each_deposit_is_rendered:
     passes: 1
     failures: 0
     tier: code
-    line: "860"
+    line: "868"
   check_memories_each_memory_file_is_markdown:
     passes: 1
     failures: 0
     tier: code
-    line: "863"
+    line: "871"
   check_graft_is_a_mapping_or_a_list:
     passes: 5
     failures: 0
     tier: code
-    line: "866"
+    line: "874"
   check_each_unit_is_judged_where_its_run_writes:
     passes: 1
     failures: 0
     tier: code
-    line: "869"
+    line: "877"
   check_grammar:
     passes: 2
     failures: 0
     tier: schema
-    line: "872"
+    line: "880"
   check_reference:
     passes: 156
     failures: 0
     tier: schema
-    line: "875"
+    line: "883"
   check_mcp_factoring:
     passes: 9
     failures: 0
     tier: schema
-    line: "881"
+    line: "889"
   check_mcp_reproducible:
     passes: 1
     failures: 0
     tier: schema
-    line: "887"
+    line: "895"
   check_mcp_reproduction_inputs:
     passes: 5
     failures: 0
     tier: schema
-    line: "890"
+    line: "898"
   check_upstream_chain:
     passes: 5
     failures: 0
     tier: schema
-    line: "897"
+    line: "905"
   check_gated_configuration_as_found:
     passes: 1
     failures: 0
     tier: code
-    line: "904"
+    line: "912"
   check_grammar_laws:
     passes: 12
     failures: 0
     tier: code
-    line: "907"
+    line: "915"
   check_expectation:
     passes: 2
     failures: 0
     tier: code
-    line: "921"
+    line: "929"
 
-checks[code+schema]: 504 types, 2687/2687 invocations passing
-checks[code]: 438 types, 1538/1538 invocations passing
+checks[code+schema]: 510 types, 2694/2694 invocations passing
+checks[code]: 444 types, 1545/1545 invocations passing
 checks[schema]: 66 types, 1149/1149 invocations passing
 
-dev gate: PASS - code+schema 2687/2687 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
+dev gate: PASS - code+schema 2694/2694 match the committed expectation; nothing here vetoes a commit. What this gate cannot arbitrate - that the verbs run - is the usr gate's, corpus-yoga pipeline run, then corpus-yoga pipeline collate
