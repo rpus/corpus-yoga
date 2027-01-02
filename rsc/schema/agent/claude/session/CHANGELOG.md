@@ -6,6 +6,39 @@ and git-ignored: each datum directory under `tmp/cache/` carries a `matrix.md` b
 
 ---
 
+## v42
+
+Claude Code writes one shape v41 did not admit. The session reading-room staged with
+`corpus-yoga agent capture` on 2027-01-02, 3d41e95a, is refused at v41 by the rehearsal of
+2027-01-02T114224Z (issues/1473). Surveyed whole - each of its 10,793 records validated on its
+own - v41 refuses 1: an `api-request-blob` record whose `tool_addition` block holds a `tool` of
+`type` `tool_reference` and a `name`, where the 31 others the session holds carry a definition.
+
+The `api-request-shape` record last before it lists the tool that the reference names, and lists
+none of the 31 defined. That a tool is named, not defined, where the request's own list defines
+it already is a reading of that one record, and the description says what would contradict it.
+
+Validated on reading-room, 2027-01-02, over the staged session: v42 refuses none of the 10,793
+records. v42 adds a branch, narrowing nothing, so every datum v41 admits, v42 admits.
+
+### Replaces
+
+v41
+
+#### Restricted
+
+None.
+
+#### Relaxed
+
+- `ToolAdditionBlock`: `tool` admits a `ToolReference` - `type` and `name`, both required; no
+  other key - beside a `ToolAddition`.
+
+#### Refactored
+
+- `ToolRemoval` is named `ToolReference`, since a `tool_addition` block holds it too; its keys are
+  unchanged.
+
 ## v41
 
 Claude Code writes three shapes v40 did not admit. The two sessions reading-room staged with
