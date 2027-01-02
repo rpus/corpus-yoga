@@ -123,15 +123,16 @@ class Docker:
         self._exec(['sh', '-c', 'mkdir -p "$(dirname "$2")" && cp "$1" "$2"', 'sh', source, target])
 
     def run(self, command: str, epoch: int | None, merged: bool) -> rerun.Answer:
-        """The command with each folder listed in the order of its names, and at its call's own
-        time where the record holds it: SOURCE_DATE_EPOCH for the tools that read it, and the
-        clock itself held there for those that ask it - the monotonic clock left running, so a
-        sleep or a timer still ends - and each file it makes or changes read as of that time."""
-        environment = {'LD_PRELOAD': self.sandbox['listing']}
+        """The command with each folder listed in the order of its names and each python set in one
+        order, and at its call's own time where the record holds it: SOURCE_DATE_EPOCH for the tools
+        that read it, and the clock itself held there for those that ask it - the monotonic clock left
+        running, so a sleep or a timer still ends - and each file it makes or changes read as of that
+        time."""
+        environment = {'PYTHONHASHSEED': '0', 'LD_PRELOAD': self.sandbox['listing']}
         if epoch is not None:
-            environment = {'SOURCE_DATE_EPOCH': str(epoch), 'LD_PRELOAD': f"{self.sandbox['listing']} {self.sandbox['file_time']} {self.sandbox['clock']}",
-                           'FILE_TIME_BEGAN': str(self.began), 'FILE_TIME_NOW': str(epoch),
-                           'DONT_FAKE_MONOTONIC': '1', 'FAKETIME': time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(epoch))}
+            environment |= {'SOURCE_DATE_EPOCH': str(epoch), 'LD_PRELOAD': f"{self.sandbox['listing']} {self.sandbox['file_time']} {self.sandbox['clock']}",
+                            'FILE_TIME_BEGAN': str(self.began), 'FILE_TIME_NOW': str(epoch),
+                            'DONT_FAKE_MONOTONIC': '1', 'FAKETIME': time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(epoch))}
         try:
             got = self._exec([self.sandbox['shell'], '-c', command], None, environment, merged)
         except subprocess.TimeoutExpired:

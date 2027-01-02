@@ -27,6 +27,9 @@ edit to a README or a changelog does not.
   writes a folder's files in the order it lists them (the docx skill's `pack.py` zips its folder
   so) would write other bytes in each room (`check_sandbox_lists_by_name`). Claude's own sandbox
   listed by a hash too: no order reproduces the members of the one office file captured from it.
+- Each command's python orders a set the same way every time, by `PYTHONHASHSEED=0`
+  (`check_sandbox_orders_a_set_the_same_again`). Python orders it by a seed drawn for each process,
+  so the order an answer in the record holds cannot be had again.
 - A repeat rerun is compared with what `rebuilt/` holds up to the latitude `sandbox.json`
   declares per kind - for .docx, .xlsx and .pptx, the zip members' times; for .pdf, its identifier,
   and its two dates where they lie in the interval of the call that wrote them; and nothing else

@@ -3155,6 +3155,24 @@ def check_sandbox_files_have_their_calls_time(run) -> None:
     run('sandbox: a file has the time of the call that made it', ok, detail, check='sandbox.files_have_their_calls_time')
 
 
+@check(tier='code', on=['src/main/sandbox', 'rsc/sandbox', 'src/main/cli/library/rerun.py'], says=('sandbox.orders_a_set_the_same_again',))
+def check_sandbox_orders_a_set_the_same_again(run) -> None:
+    """Two commands that print one set in python print it in one order (issues/1477): a planted
+    chat that prints a set of twenty words twice is rerun in the listing stage."""
+    command = "python3 -c \"print(*{f'word{n}' for n in range(20)})\""
+    chat = {'chat_messages': [{'created_at': '', 'content': [block for n in range(2) for block in (
+        {'type': 'tool_use', 'id': f'toolu_{n}', 'name': 'bash_tool', 'input': {'command': command}, 'start_timestamp': f'2026-03-01T00:00:0{n}Z'},
+        {'type': 'tool_result', 'tool_use_id': f'toolu_{n}', 'content': [
+            {'type': 'text', 'text': json.dumps({'returncode': 0, 'stdout': '', 'stderr': ''})}]})]}]}
+
+    def judged(_, made: list) -> tuple[bool, str | None]:
+        once, again = (call.have for call in made)
+        same = once == again and 'word19' in (once or '')
+        return same, None if same else f'printed {once!r}, then {again!r}'
+    ok, detail = rerun_in_listing_stage(chat, judged)
+    run('sandbox: a set is printed in one order each time', ok, detail, check='sandbox.orders_a_set_the_same_again')
+
+
 @check(tier='code', on=['src/main/export/memories.py', 'src/main/markdown_projection.py'], says=('memories.each_deposit_is_rendered',))
 def check_memories_each_deposit_is_rendered(run) -> None:
     """The collate's memory rendering writes one markdown file for each deposit the memories store
