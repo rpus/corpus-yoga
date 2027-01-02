@@ -4,7 +4,7 @@
   "modality": "MAY",
   "explanation": {
     "refuses": "anything not OPEN, a checkout that holds the head with a dirty tree (issues/975), or a room whose machine-name.txt binds no machine - the refusals the merge takes before it relocates, by the one step both take",
-    "relocates": "onto the base, only if it moved - in a detached worktree of its own under tmp/, named for the act and its run, disposed of whatever happens - a red settle's run.log and report kept first beside the act's record, under logs/forge/rebase/<stamp>/ - so this checkout never moves for it; replaying only the commits the base does not already hold, tree for tree (issues/585); a conflict in rsc/test/'s regenerated artifacts is the syntactic class, each taken from the branch and settled by the gate's own regeneration; any other conflict halts with the branch and this checkout as found, for the reader to settle by hand - the merge's relocation, by the one step both take",
+    "relocates": "onto the base, only if it moved - in a detached worktree of its own under tmp/, named for the act and its run, disposed of whatever happens - a red settle's run.log and report kept first beside the act's record, under logs/forge/rebase/<stamp>/ - so this checkout never moves for it; replaying only the commits the base does not already hold, alone or squashed with others (issues/585, issues/1475); a conflict in rsc/test/'s regenerated artifacts is the syntactic class, each taken from the branch and settled by the gate's own regeneration; any other conflict halts with the branch and this checkout as found, for the reader to settle by hand - the merge's relocation, by the one step both take",
     "resyncs": "every local copy of the branch, level with the relocated head - reset where this checkout is on it, moved where it is not, by reset and never by pull; a copy holding commits the forge's old head did not is left as it was, and said",
     "ends": "with one verdict - DONE naming the branch, the merge-base it stood on, the base it now stands on and its new head, and what became of the local copy; or NOT DONE naming the refusal or the halt"
   },
@@ -21,22 +21,22 @@
       "runs": "gh pr view",
       "refused": "fails",
       "does": [
-        "reads the PR's state, base and head before anything else",
-        "reads a merged PR's final head for the relocation"
+        "reads the PR's state, base and head before anything else"
       ]
     },
     "commit-pulls": {
       "runs": "gh api",
       "refused": "degrades",
       "does": [
-        "reads the PR that introduced a base commit, for the relocation point"
+        "reads the PR a base commit is the merge of, and that PR's final head, for the relocation point"
       ]
     },
     "fetch": {
       "runs": "git fetch origin",
       "refused": "fails",
       "does": [
-        "reads both refs to judge whether the base moved"
+        "reads both refs to judge whether the base moved",
+        "reads a merged PR's final head, for the relocation point, where this clone does not hold it"
       ]
     },
     "lease": {

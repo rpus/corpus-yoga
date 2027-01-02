@@ -404,7 +404,7 @@ push() {
 # The merge is the reviewer's one act (issues/483): every refusal (OPEN, an aims-to-
 # complete body, the title copy issues/479, the blockers issues/482, refuse-class drift),
 # the relocation only if the base moved (the lifetime's one rebase, replaying only
-# the commits the base does not already hold, tree for tree - issues/585; a conflict in
+# the commits the base does not already hold - issues/585, issues/1475; a conflict in
 # rsc/test/'s regenerated artifacts is CONTRIBUTING's syntactic class, taken from the branch
 # and re-derived; any other conflict aborts to review), the held checkout resynced, the body's
 # aims-to-closes as the LAST edit before the squash - and a failed squash
@@ -421,88 +421,84 @@ merge() {
   return "$rc"
 }
 
-# The PR that introduced a base commit - exact for a squash on the default branch
-# (repos/{owner}/{repo}/commits/<sha>/pulls). Empty when the send is refused or the
-# forge unreachable.
-pr_of_commit() {  # <sha>
-  (cd "$REPO_DIR" && send quote commit-pulls "repos/{owner}/{repo}/commits/$1/pulls" --jq '.[0].number // empty') || true
+# The PR a base commit is the merge of, and the final head its squash was pinned to, as
+# "<number> <sha>" (repos/{owner}/{repo}/commits/<sha>/pulls). Empty when no merged PR made the
+# commit, the send is refused or the forge unreachable.
+merged_pr_of() {  # <repo> <sha>
+  (cd "$1" && send quote commit-pulls "repos/{owner}/{repo}/commits/$2/pulls" \
+      --jq '[.[] | select(.merged_at)][0] // empty | "\(.number) \(.head.sha)"') || true
 }
 
-# The heads a merged PR held before each relocation (issues/585): the force-push
-# timeline's beforeCommits (src/main/cli/forge/superseded-heads.graphql). A stacked
-# branch built on the parent before the forge relocated it carries one of these.
-# Empty when the send is refused or the forge unreachable.
-pr_former_heads() {  # <pr-number>
-  (cd "$REPO_DIR" && send quote superseded -F number="$1" \
-      --jq '.data.repository.pullRequest.timelineItems.nodes[].beforeCommit.oid') || true
+# The patch-id of a commit, the regenerated artifacts aside (SYNTACTIC_CLASS, which the settle makes
+# again); empty for a commit that changes nothing else, or nothing a patch can say.
+patch_id() {  # <repo> <sha>
+  git -C "$1" show "$2" --format= -- . "${SYNTACTIC_CLASS[@]/#/:!}" | git patch-id --stable | cut -d' ' -f1
 }
 
-# A merged PR's final head - the one its squash was pinned to.
-pr_final_head() {  # <pr-number>
-  (cd "$REPO_DIR" && send quote pr "$1" --json headRefOid --jq .headRefOid) || true
-}
-
-# One patch-id per commit of a range, rsc/test/ aside (the settle regenerates it);
-# a commit touching nothing else yields an empty line.
-patch_ids() {  # <range> [<repo>]
-  local sha repo="${2:-$REPO_DIR}"
-  for sha in $(git -C "$repo" rev-list "$1"); do
-    git -C "$repo" show "$sha" --format= -- . ':!rsc/test' | git patch-id --stable | cut -d' ' -f1
-    echo
-  done | awk 'NF' | sort -u
-}
-
-# Whether git vouches for skipping everything up to a former head (issues/585): the PR's
-# final head has the tree of a base commit (its squash is that head), and every
-# commit the skip drops has a patch twin among the final head's commits since the
-# merge-base - a relocation the forge made, not a rewrite that dropped content the
-# branch stands on. What gh nominates, git confirms; a candidate git cannot vouch
-# for is refused by name and the search goes on.
-skip_vouched() {  # <merge-base> <former> <final> <base-trees>
-  local merge_base="$1" former="$2" final="$3" base_trees="$4" final_tree merged_ids id
-  final_tree="$(git -C "$REPO_DIR" rev-parse "$final^{tree}" 2>/dev/null)" || { echo "  candidate ${former:0:7}: $(phrase "final head {final} unknown to this repository" final="${final:0:7}")" >&2; return 1; }
-  grep -q " $final_tree\$" <<< "$base_trees" || { echo "  candidate ${former:0:7}: $(phrase "the merged head {final} has no base commit's tree" final="${final:0:7}")" >&2; return 1; }
-  merged_ids="$(patch_ids "$merge_base..$final")"
-  for id in $(patch_ids "$merge_base..$former"); do
-    grep -qx "$id" <<< "$merged_ids" || { echo "  candidate ${former:0:7}: $(phrase "a commit it would skip has no patch twin in the merged head {final}" final="${final:0:7}")" >&2; return 1; }
+# What a base holds since a commit, one "<patch-id> <PR or ->" per line (issues/1475): each of its
+# commits, and each commit of each PR merged as one of them, which a squash of several is the patch
+# of none of. The forge names the PR; git confirms that its final head has the tree of the commit it
+# was merged as, and a PR it cannot confirm is named and holds nothing.
+held_patches() {  # <repo> <since> <base-ref>
+  local repo="$1" since="$2" base_ref="$3" sha own pr final id
+  for sha in $(git -C "$repo" rev-list "$since..$base_ref"); do
+    id="$(patch_id "$repo" "$sha")"
+    read -r pr final < <(merged_pr_of "$repo" "$sha") || true
+    [[ -z "$id" ]] || echo "$id ${pr:--}"
+    [[ -n "$pr" ]] || continue
+    git -C "$repo" cat-file -e "$final^{commit}" 2>/dev/null || (cd "$repo" && send enact fetch "refs/pull/$pr/head") >&2 || true
+    if [[ "$(git -C "$repo" rev-parse --verify --quiet "$final^{tree}")" != "$(git -C "$repo" rev-parse "$sha^{tree}")" ]]; then
+      say "pull/{pr} - its final head {final} has not the tree of {sha}, the commit it was merged as, so its commits are not known to be held" pr="$pr" final="${final:0:7}" sha="${sha:0:7}" >&2
+      continue
+    fi
+    for own in $(git -C "$repo" rev-list "$sha^..$final"); do
+      id="$(patch_id "$repo" "$own")"
+      [[ -z "$id" ]] || echo "$id $pr"
+    done
   done
 }
 
-# The point a branch relocates from (issues/585): the newest of its commits since the
-# merge-base that the base already holds - else the merge-base itself, the plain
-# rebase. Held is read two ways. Tree for tree: a parent merged with the base unmoved
-# keeps its head's TREE in its squash though not its patches (a one-commit parent
-# squashes to its own patch and git drops it unasked; a two-commit parent squashes to
-# a patch matching neither, and a plain rebase replays both onto their own squash).
-# By name: a parent the forge relocated before its squash keeps none of the child's
-# trees, but the forge holds its former heads - the newest one the branch carries,
-# and git vouches for (skip_vouched), is the point. gh nominates, git decides.
-# Prints "<onto> <commits held> <own commits to replay> <merged PR or ->".
-relocation_point() {  # <base-ref> <head-ref>
-  local base_ref="$1" head_ref="$2" merge_base onto="" named="" sha tree base_trees pr final former count best=-1
-  merge_base="$(git -C "$REPO_DIR" merge-base "$base_ref" "$head_ref")" || return 1
-  base_trees="$(git -C "$REPO_DIR" log --format='%H %T' "$merge_base..$base_ref")"
-  while read -r sha tree; do
-    if grep -q " $tree\$" <<< "$base_trees"; then
-      onto="$sha"; named="$(pr_of_commit "$(grep " $tree\$" <<< "$base_trees" | head -1 | cut -d' ' -f1)" || true)"
-      break
-    fi
-  done < <(git -C "$REPO_DIR" log --format='%H %T' "$merge_base..$head_ref")
-  if [[ -z "$onto" ]]; then
-    for sha in $(git -C "$REPO_DIR" rev-list "$merge_base..$base_ref"); do
-      pr="$(pr_of_commit "$sha" || true)"; [[ -n "$pr" ]] || continue
-      final="$(pr_final_head "$pr" || true)"; [[ -n "$final" ]] || continue
-      for former in $(pr_former_heads "$pr" || true); do
-        git -C "$REPO_DIR" merge-base --is-ancestor "$merge_base" "$former" 2>/dev/null || continue
-        git -C "$REPO_DIR" merge-base --is-ancestor "$former" "$head_ref" 2>/dev/null || continue
-        skip_vouched "$merge_base" "$former" "$final" "$base_trees" || continue
-        count="$(git -C "$REPO_DIR" rev-list --count "$merge_base..$former")"
-        if (( count > best )); then best=$count; onto="$former"; named="$pr"; fi
-      done
-    done
+# standing <repo> <sha> <held>: how a commit stands to what held_patches printed - held, and by
+# which PR, where its patch is there; regenerated where it changes the regenerated artifacts alone,
+# so that it says nothing either way; own otherwise.
+standing() {  # <repo> <sha> <held>
+  local id changed
+  id="$(patch_id "$1" "$2")"
+  if [[ -n "$id" ]]; then
+    awk -v id="$id" '$1 == id { print "held", $2; found = 1; exit } END { if (!found) print "own" }' <<< "$3"
+    return
   fi
-  [[ -n "$onto" ]] || onto="$merge_base"
+  changed="$(git -C "$1" diff-tree --no-commit-id --name-only -r "$2")"
+  if [[ -n "$changed" && -z "$(outside_the_syntactic_class <<< "$changed")" ]]; then echo regenerated; else echo own; fi
+}
+
+# The point a branch relocates from (issues/585, issues/1475): the last of its commits since the
+# merge-base before which every one is held by the base - else the merge-base itself, the plain
+# rebase. The first commit the base does not hold ends it, so none such is ever skipped.
+# Prints "<onto> <commits held> <own commits to replay> <the merged PRs that held them, by commas, or ->".
+relocation_point() {  # <base-ref> <head-ref>
+  local base_ref="$1" head_ref="$2" merge_base held onto sha how pr named=""
+  merge_base="$(git -C "$REPO_DIR" merge-base "$base_ref" "$head_ref")" || return 1
+  held="$(held_patches "$REPO_DIR" "$merge_base" "$base_ref")"
+  onto="$merge_base"
+  for sha in $(git -C "$REPO_DIR" rev-list --reverse --topo-order "$merge_base..$head_ref"); do
+    read -r how pr < <(standing "$REPO_DIR" "$sha" "$held")
+    case "$how" in
+      held) onto="$sha"; [[ "$pr" == - || ",$named," == *",$pr,"* ]] || named="${named:+$named,}$pr" ;;
+      own) break ;;
+    esac
+  done
   echo "$onto $(git -C "$REPO_DIR" rev-list --count "$merge_base..$onto") $(git -C "$REPO_DIR" rev-list --count "$onto..$head_ref") ${named:--}"
+}
+
+# The last words of a replay that stopped with no file in conflict (issues/1425), as one line: what
+# the hook said before git named it, or git's own last line.
+last_words() {  # <what the replay printed>
+  tr '\r' '\n' <<< "$1" | sed -E 's/^Rebasing \([0-9]+\/[0-9]+\)//' | awk '
+    !NF { next }
+    /hook failed/ { print "hook", before; told = 1; exit }
+    { before = $0 }
+    END { if (!told) print "git", before }'
 }
 
 # The relocation of a moved base (issues/507, issues/585): in a detached worktree of its own
@@ -515,57 +511,60 @@ relocation_point() {  # <base-ref> <head-ref>
 # prints its own last line and returns 1.
 relocated() {  # <verb> <base> <head> <old-sha>
   local verb="$1" base="$2" head="$3" old_sha="$4"
-  local wt onto held own merged_pr conflicted guard=0 oid
+  local wt onto held own merged_prs printed conflicted outside conflicted_file who words oid
+  local -a step
   wt="$(scratch_dir worktree)"
   dispose() { close_worktree "$wt"; }
   open_worktree "$wt" "refs/remotes/origin/$head" \
     || { say "relocation halted - could not open a worktree at origin/{head}" head="$head" >&2; return 1; }
-  # A paused rebase is an EXPECTED state, not a failure (issues/485): the attempt
-  # face relays no verdict, git's advice channels are off, and the narration
-  # below names the state in the mechanism's own voice.
-  read -r onto held own merged_pr < <(relocation_point "refs/remotes/origin/$base" "refs/remotes/origin/$head") || true
+  read -r onto held own merged_prs < <(relocation_point "refs/remotes/origin/$base" "refs/remotes/origin/$head") || true
   if [[ -z "$onto" ]]; then
     say "relocation halted - no relocation point; origin/{base} and origin/{head} share no merge-base" base="$base" head="$head" >&2
     dispose; return 1
   fi
-  [[ "$merged_pr" != - ]] || merged_pr=""
   if (( held > 0 )); then
-    if [[ -n "$merged_pr" ]]; then
-      say "relocating in {worktree} - {held} commit(s) up to {onto} already stand on origin/{base}, the head of pull/{pr}, merged; replaying the {own} own commit(s) from there" worktree="$wt" held="$held" onto="${onto:0:7}" base="$base" pr="$merged_pr" own="$own" >&2
+    if [[ "$merged_prs" != - ]]; then
+      say "relocating in {worktree} - {held} commit(s) up to {onto} already stand on origin/{base}, merged by {prs}; replaying the {own} own commit(s) from there" worktree="$wt" held="$held" onto="${onto:0:7}" base="$base" prs="pull/${merged_prs//,/, pull/}" own="$own" >&2
     else
       say "relocating in {worktree} - {held} commit(s) up to {onto} already stand on origin/{base}; replaying the {own} own commit(s) from there" worktree="$wt" held="$held" onto="${onto:0:7}" base="$base" own="$own" >&2
     fi
   else
     say "relocating in {worktree} - replaying {own} commit(s) from the merge-base {onto}" worktree="$wt" own="$own" onto="${onto:0:7}" >&2
   fi
-  if ! attempt git -C "$wt" -c advice.mergeConflict=false -c advice.resolveConflict=false rebase --onto "refs/remotes/origin/$base" "$onto" >&2; then
+  # A paused rebase is an EXPECTED state, not a failure (issues/485): the attempt face relays no
+  # verdict, git's advice channels are off, and the narration below names the state in the
+  # mechanism's own voice. It is a conflict only where git names a conflicted file (issues/1425).
+  step=(--onto "refs/remotes/origin/$base" "$onto")
+  until printed="$(attempt git -C "$wt" -c core.editor=true -c advice.mergeConflict=false -c advice.resolveConflict=false rebase "${step[@]}" 2>&1)"; do
+    printf '%s\n' "$printed" >&2
+    conflicted="$(git -C "$wt" diff --name-only --diff-filter=U)"
+    if [[ -z "$conflicted" ]]; then
+      read -r who words < <(last_words "$printed")
+      [[ ! -d "$(git -C "$wt" rev-parse --git-path rebase-merge)" ]] || enact git -C "$wt" rebase --abort >&2 || true
+      if [[ "$who" == hook ]]; then
+        say "relocation halted - the commit hook refused a replayed commit - {words}" words="$words" >&2
+      else
+        say "relocation halted - git stopped the replay, and no file conflicts - {words}" words="$words" >&2
+      fi
+      dispose; return 1
+    fi
     say "rebase paused on conflicts - classifying against the syntactic rule (CONTRIBUTING.md)" >&2
-    while [[ -d "$(git -C "$wt" rev-parse --git-path rebase-merge)" ]]; do
-      guard=$((guard + 1))
-      if (( guard > 50 )); then
-        enact git -C "$wt" rebase --abort >&2
-        say "relocation halted - the rebase did not converge in 50 steps; resolve in review" >&2
-        dispose; return 1
-      fi
-      conflicted="$(git -C "$wt" diff --name-only --diff-filter=U)"
-      outside="$(outside_the_syntactic_class <<< "$conflicted")"
-      if [[ -n "$outside" ]]; then
-        say "conflict outside the regenerated artifacts - the syntactic rule does not apply" >&2
-        while IFS= read -r conflicted_file; do narrate item "$conflicted_file" 1 >&2; done <<< "$outside"
-        enact git -C "$wt" rebase --abort >&2
-        say "relocation halted - a real conflict lands in the source; resolve it by hand, in review" >&2
-        dispose; return 1
-      fi
-      if [[ -n "$conflicted" ]]; then
-        say "conflict confined to the regenerated artifacts - the syntactic class, each taken from the branch" >&2
-        while IFS= read -r conflicted_file; do
-          enact git -C "$wt" checkout --theirs -- "$conflicted_file" >&2 || { dispose; return 1; }
-          enact git -C "$wt" add -- "$conflicted_file" >&2 || { dispose; return 1; }
-        done <<< "$conflicted"
-      fi
-      GIT_EDITOR=true attempt git -C "$wt" -c advice.mergeConflict=false rebase --continue >&2 || true
-    done
-  fi
+    outside="$(outside_the_syntactic_class <<< "$conflicted")"
+    if [[ -n "$outside" ]]; then
+      say "conflict outside the regenerated artifacts - the syntactic rule does not apply" >&2
+      while IFS= read -r conflicted_file; do narrate item "$conflicted_file" 1 >&2; done <<< "$outside"
+      enact git -C "$wt" rebase --abort >&2
+      say "relocation halted - a real conflict lands in the source; resolve it by hand, in review" >&2
+      dispose; return 1
+    fi
+    say "conflict confined to the regenerated artifacts - the syntactic class, each taken from the branch" >&2
+    while IFS= read -r conflicted_file; do
+      enact git -C "$wt" checkout --theirs -- "$conflicted_file" >&2 || { dispose; return 1; }
+      enact git -C "$wt" add -- "$conflicted_file" >&2 || { dispose; return 1; }
+    done <<< "$conflicted"
+    step=(--continue)
+  done
+  printf '%s\n' "$printed" >&2
   settle "$wt" \
     || { local kept_at
          kept_at="$(kept_settle "$wt" "$LOGS_DIR/forge/$verb/$(stamp_of forge "$verb")")"
@@ -666,7 +665,7 @@ relocate() {  # <verb>
   PR_MOVED=0
   (cd "$REPO_DIR" && send enact fetch "$base" "$head")     || { effect "$(act forge "$verb"): NOT DONE - $(phrase "the fetch failed")"; return 1; }
   if [[ "$PR_HERE" == "$head" ]]; then
-    holds_nothing_new "$REPO_DIR" "refs/heads/$head" "refs/remotes/origin/$head"       || { effect "$(act forge "$verb"): NOT DONE - $(phrase "local {head} holds commits origin/{head} does not; push them first" head="$head")"; return 1; }
+    holds_nothing_new "$REPO_DIR" "refs/heads/$head" "refs/remotes/origin/$head" "refs/remotes/origin/$base" || { effect "$(act forge "$verb"): NOT DONE - $(phrase "local {head} holds commits origin/{head} does not; push them first" head="$head")"; return 1; }
   fi
   PR_FROM="$(git -C "$REPO_DIR" merge-base "refs/remotes/origin/$base" "refs/remotes/origin/$head")"
   # The head is the verb's OWN sha (issues/488): the head fetched here, or the head the
@@ -676,7 +675,7 @@ relocate() {  # <verb>
   PR_OID="$(git -C "$REPO_DIR" rev-parse "refs/remotes/origin/$head")"
   if git -C "$REPO_DIR" merge-base --is-ancestor "refs/remotes/origin/$base" "refs/remotes/origin/$head" 2>/dev/null; then
     say "base unmoved - origin/{head} already stands on origin/{base}; nothing to relocate" head="$head" base="$base"
-    level_local "$REPO_DIR" "$head" "$PR_HERE" \
+    level_local "$REPO_DIR" "$head" "$PR_HERE" "$base" \
       || { effect "$(act forge "$verb"): NOT DONE - $(phrase "the resync failed; origin/{head} is the relocated copy, this checkout's {head} is not" head="$head")"; return 1; }
     return 0
   fi
@@ -684,38 +683,46 @@ relocate() {  # <verb>
   [[ -n "$old_sha" ]] || { effect "$(act forge "$verb"): NOT DONE - $(phrase "origin has no refs/heads/{head} to lease against" head="$head")"; return 1; }
   PR_OID="$(relocated "$verb" "$base" "$head" "$old_sha")" || { effect "$(act forge "$verb"): NOT DONE - $(phrase "the relocation halted; its last line above names where")"; return 1; }
   PR_MOVED=1
-  level_local "$REPO_DIR" "$head" "$PR_HERE" \
+  level_local "$REPO_DIR" "$head" "$PR_HERE" "$base" \
     || { effect "$(act forge "$verb"): NOT DONE - $(phrase "the resync failed; origin/{head} is the relocated copy, this checkout's {head} is not" head="$head")"; return 1; }
 }
 
-# holds_nothing_new <repo> <local-ref> <forge-ref>: whether every commit of the local copy beyond the
-# forge's head has a twin there by patch, rsc/test/ aside (issues/1153) - the test relocation_point
-# makes - so that a copy left behind by any number of relocations, each a rewrite, is known to hold
-# nothing of its own, and one holding a commit the forge does not is known to.
-holds_nothing_new() {  # <repo> <local-ref> <forge-ref>
-  local repo="$1" local_ref="$2" forge_ref="$3" merge_base forge_ids id
+# holds_nothing_new <repo> <local-ref> <forge-ref> <base-ref>: whether the local copy holds no commit
+# of its own beyond the forge's head (issues/1153) - each has its patch there or is held by the base,
+# the test relocation_point makes (issues/1475) - so that a copy left behind by any number of
+# relocations, each a rewrite, is known to hold nothing of its own, and one that does is known to.
+# The forge is asked of the base's PRs only where a commit has no patch at the forge's head.
+holds_nothing_new() {  # <repo> <local-ref> <forge-ref> <base-ref>
+  local repo="$1" local_ref="$2" forge_ref="$3" base_ref="$4" merge_base there sha how lacking=()
   merge_base="$(git -C "$repo" merge-base "$local_ref" "$forge_ref" 2>/dev/null)" || return 1
-  forge_ids="$(patch_ids "$merge_base..$forge_ref" "$repo")"
-  for id in $(patch_ids "$forge_ref..$local_ref" "$repo"); do
-    grep -qx "$id" <<< "$forge_ids" || return 1
+  there="$(for sha in $(git -C "$repo" rev-list "$merge_base..$forge_ref"); do echo "$(patch_id "$repo" "$sha") -"; done)"
+  for sha in $(git -C "$repo" rev-list "$forge_ref..$local_ref"); do
+    read -r how _ < <(standing "$repo" "$sha" "$there")
+    [[ "$how" != own ]] || lacking+=("$sha")
+  done
+  (( ${#lacking[@]} > 0 )) || return 0
+  there="$(held_patches "$repo" "$merge_base" "$base_ref")"
+  for sha in "${lacking[@]}"; do
+    read -r how _ < <(standing "$repo" "$sha" "$there")
+    [[ "$how" != own ]] || return 1
   done
 }
 
-# level_local <repo> <head> <here>: every local copy of a relocated branch brought level with the
+# level_local <repo> <head> <here> <base>: every local copy of a relocated branch brought level with the
 # forge's head (issues/1147) - reset where the checkout is on it, moved where it is not - by reset,
 # never by pull, which would merge the old commits with their replays; a copy holding a commit the
 # forge does not, by patch (issues/1153), is left as it was, since moving it would lose it.
 # Sets PR_LOCAL: resynced, level, same where it stands there already, kept, or none where the
 # clone holds no local copy.
-level_local() {  # <repo> <head> <here>
-  local repo="$1" head="$2" here="$3"
+level_local() {  # <repo> <head> <here> <base>
+  local repo="$1" head="$2" here="$3" base="$4"
   PR_LOCAL=none
   git -C "$repo" show-ref --verify --quiet "refs/heads/$head" || return 0
   if [[ "$(git -C "$repo" rev-parse "refs/heads/$head")" == "$(git -C "$repo" rev-parse "refs/remotes/origin/$head")" ]]; then
     PR_LOCAL=same
     return 0
   fi
-  if ! holds_nothing_new "$repo" "refs/heads/$head" "refs/remotes/origin/$head"; then
+  if ! holds_nothing_new "$repo" "refs/heads/$head" "refs/remotes/origin/$head" "refs/remotes/origin/$base"; then
     PR_LOCAL=kept
     say "the local {head} holds commits the forge's head does not - left as it was" head="$head"
     return 0

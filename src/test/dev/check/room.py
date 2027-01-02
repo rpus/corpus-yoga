@@ -1558,7 +1558,7 @@ def check_forge_aim(run) -> None:
             def call(script: str) -> str:
                 return subprocess.run(['bash', '-c', f'source "$1"; {script}', '_', str(forge_sh)], capture_output=True, text=True, cwd=REPO_ROOT, env=planted).stdout
             def fate() -> str:
-                said = call(f'level_local "{reader}" feature main >/dev/null; echo "$PR_LOCAL"').strip().splitlines()
+                said = call(f'level_local "{reader}" feature main main >/dev/null; echo "$PR_LOCAL"').strip().splitlines()
                 return said[-1] if said else ''
             leveled['level'] = (fate(), git(reader, 'rev-parse', 'refs/heads/feature') == new)
             leveled['same'] = (fate(), git(reader, 'rev-parse', 'refs/heads/feature') == new)
@@ -1609,6 +1609,146 @@ def check_forge_aim(run) -> None:
     fresh = 'concluded by the converged tree: feature main aaaa bbbb 1 resynced' in concluded
     run('forge: the rebase concludes in the tree its resync converged on', fresh,
         None if fresh else f'rebase_chain over a stub relocation printed {concluded[-300:]!r}', check='forge.rebase_concludes_in_the_tree_it_converged_on')
+
+
+@check(tier='code', on=['src/main/cli/forge', 'src/main/worktree.sh', 'src/main/enact.sh'], says=(
+    'forge.relocation_skips_what_main_holds',
+    'forge.relocation_keeps_what_main_lacks',
+    'forge.local_copy_holding_what_main_holds_is_leveled',
+    'forge.relocation_halts_on_a_refusing_hook',
+    'forge.relocation_settles_a_syntactic_conflict',
+))
+def check_relocation_over_a_merged_stack(run) -> None:
+    """A relocation replays the commits main does not hold, and those alone (issues/1475): three
+    stacked pull requests, the first of two commits, are merged in turn over a local forge, each
+    relocated before its squash, and each changing one line that the next changes again, so that a
+    replay of a commit main holds conflicts. The fourth is relocated from the clone that built the
+    stack; a second clone's copy of it, left as it was built, is brought level; and a commit that no
+    pull request held, between two that one did, is never skipped. A hook that refuses a replayed
+    commit halts the relocation with its words (issues/1425), and a conflict in the regenerated
+    artifacts is settled as before."""
+    import re
+    import tempfile
+    forge_sh = SRC / 'main' / 'cli' / 'forge' / 'forge.sh'
+    planted = planted_environment()
+
+    def git(repo: Path, *words: str) -> str:
+        return subprocess.run(['git', '-C', str(repo), *words], capture_output=True, text=True, check=True, env=planted).stdout.strip()
+
+    def commit(repo: Path, subject: str, **files: str) -> str:
+        for name, text in files.items():
+            path = repo / name.replace('__', '/')
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        git(repo, 'add', '-A'); git(repo, 'commit', '-q', '-m', subject)
+        return git(repo, 'rev-parse', 'HEAD')
+
+    def coded(clone: Path) -> None:   # the code its steps run, which the planted history does not hold
+        (clone / 'src').symlink_to(SRC)
+        (clone / '.git' / 'info' / 'exclude').write_text('/src\n/tmp/\n')
+
+    with tempfile.TemporaryDirectory() as scratch:
+        root = Path(scratch).resolve()
+        forge, builder, reader, stub = root / 'forge.git', root / 'builder', root / 'reader', root / 'stub'
+        subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main', str(forge)], check=True, env=planted)
+        subprocess.run(['git', 'clone', '-q', str(forge), str(builder)], check=True, capture_output=True, env=planted)
+        # gh over the local forge: each pull request's answers as files, read through the filter asked for
+        stub.mkdir()
+        (stub / 'gh').write_text('#!/bin/bash\nfor filter; do :; done\ncase "$1 $2" in\n'
+                                 '  "pr view") answer="view-$3" ;;\n'
+                                 '  "api graphql") for word; do [[ "$word" == number=* ]] && answer="heads-${word#number=}"; done ;;\n'
+                                 '  *) answer="${2%/pulls}"; answer="commit-${answer##*/}" ;;\nesac\n'
+                                 'answer="${0%/*}/$answer"\n[[ -f "$answer" ]] || { [[ "$1 $2" != api\\ graphql ]] && echo "[]" | jq -r "$filter"; exit 0; }\n'
+                                 'jq -r "$filter" "$answer"\n')
+        (stub / 'gh').chmod(0o755)
+        environment = {**{k: v for k, v in planted.items() if k != 'CORPUS_YOGA_NO_SEND'},   # the forge is local
+                       'PATH': f'{stub}:{planted["PATH"]}', tier.DECLARATION: send.dispatched('src/main/cli/forge/rebase.json')}
+
+        def forge_step(repo: Path, script: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(['bash', '-c', f'source "$1"; REPO_DIR="$2"; settle() {{ :; }}; {script}', '_', str(forge_sh), str(repo)],
+                                  capture_output=True, text=True, cwd=REPO_ROOT, env=environment, timeout=60)
+
+        def relocated(repo: Path, head: str) -> subprocess.CompletedProcess[str]:
+            return forge_step(repo, f'PR_BASE=main; PR_HEAD={head}; PR_HERE="$(git -C "$REPO_DIR" branch --show-current)"; if relocate rebase; then echo "ended 0 $PR_LOCAL"; else echo "ended 1"; fi')
+
+        def subjects(repo: Path, span: str) -> list[str]:
+            return git(repo, 'log', '--reverse', '--format=%s', span).splitlines()
+
+        coded(builder)
+        commit(builder, 'base', line='0\n'); git(builder, 'push', '-q', 'origin', 'main')
+        stack = {'one': ['1', '2'], 'two': ['3'], 'three': ['4'], 'four': ['5', '6']}
+        for head, lines in stack.items():
+            git(builder, 'checkout', '-q', '-b', head)
+            for line in lines:
+                commit(builder, f'{head} writes {line}', line=f'{line}\n')
+            git(builder, 'push', '-q', 'origin', head)
+        built = {head: git(builder, 'rev-parse', head) for head in stack}
+        subprocess.run(['git', 'clone', '-q', '-b', 'four', str(forge), str(reader)], check=True, capture_output=True, env=planted)
+        coded(reader)
+        for number, (head, under) in enumerate((('one', None), ('two', 'one'), ('three', 'two')), 1):
+            if under is not None:   # main moves between merges, and the merge relocates the branch from the head its parent was built at
+                commit(builder, f'main moves before {head}', **{f'moved_{number}': 'x\n'})
+                git(builder, 'checkout', '-q', head); git(builder, 'rebase', '-q', '--onto', 'main', built[under], head)
+                git(builder, 'push', '-q', '--force', 'origin', head)
+            final = git(builder, 'rev-parse', head)
+            git(builder, 'checkout', '-q', 'main'); git(builder, 'merge', '-q', '--squash', head)
+            squash = commit(builder, f'{head} should hold (#{number})')
+            git(forge, 'fetch', '-q', str(builder), f'{final}:refs/pull/{number}/head'); git(builder, 'push', '-q', 'origin', 'main')
+            (stub / f'commit-{squash}').write_text(json.dumps([{'number': number, 'merged_at': '2027-01-01T00:00:00Z', 'head': {'sha': final}}]))
+            (stub / f'view-{number}').write_text(json.dumps({'headRefOid': final}))
+            nodes = [{'beforeCommit': {'oid': built[head]}, 'afterCommit': {'oid': final}}] if under is not None else []
+            (stub / f'heads-{number}').write_text(json.dumps({'data': {'repository': {'pullRequest': {'timelineItems': {'nodes': nodes}}}}}))
+
+        # a commit no pull request held, under one that a merged one did
+        git(builder, 'checkout', '-q', '-b', 'mixed', built['one']); unheld = commit(builder, 'a commit of its own', other='x\n')
+        git(builder, 'cherry-pick', built['two']); git(builder, 'checkout', '-q', 'main')
+        pointed = forge_step(builder, 'relocation_point main mixed')
+        want_point = f'{built["one"]} 2 2'
+        kept = ' '.join(pointed.stdout.split()[:3]) == want_point
+        run('forge: a relocation never skips a commit that no merged pull request held, nor any after it', kept,
+            None if kept else f'the point is {pointed.stdout.strip()!r}, where {want_point!r} - {unheld[:7]} is held by none', check='forge.relocation_keeps_what_main_lacks')
+
+        # the hook refuses before the relocation that is let through, from the same state
+        hook = builder / '.git' / 'hooks' / 'prepare-commit-msg'
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text('#!/bin/bash\necho a line before it >&2\necho planted refusal >&2\nexit 1\n'); hook.chmod(0o755)
+        git(builder, 'checkout', '-q', '-b', 'plain', 'main~1')
+        hook.chmod(0o644); commit_own = commit(builder, 'a plain change', plain='x\n'); git(builder, 'push', '-q', 'origin', 'plain'); hook.chmod(0o755)
+        git(builder, 'checkout', '-q', 'main')
+        refused = relocated(builder, 'plain')
+        last = [line.strip().strip('"') for line in refused.stderr.splitlines() if 'relocation halted' in line]
+        continued = len(re.findall(r'^ *- git .*rebase --continue:', refused.stderr, flags=re.M))
+        halted = (len(last) == 1 and last[0].endswith('planted refusal') and 'hook' in last[0] and 'ended 1' in refused.stdout and not continued
+                  and git(forge, 'rev-parse', 'plain') == commit_own and len(git(builder, 'worktree', 'list').splitlines()) == 1)
+        run("forge: a relocation that the commit hook refuses halts at once with the hook's words, the forge as it was", halted,
+            None if halted else f'it said {last!r} after {continued} continue(s), and ended {refused.stdout.strip().splitlines()[-2:]!r}',
+            check='forge.relocation_halts_on_a_refusing_hook')
+        hook.unlink()
+
+        moved = relocated(builder, 'four')
+        own = subjects(forge, 'main..four') if git(forge, 'rev-parse', 'four') != built['four'] else ['not relocated']
+        skips = own == ['four writes 5', 'four writes 6'] and git(forge, 'show', 'four:line') == '6' and 'ended 0' in moved.stdout
+        run('forge: a relocation replays no commit of a pull request main holds squashed, however deep the stack', skips,
+            None if skips else f'the head holds {own!r} beyond main; it said {[line.strip() for line in moved.stderr.splitlines() if "reloc" in line][-2:]!r}',
+            check='forge.relocation_skips_what_main_holds')
+
+        # the reader's checkout stands on the branch as it was built, and the forge's head has moved
+        if not skips:
+            git(builder, 'checkout', '-q', 'four'); git(builder, 'reset', '-q', '--hard', built['four'])
+            git(builder, 'rebase', '-q', '--onto', 'main', built['three'], 'four'); git(builder, 'push', '-q', '--force', 'origin', 'four')
+        leveled = relocated(reader, 'four')
+        level = 'ended 0 resynced' in leveled.stdout and git(reader, 'rev-parse', 'HEAD') == git(forge, 'rev-parse', 'four')
+        run('forge: a local copy whose other commits are ones main holds is brought level, never said to need a push', level,
+            None if level else f'it printed {leveled.stdout.strip().splitlines()[-3:]!r}', check='forge.local_copy_holding_what_main_holds_is_leveled')
+
+        # one regenerated artifact changed on both sides
+        git(builder, 'checkout', '-q', 'main'); git(builder, 'checkout', '-q', '-b', 'settled')
+        commit(builder, 'the branch writes', rsc__test__xref_expected_score='branch\n', added='x\n'); git(builder, 'push', '-q', 'origin', 'settled')
+        git(builder, 'checkout', '-q', 'main'); commit(builder, 'main writes', rsc__test__xref_expected_score='main\n'); git(builder, 'push', '-q', 'origin', 'main')
+        taken = relocated(builder, 'settled')
+        settles = 'ended 0' in taken.stdout and subjects(forge, 'main..settled') == ['the branch writes'] and git(forge, 'show', 'settled:rsc/test/xref_expected_score') == 'branch'
+        run('forge: a conflict in a regenerated artifact is taken from the branch and the relocation goes on', settles,
+            None if settles else f'it printed {taken.stdout.strip().splitlines()[-2:]!r}, {taken.stderr.strip().splitlines()[-3:]!r}', check='forge.relocation_settles_a_syntactic_conflict')
 
 
 @check(tier='code', on=['src/main/maintainer.py', 'src/main/word_freq_literal.py', 'rsc/site/skipped_words.csv', 'src/main/cli/forge', 'src/main/stamp_signature.sh',

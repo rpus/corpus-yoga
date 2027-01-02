@@ -250,7 +250,7 @@ eighth principle or a smell.
 - A stacked PR follows exactly the ordinary workflow: when its parent
   squash-merges, the forge's relocation replays the branch's OWN commits onto
   the new main - `git rebase --onto origin/main <parent's old tip>`, the tip
-  found tree for tree (issues/585). Nothing is squashed - the
+  found by the patches each merged PR held (issues/1475). Nothing is squashed - the
   single-commit shape some successors end with is an artifact of their
   content, never a requirement.
 - A multi-commit branch is treated identically to a single-commit one at
